@@ -81,8 +81,15 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
 
-    final snapshot = context.read<ViewerSessionStore?>()?.load();
+    final store = context.read<ViewerSessionStore?>();
+    final snapshot = store?.load();
     if (snapshot == null || !snapshot.viewerActive) return;
+    if (store!.renderUnconfirmed) {
+      // The process died before that viewer confirmed a render. Reopening it
+      // could repeat a GPU hang on every launch, so start on the catalog.
+      unawaited(store.markViewerInactive());
+      return;
+    }
     final viewerRoute = _viewerRoute;
     final route = viewerRoute ?? ModalRoute.of(context);
     bool shouldCommit() =>

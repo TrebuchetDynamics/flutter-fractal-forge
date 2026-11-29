@@ -244,6 +244,12 @@ class ViewerSessionSnapshot {
 class ViewerSessionStore {
   static const String preferencesKey = 'viewer_session_v1';
 
+  /// Set while the viewer has not yet shown that its current module renders.
+  /// If the process dies first (for example a GPU driver kill), the next
+  /// launch must not reopen that viewer, or every launch dies the same way.
+  static const String renderUnconfirmedKey =
+      'viewer_session_render_unconfirmed_v1';
+
   final SharedPreferences _preferences;
   Future<void>? _writeQueue;
 
@@ -271,8 +277,27 @@ class ViewerSessionStore {
     await _enqueueWrite(() => _write(snapshot));
   }
 
+  /// Whether the last viewer never confirmed rendering its current module.
+  bool get renderUnconfirmed {
+    try {
+      return _preferences.getBool(renderUnconfirmedKey) ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<void> markRenderUnconfirmed() async {
+    await _enqueueWrite(
+        () async => _preferences.setBool(renderUnconfirmedKey, true));
+  }
+
+  Future<void> confirmRender() async {
+    await _enqueueWrite(() async => _preferences.remove(renderUnconfirmedKey));
+  }
+
   Future<void> markViewerInactive() async {
     await _enqueueWrite(() async {
+      if (renderUnconfirmed) await _preferences.remove(renderUnconfirmedKey);
       final current = load();
       if (current == null || !current.viewerActive) return;
       await _write(current.copyWith(viewerActive: false));
