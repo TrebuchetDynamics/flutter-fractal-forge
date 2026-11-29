@@ -109,6 +109,17 @@ class ReleaseNextPlanTest(unittest.TestCase):
             self.assertEqual(len(changed), 5)
 
 
+class DotenvTest(unittest.TestCase):
+    def test_loads_keys_without_overriding_the_shell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / ".env"
+            path.write_text("# c\nexport A='one'\nB=\"two\"\nC=three\nbad key=x\n\n")
+            environ = {"C": "shell"}
+            loaded = release_next.load_dotenv(path, environ)
+        self.assertEqual(sorted(loaded), ["A", "B"])
+        self.assertEqual(environ, {"A": "one", "B": "two", "C": "shell"})
+
+
 class ReleaseNextPrepTest(unittest.TestCase):
     plan = release_next.Plan("1.1.130", 130, "b" * 40, True, "What's new: X.")
 

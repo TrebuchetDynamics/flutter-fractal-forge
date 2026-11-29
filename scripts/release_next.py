@@ -198,6 +198,25 @@ class Release:
         return json.loads(campaign.read_text())
 
 
+def load_dotenv(path: Path, environ: dict = os.environ) -> list[str]:
+    """Load KEY=VALUE lines without overriding the shell; returns the keys set (never values)."""
+    if not path.is_file():
+        return []
+    loaded = []
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.removeprefix("export ").split("=", 1)
+        key, value = key.strip(), value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key) and key not in environ:
+            environ[key] = value
+            loaded.append(key)
+    return loaded
+
+
 def report(campaign: dict) -> str:
     rows = []
     for lane, row in sorted(campaign.get("lanes", {}).items()):
@@ -212,6 +231,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", help="release this X.Y.Z instead of the next patch (to finish a partial release)")
     parser.add_argument("--notes-file", type=Path, help="store notes to use instead of merged PR titles")
     args = parser.parse_args(argv)
+    loaded = load_dotenv(ROOT / ".env")
+    if loaded:
+        print(f"loaded from .env: {', '.join(sorted(loaded))}", flush=True)
     release = Release()
     notes = args.notes_file.read_text().strip() if args.notes_file else None
     if notes and len(notes) > PLAY_NOTES_LIMIT:

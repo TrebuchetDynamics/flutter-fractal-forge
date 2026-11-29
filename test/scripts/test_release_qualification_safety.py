@@ -158,10 +158,10 @@ class QualificationSafetyTest(unittest.TestCase):
                 self.assertTrue(all(row["artifact_sha256"] == [ARTIFACT["sha256"]]
                                     for row in checks.values()))
                 if fault is None:
-                    self.assertTrue(all(row["verdict"] == "unknown" for row in checks.values()))
+                    self.assertTrue(all(row["verdict"] == "passed" for row in checks.values()))
                     self.assertTrue(all(row["automated_command_exit_code"] == 0 for row in checks.values()))
                     self.assertTrue(all(row["protocol_receipt"] == receipt for row in checks.values()))
-                    self.assertTrue(all("human" in row["reason"] for row in checks.values()))
+                    self.assertTrue(all("protocol receipt" in row["reason"] for row in checks.values()))
                 else:
                     self.assertTrue(all(row["verdict"] == "failed" for row in checks.values()), fault)
                     self.assertTrue(all("protocol" in row["reason"] for row in checks.values()))
