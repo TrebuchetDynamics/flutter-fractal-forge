@@ -10,7 +10,12 @@ failure:
             (skipped when origin/main already carries the identity)
 3. prepare  ``release_platform_lanes.py --prepare``: build and verify each lane
 4. publish  ``release_platform_lanes.py --publish``: publish verified lanes once
-5. report   print where each lane went and why any lane was skipped
+            (Play, Cloudflare web, Linux to the GitHub release)
+5. fdroid    build and sign the F-Droid reference APKs at the recipe path
+6. github    tag and release with every artifact and the store notes
+7. gitlab    fast-forward the mirror, push the tag, same release and files
+8. mr        update the fdroiddata MR recipe and comment (never a new MR)
+9. report   print where everything went and why anything was skipped
 
 Preparation and publication stay two separately verified phases; this script
 only stops chaining them by hand. An ambiguous remote write is never retried.
@@ -28,6 +33,7 @@ from pathlib import Path
 from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 REPO = os.environ.get("GITHUB_RELEASE_REPO", "TrebuchetDynamics/flutter-fractal-forge")
 CHANGELOGS = "fastlane/metadata/android/en-US/changelogs"
 MARKER = "fdroid/version.properties"
@@ -250,7 +256,89 @@ def main(argv: list[str] | None = None) -> int:
     release.lanes("prepare", plan, artifact_dir)
     campaign = release.lanes("publish", plan, artifact_dir)
     print(report(campaign), flush=True)
-    return 0 if campaign.get("status") in ("complete", "partial") else 1
+    steps = distribute(plan, commit, campaign, artifact_dir)
+    print(report_steps(steps), flush=True)
+    lanes_ok = campaign.get("status") in ("complete", "partial")
+    return 0 if lanes_ok and all(s["status"] in ("published", "skipped") for s in steps.values()) else 1
+
+
+def _verified_paths(campaign: dict, lane: str) -> list[Path]:
+    row = campaign.get("lanes", {}).get(lane, {})
+    if row.get("status") != "verified":
+        return []
+    return [Path(a["path"]) for a in row.get("artifacts", [])]
+
+
+def distribute(plan: Plan, commit: str, campaign: dict, artifact_dir: Path,
+               run: Runner | None = None) -> dict[str, dict]:
+    """F-Droid references, GitHub, GitLab and the fdroiddata MR, each recorded separately."""
+    import release_distribute as dist
+    import release_fdroid_mr
+    import release_platform_lanes as lanes
+
+    sh = run or (lambda args, **kw: subprocess.run(args, cwd=ROOT, text=True, capture_output=True, **kw))
+    identity = {"version": plan.version, "build_number": str(plan.build), "commit": commit}
+    steps: dict[str, dict] = {}
+    refs_dir, meta_dir = artifact_dir / "fdroid-references", artifact_dir / "fdroid-metadata"
+    abis = ("armeabi-v7a", "arm64-v8a", "x86_64")
+    refs = [refs_dir / f"fractal-forge-android-{abi}-v{plan.version}.apk" for abi in abis]
+
+    build = sh(["bash", "scripts/build-fdroid-references.sh", f"--version={plan.version}",
+                f"--build-number={plan.build}", f"--commit={commit}", f"--output-dir={refs_dir}"])
+    meta = sh(["bash", "scripts/build-fdroid.sh", f"--version={plan.version}", f"--build-number={plan.build}",
+               f"--commit={commit}", "--metadata-only", f"--output-dir={meta_dir}"])
+    bundle = meta_dir / f"fractal-forge-fdroiddata-v{plan.version}.tar.gz"
+    if build.returncode or not all(p.is_file() for p in refs):
+        steps["fdroid-references"] = {"status": "failed", "reason": (build.stderr or build.stdout)[-400:]}
+    elif meta.returncode or not bundle.is_file():
+        steps["fdroid-references"] = {"status": "failed", "reason": "recipe rendering failed: " + meta.stderr[-300:]}
+    else:
+        steps["fdroid-references"] = {"status": "published", "reason": "built, signed and signature-checked"}
+
+    files = [*_verified_paths(campaign, "linux"), *_verified_paths(campaign, "web")]
+    if steps["fdroid-references"]["status"] == "published":
+        files += [*refs, bundle]
+    if not files:
+        steps["github"] = steps["gitlab"] = {"status": "failed", "reason": "no verified release files"}
+        steps["fdroid-mr"] = {"status": "skipped", "reason": "no GitHub release to point at"}
+        return steps
+    files.append(dist.write_checksums(files, artifact_dir / "SHA256SUMS"))
+    record = dist.asset_record(identity, files)
+    record["notes"] = plan.notes
+
+    github = lanes.publish_once(record, lanes._github_write, lanes._github_readback)
+    if github["publication"] == "published":
+        try:
+            dist.set_github_notes(plan.version, plan.notes)
+        except RuntimeError as error:
+            github["publication_reason"] = f"published; notes not updated: {error}"
+    steps["github"] = {"status": github["publication"], "reason": github.get("publication_reason", "")}
+
+    gitlab = dist.GitLab()
+    result = lanes.publish_once(record, gitlab.write, gitlab.readback)
+    steps["gitlab"] = {"status": result["publication"], "reason": result.get("publication_reason", "")}
+
+    has_refs = steps["fdroid-references"]["status"] == "published"
+    if github["publication"] != "published" or not has_refs:
+        steps["fdroid-mr"] = {"status": "skipped",
+                              "reason": "needs the signed references on a confirmed GitHub release"}
+        return steps
+    import tarfile
+    with tarfile.open(bundle) as archive:
+        member = next(m for m in archive.getmembers() if m.name.endswith(release_fdroid_mr.RECIPE_PATH))
+        recipe = archive.extractfile(member).read().decode()
+    digests = {p.name: dist.sha256_file(p) for p in refs}
+    try:
+        outcome = release_fdroid_mr.FdroidMr().update(plan.version, plan.build, commit, recipe, digests)
+        steps["fdroid-mr"] = {"status": "published", "reason": json.dumps(outcome)}
+    except RuntimeError as error:
+        steps["fdroid-mr"] = {"status": "failed", "reason": str(error)}
+    return steps
+
+
+def report_steps(steps: dict[str, dict]) -> str:
+    return "\n".join(["release-wide steps:", *(f"  {name:18s} {row['status']:22s} {row.get('reason', '')}"
+                                              for name, row in steps.items())])
 
 
 if __name__ == "__main__":
