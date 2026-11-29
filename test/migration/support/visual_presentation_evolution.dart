@@ -51,6 +51,7 @@ const langtonAntPlaybackTask = 'LANGTON-ANT-97';
 const ulamSpiralTask = 'ULAM-SPIRAL-111';
 const pascalUlamPrimesTask = 'PASCAL-ULAM-PRIMES-112';
 const sacksSpiralTask = 'SACKS-SPIRAL-113';
+const apollonianGpuHangTask = 'APOLLONIAN-GPU-HANG';
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -415,6 +416,13 @@ void validateVisualStage(Map stage) {
         'test/migration/support/provenance_transition.dart',
         'test/migration/support/visual_presentation_evolution.dart',
       ],
+    apollonianGpuHangTask => const [
+        'lib/core/services/storage/viewer_session_store.dart',
+        'lib/features/viewer/fractal_viewer_screen.dart',
+        'shaders/3d_and_hypercomplex/raymarched_volumes/apollonian_sphere_packing_gpu.frag',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -549,7 +557,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == contactSheetAspectTask ||
       stage['task'] == wallpaperStyleWorkerTask ||
       stage['task'] == unusedHelpersTask ||
-      stage['task'] == pascalUlamPrimesTask;
+      stage['task'] == pascalUlamPrimesTask ||
+      stage['task'] == apollonianGpuHangTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;

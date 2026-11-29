@@ -269,6 +269,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   bool _viewerSessionRestored = false;
   bool _viewerSessionRestorePending = false;
 
+  /// How long a module must keep rendering before a relaunch may reopen it.
+  static const Duration _renderConfirmDelay = Duration(seconds: 10);
+  Timer? _renderConfirmTimer;
+  int _renderConfirmGeneration = 0;
+
   /// Route owners must not replace the controller during destination selection,
   /// rendering or publication, including the pre-coordinator native picker.
   @override
@@ -355,6 +360,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _viewerSessionRestored = true;
       unawaited(_restoreViewerSession(controller));
     }
+    // After the restore decision above, which reads the previous flag.
+    if (_renderConfirmGeneration == 0) _armRenderConfirmation();
     if (kDebugMode && _debugRunner == null) {
       _debugRunner = DebugRunnerService(
         controller: context.read<FractalController>(),
@@ -461,6 +468,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (moduleChanged) {
       _gpuProbe.resetHealth();
       _scheduleGpuHealthCheck();
+      _armRenderConfirmation();
     }
 
     // Deep-zoom precision indicator — uses same decision as backend routing
@@ -495,9 +503,34 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (!exportOwnsController) _persistViewerSession();
   }
 
+  /// Marks the current module as not yet known to render, then confirms it
+  /// once rendering keeps progressing. A GPU hang stalls the raster thread and
+  /// the engine then starts no further UI frames, so the awaited frames below
+  /// never complete and the flag survives a driver kill of the process.
+  void _armRenderConfirmation() {
+    final store = _viewerSessionStore;
+    if (store == null || widget.captureMode) return;
+    _renderConfirmTimer?.cancel();
+    final generation = ++_renderConfirmGeneration;
+    unawaited(store.markRenderUnconfirmed());
+    _renderConfirmTimer = Timer(_renderConfirmDelay, () async {
+      for (var i = 0; i < 3; i++) {
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || generation != _renderConfirmGeneration) return;
+      }
+      unawaited(store.confirmRender());
+    });
+  }
+
   Future<void> _restoreViewerSession(FractalController controller) async {
-    final snapshot = _viewerSessionStore?.load();
+    final store = _viewerSessionStore;
+    final snapshot = store?.load();
     if (snapshot == null || !snapshot.viewerActive) return;
+    if (store!.renderUnconfirmed) {
+      // See HomeScreen: never reopen a viewer that died before rendering.
+      unawaited(store.markViewerInactive());
+      return;
+    }
     final route = ModalRoute.of(context);
     bool shouldCommit() =>
         mounted &&
@@ -563,6 +596,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   void dispose() {
+    _renderConfirmTimer?.cancel();
+    _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
     unawaited(
         _viewerSessionStore?.markViewerInactive() ?? Future<void>.value());

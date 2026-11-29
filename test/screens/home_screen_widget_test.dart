@@ -201,6 +201,57 @@ void main() {
       expect(controller.view.zoom, 7);
     });
 
+    testWidgets(
+        'a viewer that died before confirming a render is not reopened',
+        (tester) async {
+      // A GPU driver kill ends the process without dispose, so the session
+      // stays active and the render-unconfirmed flag stays set.
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(tester, 'type=julia&zoom=7');
+      expect(store.renderUnconfirmed, isTrue);
+      final interrupted = store.load()!;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await store.save(interrupted);
+      await store.markRenderUnconfirmed();
+
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      expect(
+          find.byType(FractalViewerScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(FractalCatalogScreen), findsOneWidget);
+      expect(store.load()!.viewerActive, isFalse);
+      expect(store.renderUnconfirmed, isFalse);
+    });
+
+    testWidgets('a viewer confirms its render only after rendering keeps going',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(tester, 'type=julia&zoom=7');
+      expect(store.renderUnconfirmed, isTrue);
+      await tester.pump(const Duration(seconds: 9));
+      expect(store.renderUnconfirmed, isTrue);
+      await tester.pump(const Duration(seconds: 1));
+      // The timer has fired, but confirmation still waits for frames.
+      expect(store.renderUnconfirmed, isTrue);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump();
+      expect(store.renderUnconfirmed, isFalse);
+
+      // Switching module needs a fresh confirmation.
+      await deliverLink(tester, 'type=mandelbrot&zoom=3');
+      expect(store.renderUnconfirmed, isTrue);
+    });
+
     testWidgets('covered routes and active exports reject links until retry',
         (tester) async {
       final links = await platformLinks();
