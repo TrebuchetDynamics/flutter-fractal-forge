@@ -93,9 +93,9 @@ store="$(prop storeFile)"; [[ "$store" = /* ]] || store="$(dirname "$PROPS")/app
 # The Debian /usr/bin/apksigner predates --alignment-preserved; prefer the newest build-tools copy.
 SIGNER="${APKSIGNER:-$(ls -d "${ANDROID_HOME:-/nonexistent}"/build-tools/*/apksigner \
   "${ANDROID_SDK_ROOT:-/nonexistent}"/build-tools/*/apksigner /usr/lib/android-sdk/build-tools/*/apksigner \
-  "$HOME"/Android/Sdk/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)}"
+  "$HOME"/Android/Sdk/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)}"
 [[ -x "$SIGNER" ]] || SIGNER="$(command -v apksigner || true)"
-"$SIGNER" sign --help 2>&1 | grep -q -- --alignment-preserved ||
+"$SIGNER" sign --help 2>&1 | grep -- --alignment-preserved >/dev/null ||
   die "apksigner at ${SIGNER:-?} lacks --alignment-preserved; set APKSIGNER to build-tools 34+"
 COPIER="${APKSIGCOPIER:-$(command -v apksigcopier || true)}"
 [[ -x "$COPIER" ]] || die "apksigcopier not found (pipx install apksigcopier, or set APKSIGCOPIER)"
