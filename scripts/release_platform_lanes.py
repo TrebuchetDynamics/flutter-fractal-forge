@@ -429,10 +429,19 @@ def _produce_lane(lane: str, identity: dict[str, str], artifact_dir: Path,
         try:
             gate = subprocess.run(gate_command, cwd=ROOT, env=device_env,
                                   capture_output=True, text=True, timeout=3600)
+            reason = None
+            if gate.returncode:
+                details = [f"device gate exited {gate.returncode}"]
+                labels = re.findall(r"^=== .+ ===$", gate.stdout, re.MULTILINE)
+                if labels:
+                    details.append(labels[-1])
+                if stderr_tail := gate.stderr.strip()[-1200:]:
+                    details.append(stderr_tail)
+                reason = ": ".join(details)
             gate_log = _write_stage_log(log_dir, f"{lane}-device-gate", gate_command,
                                         status="passed" if gate.returncode == 0 else "failed",
                                         returncode=gate.returncode, stdout=gate.stdout, stderr=gate.stderr,
-                                        elapsed_seconds=time.monotonic() - started)
+                                        reason=reason, elapsed_seconds=time.monotonic() - started)
             if gate_log:
                 logs.append(str(gate_log))
             if gate.returncode == 0:
@@ -442,7 +451,7 @@ def _produce_lane(lane: str, identity: dict[str, str], artifact_dir: Path,
             else:
                 gate_name = "android_device_journey" if lane == "android_play" else "android_qualification"
                 checks[gate_name] = {"check": gate_name, "verdict": "failed", **identity,
-                                     "reason": f"device gate exited {gate.returncode}",
+                                     "reason": reason,
                                      "stage_log": str(gate_log) if gate_log else None}
         except (OSError, subprocess.SubprocessError) as error:
             gate_log = _write_stage_log(log_dir, f"{lane}-device-gate", gate_command,

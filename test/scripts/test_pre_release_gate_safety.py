@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 import subprocess
 import textwrap
+from unittest import mock
 
 import pytest
 
@@ -44,12 +45,22 @@ def gate(tmp_path):
         if name == "adb":
             if args[:2] == ["-s", os.environ["TEST_DEVICE"]]:
                 args = args[2:]
+            failure = os.environ.get("ADB_FAILURE")
+            app_state = installed.read_text() if failure and installed.exists() else ""
+            if args != ["connect", os.environ["TEST_DEVICE"]] and (
+                failure == "readiness" or app_state == "transport lost before package lookup"
+                or (failure in {"after-install", "install"} and app_state == "disposable release artifact")
+            ):
+                print("adb: device not found", file=sys.stderr)
+                sys.exit(1)
             if "SOAK_DONE" in os.environ and pathlib.Path(os.environ["SOAK_DONE"]).exists():
                 failure = os.environ.get("TERMINAL_FAILURE", "").split(":")
                 if args[:3] == ["shell", "dumpsys", failure[0]]:
                     print("collector returned no required marker")
                     sys.exit(19 if failure[-1] == "exit" else 0)
-            if args == ["shell", "date", "+%m-%d_%H:%M:%S.000"]:
+            if args == ["get-state"]:
+                print("device")
+            elif args == ["shell", "date", "+%m-%d_%H:%M:%S.000"]:
                 print("11-08_00:00:00.000")
             elif args == ["shell", "getprop", "ro.product.cpu.abi"]:
                 print("x86_64")
@@ -59,6 +70,12 @@ def gate(tmp_path):
                 installed.unlink(missing_ok=True)
             elif args[:1] == ["install"]:
                 installed.write_text("disposable release artifact")
+                if failure == "install":
+                    print("adb: device not found", file=sys.stderr)
+                    sys.exit(1)
+                if failure == "install-present":
+                    print("adb: install response failed", file=sys.stderr)
+                    sys.exit(17)
             elif args[:4] == ["shell", "settings", "get", "global"]:
                 print("1")
             elif args == ["shell", "dumpsys", "activity", "activities"]:
@@ -81,6 +98,8 @@ def gate(tmp_path):
             if "integration_test" in " ".join(args):
                 # Flutter may uninstall/reinstall the production package itself.
                 installed.write_text("debug-signed instrumented package")
+            if args[:2] == ["build", "apk"] and os.environ.get("ADB_FAILURE") == "package-lookup":
+                installed.write_text("transport lost before package lookup")
             if os.environ.get("FAIL_GATE", "NEVER") in " ".join(args):
                 sys.exit(17)
         elif name == "timeout":
@@ -117,8 +136,10 @@ def gate(tmp_path):
 
     def run(*args, fail_gate=None, android_device=None, restored_ui=None,
             complete_soak=False, terminal_failure=None, terminal_jank=None,
-            through_release=False, scratch_base=None):
+            through_release=False, scratch_base=None, adb_failure=None, through_lanes=False):
         run_env = env.copy()
+        if adb_failure:
+            run_env["ADB_FAILURE"] = adb_failure
         if scratch_base is not None:
             scratch_base.mkdir()
             run_env["TMPDIR"] = str(scratch_base)
@@ -136,7 +157,24 @@ def gate(tmp_path):
             run_env["ANDROID_DEVICE"] = android_device
         if fail_gate:
             run_env["FAIL_GATE"] = fail_gate
-        if through_release:
+        if through_lanes:
+            from test_release_qualification_safety import ARTIFACT, IDENTITY, LANES
+
+            (tmp_path / "scripts/release.sh").write_text("exit 0\n")
+            run_env.update(ANDROID_DEVICE=DEVICE, ANDROID_DISPOSABLE_DEVICE=DEVICE)
+            with mock.patch.dict(os.environ, run_env, clear=True), \
+                 mock.patch.object(LANES, "ROOT", tmp_path), \
+                 mock.patch.object(LANES, "frozen_identity", return_value=IDENTITY), \
+                 mock.patch.object(LANES, "common_gate", return_value={}), \
+                 mock.patch.object(LANES, "_host_unavailable",
+                                   side_effect=lambda lane: None if lane == "android_play" else "fixture"), \
+                 mock.patch.object(LANES, "verify_artifact_receipts", return_value=[ARTIFACT]), \
+                 mock.patch.object(LANES, "_android_certificate_check", return_value={"verdict": "passed"}):
+                result = LANES.main(["--best-effort", f"--prepare={IDENTITY['version']}",
+                                     f"--build-number={IDENTITY['build_number']}",
+                                     "--artifact-dir", str(tmp_path / "artifacts"),
+                                     "--campaign-file", str(tmp_path / "campaign.json")])
+        elif through_release:
             from test_release_play_pipeline import make_project, release, status_file
 
             lane = tmp_path / "lane"
@@ -277,6 +315,50 @@ def test_android_device_environment_accepts_only_explicit_matching_consent(gate)
     assert installed.read_text() == "release-signed app with irreplaceable presets"
 
 
+@pytest.mark.parametrize("failure, step, installs", [
+    ("readiness", "device readiness", 0),
+    ("package-lookup", "check installed package before uninstall", 0),
+    ("install", "install production-mode device artifact", 1),
+    ("after-install", "prepare durable viewer session", 1),
+])
+def test_lost_adb_names_device_and_step_without_retry(gate, failure, step, installs):
+    result, calls, _ = gate("--skip-host", "--device", DEVICE, "--disposable-device", DEVICE,
+                            adb_failure=failure)
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert f"adb lost device {DEVICE} during {step}" in result.stderr
+    assert calls.count(["adb", "connect", DEVICE]) == 1
+    assert sum(call[:4] == ["adb", "-s", DEVICE, "install"] for call in calls) == installs
+    if failure == "readiness":
+        assert calls == [["adb", "connect", DEVICE], ["adb", "-s", DEVICE, "get-state"]]
+    if failure == "package-lookup":
+        assert not any(call[:4] == ["adb", "-s", DEVICE, "uninstall"] for call in calls)
+
+
+def test_failed_install_with_present_package_still_fails(gate):
+    result, calls, installed = gate("--skip-host", "--device", DEVICE, "--disposable-device", DEVICE,
+                                    adb_failure="install-present")
+    assert result.returncode == 17, result.stdout + result.stderr
+    assert "install reported failure but package is present" in result.stderr
+    assert installed.read_text() == "disposable release artifact"
+    assert sum(call[:4] == ["adb", "-s", DEVICE, "install"] for call in calls) == 1
+    assert "=== prepare durable viewer session ===" not in result.stdout
+
+
+def test_android_play_stage_records_lost_device_reason(gate):
+    result, _, installed = gate(adb_failure="after-install", through_lanes=True)
+    assert result == 1
+    campaign = json.loads((installed.parent / "campaign.json").read_text())
+    assert campaign["publishers_called"] is False
+    lane = campaign["lanes"]["android_play"]
+    assert lane["status"] == "skipped-failed"
+    stage = json.loads((Path(campaign["stage_log_directory"]) / "android_play-device-gate.json").read_text())
+    assert stage["status"] == "failed"
+    assert stage["returncode"] == 3, stage
+    assert "adb lost device " + DEVICE + " during prepare durable viewer session" in stage["stderr"]
+    assert "=== prepare durable viewer session ===" in stage["reason"]
+    assert f"adb lost device {DEVICE} during prepare durable viewer session" in stage["reason"]
+
+
 @pytest.mark.parametrize("restored_ui", [
     '<hierarchy><node text="Julia"/></hierarchy>',
     '<hierarchy><node text="Edit fractal"/></hierarchy>',
@@ -331,6 +413,9 @@ def test_terminal_snapshot_completes_real_soak_parser(gate):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Soak final janky frames: 0% (limit 10%)" in result.stdout
     assert "Monkey seed: 1 (fixed); verbosity: -v -v" in result.stdout
+    assert "Pre-release gate completed successfully" in result.stdout
+    assert calls.index(["adb", "-s", DEVICE, "get-state"]) < calls.index(
+        ["adb", "-s", DEVICE, "shell", "getprop", "ro.product.cpu.abi"])
     evidence = installed.parent / "evidence"
     for metric in ("memory", "frames", "battery", "thermal"):
         raw = (evidence / f"soak-{metric}.log").read_text()
