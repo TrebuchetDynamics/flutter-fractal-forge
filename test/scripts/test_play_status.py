@@ -31,7 +31,9 @@ def fake_api(temp):
         "    prefix = {'-H': '@', '--data-urlencode': 'assertion@'}.get(option)",
         "    if not prefix or not value.startswith(prefix):",
         "        continue",
-        "    path = Path(value[len(prefix):])",
+        "    if option == '--data-urlencode' and '=' in value:",
+        "        continue  # curl parses name=content before name@filename",
+        "    path = Path(value[len(prefix):]).resolve()",
         "    auth_files[option] = {'path': str(path), 'mode': stat.S_IMODE(path.stat().st_mode),",
         "                          'content': path.read_text()}",
         "call = dict(method=method, url=url, args=args, auth_files=auth_files)",
@@ -71,9 +73,12 @@ def fake_api(temp):
     credentials = temp / "service-account.json"
     credentials.write_text(json.dumps({"client_email": "release@example.invalid",
                                        "private_key": "test-key"}))
+    # A valid TMPDIR that would make curl misparse a literal assertion@<path>.
+    scratch = temp / "scratch=private"
+    scratch.mkdir()
     environment = os.environ.copy()
     environment.update(PATH=str(bin_dir) + os.pathsep + environment.get("PATH", ""),
-                       TMPDIR=str(temp), PLAY_SERVICE_ACCOUNT_JSON=str(credentials),
+                       TMPDIR=str(scratch), PLAY_SERVICE_ACCOUNT_JSON=str(credentials),
                        FAKE_CURL_CALLS=str(calls), FAKE_OAUTH_REJECT="0", PLAY_TRACK="production")
     return environment, calls
 

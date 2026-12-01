@@ -2,9 +2,9 @@
 # Shared Google Play (Android Publisher v3) helpers. Source this file; it does
 # not run anything on its own.
 #
-# Safety contract: every helper here is read-only apart from opening and
-# deleting its own throwaway edit. Uploading, committing and listing changes
-# stay in scripts/build-upload-playstore.sh, which is the only writer.
+# The named Play operations here only read resources or open/delete a throwaway
+# edit. The authorized curl wrapper sends the request provided by its caller;
+# upload, commit and listing changes are defined only in build-upload-playstore.sh.
 #
 # Credentials come from PLAY_SERVICE_ACCOUNT_JSON. The signing key, assertion
 # and authorization header never go on an external command line.
@@ -13,7 +13,7 @@ PLAY_API_BASE="https://androidpublisher.googleapis.com/androidpublisher/v3/appli
 
 play_require_tools() {
   local tool
-  for tool in curl openssl python3; do
+  for tool in curl openssl python3 timeout; do
     command -v "$tool" >/dev/null 2>&1 || {
       echo "required tool unavailable: $tool" >&2
       return 2
@@ -82,10 +82,12 @@ PY
   fi
   rm -f -- "$key_file"
   printf '%s' "$header.$payload.$signature" > "$work/assertion" || return 2
-  if ! token_response="$(curl -fsS -X POST 'https://oauth2.googleapis.com/token' \
+  # Curl parses '=' before '@' here; redirect the private file so any TMPDIR works.
+  if ! token_response="$(timeout --foreground --verbose --kill-after=5s 60s \
+      curl -fsS -X POST 'https://oauth2.googleapis.com/token' \
       -H 'Content-Type: application/x-www-form-urlencoded' \
       --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
-      --data-urlencode "assertion@$work/assertion")"; then
+      --data-urlencode 'assertion@/dev/stdin' < "$work/assertion")"; then
     echo "could not exchange the Play service-account assertion for a token" >&2
     return 2
   fi
@@ -104,7 +106,8 @@ play_authorized_curl() (
   header_file="$(mktemp)" || return 2
   trap 'rm -f -- "$header_file"' EXIT
   printf 'Authorization: Bearer %s\n' "$token" > "$header_file" || return 2
-  curl -H "@$header_file" "$@"
+  # Allow time for bundle uploads without keeping the header indefinitely.
+  timeout --foreground --verbose --kill-after=5s 1800s curl -H "@$header_file" "$@"
 )
 
 # Echo a fresh edit id for token $1.
