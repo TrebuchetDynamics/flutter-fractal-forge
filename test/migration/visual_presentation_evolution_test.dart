@@ -182,9 +182,8 @@ void main() {
   test('Apollonian GPU hang fix is adjacent and source-only', () {
     final stages = orderedVisualStages(readVisualStages());
     final prior = stages.singleWhere((s) => s['task'] == sacksSpiralTask);
-    final stage = stages.last;
-    expect(stage['task'], apollonianGpuHangTask);
-    expect(stages[stages.length - 2], prior);
+    final stage = stages.singleWhere((s) => s['task'] == apollonianGpuHangTask);
+    expect(stages[stages.indexOf(stage) - 1], prior);
     expect(stage['semantic_deltas'], isEmpty);
     expect(stage['compiled_artifacts'], isEmpty);
     final maps = stage['binding_maps'] as Map;
@@ -205,6 +204,23 @@ void main() {
       'test/migration/support/provenance_transition.dart',
       'test/migration/support/visual_presentation_evolution.dart',
     });
+  });
+
+  test('fold budget is a source-only successor to the Apollonian fix', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage =
+        stages.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], apollonianGpuHangTask);
+    expect(stage['semantic_deltas'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+    final changed = <String>{};
+    for (final record in (stage['binding_maps'] as Map).values) {
+      final before = record['before'] as Map;
+      final after = record['after'] as Map;
+      changed.addAll(
+          before.keys.cast<String>().where((p) => before[p] != after[p]));
+    }
+    expect(changed, foldRaymarchBudgetPaths.toSet());
   });
 
   test('phone slider successor binds exactly HUD and provenance helpers', () {
