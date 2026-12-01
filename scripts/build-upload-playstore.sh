@@ -24,6 +24,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 # shellcheck source=scripts/ci/play-api.sh
 . "$SCRIPT_DIR/ci/play-api.sh"
+# shellcheck source=scripts/ci/bundletool.sh
+. "$SCRIPT_DIR/ci/bundletool.sh"
 
 PACKAGE_NAME="${PLAY_PACKAGE_NAME:-com.trebuchetdynamics.fractal.forge}"
 TRACK="${PLAY_TRACK:-production}"
@@ -103,24 +105,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 not found"; }
-ensure_bundletool() {
-  local version=1.18.3
-  local expected_sha256=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
-  local jar="${BUNDLETOOL_JAR:-$HOME/.cache/fractal-forge/bundletool-all-${version}.jar}"
-  local download="${jar}.download"
-  if [[ ! -f "$jar" || "$(sha256sum "$jar" | awk '{ print $1 }')" != "$expected_sha256" ]]; then
-    mkdir -p "$(dirname "$jar")"
-    rm -f "$download"
-    curl -fL "https://github.com/google/bundletool/releases/download/${version}/bundletool-all-${version}.jar" \
-      -o "$download"
-    [[ "$(sha256sum "$download" | awk '{ print $1 }')" == "$expected_sha256" ]] || {
-      rm -f "$download"
-      die "bundletool checksum verification failed"
-    }
-    mv "$download" "$jar"
-  fi
-  printf '%s\n' "$jar"
-}
 json_field() { python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
 request() {
   local body status

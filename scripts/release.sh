@@ -80,6 +80,9 @@ if [[ "${GITLAB_CI:-}" != true && "${RELEASE_LOCAL_STAGE:-}" != 1 ]]; then
   done
 fi
 
+# shellcheck source=scripts/ci/bundletool.sh
+. "$SCRIPT_DIR/ci/bundletool.sh"
+
 FLUTTER_BIN="${FLUTTER_BIN:-flutter}"
 ARTIFACT_DIR="${RELEASE_ARTIFACT_DIR:-release-artifacts}"
 FINAL_DEVICE_EVIDENCE_DIR="$ARTIFACT_DIR/final-device-gate"
@@ -159,25 +162,6 @@ verify_android_apk() {
   native_abis="$(cut -d/ -f2 <<< "$native_entries" | sort -u)"
   [[ "$native_abis" == "$expected_abi" ]] ||
     die "APK contains native libraries for unexpected ABI(s): $apk ($native_abis)"
-}
-
-ensure_bundletool() {
-  local version=1.18.3
-  local expected_sha256=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
-  local jar="${BUNDLETOOL_JAR:-$HOME/.cache/fractal-forge/bundletool-all-${version}.jar}"
-  local download="${jar}.download"
-  if [[ ! -f "$jar" || "$(sha256sum "$jar" | awk '{ print $1 }')" != "$expected_sha256" ]]; then
-    mkdir -p "$(dirname "$jar")"
-    rm -f "$download"
-    curl -fL "https://github.com/google/bundletool/releases/download/${version}/bundletool-all-${version}.jar" \
-      -o "$download"
-    [[ "$(sha256sum "$download" | awk '{ print $1 }')" == "$expected_sha256" ]] || {
-      rm -f "$download"
-      die "bundletool checksum verification failed"
-    }
-    mv "$download" "$jar"
-  fi
-  printf '%s\n' "$jar"
 }
 
 verify_android_aab() {
