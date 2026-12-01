@@ -32,13 +32,13 @@ class WebReleaseReadbackTests(unittest.TestCase):
         self.control = (b'/\n  Cache-Control: public, max-age=0, must-revalidate\n'
                         b'/index.html\n  Cache-Control: public, max-age=0, must-revalidate\n'
                         b'/main.dart.js\n  Cache-Control: public, max-age=300, must-revalidate\n'
-                        b'/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n'
+                        b'/assets/*\n  Cache-Control: no-cache\n'
                         b'/.well-known/assetlinks.json\n  Content-Type: application/json\n')
         self.headers = {
             '/': {'cache-control': 'public, max-age=0, must-revalidate'},
             '/index.html': {'cache-control': 'public, max-age=0, must-revalidate'},
             '/main.dart.js': {'cache-control': 'public, max-age=300, must-revalidate'},
-            '/assets/data.bin': {'cache-control': 'public, max-age=31536000, immutable'},
+            '/assets/data.bin': {'cache-control': 'no-cache'},
             '/.well-known/assetlinks.json': {'content-type': 'application/json'},
         }
         self.live = dict(self.files)
@@ -183,12 +183,13 @@ class WebReleaseReadbackTests(unittest.TestCase):
                 self.assertTrue(result and result.get('conflict'), result)
                 self.assertIn('cache-control', result.get('publication_reason', ''))
 
-    def test_wildcard_asset_cache_policy_is_checked_too(self):
+    def test_immutable_asset_response_keeps_publication_blocked(self):
         self.archive()
-        self.headers['/assets/data.bin']['cache-control'] = 'public, max-age=14400'
+        self.headers['/assets/data.bin']['cache-control'] = 'public, max-age=31536000, immutable'
         result = self.readback()
         self.assertFalse(result and result.get('found'), result)
-        self.assertIn('assets/data.bin', result.get('publication_reason', ''))
+        self.assertTrue(result and result.get('conflict'), result)
+        self.assertIn('assets/data.bin (cache-control)', result.get('publication_reason', ''))
 
     def test_header_order_and_case_do_not_change_cache_control_meaning(self):
         self.archive()
@@ -231,19 +232,35 @@ class WebReleaseReadbackTests(unittest.TestCase):
 
 
 class WebEntrypointCacheTests(unittest.TestCase):
-    def test_entrypoints_explicitly_require_revalidation_despite_a_proxy_ttl_floor(self):
+    def setUp(self):
         files = dict.fromkeys([
             'index.html', 'flutter_bootstrap.js', 'main.dart.js', 'flutter.js',
-            'assets/example', 'icons/example.png', 'landing-assets/example.png',
+            'assets/AssetManifest.bin.json', 'icons/example.png', 'landing-assets/example.png',
             '.well-known/assetlinks.json',
         ], '0' * 64)
-        policy = RELEASE._web_header_policy((ROOT / 'web/_headers').read_bytes(), files)
+        self.policy = RELEASE._web_header_policy((ROOT / 'web/_headers').read_bytes(), files)
+
+    def test_entrypoints_explicitly_require_revalidation_despite_a_proxy_ttl_floor(self):
         for name in ('flutter_bootstrap.js', 'main.dart.js'):
             with self.subTest(entrypoint=name):
                 directives = {part.strip().lower()
-                              for part in policy[name]['cache-control'].split(',')}
+                              for part in self.policy[name]['cache-control'].split(',')}
                 self.assertTrue({'no-cache', 'no-store'} & directives,
                                 'Entrypoints must not rely on a max-age that the zone minimum can raise')
+
+    def test_unfingerprinted_assets_require_revalidation(self):
+        for name in ('assets/AssetManifest.bin.json', 'flutter.js',
+                     'icons/example.png', 'landing-assets/example.png'):
+            with self.subTest(asset=name):
+                self.assertEqual(self.policy[name]['cache-control'], 'no-cache')
+
+    def test_security_headers_apply_to_root_and_static_assets(self):
+        for name in ('/', 'assets/AssetManifest.bin.json'):
+            with self.subTest(response=name):
+                headers = self.policy[name]
+                self.assertEqual(headers.get('x-content-type-options'), 'nosniff')
+                self.assertEqual(headers.get('referrer-policy'), 'strict-origin-when-cross-origin')
+                self.assertEqual(headers.get('content-security-policy'), "frame-ancestors 'none'")
 
 
 if __name__ == '__main__':
