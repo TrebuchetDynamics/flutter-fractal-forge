@@ -12,6 +12,7 @@ import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
+import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/main.dart';
 import 'package:provider/provider.dart';
@@ -201,8 +202,7 @@ void main() {
       expect(controller.view.zoom, 7);
     });
 
-    testWidgets(
-        'a viewer that died before confirming a render is not reopened',
+    testWidgets('a viewer that died before confirming a render is not reopened',
         (tester) async {
       // A GPU driver kill ends the process without dispose, so the session
       // stays active and the render-unconfirmed flag stays set.
@@ -250,6 +250,106 @@ void main() {
       // Switching module needs a fresh confirmation.
       await deliverLink(tester, 'type=mandelbrot&zoom=3');
       expect(store.renderUnconfirmed, isTrue);
+    });
+
+    // A driver kill ends the process without dispose: the session stays
+    // active and the flag keeps whatever value it had at that moment.
+    Future<void> killAndRelaunch(WidgetTester tester, DeepLinkService links,
+        ViewerSessionStore store) async {
+      final interrupted = store.load()!;
+      final unconfirmed = store.renderUnconfirmed;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await store.save(interrupted);
+      if (unconfirmed) await store.markRenderUnconfirmed();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+    }
+
+    void drawShaderFrame(WidgetTester tester) {
+      tester
+          .widget<FractalRenderer>(
+              find.byType(FractalRenderer, skipOffstage: false).first)
+          .onShaderFrame!();
+    }
+
+    testWidgets(
+        'a viewer is reopened when it was killed soon after its shader drew',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(tester, 'type=julia&zoom=7');
+      expect(store.renderUnconfirmed, isTrue);
+
+      // Well inside the 10 s fallback: the shader frame alone confirms.
+      drawShaderFrame(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump();
+      expect(store.renderUnconfirmed, isFalse);
+
+      // The user leaves at once and Android kills the process.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      await killAndRelaunch(tester, links, store);
+
+      final controller = tester
+          .element(find.byType(FractalViewerScreen))
+          .read<FractalController>();
+      expect(controller.module.id, 'julia');
+      expect(controller.view.zoom, 7);
+    });
+
+    testWidgets('a parameter change that hangs the GPU is not reopened',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(tester, 'type=julia&zoom=7');
+      drawShaderFrame(tester);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(store.renderUnconfirmed, isFalse);
+
+      final controller = tester
+          .element(find.byType(FractalViewerScreen))
+          .read<FractalController>();
+      final iterations = (controller.params['iterations'] as num).toInt();
+      controller.updateParam('iterations', iterations + 1);
+      await tester.pump();
+      expect(store.renderUnconfirmed, isTrue);
+
+      // The driver kills the app before any shader frame finishes.
+      await killAndRelaunch(tester, links, store);
+      expect(
+          find.byType(FractalViewerScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(FractalCatalogScreen), findsOneWidget);
+    });
+
+    testWidgets('a view change alone keeps the render confirmed',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(tester, 'type=julia&zoom=7');
+      drawShaderFrame(tester);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(store.renderUnconfirmed, isFalse);
+
+      final controller = tester
+          .element(find.byType(FractalViewerScreen))
+          .read<FractalController>();
+      controller.updateView(controller.view.copyWith(zoom: 8));
+      await tester.pump();
+      expect(store.renderUnconfirmed, isFalse);
     });
 
     testWidgets('covered routes and active exports reject links until retry',
