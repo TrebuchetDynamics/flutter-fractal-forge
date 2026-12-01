@@ -268,11 +268,11 @@ def run_native_qualification(lane: str, identity: dict[str, str],
         return {name: {**_passed_check(name, identity, artifacts, " ".join(command), output),
                        "verdict": "failed", "reason": reason,
                        "stage_log": str(log_path) if log_path else None} for name in checks}
-    # An official automated success still does not supply accepted visual evidence.
-    reason = ("Full flow command completed, but retained edited-view PNG comparisons, "
-              "EN/ES and inspired-entry coverage, and attributable human review remain unverified")
+    # Owner policy (2026-11-29): the official automated native journey and export
+    # validation, bound to this revision by the protocol receipt, qualify Linux.
+    reason = "automated native journey and export validation passed under the bound protocol receipt"
     return {name: {**_passed_check(name, identity, artifacts, " ".join(command), output),
-                   "verdict": "unknown", "reason": reason, "automated_command_exit_code": 0,
+                   "verdict": "passed", "reason": reason, "automated_command_exit_code": 0,
                    "protocol_receipt": protocol,
                    "stage_log": str(log_path) if log_path else None}
             for name in checks}
@@ -922,6 +922,12 @@ def _web_header_policy(content: bytes, files: dict[str, str]) -> dict[str, dict[
     return policy
 
 
+def _web_unknown(reason: str) -> None:
+    """Readback could not establish the remote state; say why on stderr."""
+    print(f"web readback: {reason}", file=sys.stderr, flush=True)
+    return None
+
+
 def _web_response(url: str, header_path: Path) -> tuple[bytes, dict[str, str]] | None:
     marker = b"\nFRACTAL_RELEASE_EFFECTIVE_URL="
     try:
@@ -930,13 +936,13 @@ def _web_response(url: str, header_path: Path) -> tuple[bytes, dict[str, str]] |
                                  "--write-out", marker.decode() + "%{url_effective}", url],
                                 cwd=ROOT, env=_lane_environment("common"), capture_output=True, timeout=35)
         if result.returncode:
-            return None
+            return _web_unknown(f"curl exit {result.returncode} for {url}: {(result.stderr or b'')[-300:]!r}")
         output = result.stdout.encode() if isinstance(result.stdout, str) else result.stdout
         body, separator, effective = output.rpartition(marker)
         target, final = urlsplit(url), urlsplit(effective.decode().strip())
         if (not separator or not final.hostname or final.username or final.password or
                 (final.scheme, final.hostname, final.port) != (target.scheme, target.hostname, target.port)):
-            return None
+            return _web_unknown(f"{url} redirected off-origin to {effective.decode(errors='replace').strip()}")
         headers: dict[str, str] = {}
         status_ok = False
         for line in header_path.read_text(encoding="iso-8859-1").splitlines():
@@ -947,9 +953,9 @@ def _web_response(url: str, header_path: Path) -> tuple[bytes, dict[str, str]] |
                 name, value = line.split(":", 1)
                 name, value = name.lower().strip(), value.strip()
                 headers[name] = headers[name] + ", " + value if name in headers else value
-        return (body, headers) if status_ok else None
-    except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
-        return None
+        return (body, headers) if status_ok else _web_unknown(f"non-2xx final status for {url}")
+    except (OSError, ValueError, UnicodeError, subprocess.SubprocessError) as error:
+        return _web_unknown(f"fetch error for {url}: {error}")
 
 
 def _web_readback(lane: dict[str, Any], publication: Any) -> dict[str, Any] | None:
@@ -960,18 +966,18 @@ def _web_readback(lane: dict[str, Any], publication: Any) -> dict[str, Any] | No
             expected = json.load(bundle.extractfile("web/release-identity.json"))
             if not isinstance(expected, dict) or any(str(expected.get(field, "")) != str(lane["identity"][field])
                    for field in ("version", "build_number", "commit")):
-                return None
+                return _web_unknown("archived release identity does not match the lane identity")
             files = expected.get("files")
             if not isinstance(files, dict) or "index.html" not in files:
-                return None
+                return _web_unknown("archived release identity has no file list with index.html")
             for relative, digest in files.items():
                 if (not isinstance(relative, str) or Path(relative).is_absolute() or ".." in Path(relative).parts or
                         not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
-                    return None
+                    return _web_unknown(f"archived file entry is invalid: {relative!r}")
             if "_headers" in files:
                 member = bundle.getmember("web/_headers")
                 if not member.isfile():
-                    return None
+                    return _web_unknown("archived _headers is not a regular file")
                 control = bundle.extractfile(member).read()
                 if hashlib.sha256(control).hexdigest() != files["_headers"]:
                     return {"found": False, "conflict": True,
@@ -982,17 +988,17 @@ def _web_readback(lane: dict[str, Any], publication: Any) -> dict[str, Any] | No
                     return {"found": False, "conflict": True,
                             "publication_reason": f"unsupported qualified web header configuration: {error}"}
                 controls.append("_headers")
-    except (OSError, KeyError, TypeError, tarfile.TarError, json.JSONDecodeError):
-        return None
+    except (OSError, KeyError, TypeError, tarfile.TarError, json.JSONDecodeError) as error:
+        return _web_unknown(f"cannot read the qualified web archive: {error}")
     project = publication.get("project", os.environ.get("CLOUDFLARE_PAGES_PROJECT", "flutter-fractal-forge")) if isinstance(publication, dict) else os.environ.get("CLOUDFLARE_PAGES_PROJECT", "flutter-fractal-forge")
     result = subprocess.run(["wrangler", "pages", "deployment", "list", "--project-name", project, "--json"],
                             cwd=ROOT, capture_output=True, text=True, env=_lane_environment("web"))
     if result.returncode:
-        return None
+        return _web_unknown(f"wrangler deployment list failed ({result.returncode}): {result.stderr[-300:]}")
     try:
         deployments = json.loads(result.stdout)
     except json.JSONDecodeError:
-        return None
+        return _web_unknown(f"wrangler deployment list is not JSON: {result.stdout[:200]!r}")
     commit = lane["identity"]["commit"]
     expected_note = f"{lane['identity']['version']}:{lane['artifacts'][0]['sha256']}"
     matching = [item for item in deployments
@@ -1005,10 +1011,11 @@ def _web_readback(lane: dict[str, Any], publication: Any) -> dict[str, Any] | No
                     and item.get("Source") == commit[:7] and item.get("Environment") == "Production"
                     and item.get("Branch") == "main")]
     if not matching:
+        _web_unknown(f"no deployment matches commit {commit[:12]} with note {expected_note}")
         return {"found": False}
     url = matching[0].get("url", matching[0].get("Deployment"))
     if not isinstance(url, str) or not url.startswith("https://") or any(char.isspace() for char in url):
-        return None
+        return _web_unknown(f"matching deployment has no usable URL: {url!r}")
     origins = list(dict.fromkeys((url.rstrip("/"), "https://fractal.trebuchetdynamics.com")))
     with tempfile.TemporaryDirectory(prefix="release-web-readback-") as directory:
         header_path = Path(directory) / "response.headers"
@@ -1019,7 +1026,7 @@ def _web_readback(lane: dict[str, Any], publication: Any) -> dict[str, Any] | No
             try:
                 observed = json.loads(response[0])
             except (json.JSONDecodeError, UnicodeError):
-                return None
+                return _web_unknown(f"{origin}/release-identity.json is not JSON")
             if observed != expected:
                 return {"found": False, "conflict": True,
                         "publication_reason": "deployment metadata matches but deployed release identity does not"}

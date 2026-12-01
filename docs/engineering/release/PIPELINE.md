@@ -7,8 +7,12 @@ qualified, published and recorded in this repository. Platform policy lives in
 Where those documents and this one disagree about a command name, this one wins
 because it describes the scripts as they exist.
 
-GitLab is excluded by the owner's deferral. Nothing here dispatches GitLab CI,
-mirrors repositories, or authorizes a new destination.
+Owner update (2026-11-29): `./release.sh` with no arguments releases the next patch everywhere in one
+run (`scripts/release_next.py`): plan, prep PR, lanes prepare, lanes publish,
+F-Droid references, GitHub release, GitLab mirror and release, and the
+fdroiddata MR update. GitLab CI dispatch stays deferred (no runners exist); the
+GitLab mirror and releases are pushed locally with `glab`. Preview with
+`./release.sh --dry-run`; finish a partial release with `--version X.Y.Z`.
 
 ## Entry points
 

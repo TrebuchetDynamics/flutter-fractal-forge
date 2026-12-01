@@ -29,7 +29,8 @@ The journey must complete without a crash or silent placeholder substitution. Ex
 
 ### Scope and exclusions
 
-- Owner update: skip GitLab for the current full release, until explicitly resumed. GitLab login, mirroring, CI execution and GitLab release publication are deferred, not completed. Preserve all existing build, device, cross-platform journey and evidence gates; a non-GitLab execution path must satisfy them before publication. This update does not itself authorize publication or scheduling.
+- Owner update (2026-11-29): GitLab is resumed as a release destination: `./release.sh` pushes the mirror and creates a GitLab release with the same files. GitLab CI dispatch stays deferred (no runners). One command chains the two separately verified phases (prepare, then publish) and the release-wide steps; see docs/engineering/release/PIPELINE.md.
+- Earlier owner update (superseded 2026-11-29): skip GitLab for the current full release, until explicitly resumed. GitLab login, mirroring, CI execution and GitLab release publication are deferred, not completed. Preserve all existing build, device, cross-platform journey and evidence gates; a non-GitLab execution path must satisfy them before publication. This update does not itself authorize publication or scheduling.
 - Owner release policy: all releases target production by default. Play defaults to the production track with completed status; GitHub releases default to published rather than draft. Nonproduction/draft output requires an explicit override. An explicit release request supplies publication authority under the [standing release defaults](#standing-release-defaults), but never waives qualification.
 - Android, web, and Linux must each meet the complete journey bar. Platform-specific save mechanisms can differ.
 - Unverified and inspired entries can remain available with clear qualifications. Do not imply that they are certified formulas or exact geometric constructions.
@@ -44,7 +45,7 @@ Owner decision (2026-10-29): “Yes always. Those are the defaults. Document thi
 - Production is the default: Play production/completed, published non-prerelease GitHub releases, and the existing production website. Use draft or nonproduction output only when explicitly requested.
 - Attempt requested platforms independently. A lane-local failure or unavailable prerequisite blocks that lane, not other qualified lanes. Report each platform's actual build, qualification and publication result, with exact failure or unavailability reasons.
 - Keep preparation and publication as separate verified invocations. Reuse the frozen source/version/artifacts and preserve all source-integrity, signing, device/browser, privacy, compatibility, evidence, hardware/human-review and remote-readback requirements. Missing proof never becomes a pass. Reconcile ambiguous remote writes before retrying.
-- GitLab remains excluded until explicitly resumed. No new destination, paid runner, credential change or destructive action outside existing consent is implied.
+- Owner update (2026-11-29): GitLab mirror and releases are resumed; GitLab CI dispatch stays deferred. No other new destination, paid runner, credential change or destructive action outside existing consent is implied.
 - Ordinary coding, planning, documentation and prepare-only requests do not authorize publication. Existing task-specific exclusions and user pauses remain in force.
 
 This decision supersedes the separate post-preparation owner-approval requirement in older release plans for an explicit release request. It does not retroactively qualify an old candidate, alter historical evidence or change any technical gate.
