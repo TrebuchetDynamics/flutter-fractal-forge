@@ -223,6 +223,23 @@ void main() {
     expect(changed, foldRaymarchBudgetPaths.toSet());
   });
 
+  test('render confirmation is a source-only successor to the fold budget', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage = stages.last;
+    expect(stage['task'], renderConfirmFramesTask);
+    expect(stages[stages.length - 2]['task'], foldRaymarchBudgetTask);
+    expect(stage['semantic_deltas'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+    final changed = <String>{};
+    for (final record in (stage['binding_maps'] as Map).values) {
+      final before = record['before'] as Map;
+      final after = record['after'] as Map;
+      changed.addAll(
+          before.keys.cast<String>().where((p) => before[p] != after[p]));
+    }
+    expect(changed, renderConfirmFramesPaths.toSet());
+  });
+
   test('phone slider successor binds exactly HUD and provenance helpers', () {
     final stages = orderedVisualStages(readVisualStages());
     final stage = stages.singleWhere((s) => s['task'] == phoneSliderTask);

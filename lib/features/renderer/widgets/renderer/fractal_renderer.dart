@@ -177,6 +177,10 @@ class FractalRenderer extends StatefulWidget {
   /// Defaults to [DateTime.now]; injectable for deterministic input tests.
   final DateTime Function() gestureClock;
 
+  /// Called each time a frame that draws the loaded shader is built. The
+  /// viewer uses it to confirm the GPU finished such a frame.
+  final VoidCallback? onShaderFrame;
+
   /// Creates a [FractalRenderer] widget.
   const FractalRenderer({
     Key? key,
@@ -195,6 +199,7 @@ class FractalRenderer extends StatefulWidget {
     this.showRendererIndicator = true,
     this.renderSnapshotSink,
     this.gestureClock = DateTime.now,
+    this.onShaderFrame,
   }) : super(key: key);
 
   @override
@@ -673,6 +678,7 @@ class _FractalRendererState extends State<FractalRenderer>
         animation: _animationController,
         builder: (context, child) {
           final now = DateTime.now();
+          widget.onShaderFrame?.call();
           if (!_firstFrameLogged) {
             _firstFrameLogged = true;
             final dt =

@@ -60,6 +60,13 @@ const foldRaymarchBudgetPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const renderConfirmFramesTask = 'RENDER-CONFIRM-FRAMES-127';
+const renderConfirmFramesPaths = [
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -432,6 +439,7 @@ void validateVisualStage(Map stage) {
         'test/migration/support/visual_presentation_evolution.dart',
       ],
     foldRaymarchBudgetTask => foldRaymarchBudgetPaths,
+    renderConfirmFramesTask => renderConfirmFramesPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -568,7 +576,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == unusedHelpersTask ||
       stage['task'] == pascalUlamPrimesTask ||
       stage['task'] == apollonianGpuHangTask ||
-      stage['task'] == foldRaymarchBudgetTask;
+      stage['task'] == foldRaymarchBudgetTask ||
+      stage['task'] == renderConfirmFramesTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
