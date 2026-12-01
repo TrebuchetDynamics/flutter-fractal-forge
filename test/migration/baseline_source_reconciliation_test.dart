@@ -233,6 +233,7 @@ void main() {
       sacksSpiralTask,
       apollonianGpuHangTask,
       foldRaymarchBudgetTask,
+      renderConfirmFramesTask,
       lichtenbergGrowthBudgetTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -306,6 +307,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == apollonianGpuHangTask);
     final foldRaymarchBudget =
         candidates.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
+    final renderConfirmFrames =
+        candidates.singleWhere((s) => s['task'] == renderConfirmFramesTask);
     final lichtenbergGrowthBudget =
         candidates.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
     expect(
@@ -354,6 +357,7 @@ void main() {
         sacks,
         apollonianGpuHang,
         foldRaymarchBudget,
+        renderConfirmFrames,
         lichtenbergGrowthBudget,
       ]);
       for (final id in maps.keys.cast<String>()) {

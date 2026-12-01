@@ -223,11 +223,29 @@ void main() {
     expect(changed, foldRaymarchBudgetPaths.toSet());
   });
 
-  test('Lichtenberg budget is a source-only successor to the fold budget', () {
+  test('render confirmation is a source-only successor to the fold budget', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage =
+        stages.singleWhere((s) => s['task'] == renderConfirmFramesTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], foldRaymarchBudgetTask);
+    expect(stage['semantic_deltas'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+    final changed = <String>{};
+    for (final record in (stage['binding_maps'] as Map).values) {
+      final before = record['before'] as Map;
+      final after = record['after'] as Map;
+      changed.addAll(
+          before.keys.cast<String>().where((p) => before[p] != after[p]));
+    }
+    expect(changed, renderConfirmFramesPaths.toSet());
+  });
+
+  test('Lichtenberg budget is a source-only successor to render confirmation',
+      () {
     final stages = orderedVisualStages(readVisualStages());
     final stage =
         stages.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], foldRaymarchBudgetTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], renderConfirmFramesTask);
     expect(stage['semantic_deltas'], isEmpty);
     expect(stage['compiled_artifacts'], isEmpty);
     final changed = <String>{};

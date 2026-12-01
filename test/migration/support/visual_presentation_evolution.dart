@@ -60,6 +60,13 @@ const foldRaymarchBudgetPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const renderConfirmFramesTask = 'RENDER-CONFIRM-FRAMES-127';
+const renderConfirmFramesPaths = [
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const lichtenbergGrowthBudgetTask = 'LICHTENBERG-GROWTH-BUDGET-125';
 const lichtenbergGrowthBudgetPaths = [
   'shaders/cellular_and_stochastic/lichtenberg_growth_gpu.frag',
@@ -438,6 +445,7 @@ void validateVisualStage(Map stage) {
         'test/migration/support/visual_presentation_evolution.dart',
       ],
     foldRaymarchBudgetTask => foldRaymarchBudgetPaths,
+    renderConfirmFramesTask => renderConfirmFramesPaths,
     lichtenbergGrowthBudgetTask => lichtenbergGrowthBudgetPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -576,6 +584,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == pascalUlamPrimesTask ||
       stage['task'] == apollonianGpuHangTask ||
       stage['task'] == foldRaymarchBudgetTask ||
+      stage['task'] == renderConfirmFramesTask ||
       stage['task'] == lichtenbergGrowthBudgetTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
