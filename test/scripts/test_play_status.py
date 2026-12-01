@@ -57,7 +57,8 @@ def fake_api(temp):
         "    response = {}",
         "if '-o' in args:",
         "    Path(args[args.index('-o') + 1]).write_text(json.dumps(response))",
-        "    print('200', end='')",
+        "    if '-w' in args:",
+        "        print('200', end='')",
         "else:",
         "    print(json.dumps(response))",
         "",
@@ -114,11 +115,12 @@ def read_calls(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def run_upload(temp, environment):
+def run_upload(temp, environment, *, valid_bundletool=True):
     # The uploader binds relative build metadata to its own project root.
     project = temp / "project"
     (project / "scripts/ci").mkdir(parents=True)
-    for relative in ("scripts/build-upload-playstore.sh", "scripts/ci/play-api.sh"):
+    for relative in ("scripts/build-upload-playstore.sh", "scripts/ci/play-api.sh",
+                     "scripts/ci/bundletool.sh"):
         (project / relative).write_bytes((ROOT / relative).read_bytes())
     (project / "play-console-upload").mkdir()
     (project / "play-console-upload/LATEST_BUILD_INFO.txt").write_text(
@@ -127,9 +129,10 @@ def run_upload(temp, environment):
     aab = temp / "app.aab"
     aab.write_bytes(b"test bundle")
     jar = temp / "bundletool.jar"
-    jar.touch()
+    jar.write_bytes(b"" if valid_bundletool else b"corrupt cache")
     for name, script in {
         "java": '''
+            [ "$1" = -jar ] && [ "$2" = "$BUNDLETOOL_JAR" ] || exit 99
             case "$*" in
               *versionName*) echo 1.1.119 ;;
               *versionCode*) echo 119 ;;
@@ -137,7 +140,7 @@ def run_upload(temp, environment):
             esac
         ''',
         "sha256sum": '''
-            if [ "$1" = "$BUNDLETOOL_JAR" ]; then
+            if [ "$1" = "$BUNDLETOOL_JAR" ] && [ ! -s "$1" ]; then
               echo a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
             else
               exec /usr/bin/sha256sum "$@"
@@ -195,6 +198,18 @@ def test_play_credentials_stay_off_curl_argv(tmp_path, entrypoint):
         for auth_file in call["auth_files"].values():
             assert auth_file["mode"] == 0o600
             assert not Path(auth_file["path"]).exists()
+
+
+def test_upload_rejects_bad_bundletool_download_before_contacting_play(tmp_path):
+    environment, trace = fake_api(tmp_path)
+    result = run_upload(tmp_path, environment, valid_bundletool=False)
+
+    assert result.returncode == 1, result.stderr
+    assert "[build-upload-playstore] ERROR: bundletool checksum verification failed" in result.stderr
+    (download,) = read_calls(trace)
+    assert download["url"].startswith("https://github.com/google/bundletool/releases/download/")
+    assert not (tmp_path / "bundletool.jar.download").exists()
+    assert not (tmp_path / "receipt.json").exists()
 
 
 def test_pretty_output_is_human_readable(tmp_path):

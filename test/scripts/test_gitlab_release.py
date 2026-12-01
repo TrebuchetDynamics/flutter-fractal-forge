@@ -267,7 +267,8 @@ class ReleaseWorkerTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for name in ('scripts/release.sh', 'scripts/ci/build.sh', 'scripts/ci/identity.sh',
-                     'scripts/ci/android-signing.sh', 'docs/play-store-localized-listings.json',
+                     'scripts/ci/android-signing.sh', 'scripts/ci/bundletool.sh',
+                     'docs/play-store-localized-listings.json',
                      'assets/icon/ic_launcher_512.png', 'android/play-upload-cert-sha1.txt'):
             self.copy(name)
         self.write('fdroid/version.properties', 'versionName=1.2.3\nversionCode=3\n')
