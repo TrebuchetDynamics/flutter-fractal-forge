@@ -234,9 +234,9 @@ fi
 command -v "$FLUTTER_BIN" >/dev/null 2>&1 || {
   echo "[fdroid] ERROR: Flutter executable not found: $FLUTTER_BIN" >&2; exit 1;
 }
-"$FLUTTER_BIN" --version | head -n1 | grep -Fq "Flutter $FLUTTER_VERSION" || {
+if ! v="$("$FLUTTER_BIN" --version)" || [[ "${v%%$'\n'*}" != *"Flutter $FLUTTER_VERSION"* ]]; then
   echo "[fdroid] ERROR: official recipe requires Flutter $FLUTTER_VERSION" >&2; exit 1;
-}
+fi
 
 ABIS=("armeabi-v7a" "arm64-v8a" "x86_64")
 ABI_CODES=(1 2 3)

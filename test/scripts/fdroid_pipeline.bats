@@ -148,7 +148,28 @@ SH
   [[ "$output" == *"F-Droid APK must be unsigned"* ]]
 }
 
-@test "full pipeline builds and stages an unsigned source artifact with provenance" {
+@test "pipeline rejects a wrong Flutter version even when a later line mentions the pin" {
+  flutter="$BATS_TEST_TMPDIR/flutter"
+  export FDROID_FLUTTER_VERSION="$(cat "$REPO_ROOT/fdroid/flutter.version")"
+  cat >"$flutter" <<'SH'
+#!/usr/bin/env bash
+[[ "$*" == "--version" ]] || exit 64
+printf 'Flutter 0.0.0 • channel stable\nPinned SDK: Flutter %s\n' "$FDROID_FLUTTER_VERSION"
+SH
+  chmod +x "$flutter"
+
+  run "$REPO_ROOT/scripts/build-fdroid.sh" \
+    --flutter-bin="$flutter" \
+    --version="$RELEASE_VERSION" \
+    --build-number="$RELEASE_BUILD_NUMBER" \
+    --commit="$COMMIT" \
+    --output-dir="$OUTPUT_DIR"
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"[fdroid] ERROR: official recipe requires Flutter $FDROID_FLUTTER_VERSION"* ]]
+}
+
+@test "full pipeline accepts verbose pinned Flutter and stages unsigned artifacts with provenance" {
   tools="$BATS_TEST_TMPDIR/build-tools"
   mkdir -p "$tools"
   # The build script enforces fdroid/flutter.version, so the fake tool must
@@ -159,6 +180,8 @@ SH
 #!/usr/bin/env bash
 if [[ "${1:-}" == "--version" ]]; then
   echo "Flutter $FDROID_FLUTTER_VERSION • channel stable"
+  # Write 2,000 lines total and more than a pipe buffer can hold.
+  printf 'Additional Flutter SDK version output: details about the framework, engine and tools (line %04d)\n' {2..2000}
   exit 0
 fi
 if [[ "${1:-}" == "pub" && "${2:-}" == "get" ]]; then
