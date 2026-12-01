@@ -1,40 +1,65 @@
-"""Read-only Play status: hermetic API doubles, no network and no publication."""
+"""Play status and publisher auth against a hermetic API double."""
 
+import base64
 import json
 import os
 from pathlib import Path
 import subprocess
 import textwrap
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 NL = "\n"
 
 
 def fake_api(temp):
-    """Fake curl/openssl pair that records every request method and URL."""
+    """Fake curl/openssl pair that records argv and the auth files curl receives."""
     bin_dir = temp / "bin"
     bin_dir.mkdir()
     calls = temp / "curl.calls"
     curl = bin_dir / "curl"
     curl.write_text(NL.join([
         "#!/usr/bin/env python3",
-        "import json, os, sys",
+        "import json, os, stat, sys",
+        "from pathlib import Path",
         "args = sys.argv[1:]",
         "url = next(arg for arg in reversed(args) if arg.startswith('https://'))",
         "method = args[args.index('-X') + 1] if '-X' in args else 'GET'",
-        "open(os.environ['FAKE_CURL_CALLS'], 'a').write(method + ' ' + url + '\\n')",
+        "auth_files = {}",
+        "for option, value in zip(args, args[1:]):",
+        "    prefix = {'-H': '@', '--data-urlencode': 'assertion@'}.get(option)",
+        "    if not prefix or not value.startswith(prefix):",
+        "        continue",
+        "    if option == '--data-urlencode' and '=' in value:",
+        "        continue  # curl parses name=content before name@filename",
+        "    path = Path(value[len(prefix):]).resolve()",
+        "    auth_files[option] = {'path': str(path), 'mode': stat.S_IMODE(path.stat().st_mode),",
+        "                          'content': path.read_text()}",
+        "call = dict(method=method, url=url, args=args, auth_files=auth_files)",
+        "with open(os.environ['FAKE_CURL_CALLS'], 'a') as calls:",
+        "    calls.write(json.dumps(call) + '\\n')",
         "if 'oauth2.googleapis.com/token' in url:",
-        "    print(json.dumps({'access_token': 'test-token'}))",
+        "    if os.environ.get('FAKE_OAUTH_REJECT') == '1':",
+        "        sys.exit(22)",
+        "    response = {'access_token': 'test-token'}",
         "elif url.endswith('/edits') and method == 'POST':",
-        "    print(json.dumps({'id': 'draft-edit'}))",
+        "    response = {'id': 'draft-edit'}",
+        "elif url.endswith('/bundles?uploadType=media'):",
+        "    response = {'versionCode': 119}",
         "elif '/tracks/production' in url:",
-        "    print(json.dumps({'track': 'production', 'releases': [",
-        "        {'name': 'Fractal Forge 1.1.119 (119)', 'versionCodes': ['119'], 'status': 'completed'}]}))",
+        "    response = {'track': 'production', 'releases': [",
+        "        {'name': 'Fractal Forge 1.1.119 (119)', 'versionCodes': ['119'], 'status': 'completed'}]}",
         "elif url.endswith('/bundles'):",
-        "    print(json.dumps({'bundles': [",
-        "        {'versionCode': 118, 'sha256': 'aa'}, {'versionCode': 119, 'sha256': 'bb'}]}))",
+        "    response = {'bundles': [",
+        "        {'versionCode': 118, 'sha256': 'aa'}, {'versionCode': 119, 'sha256': 'bb'}]}",
         "else:",
-        "    print('{}')",
+        "    response = {}",
+        "if '-o' in args:",
+        "    Path(args[args.index('-o') + 1]).write_text(json.dumps(response))",
+        "    print('200', end='')",
+        "else:",
+        "    print(json.dumps(response))",
         "",
     ]))
     curl.chmod(0o755)
@@ -48,10 +73,13 @@ def fake_api(temp):
     credentials = temp / "service-account.json"
     credentials.write_text(json.dumps({"client_email": "release@example.invalid",
                                        "private_key": "test-key"}))
+    # A valid TMPDIR that would make curl misparse a literal assertion@<path>.
+    scratch = temp / "scratch=private"
+    scratch.mkdir()
     environment = os.environ.copy()
     environment.update(PATH=str(bin_dir) + os.pathsep + environment.get("PATH", ""),
-                       TMPDIR=str(temp), PLAY_SERVICE_ACCOUNT_JSON=str(credentials),
-                       FAKE_CURL_CALLS=str(calls), PLAY_TRACK="production")
+                       TMPDIR=str(scratch), PLAY_SERVICE_ACCOUNT_JSON=str(credentials),
+                       FAKE_CURL_CALLS=str(calls), FAKE_OAUTH_REJECT="0", PLAY_TRACK="production")
     return environment, calls
 
 
@@ -73,13 +101,100 @@ def test_status_reports_the_live_track_without_publishing(tmp_path):
     assert status["bundleSha256"]["119"] == "bb"
     assert status["releases"][0]["status"] == "completed"
 
-    requests = calls.read_text().splitlines()
+    requests = [f"{call['method']} {call['url']}" for call in read_calls(calls)]
     edit_posts = [line for line in requests if line.startswith("POST ") and line.endswith("/edits")]
     deletes = [line for line in requests if line.startswith("DELETE ")]
     assert len(edit_posts) == 1, requests
     assert len(deletes) == 1, requests
     forbidden = [line for line in requests if "upload" in line or ":commit" in line]
     assert forbidden == []
+
+
+def read_calls(path):
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def run_upload(temp, environment):
+    # The uploader binds relative build metadata to its own project root.
+    project = temp / "project"
+    (project / "scripts/ci").mkdir(parents=True)
+    for relative in ("scripts/build-upload-playstore.sh", "scripts/ci/play-api.sh"):
+        (project / relative).write_bytes((ROOT / relative).read_bytes())
+    (project / "play-console-upload").mkdir()
+    (project / "play-console-upload/LATEST_BUILD_INFO.txt").write_text(
+        "versionName=1.1.119\nbuildNumber=119\n"
+    )
+    aab = temp / "app.aab"
+    aab.write_bytes(b"test bundle")
+    jar = temp / "bundletool.jar"
+    jar.touch()
+    for name, script in {
+        "java": '''
+            case "$*" in
+              *versionName*) echo 1.1.119 ;;
+              *versionCode*) echo 119 ;;
+              *@package*) echo com.trebuchetdynamics.fractal.forge ;;
+            esac
+        ''',
+        "sha256sum": '''
+            if [ "$1" = "$BUNDLETOOL_JAR" ]; then
+              echo a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+            else
+              exec /usr/bin/sha256sum "$@"
+            fi
+        ''',
+    }.items():
+        stub = temp / "bin" / name
+        stub.write_text("#!/bin/sh\n" + textwrap.dedent(script))
+        stub.chmod(0o755)
+    return subprocess.run(
+        ["bash", str(project / "scripts/build-upload-playstore.sh"), "--prebuilt-aab", str(aab),
+         "--expected-version", "1.1.119", "--expected-build-number", "119"],
+        cwd=project, text=True, capture_output=True, timeout=30,
+        env={**environment, "BUNDLETOOL_JAR": str(jar), "PLAY_RELEASE_STATUS": "completed",
+             "PLAY_PACKAGE_NAME": "com.trebuchetdynamics.fractal.forge",
+             "PLAY_LISTINGS_JSON": "", "PLAY_LISTING_TITLE": "", "PLAY_LISTING_ICON": "",
+             "PLAY_RECEIPT_PATH": str(temp / "receipt.json")},
+    )
+
+
+@pytest.mark.parametrize("entrypoint", ["status", "upload", "upload_oauth_rejected"])
+def test_play_credentials_stay_off_curl_argv(tmp_path, entrypoint):
+    environment, trace = fake_api(tmp_path)
+    if entrypoint == "upload_oauth_rejected":
+        environment["FAKE_OAUTH_REJECT"] = "1"
+    if entrypoint == "status":
+        result = run_status(tmp_path, environment=environment)
+    else:
+        result = run_upload(tmp_path, environment)
+    receipt = tmp_path / "receipt.json"
+    if entrypoint == "upload_oauth_rejected":
+        assert result.returncode != 0
+        assert "could not exchange the Play service-account assertion for a token" in result.stderr
+        assert not receipt.exists()
+    else:
+        assert result.returncode == 0, result.stderr
+    if entrypoint == "upload":
+        assert "Upload complete:" in result.stdout
+        assert json.loads(receipt.read_text())["postCommitVerified"] is True
+
+    oauth, *publisher = read_calls(trace)
+    assert oauth["url"] == "https://oauth2.googleapis.com/token"
+    assert not any(arg.startswith("assertion=") for arg in oauth["args"])
+    assertion_file = oauth["auth_files"]["--data-urlencode"]
+    header, claims, signature = assertion_file["content"].split(".")
+    assert base64.urlsafe_b64decode(header + "==") == b'{"alg":"RS256","typ":"JWT"}'
+    assert json.loads(base64.urlsafe_b64decode(claims + "=="))["aud"] == oauth["url"]
+    assert signature == "c2lnbmF0dXJl"  # base64url of the openssl stub's signature, no newline
+    assert bool(publisher) == (entrypoint != "upload_oauth_rejected")
+    for call in [oauth, *publisher]:
+        assert not any("test-token" in arg or assertion_file["content"] in arg for arg in call["args"])
+    for call in publisher:
+        assert call["auth_files"]["-H"]["content"] == "Authorization: Bearer test-token\n"
+    for call in [oauth, *publisher]:
+        for auth_file in call["auth_files"].values():
+            assert auth_file["mode"] == 0o600
+            assert not Path(auth_file["path"]).exists()
 
 
 def test_pretty_output_is_human_readable(tmp_path):
