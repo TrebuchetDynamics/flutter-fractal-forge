@@ -813,6 +813,8 @@
   "exportFormatWebp": "WebP",
 
   "homeLinkBusy": "Finish the current operation, then open the link again.",
+  "homeLinkRenderUnconfirmed": "The previous viewer did not finish rendering, so the link was not opened.",
+  "homeOpenLinkAnyway": "Open link anyway",
   "homeUnknownFractalType": "Unknown fractal type: {type}",
   "@homeUnknownFractalType": {
     "placeholders": {

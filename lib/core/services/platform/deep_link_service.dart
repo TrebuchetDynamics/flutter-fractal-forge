@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
@@ -19,6 +20,9 @@ class DeepLinkService {
   static Uri? _initialBrowserUri;
   static Uri get initialBrowserUri => _initialBrowserUri ?? Uri.base;
   static void captureInitialBrowserUri() => _initialBrowserUri = Uri.base;
+
+  @visibleForTesting
+  static set debugInitialBrowserUri(Uri? uri) => _initialBrowserUri = uri;
 
   static const String scheme = DeepLinkCodec.scheme;
   static const String host = DeepLinkCodec.host;

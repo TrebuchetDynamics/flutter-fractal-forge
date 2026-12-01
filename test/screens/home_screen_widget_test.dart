@@ -266,6 +266,73 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    group('initial browser link', () {
+      void setBrowserLink() {
+        DeepLinkService.debugInitialBrowserUri =
+            Uri.parse('https://preview.example/?type=julia&zoom=7');
+        addTearDown(() => DeepLinkService.debugInitialBrowserUri = null);
+      }
+
+      for (final hasSnapshot in [true, false]) {
+        testWidgets(
+            'waits for opt-in after an unconfirmed render '
+            '(${hasSnapshot ? 'with' : 'without'} a snapshot)', (tester) async {
+          final links = await platformLinks();
+          final store = await ViewerSessionStore.create();
+          if (hasSnapshot) {
+            await tester.pumpWidget(linkedApp(links, store));
+            await tester.pumpAndSettle();
+            await deliverLink(tester, 'type=julia&zoom=3');
+            expect(store.renderUnconfirmed, isTrue);
+            setBrowserLink();
+            await killAndRelaunch(tester, links, store);
+            expect(store.load()!.viewerActive, isFalse);
+          } else {
+            await store.markRenderUnconfirmed();
+            setBrowserLink();
+            await tester.pumpWidget(linkedApp(links, store));
+            await tester.pumpAndSettle();
+          }
+
+          expect(find.byType(FractalCatalogScreen), findsOneWidget);
+          expect(find.byType(FractalViewerScreen, skipOffstage: false),
+              findsNothing);
+          expect(store.renderUnconfirmed, isFalse);
+          expect(
+              find.text('The previous viewer did not finish rendering, '
+                  'so the link was not opened.'),
+              findsOneWidget);
+          final action =
+              find.widgetWithText(SnackBarAction, 'Open link anyway');
+          expect(action, findsOneWidget);
+
+          await tester.tap(action);
+          await tester.pumpAndSettle();
+          final controller = tester
+              .element(find.byType(FractalViewerScreen))
+              .read<FractalController>();
+          expect(controller.module.id, 'julia');
+          expect(controller.view.zoom, 7);
+        });
+      }
+
+      testWidgets('opens directly without an unconfirmed render',
+          (tester) async {
+        final links = await platformLinks();
+        final store = await ViewerSessionStore.create();
+        setBrowserLink();
+        await tester.pumpWidget(linkedApp(links, store));
+        await tester.pumpAndSettle();
+
+        final controller = tester
+            .element(find.byType(FractalViewerScreen))
+            .read<FractalController>();
+        expect(controller.module.id, 'julia');
+        expect(controller.view.zoom, 7);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    });
+
     void drawShaderFrame(WidgetTester tester) {
       tester
           .widget<FractalRenderer>(
