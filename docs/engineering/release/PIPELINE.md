@@ -7,8 +7,12 @@ qualified, published and recorded in this repository. Platform policy lives in
 Where those documents and this one disagree about a command name, this one wins
 because it describes the scripts as they exist.
 
-GitLab is excluded by the owner's deferral. Nothing here dispatches GitLab CI,
-mirrors repositories, or authorizes a new destination.
+Owner update (2026-11-29): `./release.sh` with no arguments releases the next patch everywhere in one
+run (`scripts/release_next.py`): plan, prep PR, lanes prepare, lanes publish,
+F-Droid references, GitHub release, GitLab mirror and release, and the
+fdroiddata MR update. GitLab CI dispatch stays deferred (no runners exist); the
+GitLab mirror and releases are pushed locally with `glab`. Preview with
+`./release.sh --dry-run`; finish a partial release with `--version X.Y.Z`.
 
 ## Entry points
 
@@ -227,7 +231,8 @@ consumed-code check.
 ## Release ritual
 
 1. Decide the version code from `scripts/ci/play-status.sh`, not from memory.
-2. Commit `fdroid/version.properties` + `fastlane/metadata/android/en-US/changelogs/<build>.txt`.
+2. Commit `fdroid/version.properties` + `fastlane/metadata/android/en-US/changelogs/<build>.txt`,
+   plus identical F-Droid copies `<build>1.txt`, `<build>2.txt` and `<build>3.txt`.
 3. `scripts/release-play.sh --dry-run --play-status-json <status.json>` to see the
    plan and the version-code verdict without touching anything.
 4. Run the real pipeline; keep the artifact directory.

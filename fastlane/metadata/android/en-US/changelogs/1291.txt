@@ -1,0 +1,1 @@
+Fixed: 3D Apollonian Sphere Packing, Tglad's Formula, Hartverdrahtet and Amazing Box could freeze or close the app on some phones. They now render quickly. If the app closes while a fractal is still loading, it no longer reopens that fractal on the next launch, and a fractal you just opened is restored correctly after Android closes the app.

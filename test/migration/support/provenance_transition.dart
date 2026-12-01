@@ -334,6 +334,24 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == perturbationOrbitCacheKeyTask ||
           s['task'] == historyReplayModuleIdTask ||
           s['task'] == androidGallerySaveTask ||
+          s['task'] == mandelbrotDf2Task ||
+          s['task'] == exportCaptureSizeLimitTask ||
+          s['task'] == diagnosticShareUtf8Task ||
+          s['task'] == contactSheetAspectTask ||
+          s['task'] == wallpaperStyleWorkerTask ||
+          s['task'] == unusedHelpersTask ||
+          s['task'] == langtonAntTask ||
+          s['task'] == langtonAntPlaybackTask ||
+          s['task'] == pascalUlamPrimesTask ||
+          s['task'] == apollonianGpuHangTask ||
+          s['task'] == foldRaymarchBudgetTask ||
+          s['task'] == renderConfirmFramesTask ||
+          s['task'] == lichtenbergGrowthBudgetTask ||
+          s['task'] == coralGrowthPositionsTask ||
+          s['task'] == viewerSessionDebounceTask ||
+          s['task'] == webReloadCrashGuardTask ||
+          s['task'] == offsetDefaultViewsTask ||
+          s['task'] == sharedWebLinkViewPathTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();

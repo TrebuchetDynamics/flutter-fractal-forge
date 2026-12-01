@@ -1,0 +1,1 @@
+New: Ulam and Sacks prime spirals in Number Theory. Langton's Ant now runs an exact multicolor ant with an L/R rule you set, and plays step by step so the pattern grows on screen. The Pascal / Ulam spiral now shows only true primes.

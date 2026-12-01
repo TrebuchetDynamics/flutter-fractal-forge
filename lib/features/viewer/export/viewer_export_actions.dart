@@ -259,6 +259,10 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
 
   Future<void> _shareCurrentImage(BuildContext context) async {
     if (_exportSession.phase != ViewerExportPhase.idle) return;
+    if (_activeController(context).module.id == 'langton_ant') {
+      await _exportLangtonAnt(context, share: true);
+      return;
+    }
     if (!_freezeNumberWallForExport(context)) return;
     _log.info('action', 'Quick share image');
     final shouldResumeAutoExplore = _pauseAutoExploreForExportFlow();
@@ -282,7 +286,12 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   }
 
   Future<void> _openExport(BuildContext context) async {
-    if (_exportFlowActive || !_freezeNumberWallForExport(context)) return;
+    if (_exportFlowActive) return;
+    if (_activeController(context).module.id == 'langton_ant') {
+      await _exportLangtonAnt(context);
+      return;
+    }
+    if (!_freezeNumberWallForExport(context)) return;
     _log.info('action', 'Open export');
     final controller = _activeController(context);
     final shouldResumeAutoExplore = _pauseAutoExploreForExportFlow();
@@ -321,16 +330,90 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     );
   }
 
+  Future<void> _exportLangtonAnt(BuildContext context,
+      {bool share = false}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final boundary = _activeBoundaryKey();
+    if (boundary.currentContext == null) {
+      ScaffoldMessenger.of(context).showSnackBar(appFeedbackSnackBar(
+          message: l10n.langtonAntComputing, success: false));
+      return;
+    }
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _exportSession = _exportSession
+          .openSheet(resumeAutoExploreWhenFinished: false)
+          .startExport();
+    });
+    try {
+      await _exportService.coordinator.run<void>(ExportKind.image, (token) async {
+        final png = await _exportService.capturePng(boundary, pixelRatio: ratio);
+        token.throwIfCancelled();
+        if (!await _exportService.chooseLinuxExportDirectory()) return;
+        token.throwIfCancelled();
+        final decoded = img.decodePng(png);
+        if (decoded == null) throw const FormatException('Invalid PNG data');
+        final result = await _exportService.saveExportBytes(
+          png,
+          filename: _exportService.generateFilename(
+              format: ExportFormat.png, fractalType: 'langton_ant'),
+          format: ExportFormat.png,
+          width: decoded.width,
+          height: decoded.height,
+        );
+        await _exportService.saveExportResult(result);
+        if (share) await _exportService.shareExportResult(result);
+        if (mounted) {
+          messenger.showSnackBar(appFeedbackSnackBar(
+            message: result.galleryCopyFailed
+                ? l10n.exportSavedAppFolderOnly
+                : l10n.exportSaved,
+            success: true,
+          ));
+        }
+      });
+    } on ExportCancelledException {
+      _log.info('export', 'Langton ant export cancelled');
+    } catch (error) {
+      if (mounted) {
+        messenger.showSnackBar(appFeedbackSnackBar(
+            message: l10n.exportFailed(error.toString()), success: false));
+      }
+    } finally {
+      if (mounted) setState(_finishExportFlow);
+    }
+  }
+
   Future<void> _performExport(
     BuildContext context,
     ExportOptions options, {
     required bool shareAfterSave,
   }) async {
-    final controller = _activeController(context);
-    final boundaryKey = _activeBoundaryKey();
     final l10n = AppLocalizations.of(context)!;
     final boundarySize = MediaQuery.of(context).size;
     final physicalScreenSize = View.of(context).physicalSize;
+    final targetDims = options.getTargetDimensions(
+      boundarySize.width,
+      boundarySize.height,
+      physicalScreenWidth: physicalScreenSize.width,
+      physicalScreenHeight: physicalScreenSize.height,
+    );
+    try {
+      ExportSizePolicy.validateTargetDimensions(targetDims.$1, targetDims.$2);
+    } on StateError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        appFeedbackSnackBar(
+          message: l10n.exportFailed(error.toString()),
+          success: false,
+        ),
+      );
+      setState(_finishExportFlow);
+      return;
+    }
+
+    final controller = _activeController(context);
+    final boundaryKey = _activeBoundaryKey();
     final previousTransparency = controller.transparentBackground;
     final numberWallCapture = _numberWallExportCapture;
     final exportModule = numberWallCapture?.module ?? controller.module;
@@ -469,6 +552,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             result = await _performFallbackPngExport(
               boundaryKey: boundaryKey,
               options: options,
+              targetDims: targetDims,
               screenWidth: boundarySize.width,
               screenHeight: boundarySize.height,
               physicalScreenWidth: physicalScreenSize.width,
@@ -659,9 +743,10 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             pixelRatio: devicePixelRatio.clamp(1.0, 3.0).toDouble(),
           );
           token.throwIfCancelled();
-          final styled = _exportService.applyWallpaperStyle(
+          final styled = await _exportService.applyWallpaperStyleInWorker(
             pngBytes,
             style: options.style.name,
+            cancellationToken: token,
           );
           token.throwIfCancelled();
 
@@ -745,6 +830,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   Future<ExportResult> _performFallbackPngExport({
     required GlobalKey boundaryKey,
     required ExportOptions options,
+    required (int, int) targetDims,
     required double screenWidth,
     required double screenHeight,
     required double physicalScreenWidth,
@@ -753,27 +839,19 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     required ExportCancellationToken cancellationToken,
   }) async {
     cancellationToken.throwIfCancelled();
-    final pixelRatio = options
-        .calculatePixelRatio(
-          screenWidth,
-          screenHeight,
-          physicalScreenWidth: physicalScreenWidth,
-          physicalScreenHeight: physicalScreenHeight,
-        )
-        .clamp(1.0, 8.0);
-    var bytes = await _exportService.capturePng(
-      boundaryKey,
-      pixelRatio: pixelRatio,
-    );
-    cancellationToken.throwIfCancelled();
-    final targetDims = options.getTargetDimensions(
+    final pixelRatio = options.calculatePixelRatio(
       screenWidth,
       screenHeight,
       physicalScreenWidth: physicalScreenWidth,
       physicalScreenHeight: physicalScreenHeight,
     );
-    bytes = await _exportService.resizePngInWorker(
-      bytes,
+    final capturedBytes = await _exportService.capturePng(
+      boundaryKey,
+      pixelRatio: pixelRatio,
+    );
+    cancellationToken.throwIfCancelled();
+    final bytes = await _exportService.resizePngInWorker(
+      capturedBytes,
       width: targetDims.$1,
       height: targetDims.$2,
       quoteText: options.quoteText,

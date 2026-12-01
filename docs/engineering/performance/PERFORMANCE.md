@@ -45,6 +45,37 @@ It attempts to load and draw four named legacy shader assets. It does not cover 
 
 For per-module visual and frame-timing audits on Linux, use [`LINUX_FRACTAL_AUDIT.md`](LINUX_FRACTAL_AUDIT.md). Its retained reports use Mesa llvmpipe software rendering. They are not hardware-GPU performance results. Rerun performance candidates on the target GPU with the audit's documented settings before drawing performance conclusions.
 
+## Browser HD export latency (#13)
+
+The [production browser pilot](../../planning/visual-fidelity-audit-next.md#production-browser-qualification-13)
+uses the real **Save image** action and a completed PNG download. The clock
+starts immediately before Playwright clicks Save image and stops when
+`download.saveAs` completes. This includes action dispatch, rendering, encoding,
+browser download and local file completion, but not opening/configuring the
+sheet or verifying the decoded PNG afterward. For each 3D selector set, three
+warmups precede 15 completed 1280×720 exports. All inputs other than the palette
+selector are identical within a module's pair. The median is the 8th sorted
+sample and nearest-rank p95 is the 15th.
+
+Observed on 2026-11-26, app source `01208be28c8fd9dc819ed17746779fab8447bf16`,
+headless Chromium 147.0.7727.15 and SwiftShader software (shared host):
+
+| Module | Selector | Timing pane (CSS px, DPR 1) | HD output | Median (ms) | p95 (ms) |
+| --- | ---: | --- | --- | ---: | ---: |
+| Mandelbulb | 0 (legacy) | 1280×900 | 1280×720 | 1600 | 1894 |
+| Mandelbulb | 4 (sculptural) | 1280×900 | 1280×720 | 1512 | 3493 |
+| Mandelbox | 2 (legacy) | 768×540 | 1280×720 | 3585 | 5512 |
+| Mandelbox | 8 (sculptural) | 768×540 | 1280×720 | 5070 | 7085 |
+
+Mandelbox uses the same aspect ratio in a smaller timing pane to reduce
+software redraw cost while operating the export sheet. Do not compare the two
+modules as a controlled performance experiment. Mandelbulb's lower median does
+not establish a speedup; its upper tail increased in this run.
+
+This is browser export-pipeline latency, not isolated shader/draw or GPU
+readback time. The 15% native treatment budget does not apply. Do not infer an
+FPS or hardware result from these measurements.
+
 ## Visual-richness pilot: BlueBlack Linux GPU draw/readback (#12)
 
 [Issue #12 timing evidence](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/12#issuecomment-7196322937) binds these measurements to candidate `01208be28c8fd9dc819ed17746779fab8447bf16`, Flutter 3.47.9/Dart 3.13.7, and the checkout-local Linux GTK debug integration build on BlueBlack. The configured Wayland session (`wayland-1`, X display `:0`) reported an accelerated AMD Radeon RX 6800 XT (`radeonsi`, Mesa 25.2.8, kernel 7.0.0-43-generic); the Flutter process mapped Mesa EGL and opened the AMDGPU render node. This was not an Xvfb/llvmpipe or installed release build.

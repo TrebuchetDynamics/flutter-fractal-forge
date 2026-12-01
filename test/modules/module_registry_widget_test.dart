@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/controllers/input/fractal_view_input_bounds.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -11,6 +12,22 @@ void main() {
     setUp(() {
       TestWidgetsFlutterBinding.ensureInitialized();
       registry = ModuleRegistry();
+    });
+
+    test('all module default and built-in pans survive input normalization',
+        () {
+      final changed = <String>[];
+      for (final module in registry.modules) {
+        for (final preset in [module.defaultPreset, ...module.builtInPresets]) {
+          final view = FractalViewInputBounds.normalizeView(
+            candidate: preset.view,
+            current: preset.view,
+            moduleId: module.id,
+          );
+          if (view.pan != preset.view.pan) changed.add(preset.id);
+        }
+      }
+      expect(changed, isEmpty);
     });
 
     test('Rossler bailout schema preserves configured default', () {
@@ -307,6 +324,10 @@ void main() {
 
     testWidgets('each module has valid shader asset', (tester) async {
       for (final module in registry.modules) {
+        if (module.id == 'langton_ant') {
+          expect(module.shaderAsset, isEmpty);
+          continue;
+        }
         expect(module.shaderAsset, isNotEmpty);
         expect(module.shaderAsset.endsWith('.frag'), isTrue);
       }

@@ -8,6 +8,7 @@ import 'package:flutter_fractals/core/models/fractal_preset.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/models/number_wall_model.dart';
 import 'package:flutter_fractals/core/modules/fractals/number_wall_frame.dart';
+import 'package:flutter_fractals/core/modules/fractals/langton_ant_frame.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -492,7 +493,11 @@ class FractalController extends ChangeNotifier {
       return;
     }
     final schema = _findParam(id);
-    if (schema == null) return;
+    if (schema == null ||
+        (schema.type == FractalParamType.turnRule &&
+            normalizeLangtonAntRule(value) == null)) {
+      return;
+    }
     _cancelPendingNumberWallRequestForEdit();
     _paramLerpTimer?.cancel();
     _params = Map<String, Object>.from(_params);
@@ -1041,7 +1046,7 @@ class FractalController extends ChangeNotifier {
       preset,
       paramOverrides: paramOverrides,
     );
-    _applyPresetView(preset.view);
+    _applyViewSnapshot(preset.view);
   }
 
   Map<String, Object> _normalizedParamsForPreset(
@@ -1068,7 +1073,27 @@ class FractalController extends ChangeNotifier {
     return param.defaultValue;
   }
 
-  void _applyPresetView(FractalViewState view) {
+  void _applyViewSnapshot(FractalViewState view) {
+    // Recognize legacy shader-space coordinates within the old intended
+    // frame. Those ranges are disjoint from today's bounded local pan.
+    double localPan(double saved, double origin) {
+      final local = saved - origin;
+      return local >= FractalViewInputBounds.minPan &&
+              local <= FractalViewInputBounds.maxPan
+          ? local
+          : saved;
+    }
+
+    switch (_module.id) {
+      case 'zeta_newton':
+        final pan = view.pan;
+        pan.y = localPan(pan.y, 16.0);
+        view = view.copyWith(pan: pan);
+      case 'bessel_zero_field':
+        final pan = view.pan;
+        pan.x = localPan(pan.x, 10.0);
+        view = view.copyWith(pan: pan);
+    }
     _view = FractalViewInputBounds.normalizeView(
       candidate: view,
       current: _view,
@@ -1335,13 +1360,7 @@ class FractalController extends ChangeNotifier {
       );
     }
     _params = clamped;
-    _view = FractalViewInputBounds.normalizeView(
-      candidate: view,
-      current: _view,
-      moduleId: _module.id,
-    );
-    _viewJumpRevision++;
-    _lastAdaptiveZoom = _view.zoom;
+    _applyViewSnapshot(view);
     _transparentBackground = transparentBackground;
     onCommitted?.call();
     notifyListeners();

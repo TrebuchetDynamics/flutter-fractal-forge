@@ -40,6 +40,93 @@ const escapeTimeUniformDefaultsTask = 'ESCAPE-TIME-UNIFORM-DEFAULTS-72';
 const perturbationOrbitCacheKeyTask = 'PERTURBATION-ORBIT-CACHE-KEY-74';
 const historyReplayModuleIdTask = 'HISTORY-REPLAY-MODULE-ID-75';
 const androidGallerySaveTask = 'ANDROID-GALLERY-SAVE-76';
+const mandelbrotDf2Task = 'MANDELBROT-DF2-73';
+const exportCaptureSizeLimitTask = 'EXPORT-CAPTURE-SIZE-LIMIT-77';
+const diagnosticShareUtf8Task = 'DIAGNOSTIC-SHARE-UTF8-78';
+const contactSheetAspectTask = 'CONTACT-SHEET-ASPECT-79';
+const wallpaperStyleWorkerTask = 'WALLPAPER-STYLE-WORKER-80';
+const unusedHelpersTask = 'UNUSED-HELPERS-82';
+const langtonAntTask = 'LANGTON-ANT-96';
+const langtonAntPlaybackTask = 'LANGTON-ANT-97';
+const ulamSpiralTask = 'ULAM-SPIRAL-111';
+const pascalUlamPrimesTask = 'PASCAL-ULAM-PRIMES-112';
+const sacksSpiralTask = 'SACKS-SPIRAL-113';
+const apollonianGpuHangTask = 'APOLLONIAN-GPU-HANG';
+const foldRaymarchBudgetTask = 'FOLD-RAYMARCH-BUDGET-124';
+const foldRaymarchBudgetPaths = [
+  'shaders/3d_and_hypercomplex/raymarched_volumes/amazing_box_gpu.frag',
+  'shaders/3d_and_hypercomplex/raymarched_volumes/hartverdrahtet_gpu.frag',
+  'shaders/3d_and_hypercomplex/raymarched_volumes/tglad_formula_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const renderConfirmFramesTask = 'RENDER-CONFIRM-FRAMES-127';
+const renderConfirmFramesPaths = [
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const lichtenbergGrowthBudgetTask = 'LICHTENBERG-GROWTH-BUDGET-125';
+const lichtenbergGrowthBudgetPaths = [
+  'shaders/cellular_and_stochastic/lichtenberg_growth_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const coralGrowthPositionsTask = 'CORAL-GROWTH-POSITIONS-126';
+const coralGrowthPositionsPaths = [
+  'shaders/3d_and_hypercomplex/raymarched_volumes/coral_growth_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerSessionDebounceTask = 'VIEWER-SESSION-DEBOUNCE-128';
+const viewerSessionDebouncePaths = [
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const webReloadCrashGuardTask = 'WEB-RELOAD-CRASH-GUARD-131';
+const webReloadCrashGuardPaths = [
+  'lib/core/services/platform/deep_link_service.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const offsetDefaultViewsTask = 'OFFSET-DEFAULT-VIEWS-139';
+const offsetDefaultViewsPaths = [
+  'lib/core/controllers/fractal_controller.dart',
+  'lib/core/modules/builders/escape_time/builder.dart',
+  'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
+  'lib/core/modules/builders/escape_time_catalog/research_batches/batch_25_ninth_wave_research.dart',
+  'shaders/number_theory/bessel_zero_field_gpu.frag',
+  'shaders/root_finding/zeta_newton_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only the two Default/Classic pan translations and Zeta's framing zoom.
+const _offsetDefaultViewsDeltaHash =
+    'd5f4901e07fd089af1b807b53e430b72fb319997d4f0d043d342fbedf5b21819';
+const sharedWebLinkViewPathTask = 'SHARED-WEB-LINK-VIEW-PATH-133';
+const sharedWebLinkViewPathPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
+const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
+const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
+// Authorize the complete module replacement independently of its stage seal.
+const _antPlaybackDeltaHash =
+    'd5907c9207f2e12c076fcba7b6646d78643baa26cdae3d9456ab41cd6f886d4a';
+const _langtonAntBase = 'df7183703bd6cb8e54744ae49fbbaff766bb4487';
+const _removedAntShader =
+    'shaders/cellular_and_stochastic/langton_ant_gpu.frag';
+// Independent of the candidate seal. Re-sealing cannot approve a different
+// module, shader record, preset, or parameter value in this successor.
+const _langtonAntDeltaHash =
+    'fac26c84b2d387fe47093ac6b658742d5fe334900e8dba1bb56d631a4be157a7';
 
 // This stage may only append these inputs in shader order and add their
 // defaults to the generated Default/Classic presets. Existing data is fixed.
@@ -100,6 +187,38 @@ const _catalogAdditionPolicies = {
       'lib/core/modules/module_registry.dart',
       'lib/features/renderer/cpu/formulas/cpu_formulas.dart',
       'lib/features/viewer/rendering/cpu_fallback_pane.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  ulamSpiralTask: {
+    'added_module_ids': ['ulam_spiral'],
+    'added_paths': [
+      'lib/core/modules/fractals/ulam_spiral_module.dart',
+      _ulamShader,
+    ],
+    'changed_paths': [
+      'lib/core/modules/fractal_mathematics.dart',
+      'lib/core/modules/module_registry.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  sacksSpiralTask: {
+    'added_module_ids': ['sacks_spiral'],
+    'added_paths': [
+      'lib/core/modules/fractals/sacks_spiral_module.dart',
+      _sacksShader,
+    ],
+    'changed_paths': [
+      'lib/core/modules/fractal_mathematics.dart',
+      'lib/core/modules/module_registry.dart',
       'lib/l10n/app_localizations.dart',
       'lib/l10n/app_localizations_en.dart',
       'lib/l10n/app_localizations_es.dart',
@@ -354,6 +473,26 @@ void validateVisualStage(Map stage) {
         'test/migration/support/provenance_transition.dart',
         'test/migration/support/visual_presentation_evolution.dart',
       ],
+    pascalUlamPrimesTask => const [
+        'shaders/number_theory/pascal_ulam_gpu.frag',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    apollonianGpuHangTask => const [
+        'lib/core/services/storage/viewer_session_store.dart',
+        'lib/features/viewer/fractal_viewer_screen.dart',
+        'shaders/3d_and_hypercomplex/raymarched_volumes/apollonian_sphere_packing_gpu.frag',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    foldRaymarchBudgetTask => foldRaymarchBudgetPaths,
+    renderConfirmFramesTask => renderConfirmFramesPaths,
+    lichtenbergGrowthBudgetTask => lichtenbergGrowthBudgetPaths,
+    coralGrowthPositionsTask => coralGrowthPositionsPaths,
+    viewerSessionDebounceTask => viewerSessionDebouncePaths,
+    webReloadCrashGuardTask => webReloadCrashGuardPaths,
+    offsetDefaultViewsTask => offsetDefaultViewsPaths,
+    sharedWebLinkViewPathTask => sharedWebLinkViewPathPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -384,6 +523,84 @@ void validateVisualStage(Map stage) {
         'test/migration/support/provenance_transition.dart',
         'test/migration/support/visual_presentation_evolution.dart',
       ],
+    mandelbrotDf2Task => const [
+        'lib/core/modules/mandelbrot_df2_module.dart',
+        'lib/features/renderer/policy/precision_ladder_policy.dart',
+        'shaders/legacy/precision/mandelbrot_df2.frag',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    exportCaptureSizeLimitTask => const [
+        'lib/core/models/export_options.dart',
+        'lib/core/services/export/export_service.dart',
+        'lib/features/viewer/export/viewer_export_actions.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    diagnosticShareUtf8Task => const [
+        'lib/features/viewer/diagnostics/viewer_debug_report.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    contactSheetAspectTask => const [
+        'lib/core/services/export/batch_export_service.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    wallpaperStyleWorkerTask => const [
+        'lib/core/services/export/export_service.dart',
+        'lib/features/viewer/export/viewer_export_actions.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    unusedHelpersTask => const [
+        'lib/core/modules/escape_time_perturb_module.dart',
+        'lib/core/services/export/export_coordinator.dart',
+        'lib/core/services/rendering/palette/palette_service.dart',
+        'lib/core/services/storage/history_store.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    langtonAntTask => const [
+        'lib/core/controllers/fractal_controller.dart',
+        'lib/core/controllers/params/fractal_param_randomizer.dart',
+        'lib/core/controllers/params/fractal_param_value_normalizer.dart',
+        'lib/core/models/fractal_parameter.dart',
+        'lib/core/modules/builders/escape_time_catalog/families/cellular_stochastic.dart',
+        'lib/core/modules/fractal_mathematics.dart',
+        'lib/core/modules/fractal_module.dart',
+        'lib/core/modules/module_registry.dart',
+        'lib/core/widgets/catalog_thumbnail.dart',
+        'lib/features/controls/param_control_plan.dart',
+        'lib/features/renderer/cpu/formulas/cpu_formulas.dart',
+        'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+        'lib/features/export/batch_export_dialog.dart',
+        'lib/features/viewer/chrome/fractal_controls_hud.dart',
+        'lib/features/viewer/chrome/viewer_tools.dart',
+        'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
+        'lib/features/viewer/dialogs/viewer_dialogs.dart',
+        'lib/features/viewer/export/viewer_export_actions.dart',
+        'lib/features/viewer/fractal_viewer_screen.dart',
+        'lib/l10n/app_localizations.dart',
+        'lib/l10n/app_localizations_en.dart',
+        'lib/l10n/app_localizations_es.dart',
+        'pubspec.yaml',
+        'test/migration/support/baseline_inventory.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
+    langtonAntPlaybackTask => const [
+        'lib/core/modules/fractal_module.dart',
+        'lib/core/modules/fractals/langton_ant_frame.dart',
+        'lib/core/modules/fractals/langton_ant_module.dart',
+        'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+        'lib/features/viewer/langton_ant_view.dart',
+        'lib/l10n/app_localizations.dart',
+        'lib/l10n/app_localizations_en.dart',
+        'lib/l10n/app_localizations_es.dart',
+        'test/migration/support/provenance_transition.dart',
+        'test/migration/support/visual_presentation_evolution.dart',
+      ],
     _ when catalogPolicy != null => const <String>[],
     _ => throw StateError('Visual presentation: unknown task ${stage['task']}'),
   };
@@ -404,7 +621,32 @@ void validateVisualStage(Map stage) {
       stage['task'] == catalogAdditionSupportTask ||
       stage['task'] == perturbationOrbitCacheKeyTask ||
       stage['task'] == historyReplayModuleIdTask ||
-      stage['task'] == androidGallerySaveTask;
+      stage['task'] == androidGallerySaveTask ||
+      stage['task'] == exportCaptureSizeLimitTask ||
+      stage['task'] == diagnosticShareUtf8Task ||
+      stage['task'] == contactSheetAspectTask ||
+      stage['task'] == wallpaperStyleWorkerTask ||
+      stage['task'] == unusedHelpersTask ||
+      stage['task'] == pascalUlamPrimesTask ||
+      stage['task'] == apollonianGpuHangTask ||
+      stage['task'] == foldRaymarchBudgetTask ||
+      stage['task'] == renderConfirmFramesTask ||
+      stage['task'] == lichtenbergGrowthBudgetTask ||
+      stage['task'] == coralGrowthPositionsTask ||
+      stage['task'] == viewerSessionDebounceTask ||
+      stage['task'] == webReloadCrashGuardTask ||
+      stage['task'] == sharedWebLinkViewPathTask;
+  final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
+  final precisionChange = stage['task'] == mandelbrotDf2Task;
+  final exactAnt = stage['task'] == langtonAntTask;
+  final antPlayback = stage['task'] == langtonAntPlaybackTask;
+  if (exactAnt) {
+    visualRequire(stage['base_revision'] == _langtonAntBase, 'exact ant base');
+  }
+  if (antPlayback) {
+    visualRequire(
+        stage['base_revision'] == _langtonAntPlaybackBase, 'ant playback base');
+  }
   final maps = stage['binding_maps'] as Map;
   visualRequire(
       _equal.equals(maps.keys.toSet(), {
@@ -437,29 +679,57 @@ void validateVisualStage(Map stage) {
                   (v) => v is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(v)),
           'binding hash format');
     }
-    visualRequire(before.keys.toSet().difference(after.keys.toSet()).isEmpty,
-        'removed binding');
-    // These oracles follow the controller's local import graph. The
-    // physical-events oracle already reached both files through the viewer.
-    final addedAliases = stage['task'] == historyReplayModuleIdTask &&
-            const {
-              'state-replay',
-              'precision-replay',
-              'param-interpolation',
-              'randomization',
-              'reference',
-            }.contains(entry.key)
-        ? const {
-            'lib/core/services/storage/preset_store.dart',
-            'lib/core/services/storage/preset_storage_slot.dart',
-          }
-        : const <String>{};
+    final removed = before.keys.toSet().difference(after.keys.toSet());
+    if (exactAnt) {
+      final expectedAdded = {
+        'lib/core/modules/fractals/langton_ant_module.dart',
+        'lib/core/modules/fractals/langton_ant_frame.dart',
+        if (entry.key == 'reference' || entry.key == 'physical-events')
+          'lib/features/viewer/langton_ant_view.dart',
+        if (entry.key == 'physical-events')
+          'lib/features/controls/widgets/langton_ant_rule_control.dart',
+      };
+      visualRequire(
+          _equal.equals(after.keys.toSet().difference(before.keys.toSet()),
+                  expectedAdded) &&
+              _equal.equals(removed, {
+                if (baselineNames.contains(entry.key) ||
+                    entry.key == 'reference')
+                  _removedAntShader,
+              }),
+          'exact ant binding key sets');
+    } else {
+      visualRequire(removed.isEmpty, 'removed binding');
+    }
+    // The reference renderer newly reaches the ant's accessibility setting.
+    // Physical-events already reached it through the full viewer.
+    final addedDependencies = switch (stage['task']) {
+      langtonAntPlaybackTask when entry.key == 'reference' => const {
+          'lib/core/services/platform/accessibility_service.dart',
+        },
+      historyReplayModuleIdTask
+          when const {
+            'state-replay',
+            'precision-replay',
+            'param-interpolation',
+            'randomization',
+            'reference',
+          }.contains(entry.key) =>
+        const {
+          'lib/core/services/storage/preset_store.dart',
+          'lib/core/services/storage/preset_storage_slot.dart',
+        },
+      _ => const <String>{},
+    };
     if (maintenance ||
+        offsetDefaultViews ||
+        antPlayback ||
+        precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
         stage['task'] == escapeTimeUniformDefaultsTask) {
       visualRequire(
-          _equal.equals(
-              after.keys.toSet().difference(before.keys.toSet()), addedAliases),
+          _equal.equals(after.keys.toSet().difference(before.keys.toSet()),
+              addedDependencies),
           'maintenance binding key sets');
     }
     if (catalogPolicy != null) {
@@ -471,7 +741,10 @@ void validateVisualStage(Map stage) {
     for (final key in after.keys.cast<String>()) {
       if (before[key] == after[key]) continue;
       changed = true;
-      if (addedAliases.contains(key)) continue;
+      if (addedDependencies.contains(key) ||
+          (exactAnt && !before.containsKey(key))) {
+        continue; // Additions have already been checked against exact sets.
+      }
       if (catalogPolicy == null) {
         visualRequire(allowed.contains(key), 'undeclared path $key');
       } else if (before.containsKey(key)) {
@@ -498,6 +771,20 @@ void validateVisualStage(Map stage) {
         catalogPolicy['added_module_ids']!.toSet(),
         addedPaths,
         maps['shader-contracts']['after'] as Map);
+  } else if (exactAnt) {
+    visualRequire(visualHash(deltas) == _langtonAntDeltaHash,
+        'unapproved exact ant semantic deltas');
+  } else if (antPlayback) {
+    visualRequire(visualHash(deltas) == _antPlaybackDeltaHash,
+        'unapproved ant playback semantic deltas');
+  } else if (offsetDefaultViews) {
+    visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
+        'unapproved offset default view semantic deltas');
+  } else if (precisionChange) {
+    visualRequire(
+        _equal
+            .equals(deltas.keys.toSet(), {'capabilities', 'precision-replay'}),
+        'DF2 semantic documents');
   } else {
     visualRequire(
         deltas.keys.every((k) => [
@@ -674,24 +961,97 @@ void validateVisualSourceChain(
     String name, Map historical, Map current, List<Map> stages) {
   Map cursor = historical;
   final ordered = orderedVisualStages(stages);
-  for (final stage in ordered) {
-    final record = stage['binding_maps'][name] as Map;
-    if (name == 'shader-contracts' &&
-        stage['task'] == visualSurfaceTask &&
-        record['before']['pubspec.yaml'] != record['after']['pubspec.yaml']) {
-      final original = Process.runSync('timeout',
-          ['10', 'git', 'show', '${stage['base_revision']}:pubspec.yaml']);
-      visualRequire(original.exitCode == 0,
-          'cannot read base pubspec: ${original.stderr}');
-      final before = original.stdout as String;
-      final after = File('pubspec.yaml').readAsStringSync();
+  String pubspecAt(Object? revision) {
+    final result = Process.runSync(
+        'timeout', ['10', 'git', 'show', '$revision:pubspec.yaml']);
+    visualRequire(
+        result.exitCode == 0, 'cannot read base pubspec: ${result.stderr}');
+    return result.stdout as String;
+  }
+
+  if (name == 'shader-contracts') {
+    String? beforeAnt;
+    for (final stage in ordered.where((s) => s['task'] == langtonAntTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      beforeAnt = pubspecAt(stage['base_revision']);
+      final afterAnt = beforeAnt.replaceFirst('    - $_removedAntShader\n', '');
       visualRequire(
-          sha256.convert(utf8.encode(before)).toString() ==
+          beforeAnt != afterAnt &&
+              sha256.convert(utf8.encode(beforeAnt)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(afterAnt)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'exact ant removes only its retired shader registration');
+    }
+    const ulamRegistration = '    - $_ulamShader\n';
+    for (final stage in ordered.where((s) => s['task'] == ulamSpiralTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      const recamanRegistration =
+          '    - shaders/number_theory/recaman_arcs_gpu.frag\n';
+      final after = before
+          .replaceFirst(
+              recamanRegistration, '$recamanRegistration$ulamRegistration')
+          .replaceFirst('1053 production fractals', '1054 production fractals');
+      visualRequire(
+          !before.contains(ulamRegistration) &&
+              after.contains(ulamRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
                   record['before']['pubspec.yaml'] &&
               sha256.convert(utf8.encode(after)).toString() ==
                   record['after']['pubspec.yaml'],
+          'Ulam adds only its shader registration and bumps the count');
+    }
+    const sacksRegistration = '    - $_sacksShader\n';
+    for (final stage in ordered.where((s) => s['task'] == sacksSpiralTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      final after = before
+          .replaceFirst(ulamRegistration, '$ulamRegistration$sacksRegistration')
+          .replaceFirst('1054 production fractals', '1055 production fractals');
+      visualRequire(
+          !before.contains(sacksRegistration) &&
+              after.contains(sacksRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Sacks adds only its shader registration and bumps the count');
+    }
+    // After #96, the pre-retirement bytes are the historical witness for
+    // the fixture insertion, even when a test verifies just a chain prefix.
+    // Reverse the exact spiral additions for these historical prefix checks.
+    var pubspec = File('pubspec.yaml').readAsStringSync();
+    if (pubspec.contains(sacksRegistration)) {
+      pubspec = pubspec
+          .replaceFirst(sacksRegistration, '')
+          .replaceFirst('1055 production fractals', '1054 production fractals');
+    }
+    final currentPubspec = pubspec.contains(ulamRegistration)
+        ? pubspec.replaceFirst(ulamRegistration, '').replaceFirst(
+            '1054 production fractals', '1053 production fractals')
+        : pubspec;
+    const antRegistration = '    - $_removedAntShader\n';
+    var fixturePubspec = currentPubspec;
+    if (!currentPubspec.contains(antRegistration)) {
+      fixturePubspec = beforeAnt ?? pubspecAt(_langtonAntBase);
+      visualRequire(
+          currentPubspec == fixturePubspec.replaceFirst(antRegistration, ''),
+          'stale pubspec source binding after exact ant');
+    }
+    for (final stage in ordered.where((s) => s['task'] == visualSurfaceTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      if (record['before']['pubspec.yaml'] == record['after']['pubspec.yaml']) {
+        continue;
+      }
+      final before = pubspecAt(stage['base_revision']);
+      visualRequire(
+          sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(fixturePubspec)).toString() ==
+                  record['after']['pubspec.yaml'],
           'stale pubspec source binding');
-      validateVisualFixtureRegistration(before, after);
+      validateVisualFixtureRegistration(before, fixturePubspec);
     }
   }
   for (final stage in ordered) {
@@ -713,6 +1073,27 @@ Object? _at(Object? document, List<String> path) {
 
 bool _allowedDelta(String name, Map document, Map delta, String task) {
   final path = (delta['path'] as String).split('/').skip(1).toList();
+  if (task == mandelbrotDf2Task && name == 'precision-replay') {
+    if (path.length != 2 || path.first != 'expected') return false;
+    final inputs = document['inputs'] as List;
+    final i = int.tryParse(path.last);
+    if (i == null || i < 0 || i >= inputs.length) return false;
+    final input = inputs[i] as Map;
+    final zoom = input['zoom'];
+    final before = _at(document, path) as Map;
+    return input['moduleId'] == 'mandelbrot' &&
+        input['dimension'] == 'twoD' &&
+        zoom is num &&
+        zoom >= 1e4 &&
+        zoom < 5e6 &&
+        before['renderPath'] == 'gpuFloat' &&
+        _equal.equals(delta['after'], {
+          ...before,
+          'renderPath': 'gpuDoubleFloat',
+          'tier': 'extendedGpu',
+          'exactness': 'extendedGpuPreview',
+        });
+  }
   if (path.length < 4 || path[0] != 'payload' || path[1] != 'records')
     return false;
   final records = document['payload']['records'] as List;
@@ -720,6 +1101,25 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
   if (index == null || index < 0 || index >= records.length) return false;
   final record = records[index] as Map;
   final id = record['module_id'];
+  if (task == mandelbrotDf2Task) {
+    if (name != 'capabilities' ||
+        id != 'mandelbrot' ||
+        path.length != 5 ||
+        path[3] != 'precision_samples' ||
+        path[4] != '1') {
+      return false;
+    }
+    final before = _at(document, path) as Map;
+    return before['zoom'] == 1e5 &&
+        before['path'] == 'gpuFloat' &&
+        _equal.equals(delta['after'], {
+          ...before,
+          'path': 'gpuDoubleFloat',
+          'shader_asset': 'shaders/legacy/precision/mandelbrot_df2.frag',
+          'tier': 'extendedGpu',
+          'exactness': 'extendedGpuPreview',
+        });
+  }
   if (task == juliaUniformOrderTask) {
     if (id != 'mandel_julia_dual') return false;
     if (name == 'parameters' && path.length == 4 && path[3] == 'parameters') {
@@ -961,8 +1361,11 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
         continue;
       }
       visualRequire(
-          // orderedVisualStages already verified the exact runtime bundle.
-          (stage['task'] == visualDefaultsTask &&
+          // orderedVisualStages already verified these exact bundles.
+          stage['task'] == langtonAntTask ||
+              stage['task'] == langtonAntPlaybackTask ||
+              stage['task'] == offsetDefaultViewsTask ||
+              (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),
           'undeclared semantic delta $name ${delta['path']}');
@@ -972,7 +1375,12 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
           'stale/no-op semantic delta');
       final parent = _at(document, path.take(path.length - 1).toList());
       if (parent is List) {
-        parent[int.parse(path.last)] = delta['after'];
+        final index = int.parse(path.last);
+        if (stage['task'] == langtonAntTask && name == 'shader-contracts') {
+          parent.removeAt(index); // Verified retired shader record above.
+        } else {
+          parent[index] = delta['after'];
+        }
       } else {
         (parent as Map)[path.last] = delta['after'];
       }

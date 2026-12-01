@@ -115,7 +115,7 @@ void main() {
   int terms = int(clamp(uTerms, 8.0, 48.0));
 
   // Frame the critical strip: x is Re(s) around 1/2, y is Im(s).
-  vec2 s = vec2(uv.x, uv.y) / max(0.000001, uZoom) + uCenter;
+  vec2 s = uv / max(0.000001, uZoom) + uCenter + vec2(0.0, 16.0);
 
   const int MAX_ITERS = 200;
   int target = int(clamp(uIterations, 1.0, float(MAX_ITERS)));

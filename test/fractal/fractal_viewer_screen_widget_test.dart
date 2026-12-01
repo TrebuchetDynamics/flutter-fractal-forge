@@ -15,6 +15,7 @@ import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/fractal_mathematics.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
+import 'package:flutter_fractals/core/services/export/export_worker.dart';
 import 'package:flutter_fractals/core/services/export/wallpaper_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -31,6 +32,7 @@ import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dar
 import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart';
 import 'package:flutter_fractals/features/looper/looper_sheet.dart';
 import 'package:flutter_fractals/features/export/batch_export_dialog.dart';
+import 'package:flutter_fractals/features/export/export_options_sheet.dart';
 import 'package:flutter_fractals/features/looper/looper_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,16 +59,33 @@ Uint8List _cameraBytes(FractalViewState view) {
   return bytes.buffer.asUint8List();
 }
 
-class _CountingViewerSessionStore extends ViewerSessionStore {
-  _CountingViewerSessionStore(super.preferences);
+class _CountingSessionPreferences implements SharedPreferences {
+  _CountingSessionPreferences(this._preferences);
 
-  int saves = 0;
+  final SharedPreferences _preferences;
+  int sessionWrites = 0;
 
   @override
-  Future<void> save(ViewerSessionSnapshot snapshot) async {
-    saves++;
-    await super.save(snapshot);
+  String? getString(String key) => _preferences.getString(key);
+
+  @override
+  Future<bool> setString(String key, String value) {
+    if (key == ViewerSessionStore.preferencesKey) sessionWrites++;
+    return _preferences.setString(key, value);
   }
+
+  @override
+  bool? getBool(String key) => _preferences.getBool(key);
+
+  @override
+  Future<bool> setBool(String key, bool value) =>
+      _preferences.setBool(key, value);
+
+  @override
+  Future<bool> remove(String key) => _preferences.remove(key);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _LooperExportService extends ExportService {
@@ -167,15 +186,30 @@ class _BlockingLooperPublicationExportService extends _LooperExportService {
   }
 }
 
+class _WallpaperTestWorker implements ExportWorker {
+  _WallpaperTestWorker({this.waitForCancel = false});
+
+  final bool waitForCancel;
+  ExportCancellationToken? token;
+
+  @override
+  Future<T> run<T>(
+    ExportWorkerTask<T> task, {
+    ExportCancellationToken? token,
+    void Function()? onSpawned,
+  }) async {
+    this.token = token;
+    if (waitForCancel && token != null) await token.whenCancelled;
+    token?.throwIfCancelled();
+    return await task();
+  }
+}
+
 class _BlockingWallpaperExportService extends ExportService {
-  final ExportCoordinator _coordinator = ExportCoordinator();
+  _BlockingWallpaperExportService({super.worker})
+      : super(coordinator: ExportCoordinator());
+
   int saveCalls = 0;
-
-  @override
-  ExportCoordinator get coordinator => _coordinator;
-
-  @override
-  bool cancelActiveExport() => _coordinator.cancelActive();
 
   @override
   Future<bool> chooseLinuxExportDirectory() async => true;
@@ -186,13 +220,6 @@ class _BlockingWallpaperExportService extends ExportService {
     double pixelRatio = 1.0,
   }) async =>
       Uint8List.fromList(img.encodePng(img.Image(width: 2, height: 2)));
-
-  @override
-  Uint8List applyWallpaperStyle(
-    Uint8List pngBytes, {
-    required String style,
-  }) =>
-      pngBytes;
 
   @override
   Future<({File file, bool galleryCopyFailed})> saveBytesWithGalleryStatus(
@@ -272,6 +299,23 @@ class _ScreenSizeExportService extends ExportService {
 
   @override
   Future<void> saveExportResult(ExportResult result) async {}
+}
+
+class _CountingCaptureExportService extends ExportService {
+  int pickerCalls = 0;
+  int captures = 0;
+
+  @override
+  Future<bool> chooseLinuxExportDirectory() async {
+    pickerCalls++;
+    return false;
+  }
+
+  @override
+  Future<Uint8List> capturePng(GlobalKey key, {double pixelRatio = 1.0}) async {
+    captures++;
+    throw StateError('Unexpected capture');
+  }
 }
 
 class _FallbackScreenSizeExportService extends ExportService {
@@ -1080,12 +1124,89 @@ void main() {
       expect(find.byKey(const Key('viewerBackToCatalogButton')), findsNothing);
     });
 
+    Future<_CountingSessionPreferences> countSessionWrites() async {
+      final preferences =
+          _CountingSessionPreferences(await SharedPreferences.getInstance());
+      viewerSessionStore = ViewerSessionStore(preferences);
+      return preferences;
+    }
+
+    for (final moduleId in ['mandelbrot', 'langton_ant']) {
+      testWidgets('$moduleId coalesces 60 view updates into one trailing save',
+          (tester) async {
+        final preferences = await countSessionWrites();
+        controller.selectModule(registry.byId(moduleId), animate: false);
+        await tester
+            .pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+        await tester.pump();
+        final baseline = preferences.sessionWrites;
+        final before = controller.view.pan.x;
+
+        for (var i = 1; i <= 60; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          controller.updateView(controller.view.copyWith(
+            pan: Vector2(before + i * 0.01, controller.view.pan.y),
+          ));
+        }
+        await tester.pump(const Duration(milliseconds: 499));
+        expect(preferences.sessionWrites, baseline);
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(preferences.sessionWrites, baseline + 1);
+        expect(viewerSessionStore.load()!.view.pan.x, controller.view.pan.x);
+      });
+    }
+
+    testWidgets('opening export does not drop the pending viewer session',
+        (tester) async {
+      final preferences = await countSessionWrites();
+      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('viewerExportButton')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const ValueKey('viewerOpenExportAction'));
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      final baseline = preferences.sessionWrites;
+
+      controller.updateZoom(3);
+      await tester.tap(action);
+      await tester.pump();
+      expect(find.byType(ExportOptionsSheet), findsOneWidget);
+      expect(preferences.sessionWrites, baseline);
+      // The export flow can temporarily mutate the controller.
+      controller.updateZoom(9);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(preferences.sessionWrites, baseline + 1);
+      expect(viewerSessionStore.load()!.view.zoom, 3);
+    });
+
+    testWidgets('closing with a pending save leaves the viewer inactive',
+        (tester) async {
+      final preferences = await countSessionWrites();
+      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester.pump();
+      final baseline = preferences.sessionWrites;
+      final savedZoom = viewerSessionStore.load()!.view.zoom;
+
+      controller.updateView(controller.view.copyWith(zoom: savedZoom * 2));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(preferences.sessionWrites, baseline + 1); // Marked inactive only.
+      final closed = viewerSessionStore.load()!;
+      expect(closed.viewerActive, isFalse);
+      expect(closed.view.zoom, savedZoom);
+    });
+
     testWidgets('lifecycle pause durably saves the exact viewer state',
         (tester) async {
+      final preferences = await countSessionWrites();
       await tester.pumpWidget(
         buildTestWidget(provideViewerSessionStore: true),
       );
       await tester.pumpAndSettle();
+      final baseline = preferences.sessionWrites;
 
       controller.selectModule(registry.byId('julia'), animate: false);
       controller.updateParam('iterations', 321);
@@ -1094,9 +1215,11 @@ void main() {
       controller.setGlowEnabled(true);
       final expectedIterations = controller.params['iterations'];
       await tester.pump();
+      expect(preferences.sessionWrites, baseline);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
+      expect(preferences.sessionWrites, baseline + 1);
 
       final restored = viewerSessionStore.load();
       expect(restored, isNotNull);
@@ -1108,6 +1231,8 @@ void main() {
       expect(restored.view.pan.y, 0.25);
       expect(restored.view.zoom, 8.0);
       expect(restored.glowEnabled, isTrue);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(preferences.sessionWrites, baseline + 1);
       historyProvider.cancelPendingRecord();
     });
 
@@ -1240,6 +1365,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       expect(controller.module.id, 'julia');
       expect(find.byType(FractalControlsHud), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
       final saved = viewerSessionStore.load()!;
       expect(saved.moduleId, 'julia');
       expect(saved.params['iterations'], 123);
@@ -1841,22 +1967,21 @@ void main() {
     testWidgets(
         'the loop saves the frozen session once, not every animation tick',
         (tester) async {
-      final store =
-          _CountingViewerSessionStore(await SharedPreferences.getInstance());
-      viewerSessionStore = store;
+      final preferences = await countSessionWrites();
       controller.selectModule(registry.byId('julia'), animate: false);
       await tester.pumpWidget(buildTestWidget(
           provideViewerSessionStore: true, restoreViewerSession: false));
       await tester.pumpAndSettle();
       await buildLoop(tester);
-      final baseline = store.saves;
+      final baseline = preferences.sessionWrites;
       await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pump(const Duration(seconds: 2));
-      expect(store.saves, baseline);
-      // Stopping persists the frozen frame once, not every animation tick.
+      expect(preferences.sessionWrites, baseline);
+      // Stopping persists the frozen frame without waiting for the debounce.
       await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pump();
-      expect(store.saves, baseline + 1);
+      expect(preferences.sessionWrites, baseline + 1);
+      expect(viewerSessionStore.load()!.view.zoom, controller.view.zoom);
       historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -2106,6 +2231,71 @@ void main() {
       expect(exportService.physicalScreenHeight, 1920);
     });
 
+    Future<void> submitCustomImageExport(
+        WidgetTester tester, String width, String height) async {
+      await tester.tap(find.byKey(const ValueKey('viewerExportButton')));
+      await tester.pumpAndSettle();
+      await tapVisibleAction(tester, 'viewerOpenExportAction');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Customize'));
+      await tester.pumpAndSettle();
+      final scrollable = find
+          .descendant(
+            of: find.byType(ExportOptionsSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('Custom'), 100,
+          scrollable: scrollable);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Custom').hitTestable());
+      await tester.pumpAndSettle();
+      for (final (label, value) in [('Width', width), ('Height', height)]) {
+        final field = find.widgetWithText(TextField, label);
+        await tester.scrollUntilVisible(field, 100, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, value);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const ValueKey('exportSaveButton')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+        'oversized custom export shows the size error before the picker or capture',
+        (tester) async {
+      final exportService = _CountingCaptureExportService();
+      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester.pumpAndSettle();
+
+      await submitCustomImageExport(tester, '10000', '10000');
+
+      expect(
+        find.textContaining('Export is too large: 10000×10000 exceeds '
+            '${ExportSizePolicy.maxPixelCount} pixels.'),
+        findsOneWidget,
+      );
+      expect(exportService.pickerCalls, 0);
+      expect(exportService.captures, 0);
+    });
+
+    testWidgets('PNG fallback caps the capture for a wide custom export',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 915);
+      addTearDown(tester.view.reset);
+      final exportService = _FallbackScreenSizeExportService();
+      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester.pumpAndSettle();
+
+      await submitCustomImageExport(tester, '4096', '1024');
+
+      final ratio = exportService.capturedPixelRatio!;
+      expect((412 * ratio).ceil() * (915 * ratio).ceil(),
+          lessThanOrEqualTo(ExportSizePolicy.maxPixelCount));
+      expect(exportService.resizedDimensions, (4096, 1024));
+    });
+
     testWidgets('fallback screen export keeps the physical pixel dimensions',
         (tester) async {
       tester.view.devicePixelRatio = 2.625;
@@ -2261,15 +2451,11 @@ void main() {
       expect(find.byKey(const Key('fractalViewerRoot')), findsOneWidget);
     });
 
-    testWidgets(
-        'wallpaper persistence and publication retain the image lease and cancel',
-        (tester) async {
-      final previousPlatform = debugDefaultTargetPlatformOverride;
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
-      final exportService = _BlockingWallpaperExportService();
-      final wallpaperService = _BlockingWallpaperService();
-
+    Future<void> openWallpaperOptions(
+      WidgetTester tester,
+      ExportService exportService,
+      WallpaperService wallpaperService,
+    ) async {
       await tester.pumpWidget(buildTestWidget(
         exportService: exportService,
         wallpaperService: wallpaperService,
@@ -2281,9 +2467,87 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('exportWallpaperButton')));
       await tester.pumpAndSettle();
+    }
+
+    testWidgets('applying an optimized wallpaper finishes with the real worker',
+        (tester) async {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      final exportService = _BlockingWallpaperExportService();
+      final wallpaperService = _BlockingWallpaperService();
+
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      wallpaperService.releasePublication.complete();
+      await openWallpaperOptions(tester, exportService, wallpaperService);
+      final lockOptimized = find.text('Lock optimized');
+      expect(lockOptimized.hitTestable(), findsOneWidget);
+      await tester.tap(lockOptimized);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Apply'));
       await tester.pump();
-      await wallpaperService.publicationStarted.future;
+      for (var attempt = 0;
+          attempt < 100 && exportService.coordinator.isBusy;
+          attempt++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(exportService.saveCalls, 1);
+      expect(exportService.coordinator.isBusy, isFalse);
+      expect(find.text('Wallpaper ready'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('Cancel during wallpaper styling prevents copy and publication',
+        (tester) async {
+      final worker = _WallpaperTestWorker(waitForCancel: true);
+      final exportService = _BlockingWallpaperExportService(worker: worker);
+      final wallpaperService = _BlockingWallpaperService();
+      // Do not leave the platform stand-in pending if styling is bypassed.
+      wallpaperService.releasePublication.complete();
+
+      await openWallpaperOptions(tester, exportService, wallpaperService);
+      await tester.tap(find.text('Apply'));
+      await tester.pump();
+      final cancel = find.byKey(const ValueKey('cancelActiveExportButton'));
+
+      expect(worker.token, isNotNull);
+      expect(exportService.coordinator.activeKind, ExportKind.image);
+      await expectLater(
+        exportService.coordinator.run(ExportKind.video, (_) async => 1),
+        throwsA(isA<ExportBusyException>()),
+      );
+      expect(cancel.hitTestable(), findsOneWidget);
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+
+      expect(worker.token!.isCancelled, isTrue);
+      expect(exportService.saveCalls, 0);
+      expect(wallpaperService.publicationStarted.isCompleted, isFalse);
+      expect(exportService.coordinator.isBusy, isFalse);
+      expect(cancel, findsNothing);
+      expect(find.byKey(const Key('fractalViewerRoot')), findsOneWidget);
+      expect(find.text('Wallpaper ready'), findsNothing);
+      expect(find.textContaining('Couldn’t apply wallpaper'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets(
+        'wallpaper persistence and publication retain the image lease and cancel',
+        (tester) async {
+      final exportService =
+          _BlockingWallpaperExportService(worker: _WallpaperTestWorker());
+      final wallpaperService = _BlockingWallpaperService();
+
+      await openWallpaperOptions(tester, exportService, wallpaperService);
+      await tester.tap(find.text('Apply'));
+      await tester.pump();
+      expect(wallpaperService.publicationStarted.isCompleted, isTrue);
 
       expect(exportService.saveCalls, 1);
       expect(exportService.coordinator.activeKind, ExportKind.image);
@@ -2295,12 +2559,10 @@ void main() {
       await tester.binding.handlePopRoute();
       wallpaperService.releasePublication.complete();
       await tester.pumpAndSettle();
-      debugDefaultTargetPlatformOverride = previousPlatform;
-
       expect(exportService.coordinator.isBusy, isFalse);
       expect(find.text('Wallpaper ready'), findsNothing);
       expect(find.byKey(const Key('fractalViewerRoot')), findsOneWidget);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('system Back cancels an active image export before route pop',
         (tester) async {

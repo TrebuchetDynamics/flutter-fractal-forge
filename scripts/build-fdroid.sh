@@ -91,6 +91,13 @@ changelog="$(cat "$FASTLANE_SOURCE/changelogs/$BUILD_NUMBER.txt")"
 (( ${#changelog} <= 500 )) || {
   echo "[fdroid] ERROR: F-Droid changelog exceeds 500 characters" >&2; exit 1;
 }
+# F-Droid looks changelogs up by its per-ABI version codes (base * 10 + 1..3).
+for abi_code in 1 2 3; do
+  abi_changelog="changelogs/$((BUILD_NUMBER * 10 + abi_code)).txt"
+  cmp -s "$FASTLANE_SOURCE/changelogs/$BUILD_NUMBER.txt" "$FASTLANE_SOURCE/$abi_changelog" || {
+    echo "[fdroid] ERROR: $abi_changelog must exist and match changelogs/$BUILD_NUMBER.txt" >&2; exit 1;
+  }
+done
 
 OUTPUT_DIR="$(mkdir -p "$OUTPUT_DIR" && cd "$OUTPUT_DIR" && pwd -P)"
 FDROIDDATA_DIR="$OUTPUT_DIR/fdroiddata"
@@ -99,6 +106,8 @@ rm -rf "$FDROIDDATA_DIR"
 mkdir -p "$METADATA_DIR"
 
 metadata="$METADATA_DIR/$PACKAGE_ID.yml"
+# Keep the trailing space after "Changelog:" and "binary:": fdroiddata CI's
+# rewritemeta writes it before a wrapped long value and fails without it.
 cat >"$metadata" <<EOF
 Categories:
   - Graphics
@@ -109,7 +118,7 @@ AuthorWebSite: https://trebuchetdynamics.com
 WebSite: https://fractal.trebuchetdynamics.com
 SourceCode: https://github.com/TrebuchetDynamics/flutter-fractal-forge
 IssueTracker: https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues
-Changelog:
+Changelog: 
   https://github.com/TrebuchetDynamics/flutter-fractal-forge/blob/HEAD/CHANGELOG.md
 
 AutoName: Fractal Forge
@@ -131,7 +140,7 @@ render_build_block() {
     versionCode: $version_code
     commit: $COMMIT
     output: build/app/outputs/flutter-apk/app-$abi-release.apk
-    binary:
+    binary: 
       https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/download/v%v/fractal-forge-android-$abi-v%v.apk
     srclibs:
       - flutter@stable
@@ -141,7 +150,6 @@ render_build_block() {
       - ios
       - linux
       - macos
-      - test
       - web
       - windows
       - research
@@ -227,9 +235,9 @@ fi
 command -v "$FLUTTER_BIN" >/dev/null 2>&1 || {
   echo "[fdroid] ERROR: Flutter executable not found: $FLUTTER_BIN" >&2; exit 1;
 }
-"$FLUTTER_BIN" --version | head -n1 | grep -Fq "Flutter $FLUTTER_VERSION" || {
+if ! v="$("$FLUTTER_BIN" --version)" || [[ "${v%%$'\n'*}" != *"Flutter $FLUTTER_VERSION"* ]]; then
   echo "[fdroid] ERROR: official recipe requires Flutter $FLUTTER_VERSION" >&2; exit 1;
-}
+fi
 
 ABIS=("armeabi-v7a" "arm64-v8a" "x86_64")
 ABI_CODES=(1 2 3)

@@ -261,13 +261,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   AutoExploreService? _autoExploreService;
   @override
   LooperController? _looperController;
+  bool _looperWasPlaying = false;
 
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
   ViewerSessionStore? _viewerSessionStore;
+  Timer? _viewerSessionSaveTimer;
+  ViewerSessionSnapshot? _pendingViewerSession;
   bool _viewerSessionRestored = false;
   bool _viewerSessionRestorePending = false;
+
+  /// Fallback for views that draw no shader (CPU fallback, custom canvases):
+  /// how long they must keep rendering before a relaunch may reopen them.
+  static const Duration _renderConfirmDelay = Duration(seconds: 10);
+  Timer? _renderConfirmTimer;
+  int _renderConfirmGeneration = 0;
+  int _renderConfirmAwaitingShaderFrame = 0;
+  bool _renderUnconfirmedMarked = false;
+  String? _renderConfirmSignature;
 
   /// Route owners must not replace the controller during destination selection,
   /// rendering or publication, including the pre-coordinator native picker.
@@ -315,7 +327,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
-      _persistViewerSession();
+      _flushViewerSession();
     }
     final visible = state == AppLifecycleState.resumed;
     if (_appVisible == visible) return;
@@ -355,6 +367,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _viewerSessionRestored = true;
       unawaited(_restoreViewerSession(controller));
     }
+    // After the restore decision above, which reads the previous flag.
+    if (_renderConfirmGeneration == 0) _armRenderConfirmation(controller);
     if (kDebugMode && _debugRunner == null) {
       _debugRunner = DebugRunnerService(
         controller: context.read<FractalController>(),
@@ -392,26 +406,33 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         ..setAppVisible(_appVisible);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
+      _looperWasPlaying = false;
       _looperController = LooperController(
         controller: controller,
         exportIsBusy: () => _exporting || _exportService.coordinator.isBusy,
         onWillPlay: () => _autoExploreService?.pause(),
       )..addListener(_onLooperChanged);
       if (!_viewerSessionRestorePending) {
-        _persistViewerSession();
+        _flushViewerSession();
       }
     }
   }
 
   void _onLooperChanged() {
     if (!mounted) return;
-    if (!(_looperController?.isPlaying ?? false)) _persistViewerSession();
+    final wasPlaying = _looperWasPlaying;
+    _looperWasPlaying = _looperController?.isPlaying ?? false;
+    // Idle notifications (including redundant stops) are not playback stops.
+    if (wasPlaying && !_looperWasPlaying) _flushViewerSession();
     setState(() {});
   }
 
   void _toggleLooper(BuildContext context) {
     final looper = _looperController;
-    if (looper == null) return;
+    if (looper == null ||
+        _activeController(context).module.id == 'langton_ant') {
+      return;
+    }
     if (looper.isPlaying) {
       looper.stop();
       AccessibilityService.announce(
@@ -459,6 +480,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (moduleChanged) {
       _gpuProbe.resetHealth();
       _scheduleGpuHealthCheck();
+      _armRenderConfirmation(controller);
+    } else if (_renderConfirmSignature != _renderCostSignature(controller)) {
+      // A parameter, glow or kaleidoscope change can make an already
+      // confirmed module hang the GPU; it needs a fresh confirmation.
+      _armRenderConfirmation(controller);
     }
 
     // Deep-zoom precision indicator — uses same decision as backend routing
@@ -472,7 +498,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
     // Record view/config changes into history
     if (!exportOwnsController) _recordHistory(context);
-    if (controller.module.id == 'number_wall') {
+    if (controller.module.id == 'number_wall' ||
+        controller.module.id == 'langton_ant') {
       _autoExploreService?.stop();
       _looperController?.stop();
       if (_fourierEnabled) _disableFourier();
@@ -492,9 +519,73 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (!exportOwnsController) _persistViewerSession();
   }
 
+  /// Inputs that change how much GPU work a frame costs. View changes are
+  /// left out: they happen every gesture frame.
+  String _renderCostSignature(FractalController controller) {
+    final params = controller.params;
+    final keys = params.keys.toList()..sort();
+    return jsonEncode([
+      controller.module.id,
+      for (final key in keys) [key, params[key]],
+      controller.glowEnabled,
+      controller.glowSigma,
+      controller.glowIntensity,
+      controller.kaleidoscopeEnabled,
+      controller.kaleidoscopeSectors,
+      controller.kaleidoscopeMirror,
+      controller.kaleidoscopeMirrorMode,
+    ], toEncodable: (value) => '$value');
+  }
+
+  /// Marks the current state as not yet known to render, then confirms it
+  /// once the GPU has finished a frame that draws its shader: after such a
+  /// frame is built ([_onShaderFrame]), three more frames must end. A GPU hang
+  /// stalls the raster thread and the engine then starts no further UI frames,
+  /// so those frames never end and the flag survives a driver kill of the
+  /// process. Views without a shader confirm after [_renderConfirmDelay].
+  void _armRenderConfirmation(FractalController controller) {
+    final store = _viewerSessionStore;
+    if (store == null || widget.captureMode) return;
+    _renderConfirmSignature = _renderCostSignature(controller);
+    _renderConfirmTimer?.cancel();
+    final generation = ++_renderConfirmGeneration;
+    _renderConfirmAwaitingShaderFrame = generation;
+    if (!_renderUnconfirmedMarked) {
+      _renderUnconfirmedMarked = true;
+      unawaited(store.markRenderUnconfirmed());
+    }
+    _renderConfirmTimer =
+        Timer(_renderConfirmDelay, () => _confirmAfterFrames(generation));
+  }
+
+  void _onShaderFrame() {
+    final generation = _renderConfirmAwaitingShaderFrame;
+    if (generation == 0 || generation != _renderConfirmGeneration) return;
+    _renderConfirmAwaitingShaderFrame = 0;
+    unawaited(_confirmAfterFrames(generation));
+  }
+
+  Future<void> _confirmAfterFrames(int generation) async {
+    for (var i = 0; i < 3; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || generation != _renderConfirmGeneration) return;
+    }
+    final store = _viewerSessionStore;
+    if (store == null || !_renderUnconfirmedMarked) return;
+    _renderConfirmTimer?.cancel();
+    _renderUnconfirmedMarked = false;
+    unawaited(store.confirmRender());
+  }
+
   Future<void> _restoreViewerSession(FractalController controller) async {
-    final snapshot = _viewerSessionStore?.load();
+    final store = _viewerSessionStore;
+    final snapshot = store?.load();
     if (snapshot == null || !snapshot.viewerActive) return;
+    if (store!.renderUnconfirmed) {
+      // See HomeScreen: never reopen a viewer that died before rendering.
+      unawaited(store.markViewerInactive());
+      return;
+    }
     final route = ModalRoute.of(context);
     bool shouldCommit() =>
         mounted &&
@@ -529,14 +620,38 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   }
 
   void _persistViewerSession() {
-    // Batch preset frames and other export state must remain transient.
-    if (isNavigationBlocked) return;
-    // Keep animation frames transient. Pause/lifecycle saves the frozen state.
-    if (_looperController?.isPlaying ?? false) return;
-    final store = _viewerSessionStore;
     final controller = _lastController;
-    if (store == null || controller == null) return;
-    unawaited(store.save(ViewerSessionSnapshot(
+    if (_viewerSessionStore == null ||
+        controller == null ||
+        isNavigationBlocked ||
+        (_looperController?.isPlaying ?? false)) {
+      return;
+    }
+    // Capture before export can temporarily take over the controller. Only
+    // the latest eligible snapshot is written, even if export starts first.
+    _pendingViewerSession = _captureViewerSession(controller);
+    _viewerSessionSaveTimer?.cancel();
+    _viewerSessionSaveTimer = Timer(const Duration(milliseconds: 500),
+        () => _flushViewerSession(captureLatest: false));
+  }
+
+  void _flushViewerSession({bool captureLatest = true}) {
+    _viewerSessionSaveTimer?.cancel();
+    _viewerSessionSaveTimer = null;
+    final pending = _pendingViewerSession;
+    _pendingViewerSession = null;
+    final store = _viewerSessionStore;
+    // A real playback stop saves its frozen frame instead.
+    if (store == null || (_looperController?.isPlaying ?? false)) return;
+    final controller = _lastController;
+    final snapshot = captureLatest && controller != null && !isNavigationBlocked
+        ? _captureViewerSession(controller)
+        : pending;
+    if (snapshot != null) unawaited(store.save(snapshot));
+  }
+
+  ViewerSessionSnapshot _captureViewerSession(FractalController controller) {
+    return ViewerSessionSnapshot(
       moduleId: controller.module.id,
       params: controller.params,
       view: controller.view,
@@ -555,12 +670,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       controlsVisible: _showControlsHud,
       fullscreenUnobtrusive: _fullscreenUnobtrusive,
       viewerActive: true,
-    )));
+    );
   }
 
   @override
   void dispose() {
+    _renderConfirmTimer?.cancel();
+    _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
+    _viewerSessionSaveTimer?.cancel();
     unawaited(
         _viewerSessionStore?.markViewerInactive() ?? Future<void>.value());
     WidgetsBinding.instance.removeObserver(this);
@@ -1426,130 +1544,139 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final headerKey = GlobalKey();
     var initialRevealScheduled = false;
 
-    _overlayFlow.present<void>(
-      builder: (sheetContext) => LayoutBuilder(builder: (context, constraints) {
-        final textScaler = MediaQuery.textScalerOf(context);
-        // Width and scaled text both constrain the grid. At phone widths even
-        // 2x text needs one column; fixed scale-only breakpoints made four
-        // cramped columns at normal scale and clipped enlarged palette names.
-        final availableWidth = constraints.maxWidth - AppSpacing.md * 2;
-        final minTileWidth = math.max(140.0, textScaler.scale(12) / 12 * 140);
-        final columnCount =
-            ((availableWidth + AppSpacing.sm) / (minTileWidth + AppSpacing.sm))
+    _overlayFlow
+        .present<void>(
+          builder: (sheetContext) =>
+              LayoutBuilder(builder: (context, constraints) {
+            final textScaler = MediaQuery.textScalerOf(context);
+            // Width and scaled text both constrain the grid. At phone widths even
+            // 2x text needs one column; fixed scale-only breakpoints made four
+            // cramped columns at normal scale and clipped enlarged palette names.
+            final availableWidth = constraints.maxWidth - AppSpacing.md * 2;
+            final minTileWidth =
+                math.max(140.0, textScaler.scale(12) / 12 * 140);
+            final columnCount = ((availableWidth + AppSpacing.sm) /
+                    (minTileWidth + AppSpacing.sm))
                 .floor()
                 .clamp(1, 4);
-        final tileWidth =
-            (availableWidth - AppSpacing.sm * (columnCount - 1)) / columnCount;
-        final labelStyle = AppTypography.labelSmall.copyWith(
-          fontSize: 12,
-          height: 1.2,
-          fontWeight: FontWeight.w700,
-        );
-        var labelHeight = 0.0;
-        for (final option in options) {
-          final painter = TextPainter(
-            text: TextSpan(text: option.label(l10n), style: labelStyle),
-            textDirection: Directionality.of(context),
-            textScaler: textScaler,
-          )..layout(maxWidth: math.max(1, tileWidth - 16));
-          labelHeight = math.max(labelHeight, painter.height);
-          painter.dispose();
-        }
-        final tileHeight = 16 + 56 + 8 + labelHeight.ceilToDouble();
-        final selectedRow = math.max(0, selectedIndex ~/ columnCount);
-        paletteScrollController ??= ScrollController(
-            initialScrollOffset: selectedRow * (tileHeight + AppSpacing.sm));
-        if (!initialRevealScheduled) {
-          initialRevealScheduled = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final scroll = paletteScrollController;
-            final header = headerKey.currentContext?.findRenderObject();
-            if (scroll == null || !scroll.hasClients || header is! RenderBox) {
-              return;
-            }
-            // Header height depends on localization and text scaling. Reveal
-            // the selected row using its actual laid-out height, retaining the
-            // header on screen when both it and the selection fit together.
-            final position = scroll.position;
-            final selectedTop = header.size.height +
-                AppSpacing.sm +
-                selectedRow * (tileHeight + AppSpacing.sm);
-            final offset = tileHeight > position.viewportDimension
-                ? selectedTop
-                : math.max(
-                    0.0, selectedTop + tileHeight - position.viewportDimension);
-            scroll.jumpTo(offset.clamp(0.0, position.maxScrollExtent));
-          });
-        }
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final current = controller.params['colorScheme'];
-            return AppBottomSheet(
-              maxHeightFactor: 0.68,
-              children: [
-                Flexible(
-                  // Header and grid share one viewport: a large translated
-                  // header must never consume the entire palette scroll area.
-                  child: CustomScrollView(
-                    key: const ValueKey('palettePickerScroll'),
-                    controller: paletteScrollController,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: AppBottomSheetHeader(
-                          key: headerKey,
-                          icon: Icons.palette_rounded,
-                          title: l10n.paramColorScheme,
-                          subtitle: l10n.palettePickerSubtitle,
-                          onClose: () => Navigator.of(context).pop(),
-                        ),
-                      ),
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.sm,
-                          AppSpacing.md,
-                          AppSpacing.lg,
-                        ),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columnCount,
-                            mainAxisSpacing: AppSpacing.sm,
-                            crossAxisSpacing: AppSpacing.sm,
-                            mainAxisExtent: tileHeight,
-                          ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final option = options[index];
-                              final selected = option.value == current;
-                              return _PaletteChoiceTile(
-                                key: ValueKey('paletteChoice${option.value}'),
-                                label: option.label(l10n),
-                                value: option.value,
-                                showPreview: moduleId != 'mandelbox' &&
-                                    !(moduleId == 'mandelbulb' &&
-                                        option.value == 4),
-                                selected: selected,
-                                onTap: () {
-                                  controller.updateParam(
-                                      'colorScheme', option.value);
-                                  setSheetState(() {});
-                                },
-                              );
-                            },
-                            childCount: options.length,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            final tileWidth =
+                (availableWidth - AppSpacing.sm * (columnCount - 1)) /
+                    columnCount;
+            final labelStyle = AppTypography.labelSmall.copyWith(
+              fontSize: 12,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
             );
-          },
-        );
-      }),
-    ).whenComplete(() => paletteScrollController?.dispose());
+            var labelHeight = 0.0;
+            for (final option in options) {
+              final painter = TextPainter(
+                text: TextSpan(text: option.label(l10n), style: labelStyle),
+                textDirection: Directionality.of(context),
+                textScaler: textScaler,
+              )..layout(maxWidth: math.max(1, tileWidth - 16));
+              labelHeight = math.max(labelHeight, painter.height);
+              painter.dispose();
+            }
+            final tileHeight = 16 + 56 + 8 + labelHeight.ceilToDouble();
+            final selectedRow = math.max(0, selectedIndex ~/ columnCount);
+            paletteScrollController ??= ScrollController(
+                initialScrollOffset:
+                    selectedRow * (tileHeight + AppSpacing.sm));
+            if (!initialRevealScheduled) {
+              initialRevealScheduled = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                final scroll = paletteScrollController;
+                final header = headerKey.currentContext?.findRenderObject();
+                if (scroll == null ||
+                    !scroll.hasClients ||
+                    header is! RenderBox) {
+                  return;
+                }
+                // Header height depends on localization and text scaling. Reveal
+                // the selected row using its actual laid-out height, retaining the
+                // header on screen when both it and the selection fit together.
+                final position = scroll.position;
+                final selectedTop = header.size.height +
+                    AppSpacing.sm +
+                    selectedRow * (tileHeight + AppSpacing.sm);
+                final offset = tileHeight > position.viewportDimension
+                    ? selectedTop
+                    : math.max(0.0,
+                        selectedTop + tileHeight - position.viewportDimension);
+                scroll.jumpTo(offset.clamp(0.0, position.maxScrollExtent));
+              });
+            }
+            return StatefulBuilder(
+              builder: (context, setSheetState) {
+                final current = controller.params['colorScheme'];
+                return AppBottomSheet(
+                  maxHeightFactor: 0.68,
+                  children: [
+                    Flexible(
+                      // Header and grid share one viewport: a large translated
+                      // header must never consume the entire palette scroll area.
+                      child: CustomScrollView(
+                        key: const ValueKey('palettePickerScroll'),
+                        controller: paletteScrollController,
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: AppBottomSheetHeader(
+                              key: headerKey,
+                              icon: Icons.palette_rounded,
+                              title: l10n.paramColorScheme,
+                              subtitle: l10n.palettePickerSubtitle,
+                              onClose: () => Navigator.of(context).pop(),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              AppSpacing.sm,
+                              AppSpacing.md,
+                              AppSpacing.lg,
+                            ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columnCount,
+                                mainAxisSpacing: AppSpacing.sm,
+                                crossAxisSpacing: AppSpacing.sm,
+                                mainAxisExtent: tileHeight,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final option = options[index];
+                                  final selected = option.value == current;
+                                  return _PaletteChoiceTile(
+                                    key: ValueKey(
+                                        'paletteChoice${option.value}'),
+                                    label: option.label(l10n),
+                                    value: option.value,
+                                    showPreview: moduleId != 'mandelbox' &&
+                                        !(moduleId == 'mandelbulb' &&
+                                            option.value == 4),
+                                    selected: selected,
+                                    onTap: () {
+                                      controller.updateParam(
+                                          'colorScheme', option.value);
+                                      setSheetState(() {});
+                                    },
+                                  );
+                                },
+                                childCount: options.length,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          }),
+        )
+        .whenComplete(() => paletteScrollController?.dispose());
   }
 
   KeyEventResult _onKeyEvent(BuildContext context, KeyEvent event) =>
@@ -1604,7 +1731,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       child: Focus(
         autofocus: true,
         focusNode: _keyboardFocusNode,
-        onKeyEvent: (node, event) => _gaussianWalk
+        // While editing an ant rule, R and the arrow keys belong to the HUD,
+        // not to the viewer's reset/pan shortcuts.
+        onKeyEvent: (node, event) => _gaussianWalk ||
+                (controller.module.id == 'langton_ant' && _showControlsHud)
             ? KeyEventResult.ignored
             : _onKeyEvent(context, event),
         child: Scaffold(
@@ -1743,9 +1873,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         kaleidoscopeSectors:
                             activeController.kaleidoscopeSectors,
                         kaleidoscopeMirror: activeController.kaleidoscopeMirror,
-                        looperPlaying:
-                            _looperController?.isPlaying ?? false,
-                        looperAvailable: _looperController != null,
+                        looperPlaying: _looperController?.isPlaying ?? false,
+                        looperAvailable: _looperController != null &&
+                            activeController.module.id != 'langton_ant',
                         canGoPreviousFractal:
                             context.watch<HistoryProvider?>()?.canGoBack ??
                                 false,
@@ -1781,7 +1911,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             openControls: _openControlsHud,
                             randomizeParams: () {
                               HapticFeedback.mediumImpact();
-                              final activeController = _activeController(context);
+                              final activeController =
+                                  _activeController(context);
                               activeController.randomizeParams();
                             },
                             openRandomFractal: () =>
@@ -1807,7 +1938,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             toggleTextOverlay: _toggleTextOverlay,
                             editTextOverlay: _editTextOverlay,
                             randomizePalette: () => _randomizePalette(context),
-                            previousFractal: () => _goToPreviousFractal(context),
+                            previousFractal: () =>
+                                _goToPreviousFractal(context),
                             openRandomCategories: () =>
                                 _openRandomCategories(context),
                           ),
@@ -1861,7 +1993,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             freezeFrame: !_liveRenderingEnabled,
                             activeSnapshotSink: _fourierRenderSnapshotSink,
                           )
-                        : (_backendDecision.backend == RendererBackend.cpu
+                        : (_backendDecision.backend == RendererBackend.cpu &&
+                                controller.module.shaderAsset.isNotEmpty
                             ? FractalRenderer(
                                 renderPlan: _currentRendererPlan(controller),
                                 animationEnabled: _liveRenderingEnabled,
@@ -1910,6 +2043,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                     _onAutoExploreUserInteractionStart,
                                 onUserInteractionEnd:
                                     _onAutoExploreUserInteractionEnd,
+                                onShaderFrame: _onShaderFrame,
                               )),
                   ),
 
@@ -1997,6 +2131,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     overlaySlots.topFullWidth(chromeHeader),
 
                   if (_showCoreViewerChrome &&
+                      activeController.module.shaderAsset.isNotEmpty &&
                       _backendDecision.backend == RendererBackend.cpu)
                     overlaySlots.topTrailing(
                       // Reserve the tools region too: a button can be inside
@@ -2047,7 +2182,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       FilledButton.icon(
                         key: const ValueKey('viewerDeepZoomCpuButton'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.surface,
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surface,
                           foregroundColor:
                               Theme.of(context).colorScheme.secondary,
                           side: BorderSide(

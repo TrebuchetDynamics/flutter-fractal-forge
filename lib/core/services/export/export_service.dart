@@ -27,6 +27,11 @@ Uint8List _resizeExportPng((Uint8List, int, int, String?) input) {
   );
 }
 
+Uint8List _styleWallpaperPng((Uint8List, String) input) {
+  final (bytes, style) = input;
+  return const ExportService().applyWallpaperStyle(bytes, style: style);
+}
+
 /// Replayable filename contract for exported files.
 ///
 /// Both caller-supplied prefix and fractal type become path-safe filename
@@ -161,8 +166,7 @@ final class ExportAspectCrop {
 }
 
 class ExportSizePolicy {
-  /// Enough for 4K presets with headroom for square/social custom exports.
-  static const int maxPixelCount = 16 * 1024 * 1024;
+  static const int maxPixelCount = ExportDimensionPolicy.maxPixelCount;
 
   /// Guard against accidentally routing huge byte payloads through file IO or
   /// Android MethodChannels. PNG/JPG exports that exceed this should be reduced
@@ -371,6 +375,19 @@ class ExportService {
     return requested;
   }
 
+  /// Applies wallpaper styling off the UI isolate with export cancellation.
+  Future<Uint8List> applyWallpaperStyleInWorker(
+    Uint8List pngBytes, {
+    required String style,
+    required ExportCancellationToken cancellationToken,
+  }) {
+    return worker.runWithInput(
+      _styleWallpaperPng,
+      (pngBytes, style),
+      token: cancellationToken,
+    );
+  }
+
   /// Apply simple legibility overlays for wallpaper usage.
   ///
   /// This keeps the fractal intact while slightly darkening common UI areas.
@@ -543,7 +560,15 @@ class ExportService {
           throw StateError('Boundary not found');
         }
 
-        final image = await boundary.toImage(pixelRatio: pixelRatio);
+        // The laid-out boundary can differ from the screen metrics supplied
+        // when the export was requested (for example after a window resize).
+        final size = boundary.size;
+        final captureRatio = ExportDimensionPolicy.capCaptureRatio(
+          size.width,
+          size.height,
+          pixelRatio,
+        );
+        final image = await boundary.toImage(pixelRatio: captureRatio);
         try {
           final byteData =
               await image.toByteData(format: ui.ImageByteFormat.png);

@@ -20,6 +20,10 @@ uniform float uTransparentBg; // 15
 
 out vec4 fragColor;
 
+const float SCENE_RADIUS = 2.7;
+const int FOLD_BUDGET = 196;
+const int NORMAL_FOLD_LIMIT = 28;
+
 vec3 linearToSRGB(vec3 lin) {
     lin = clamp(lin, 0.0, 1.0);
     bvec3 cutoff = lessThan(lin, vec3(0.0031308));
@@ -57,11 +61,10 @@ float sphereDE(vec3 p, float r) {
 }
 
 
-float fractalDE(vec3 p) {
+float fractalDE(vec3 p, int maxIter) {
     vec3 z = p;
     float scale = clamp(uPower, 1.4, 3.6);
     float dr = 1.0;
-    int maxIter = int(clamp(uIterations, 5.0, 32.0));
     for (int i = 0; i < 32; i++) {
         if (i >= maxIter) break;
         z = abs(z);
@@ -79,43 +82,41 @@ float fractalDE(vec3 p) {
 }
 
 
-float sceneDE(vec3 p) {
-    return max(fractalDE(p), 0.0001);
+float sceneDE(vec3 p, int maxIter) {
+    return max(fractalDE(p, maxIter), 0.0001);
 }
 
-vec3 getNormal(vec3 p) {
+vec3 getNormal(vec3 p, int maxIter) {
+    // The march floor would flatten the four samples at high fold depths.
     float e = 0.0015;
-    vec2 h = vec2(e, 0.0);
-    return normalize(vec3(
-        sceneDE(p + h.xyy) - sceneDE(p - h.xyy),
-        sceneDE(p + h.yxy) - sceneDE(p - h.yxy),
-        sceneDE(p + h.yyx) - sceneDE(p - h.yyx)
-    ));
+    vec2 k = vec2(1.0, -1.0);
+    vec3 gradient = k.xyy * fractalDE(p + k.xyy * e, maxIter) +
+        k.yyx * fractalDE(p + k.yyx * e, maxIter) +
+        k.yxy * fractalDE(p + k.yxy * e, maxIter) +
+        k.xxx * fractalDE(p + k.xxx * e, maxIter);
+    float peak = max(abs(gradient.x), max(abs(gradient.y), abs(gradient.z)));
+    return peak > 0.0 ? normalize(gradient / peak) : vec3(0.0);
 }
 
-float ambientOcclusion(vec3 p, vec3 n) {
-    float occ = 0.0;
-    float sca = 1.0;
-    for (int i = 1; i <= 5; i++) {
-        float h = 0.025 * float(i);
-        float d = sceneDE(p + n * h);
-        occ += (h - d) * sca;
-        sca *= 0.6;
-    }
-    return clamp(1.0 - occ * 2.0, 0.0, 1.0);
-}
+vec4 rayMarch(vec3 ro, vec3 rd, int maxIter, int normalIter) {
+    // Intersect the world-space bound first; misses never call the DE.
+    float b = dot(ro, rd);
+    float h = b * b - (dot(ro, ro) - SCENE_RADIUS * SCENE_RADIUS);
+    if (h < 0.0) return vec4(0.0, 0.0, 0.0, -1.0);
+    h = sqrt(h);
+    float t = max(-b - h, 0.0);
+    float tExit = -b + h;
 
-vec4 rayMarch(vec3 ro, vec3 rd) {
-    float t = 0.0;
     int maxSteps = int(clamp(uSteps, 30.0, 120.0));
-    float eps = 0.0016 / max(uZoom, 0.1);
+    // Reserve four normal taps before spending folds on convergence.
+    int budgetSteps = (FOLD_BUDGET - 4 * normalIter) / maxIter;
+    if (budgetSteps < maxSteps) maxSteps = budgetSteps;
     for (int i = 0; i < 120; i++) {
-        if (i >= maxSteps) break;
+        if (i >= maxSteps || t > tExit) break;
         vec3 p = ro + rd * t;
-        float d = sceneDE(p);
-        if (d < eps) return vec4(p, float(i));
-        t += d * 0.82;
-        if (t > 22.0) break;
+        float d = sceneDE(p, maxIter);
+        if (d < max(0.003 * t, 2e-4)) return vec4(p, float(i));
+        t += d;
     }
     return vec4(0.0, 0.0, 0.0, -1.0);
 }
@@ -129,20 +130,22 @@ void main() {
     vec3 ro = target + rot * vec3(0.0, 0.0, 3.2 / max(uZoom, 0.1));
     vec3 rd = normalize(rot * vec3(uv.x, uv.y, -1.5));
 
-    vec4 hit = rayMarch(ro, rd);
+    int maxIter = int(clamp(uIterations, 5.0, 32.0));
+    // Preserve the full slider range for geometry, but limit shading work.
+    int normalIter = maxIter > NORMAL_FOLD_LIMIT ? NORMAL_FOLD_LIMIT : maxIter;
+    vec4 hit = rayMarch(ro, rd, maxIter, normalIter);
     vec3 color;
     float alpha;
     if (hit.w >= 0.0) {
-        vec3 n = getNormal(hit.xyz);
+        vec3 n = getNormal(hit.xyz, normalIter);
         vec3 lightA = normalize(vec3(4.0, 5.0, 3.0));
         vec3 lightB = normalize(vec3(-3.0, 2.0, -4.0));
         float diff = max(dot(n, lightA), 0.0) * 0.75 + max(dot(n, lightB), 0.0) * 0.25;
         vec3 view = normalize(ro - hit.xyz);
         float spec = pow(max(dot(reflect(-lightA, n), view), 0.0), 36.0) * 0.35;
-        float ao = ambientOcclusion(hit.xyz, n);
         float bands = 0.5 + 0.5 * sin(length(hit.xyz) * 7.0 + hit.w * 0.08);
         vec3 baseColor = palette(fract(hit.w / max(uSteps, 1.0) + bands * 0.15), uColorScheme);
-        color = baseColor * (0.10 + diff) * ao + vec3(spec);
+        color = baseColor * (0.10 + diff) + vec3(spec);
         float fog = exp(-length(hit.xyz - ro) * 0.12);
         color = mix(vec3(0.018, 0.020, 0.035), color, fog);
         alpha = 1.0;

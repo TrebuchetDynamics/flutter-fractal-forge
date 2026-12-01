@@ -220,6 +220,26 @@ void main() {
       visualSurfaceTask,
       androidGallerySaveTask,
       visualDefaultsTask,
+      mandelbrotDf2Task,
+      exportCaptureSizeLimitTask,
+      diagnosticShareUtf8Task,
+      contactSheetAspectTask,
+      wallpaperStyleWorkerTask,
+      unusedHelpersTask,
+      langtonAntTask,
+      langtonAntPlaybackTask,
+      ulamSpiralTask,
+      pascalUlamPrimesTask,
+      sacksSpiralTask,
+      apollonianGpuHangTask,
+      foldRaymarchBudgetTask,
+      renderConfirmFramesTask,
+      lichtenbergGrowthBudgetTask,
+      coralGrowthPositionsTask,
+      viewerSessionDebounceTask,
+      webReloadCrashGuardTask,
+      offsetDefaultViewsTask,
+      sharedWebLinkViewPathTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -261,6 +281,51 @@ void main() {
     expect(gallerySave['compiled_artifacts'], isEmpty);
     final defaults =
         candidates.singleWhere((s) => s['task'] == visualDefaultsTask);
+    final df2 = candidates.singleWhere((s) => s['task'] == mandelbrotDf2Task);
+    final captureLimit =
+        candidates.singleWhere((s) => s['task'] == exportCaptureSizeLimitTask);
+    expect(captureLimit['semantic_deltas'], isEmpty);
+    expect(captureLimit['compiled_artifacts'], isEmpty);
+    final diagnosticShare =
+        candidates.singleWhere((s) => s['task'] == diagnosticShareUtf8Task);
+    expect(diagnosticShare['semantic_deltas'], isEmpty);
+    expect(diagnosticShare['compiled_artifacts'], isEmpty);
+    final contactSheet =
+        candidates.singleWhere((s) => s['task'] == contactSheetAspectTask);
+    expect(contactSheet['semantic_deltas'], isEmpty);
+    expect(contactSheet['compiled_artifacts'], isEmpty);
+    final wallpaperStyleWorker =
+        candidates.singleWhere((s) => s['task'] == wallpaperStyleWorkerTask);
+    expect(wallpaperStyleWorker['semantic_deltas'], isEmpty);
+    expect(wallpaperStyleWorker['compiled_artifacts'], isEmpty);
+    final unusedHelpers =
+        candidates.singleWhere((s) => s['task'] == unusedHelpersTask);
+    expect(unusedHelpers['semantic_deltas'], isEmpty);
+    expect(unusedHelpers['compiled_artifacts'], isEmpty);
+    final antPlayback =
+        candidates.singleWhere((s) => s['task'] == langtonAntPlaybackTask);
+    final ulam = candidates.singleWhere((s) => s['task'] == ulamSpiralTask);
+    final pascalUlamPrimes =
+        candidates.singleWhere((s) => s['task'] == pascalUlamPrimesTask);
+    final sacks = candidates.singleWhere((s) => s['task'] == sacksSpiralTask);
+    final apollonianGpuHang =
+        candidates.singleWhere((s) => s['task'] == apollonianGpuHangTask);
+    final foldRaymarchBudget =
+        candidates.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
+    final renderConfirmFrames =
+        candidates.singleWhere((s) => s['task'] == renderConfirmFramesTask);
+    final lichtenbergGrowthBudget =
+        candidates.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
+    final coralGrowthPositions =
+        candidates.singleWhere((s) => s['task'] == coralGrowthPositionsTask);
+    final viewerSessionDebounce =
+        candidates.singleWhere((s) => s['task'] == viewerSessionDebounceTask);
+    final webReloadCrashGuard =
+        candidates.singleWhere((s) => s['task'] == webReloadCrashGuardTask);
+    final offsetDefaultViews =
+        candidates.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
+    final sharedWebLinkViewPath =
+        candidates.singleWhere((s) => s['task'] == sharedWebLinkViewPathTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -294,6 +359,26 @@ void main() {
         surface,
         gallerySave,
         defaults,
+        df2,
+        captureLimit,
+        diagnosticShare,
+        contactSheet,
+        wallpaperStyleWorker,
+        unusedHelpers,
+        candidates.singleWhere((s) => s['task'] == langtonAntTask),
+        antPlayback,
+        ulam,
+        pascalUlamPrimes,
+        sacks,
+        apollonianGpuHang,
+        foldRaymarchBudget,
+        renderConfirmFrames,
+        lichtenbergGrowthBudget,
+        coralGrowthPositions,
+        viewerSessionDebounce,
+        webReloadCrashGuard,
+        offsetDefaultViews,
+        sharedWebLinkViewPath,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -319,7 +404,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            defaults['binding_maps'][id]['after'] as Map,
+            sharedWebLinkViewPath['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }

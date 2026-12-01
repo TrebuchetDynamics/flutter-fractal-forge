@@ -217,6 +217,11 @@
   "dimension3d": "3D",
   "dimensionKaleidoscope": "Kaleidoscopio",
   "paramIterations": "Iteraciones",
+  "langtonAntRule": "Regla de giro (L/R)",
+  "langtonAntInvalidRule": "Introduce entre 2 y 20 letras, solo L o R.",
+  "langtonAntComputing": "Calculando la cuadrícula de la hormiga…",
+  "langtonAntBoundary": "Se detuvo en el paso {steps}: llegó al límite de la cuadrícula.",
+  "langtonAntCurrentStep": "Paso actual: {steps}",
   "paramSteps": "Pasos",
   "paramBailout": "Escape",
   "paramPower": "Potencia",
@@ -778,13 +783,15 @@
   "exportFormatWebp": "WebP",
 
   "homeLinkBusy": "Termina la operación actual y vuelve a abrir el enlace.",
+  "homeLinkRenderUnconfirmed": "El visor anterior no terminó de renderizar, así que no se abrió el enlace.",
+  "homeOpenLinkAnyway": "Abrir enlace de todos modos",
   "homeUnknownFractalType": "Tipo de fractal desconocido: {type}",
   "@homeUnknownFractalType": {
     "placeholders": {
       "type": {}
     }
   },
-  "homeFractalCountBadge": "1053 fractales",
+  "homeFractalCountBadge": "1055 fractales",
 
   "catalogAllFractals": "Todos los fractales",
   "catalogCategoriesScrollForward": "Más categorías",
@@ -913,7 +920,7 @@
   "exportResolutionCustom": "Personalizada",
   "settingsColorTheme": "Tema de color",
   "settingsColorThemeSubtitle": "Elige un estilo de contraste y superficie.",
-  "settingsAboutBlurb": "Exploración acelerada por GPU de 1053 fractales de producción, con zoom profundo y renderizado en tiempo real.",
+  "settingsAboutBlurb": "Exploración acelerada por GPU de 1055 fractales de producción, con zoom profundo y renderizado en tiempo real.",
   "settingsSourceCode": "Código fuente",
   "settingsSourceCodeSubtitle": "Ver Fractal Forge en GitHub ↗",
   "settingsSourceCodeOpenFailed": "No se pudo abrir el código fuente.",
@@ -981,6 +988,15 @@
   "zetaGpuOnly": "Esta gráfica de la zeta requiere su sombreador. Cambia al motor de renderizado GPU para verla; no hay sustituto para CPU.",
   "zetaGuides": "Guías de franja y ventana",
   "moduleRecamanArcs": "Sucesión de Recamán",
+  "moduleSacksSpiral": "Espiral de Sacks",
+  "sacksMarks": "Marcas",
+  "sacksPrimes": "Primos",
+  "sacksPrimesAndSquares": "Primos y cuadrados",
+  "moduleUlamSpiral": "Espiral de Ulam",
+  "ulamStartValue": "Valor central",
+  "ulamPattern": "Patrón",
+  "ulamPrimes": "Primos",
+  "ulamRandom": "Aleatorio con densidad de primos",
   "recamanTerms": "Términos",
   "recamanLineWidth": "Grosor de línea (px)",
   "recamanLayout": "Disposición de arcos",
