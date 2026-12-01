@@ -22,6 +22,7 @@ out vec4 fragColor;
 
 const float SCENE_RADIUS = 2.7;
 const int FOLD_BUDGET = 196;
+const int NORMAL_FOLD_LIMIT = 28;
 
 vec3 linearToSRGB(vec3 lin) {
     lin = clamp(lin, 0.0, 1.0);
@@ -64,7 +65,7 @@ float fractalDE(vec3 p, int maxIter) {
     vec3 z = p;
     float scale = clamp(uPower, 1.4, 3.6);
     float dr = 1.0;
-    for (int i = 0; i < 28; i++) {
+    for (int i = 0; i < 32; i++) {
         if (i >= maxIter) break;
         z = abs(z);
         if (z.x < z.y) z.xy = z.yx;
@@ -86,18 +87,18 @@ float sceneDE(vec3 p, int maxIter) {
 }
 
 vec3 getNormal(vec3 p, int maxIter) {
-    // Tetrahedral differences need four DE calls instead of six.
+    // The march floor would flatten the four samples at high fold depths.
     float e = 0.0015;
     vec2 k = vec2(1.0, -1.0);
-    return normalize(
-        k.xyy * sceneDE(p + k.xyy * e, maxIter) +
-        k.yyx * sceneDE(p + k.yyx * e, maxIter) +
-        k.yxy * sceneDE(p + k.yxy * e, maxIter) +
-        k.xxx * sceneDE(p + k.xxx * e, maxIter)
-    );
+    vec3 gradient = k.xyy * fractalDE(p + k.xyy * e, maxIter) +
+        k.yyx * fractalDE(p + k.yyx * e, maxIter) +
+        k.yxy * fractalDE(p + k.yxy * e, maxIter) +
+        k.xxx * fractalDE(p + k.xxx * e, maxIter);
+    float peak = max(abs(gradient.x), max(abs(gradient.y), abs(gradient.z)));
+    return peak > 0.0 ? normalize(gradient / peak) : vec3(0.0);
 }
 
-vec4 rayMarch(vec3 ro, vec3 rd, int maxIter) {
+vec4 rayMarch(vec3 ro, vec3 rd, int maxIter, int normalIter) {
     // Intersect the world-space bound first; misses never call the DE.
     float b = dot(ro, rd);
     float h = b * b - (dot(ro, ro) - SCENE_RADIUS * SCENE_RADIUS);
@@ -107,8 +108,8 @@ vec4 rayMarch(vec3 ro, vec3 rd, int maxIter) {
     float tExit = -b + h;
 
     int maxSteps = int(clamp(uSteps, 30.0, 120.0));
-    // Reserve four full DE calls for the normal on a hit.
-    int budgetSteps = FOLD_BUDGET / maxIter - 4;
+    // Reserve four normal taps before spending folds on convergence.
+    int budgetSteps = (FOLD_BUDGET - 4 * normalIter) / maxIter;
     if (budgetSteps < maxSteps) maxSteps = budgetSteps;
     for (int i = 0; i < 120; i++) {
         if (i >= maxSteps || t > tExit) break;
@@ -129,13 +130,14 @@ void main() {
     vec3 ro = target + rot * vec3(0.0, 0.0, 3.2 / max(uZoom, 0.1));
     vec3 rd = normalize(rot * vec3(uv.x, uv.y, -1.5));
 
-    // At most 28 folds per tap, keeping even close-up normal lighting cheap.
-    int maxIter = int(clamp(uIterations, 5.0, 28.0));
-    vec4 hit = rayMarch(ro, rd, maxIter);
+    int maxIter = int(clamp(uIterations, 5.0, 32.0));
+    // Preserve the full slider range for geometry, but limit shading work.
+    int normalIter = maxIter > NORMAL_FOLD_LIMIT ? NORMAL_FOLD_LIMIT : maxIter;
+    vec4 hit = rayMarch(ro, rd, maxIter, normalIter);
     vec3 color;
     float alpha;
     if (hit.w >= 0.0) {
-        vec3 n = getNormal(hit.xyz, maxIter);
+        vec3 n = getNormal(hit.xyz, normalIter);
         vec3 lightA = normalize(vec3(4.0, 5.0, 3.0));
         vec3 lightB = normalize(vec3(-3.0, 2.0, -4.0));
         float diff = max(dot(n, lightA), 0.0) * 0.75 + max(dot(n, lightB), 0.0) * 0.25;

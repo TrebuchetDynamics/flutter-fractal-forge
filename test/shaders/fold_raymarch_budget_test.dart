@@ -27,6 +27,11 @@ void main() {
       final maxima = {
         for (final param in module.parameters) param.id: param.max
       };
+      if (fold == _Fold.hartverdrahtet) {
+        test('march uses the full iteration slider range', () {
+          expect(march.iterationLimits.$2, maxima['iterations']);
+        });
+      }
       final cases = [
         ('Default', defaults.params, defaults.view, true),
         for (final preset in module.builtInPresets)
@@ -107,7 +112,13 @@ class _MarchSpec {
         double.parse(capture(r'if \(d < max\(([\d.]+) \* t, 2e-4\)\)')[1]!);
     powerLimits = limits('uPower');
     iterationLimits = limits('uIterations');
+    final foldLoop = capture(
+        r'for \(int i = 0; i < (\d+); i\+\+\) \{\s*if \(i >= maxIter\) break;');
+    expect(int.parse(foldLoop[1]!), greaterThanOrEqualTo(iterationLimits.$2));
     stepLimits = limits('uSteps');
+    final normalLimit =
+        RegExp(r'const int NORMAL_FOLD_LIMIT = (\d+);').firstMatch(shader);
+    normalFoldLimit = normalLimit == null ? null : int.parse(normalLimit[1]!);
     expect(budget, lessThanOrEqualTo(400));
     for (final line in [
       'float h = b * b - (dot(ro, ro) - SCENE_RADIUS * SCENE_RADIUS);',
@@ -115,27 +126,33 @@ class _MarchSpec {
       'h = sqrt(h);',
       'float t = max(-b - h, 0.0);',
       'float tExit = -b + h;',
-      'int budgetSteps = FOLD_BUDGET / maxIter - 4;',
+      if (normalFoldLimit == null) ...[
+        'int budgetSteps = FOLD_BUDGET / maxIter - 4;',
+        'vec4 hit = rayMarch(ro, rd, maxIter);',
+        'vec3 n = getNormal(hit.xyz, maxIter);',
+      ] else ...[
+        'int normalIter = maxIter > NORMAL_FOLD_LIMIT ? NORMAL_FOLD_LIMIT : maxIter;',
+        'int budgetSteps = (FOLD_BUDGET - 4 * normalIter) / maxIter;',
+        'vec4 hit = rayMarch(ro, rd, maxIter, normalIter);',
+        'vec3 n = getNormal(hit.xyz, normalIter);',
+      ],
       'if (budgetSteps < maxSteps) maxSteps = budgetSteps;',
       'if (i >= maxSteps || t > tExit) break;',
-      'if (i >= maxIter) break;',
       't += d;',
       'float d = sceneDE(p, maxIter);',
-      'vec4 hit = rayMarch(ro, rd, maxIter);',
       'if (hit.w >= 0.0) {',
       'return max(fractalDE(p, maxIter), 0.0001);',
-      'vec3 n = getNormal(hit.xyz, maxIter);',
     ]) {
       expect(shader, contains(line));
     }
-    // One definition each, one march tap and four tetrahedral normal taps.
-    expect('sceneDE('.allMatches(shader), hasLength(6));
-    expect('fractalDE('.allMatches(shader), hasLength(2));
+    // Two definitions, one wrapper call, one march tap and four normal taps.
+    expect(RegExp(r'(?:sceneDE|fractalDE)\(').allMatches(shader), hasLength(8));
     expect('getNormal('.allMatches(shader), hasLength(2));
   }
 
   late final double radius;
   late final int budget;
+  late final int? normalFoldLimit;
   late final double hitSlope;
   late final (double, double) powerLimits, iterationLimits, stepLimits;
 }
@@ -190,14 +207,16 @@ class _Kernel {
     if (h < 0) return (0, false);
     var t = math.max(-b - math.sqrt(h), 0.0);
     final end = -b + math.sqrt(h);
-    final maxSteps = math.min(steps, march.budget ~/ iterations - 4);
+    final normalFolds =
+        math.min(iterations, march.normalFoldLimit ?? iterations) * 4;
+    final maxSteps =
+        math.min(steps, (march.budget - normalFolds) ~/ iterations);
     var calls = 0;
     for (var i = 0; i < maxSteps && t <= end; i++) {
       final d = math.max(_distance(ro + rd * t), 0.0001);
       calls++;
       if (d < math.max(march.hitSlope * t, 2e-4)) {
-        // Shading uses four normal taps, each at the same fold depth.
-        return ((calls + 4) * iterations, true);
+        return (calls * iterations + normalFolds, true);
       }
       t += d;
     }
