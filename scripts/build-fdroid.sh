@@ -106,6 +106,8 @@ rm -rf "$FDROIDDATA_DIR"
 mkdir -p "$METADATA_DIR"
 
 metadata="$METADATA_DIR/$PACKAGE_ID.yml"
+# Keep the trailing space after "Changelog:" and "binary:": fdroiddata CI's
+# rewritemeta writes it before a wrapped long value and fails without it.
 cat >"$metadata" <<EOF
 Categories:
   - Graphics
