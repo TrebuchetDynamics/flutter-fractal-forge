@@ -60,7 +60,8 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     defaultIterations: 24,
     defaultBailout: 4.0,
     defaultColorScheme: 2,
-    defaultCenterX: 10.0,
+    // The shader places the local X origin at Re(z) = 10.
+    defaultCenterX: 0.0,
     defaultCenterY: 0.0,
     defaultZoom: 0.9,
     maxIterations: 40,

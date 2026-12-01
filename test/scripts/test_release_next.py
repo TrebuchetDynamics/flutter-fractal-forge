@@ -1,0 +1,167 @@
+"""release_next.py planning and prep regressions: no network, no publication."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("release_next", ROOT / "scripts/release_next.py")
+release_next = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = release_next  # dataclasses resolve their module here
+spec.loader.exec_module(release_next)
+
+MARKER = "# comment\nversionName=1.1.{n}\nversionCode={n}\n"
+
+
+class FakeRunner:
+    """Answers git/gh calls from a table and records every command."""
+
+    def __init__(self, marker=128, tags=(104, 127), log="", pulls=(), merged=True):
+        self.calls = []
+        self.marker, self.tags, self.log, self.pulls, self.merged = marker, tags, log, list(pulls), merged
+
+    def __call__(self, args, *, input=None, check=True):
+        self.calls.append(list(args))
+        out = ""
+        if args[:2] == ["git", "show"]:
+            out = MARKER.format(n=self.marker)
+        elif args[:3] == ["git", "ls-remote", "--tags"]:
+            out = "\n".join(f"{'a' * 40}\trefs/tags/v1.1.{t}" for t in self.tags)
+        elif args[:2] == ["git", "rev-parse"]:
+            out = "main" if "--abbrev-ref" in args else "b" * 40
+        elif args[:2] == ["git", "log"]:
+            out = self.log
+        elif args[:2] == ["gh", "api"] and "pulls?state=open" in args[2]:
+            out = json.dumps(self.pulls)
+        elif args[:4] == ["gh", "api", "-X", "POST"] and args[4].endswith("/pulls"):
+            out = json.dumps({"number": 200})
+        elif args[:4] == ["gh", "api", "-X", "PUT"] and args[4].endswith("/merge"):
+            out = json.dumps({"merged": self.merged, "sha": "c" * 40})
+        return subprocess.CompletedProcess(args, 0, out, "")
+
+
+def merge(title, number=1):
+    return f"Merge pull request #{number} from o/b\x1f{title}\n\x1e"
+
+
+class ReleaseNextPlanTest(unittest.TestCase):
+    def release(self, play=128, **kwargs):
+        runner = FakeRunner(**kwargs)
+        return release_next.Release(run=runner, play_status=lambda: {"latestVersionCode": play}), runner
+
+    def test_next_build_is_one_above_tags_marker_and_play(self):
+        for play, marker, tags, expected in [(128, 128, (127,), 129), (131, 128, (127,), 132),
+                                             (100, 128, (133,), 134), (0, 140, (), 141)]:
+            release, _ = self.release(play=play, marker=marker, tags=tags)
+            plan = release.plan()
+            self.assertEqual((plan.version, plan.build), (f"1.1.{expected}", expected))
+            self.assertTrue(plan.needs_prep)
+
+    def test_explicit_version_finishes_a_partial_release_without_prep(self):
+        release, _ = self.release(play=129, marker=129)
+        plan = release.plan(version="1.1.129")
+        self.assertEqual(plan.build, 129)
+        self.assertFalse(plan.needs_prep)
+
+    def test_rejects_malformed_version_and_inconsistent_marker(self):
+        release, _ = self.release()
+        with self.assertRaises(ValueError):
+            release.plan(version="1.1")
+        runner = FakeRunner()
+        runner.marker = "x"
+        bad = release_next.Release(run=lambda a, **k: subprocess.CompletedProcess(
+            a, 0, "versionName=1.1.5\nversionCode=6\n" if a[:2] == ["git", "show"] else "", ""),
+            play_status=lambda: {})
+        with self.assertRaises(RuntimeError):
+            bad.plan()
+
+    def test_notes_stop_at_last_prep_and_skip_chores(self):
+        log = (merge("Fix the Apollonian GPU hang", 121) + merge("chore(release): prepare 1.1.128", 120)
+               + merge("Add Sacks Spiral", 116))
+        release, _ = self.release(log=log)
+        self.assertEqual(release.release_notes(), "What's new: Fix the Apollonian GPU hang.")
+        log = merge("docs: tidy", 3) + merge("Add Ulam Spiral", 2) + merge("Add Sacks Spiral", 1)
+        release, _ = self.release(log=log)
+        self.assertEqual(release.release_notes(), "What's new: Add Sacks Spiral; Add Ulam Spiral.")
+
+    def test_notes_fit_the_store_limit_on_a_whole_item(self):
+        log = "".join(merge(f"Change number {i} with a fairly long descriptive title", i) for i in range(40))
+        release, _ = self.release(log=log)
+        notes = release.release_notes()
+        self.assertLessEqual(len(notes), release_next.PLAY_NOTES_LIMIT)
+        self.assertTrue(notes.endswith("title."))
+
+    def test_prep_files_write_marker_and_identical_abi_changelogs(self):
+        release, _ = self.release()
+        plan = release_next.Plan("1.1.130", 130, "b" * 40, True, "What's new: X.")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "fdroid").mkdir()
+            (root / release_next.MARKER).write_text(MARKER.format(n=129))
+            (root / release_next.CHANGELOGS).mkdir(parents=True)
+            changed = release.write_prep_files(plan, root)
+            self.assertIn("versionName=1.1.130\nversionCode=130", (root / release_next.MARKER).read_text())
+            texts = {(root / release_next.CHANGELOGS / f"130{s}.txt").read_text() for s in ("", "1", "2", "3")}
+            self.assertEqual(texts, {"What's new: X.\n"})
+            self.assertEqual(len(changed), 5)
+
+
+class DotenvTest(unittest.TestCase):
+    def test_loads_keys_without_overriding_the_shell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / ".env"
+            path.write_text("# c\nexport A='one'\nB=\"two\"\nC=three\nbad key=x\n\n")
+            environ = {"C": "shell"}
+            loaded = release_next.load_dotenv(path, environ)
+        self.assertEqual(sorted(loaded), ["A", "B"])
+        self.assertEqual(environ, {"A": "one", "B": "two", "C": "shell"})
+
+
+class ReleaseNextPrepTest(unittest.TestCase):
+    plan = release_next.Plan("1.1.130", 130, "b" * 40, True, "What's new: X.")
+
+    def test_existing_open_prep_pr_is_merged_instead_of_duplicated(self):
+        pulls = [{"number": 122, "title": "chore(release): prepare 1.1.130", "head": {"sha": "d" * 40}}]
+        runner = FakeRunner(pulls=pulls)
+        release = release_next.Release(run=runner, play_status=lambda: {})
+        self.assertEqual(release.open_and_merge_prep(self.plan), "c" * 40)
+        posts = [c for c in runner.calls if c[:4] == ["gh", "api", "-X", "POST"]]
+        self.assertEqual(posts, [])
+        merge_call = next(c for c in runner.calls if c[-1].startswith("sha="))
+        self.assertEqual(merge_call[-1], "sha=" + "d" * 40)
+
+    def test_two_open_prep_prs_stop_the_release(self):
+        pulls = [{"number": n, "title": "chore(release): prepare 1.1.130", "head": {"sha": "d" * 40}}
+                 for n in (1, 2)]
+        release = release_next.Release(run=FakeRunner(pulls=pulls), play_status=lambda: {})
+        with self.assertRaises(RuntimeError):
+            release.open_and_merge_prep(self.plan)
+
+    def test_unmerged_prep_pr_stops_before_any_lane(self):
+        pulls = [{"number": 7, "title": "chore(release): prepare 1.1.130", "head": {"sha": "d" * 40}}]
+        runner = FakeRunner(pulls=pulls, merged=False)
+        release = release_next.Release(run=runner, play_status=lambda: {})
+        with self.assertRaises(RuntimeError):
+            release.open_and_merge_prep(self.plan)
+        self.assertFalse(any("release_platform_lanes.py" in " ".join(c) for c in runner.calls))
+
+    def test_dirty_tree_refuses_to_open_a_prep_pr(self):
+        runner = FakeRunner()
+        original = runner.__call__
+
+        def dirty(args, **kwargs):
+            if args[:3] == ["git", "status", "--porcelain"]:
+                return subprocess.CompletedProcess(args, 0, " M lib/x.dart", "")
+            return original(args, **kwargs)
+
+        release = release_next.Release(run=dirty, play_status=lambda: {})
+        with self.assertRaises(RuntimeError):
+            release.open_and_merge_prep(self.plan)
+        self.assertFalse(any(c[:2] == ["git", "push"] for c in runner.calls))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,15 +33,23 @@ void main() {
         reason: "eta's reflection factor and its derivative need log 2");
   });
 
-  test('the default view frames the critical line', () {
-    final module =
-        ModuleRegistry().modules.firstWhere((m) => m.id == 'zeta_newton');
-    final view = module.defaultPreset.view;
-    // Nontrivial zeros sit on Re(s) = 1/2, the first few near Im(s) 14-25.
-    expect(view.pan.x, closeTo(0.5, 1e-9),
-        reason: 'should be centred on the critical line');
-    expect(view.pan.y, greaterThan(5.0),
-        reason: 'should look where the nontrivial zeros are');
+  test('selecting Zeta Newton frames the critical line after clamping', () {
+    final registry = ModuleRegistry();
+    final controller = FractalController(registry);
+    addTearDown(controller.dispose);
+    controller.selectModule(registry.byId('zeta_newton'), animate: false);
+
+    final view = controller.view;
+    final src = File(_shader).readAsStringSync();
+    final origin =
+        RegExp(r'\+ uCenter \+ vec2\(0\.0, ([0-9.]+)\);').firstMatch(src);
+    final imCenter = view.pan.y + double.parse(origin?.group(1) ?? '0');
+    expect(view.pan.x, closeTo(0.5, 1e-9));
+    expect(imCenter, closeTo(16, 1e-9));
+    // On a landscape canvas the shader normalizes Y by its height.
+    final halfHeight = 0.5 / view.zoom;
+    expect(imCenter - halfHeight, lessThan(14.13));
+    expect(imCenter + halfHeight, greaterThan(25.01));
   });
 
   test('zeta Newton shader compiles as a Flutter runtime effect', () async {

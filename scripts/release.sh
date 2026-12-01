@@ -80,6 +80,9 @@ if [[ "${GITLAB_CI:-}" != true && "${RELEASE_LOCAL_STAGE:-}" != 1 ]]; then
   done
 fi
 
+# shellcheck source=scripts/ci/bundletool.sh
+. "$SCRIPT_DIR/ci/bundletool.sh"
+
 FLUTTER_BIN="${FLUTTER_BIN:-flutter}"
 ARTIFACT_DIR="${RELEASE_ARTIFACT_DIR:-release-artifacts}"
 FINAL_DEVICE_EVIDENCE_DIR="$ARTIFACT_DIR/final-device-gate"
@@ -159,25 +162,6 @@ verify_android_apk() {
   native_abis="$(cut -d/ -f2 <<< "$native_entries" | sort -u)"
   [[ "$native_abis" == "$expected_abi" ]] ||
     die "APK contains native libraries for unexpected ABI(s): $apk ($native_abis)"
-}
-
-ensure_bundletool() {
-  local version=1.18.3
-  local expected_sha256=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
-  local jar="${BUNDLETOOL_JAR:-$HOME/.cache/fractal-forge/bundletool-all-${version}.jar}"
-  local download="${jar}.download"
-  if [[ ! -f "$jar" || "$(sha256sum "$jar" | awk '{ print $1 }')" != "$expected_sha256" ]]; then
-    mkdir -p "$(dirname "$jar")"
-    rm -f "$download"
-    curl -fL "https://github.com/google/bundletool/releases/download/${version}/bundletool-all-${version}.jar" \
-      -o "$download"
-    [[ "$(sha256sum "$download" | awk '{ print $1 }')" == "$expected_sha256" ]] || {
-      rm -f "$download"
-      die "bundletool checksum verification failed"
-    }
-    mv "$download" "$jar"
-  fi
-  printf '%s\n' "$jar"
 }
 
 verify_android_aab() {
@@ -407,10 +391,12 @@ preflight_publish() {
       --build-name="$RESOLVED_ANDROID_VERSION" \
       --build-number="$RESOLVED_ANDROID_BUILD_NUMBER" \
       --log-dir "$FINAL_DEVICE_EVIDENCE_DIR" \
-      --skip-host
+      --skip-host \
+      --device "${ANDROID_DEVICE:-}" --disposable-device "${ANDROID_DISPOSABLE_DEVICE:-}"
   else
     "$SCRIPT_DIR/pre-release-gate.sh" \
-      --log-dir "$FINAL_DEVICE_EVIDENCE_DIR"
+      --log-dir "$FINAL_DEVICE_EVIDENCE_DIR" \
+      --device "${ANDROID_DEVICE:-}" --disposable-device "${ANDROID_DISPOSABLE_DEVICE:-}"
   fi
 }
 
@@ -640,12 +626,12 @@ PY
 )"
   [[ -n "$listing_title" ]] || die "en-US Play listing title is empty"
 
+  # Owner-approved open-spiral icon (924cb17d); refreshed after the old
+  # pre-redesign pin blocked the 1.1.116 listing update.
   PLAY_TRACK="$PLAY_TRACK" PLAY_RELEASE_STATUS="$PLAY_RELEASE_STATUS" \
     PLAY_LISTING_TITLE="$listing_title" \
     PLAY_LISTINGS_JSON="$PROJECT_ROOT/docs/play-store-localized-listings.json" \
     PLAY_LISTING_ICON="$PROJECT_ROOT/assets/icon/ic_launcher_512.png" \
-    # Owner-approved open-spiral icon (924cb17d); refreshed after the old
-    # pre-redesign pin blocked the 1.1.116 listing update.
     PLAY_LISTING_ICON_SHA256="c22c4fde194800588d21ad3ef2047749bb6335ce4b3fff605c00b1a054396c41" \
     PLAY_RECEIPT_PATH="$ARTIFACT_DIR/play-publication-receipt.json" \
     "$SCRIPT_DIR/build-upload-playstore.sh" --skip-build \

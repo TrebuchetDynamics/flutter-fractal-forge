@@ -94,6 +94,20 @@ const webReloadCrashGuardPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const offsetDefaultViewsTask = 'OFFSET-DEFAULT-VIEWS-139';
+const offsetDefaultViewsPaths = [
+  'lib/core/controllers/fractal_controller.dart',
+  'lib/core/modules/builders/escape_time/builder.dart',
+  'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
+  'lib/core/modules/builders/escape_time_catalog/research_batches/batch_25_ninth_wave_research.dart',
+  'shaders/number_theory/bessel_zero_field_gpu.frag',
+  'shaders/root_finding/zeta_newton_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only the two Default/Classic pan translations and Zeta's framing zoom.
+const _offsetDefaultViewsDeltaHash =
+    'd5f4901e07fd089af1b807b53e430b72fb319997d4f0d043d342fbedf5b21819';
 const sharedWebLinkViewPathTask = 'SHARED-WEB-LINK-VIEW-PATH-133';
 const sharedWebLinkViewPathPaths = [
   'lib/core/services/platform/deep_link_codec.dart',
@@ -477,6 +491,7 @@ void validateVisualStage(Map stage) {
     coralGrowthPositionsTask => coralGrowthPositionsPaths,
     viewerSessionDebounceTask => viewerSessionDebouncePaths,
     webReloadCrashGuardTask => webReloadCrashGuardPaths,
+    offsetDefaultViewsTask => offsetDefaultViewsPaths,
     sharedWebLinkViewPathTask => sharedWebLinkViewPathPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -621,6 +636,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerSessionDebounceTask ||
       stage['task'] == webReloadCrashGuardTask ||
       stage['task'] == sharedWebLinkViewPathTask;
+  final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -706,6 +722,7 @@ void validateVisualStage(Map stage) {
       _ => const <String>{},
     };
     if (maintenance ||
+        offsetDefaultViews ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -760,6 +777,9 @@ void validateVisualStage(Map stage) {
   } else if (antPlayback) {
     visualRequire(visualHash(deltas) == _antPlaybackDeltaHash,
         'unapproved ant playback semantic deltas');
+  } else if (offsetDefaultViews) {
+    visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
+        'unapproved offset default view semantic deltas');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -1344,6 +1364,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
           // orderedVisualStages already verified these exact bundles.
           stage['task'] == langtonAntTask ||
               stage['task'] == langtonAntPlaybackTask ||
+              stage['task'] == offsetDefaultViewsTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),

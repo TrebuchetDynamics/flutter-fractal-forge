@@ -350,6 +350,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == coralGrowthPositionsTask ||
           s['task'] == viewerSessionDebounceTask ||
           s['task'] == webReloadCrashGuardTask ||
+          s['task'] == offsetDefaultViewsTask ||
           s['task'] == sharedWebLinkViewPathTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

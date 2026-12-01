@@ -238,6 +238,7 @@ void main() {
       coralGrowthPositionsTask,
       viewerSessionDebounceTask,
       webReloadCrashGuardTask,
+      offsetDefaultViewsTask,
       sharedWebLinkViewPathTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -321,6 +322,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == viewerSessionDebounceTask);
     final webReloadCrashGuard =
         candidates.singleWhere((s) => s['task'] == webReloadCrashGuardTask);
+    final offsetDefaultViews =
+        candidates.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
     final sharedWebLinkViewPath =
         candidates.singleWhere((s) => s['task'] == sharedWebLinkViewPathTask);
     expect(
@@ -374,6 +377,7 @@ void main() {
         coralGrowthPositions,
         viewerSessionDebounce,
         webReloadCrashGuard,
+        offsetDefaultViews,
         sharedWebLinkViewPath,
       ]);
       for (final id in maps.keys.cast<String>()) {

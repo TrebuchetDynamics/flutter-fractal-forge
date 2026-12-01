@@ -72,11 +72,11 @@ final List<EscapeTimeConfig> _convergentRootFindingCatalog = [
     shaderAsset: 'shaders/root_finding/zeta_newton_gpu.frag',
     defaultIterations: 60,
     defaultBailout: 4.0,
-    // Framed on the critical line: Re(s) = 1/2, with the first nontrivial
-    // zeros at Im(s) ~ 14.13, 21.02, 25.01.
+    // The shader places the local Y origin at Im(s) = 16. Frame the
+    // critical line Re(s) = 1/2 and its first zeros (~14.13, 21.02, 25.01).
     defaultCenterX: 0.5,
-    defaultCenterY: 16.0,
-    defaultZoom: 0.06,
+    defaultCenterY: 0.0,
+    defaultZoom: 0.05,
     extraParams: [
       FractalParameter(
         id: 'terms',
