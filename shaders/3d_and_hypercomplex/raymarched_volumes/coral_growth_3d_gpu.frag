@@ -19,6 +19,10 @@ uniform float uSeed; // 16
 
 out vec4 fragColor;
 
+// 56 particles require at most 19 parents. Each matrix holds three children.
+vec3 parentPositions[19];
+mat3 childPositions[19];
+
 float hash(float n) {
   return fract(sin((n + uSeed * 17.71) * 127.1 + 311.7) * 43758.5453123);
 }
@@ -81,21 +85,25 @@ vec3 particlePosition3D(int particleId) {
 
 float coralDistance(vec3 p, int pointCount, out float age) {
   float spread = clamp(uPower, 0.65, 2.2);
-  float distanceValue = length(p - particlePosition3D(0)) - 0.04 * spread;
+  float distanceValue = length(p - parentPositions[0]) - 0.04 * spread;
   age = 0.0;
-  for (int i = 1; i < 64; i++) {
-    if (i >= pointCount) break;
-    float fi = float(i);
-    vec3 point = particlePosition3D(i);
-    vec3 parent = particlePosition3D((i - 1) / 3);
-    float radius = 0.018 * spread * (1.0 - 0.18 * fi / float(pointCount));
-    float local = min(
-      length(p - point) - radius,
-      segmentDistance(p, parent, point) - 0.024 * spread
-    );
-    if (local < distanceValue) {
-      distanceValue = local;
-      age = fi / float(pointCount);
+  for (int i = 0; i < 19; i++) {
+    if (3 * i + 1 >= pointCount) break;
+    vec3 parent = parentPositions[i];
+    for (int j = 0; j < 3; j++) {
+      int particleId = 3 * i + j + 1;
+      if (particleId >= pointCount) break;
+      float fi = float(particleId);
+      vec3 point = childPositions[i][j];
+      float radius = 0.018 * spread * (1.0 - 0.18 * fi / float(pointCount));
+      float local = min(
+        length(p - point) - radius,
+        segmentDistance(p, parent, point) - 0.024 * spread
+      );
+      if (local < distanceValue) {
+        distanceValue = local;
+        age = fi / float(pointCount);
+      }
     }
   }
   return distanceValue;
@@ -147,6 +155,24 @@ vec3 linearToSRGB(vec3 lin) {
 void main() {
   // Seeded three-way branching keeps the shader bounded on mobile GPUs.
   int pointCount = int(clamp(uIterations * 2.4, 12.0, 56.0));
+  parentPositions[0] = particlePosition3D(0);
+  for (int i = 0; i < 19; i++) {
+    for (int j = 0; j < 3; j++) {
+      int particleId = 3 * i + j + 1;
+      if (particleId >= pointCount) break;
+      vec3 point = particlePosition3D(particleId);
+      childPositions[i][j] = point;
+      if (3 * particleId + 1 < pointCount) {
+        // Reuse the position as a parent. SkSL requires a plain loop index.
+        for (int k = 1; k < 19; k++) {
+          if (k == particleId) {
+            parentPositions[k] = point;
+            break;
+          }
+        }
+      }
+    }
+  }
   vec2 fragCoord = FlutterFragCoord().xy;
   vec2 uv = (fragCoord - 0.5 * uResolution) * 2.0 / uResolution.y;
   mat3 rotation = rotationMatrix(uRotation);

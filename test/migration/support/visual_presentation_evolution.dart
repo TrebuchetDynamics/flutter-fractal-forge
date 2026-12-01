@@ -73,6 +73,12 @@ const lichtenbergGrowthBudgetPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const coralGrowthPositionsTask = 'CORAL-GROWTH-POSITIONS-126';
+const coralGrowthPositionsPaths = [
+  'shaders/3d_and_hypercomplex/raymarched_volumes/coral_growth_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -447,6 +453,7 @@ void validateVisualStage(Map stage) {
     foldRaymarchBudgetTask => foldRaymarchBudgetPaths,
     renderConfirmFramesTask => renderConfirmFramesPaths,
     lichtenbergGrowthBudgetTask => lichtenbergGrowthBudgetPaths,
+    coralGrowthPositionsTask => coralGrowthPositionsPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -585,7 +592,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == apollonianGpuHangTask ||
       stage['task'] == foldRaymarchBudgetTask ||
       stage['task'] == renderConfirmFramesTask ||
-      stage['task'] == lichtenbergGrowthBudgetTask;
+      stage['task'] == lichtenbergGrowthBudgetTask ||
+      stage['task'] == coralGrowthPositionsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
