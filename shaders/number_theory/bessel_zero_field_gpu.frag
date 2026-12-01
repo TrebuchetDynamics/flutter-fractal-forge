@@ -91,7 +91,7 @@ void main() {
   vec2 fragCoord = FlutterFragCoord().xy;
   float scalePix = max(1.0, min(uResolution.x, uResolution.y));
   vec2 uv = (fragCoord - 0.5 * uResolution) / scalePix;
-  vec2 z = uv * 30.0 / max(uZoom, 0.0001) + uCenter;
+  vec2 z = uv * 30.0 / max(uZoom, 0.0001) + uCenter + vec2(10.0, 0.0);
 
   float nu = clamp(uOrder, 0.0, 6.0);
   int terms = int(clamp(uIterations, 8.0, 32.0));

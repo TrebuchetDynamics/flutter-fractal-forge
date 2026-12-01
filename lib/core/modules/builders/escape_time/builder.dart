@@ -254,7 +254,8 @@ _EscapeTimeDefaults _resolveEscapeTimeDefaults(EscapeTimeConfig config) {
   return _EscapeTimeDefaults(
     centerX: effectiveCenterX,
     centerY: effectiveCenterY,
-    zoom: effectiveZoom.clamp(0.2, 32.0),
+    // Zeta Newton needs a wider frame to fit its first nontrivial zeros.
+    zoom: effectiveZoom.clamp(config.id == 'zeta_newton' ? 0.05 : 0.2, 32.0),
     iterations:
         effectiveIterations.clamp(20.0, config.maxIterations.toDouble()),
   );
