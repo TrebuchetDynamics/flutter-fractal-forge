@@ -407,10 +407,12 @@ preflight_publish() {
       --build-name="$RESOLVED_ANDROID_VERSION" \
       --build-number="$RESOLVED_ANDROID_BUILD_NUMBER" \
       --log-dir "$FINAL_DEVICE_EVIDENCE_DIR" \
-      --skip-host
+      --skip-host \
+      --device "$ANDROID_DEVICE" --disposable-device "$ANDROID_DISPOSABLE_DEVICE"
   else
     "$SCRIPT_DIR/pre-release-gate.sh" \
-      --log-dir "$FINAL_DEVICE_EVIDENCE_DIR"
+      --log-dir "$FINAL_DEVICE_EVIDENCE_DIR" \
+      --device "$ANDROID_DEVICE" --disposable-device "$ANDROID_DISPOSABLE_DEVICE"
   fi
 }
 
@@ -640,12 +642,12 @@ PY
 )"
   [[ -n "$listing_title" ]] || die "en-US Play listing title is empty"
 
+  # Owner-approved open-spiral icon (924cb17d); refreshed after the old
+  # pre-redesign pin blocked the 1.1.116 listing update.
   PLAY_TRACK="$PLAY_TRACK" PLAY_RELEASE_STATUS="$PLAY_RELEASE_STATUS" \
     PLAY_LISTING_TITLE="$listing_title" \
     PLAY_LISTINGS_JSON="$PROJECT_ROOT/docs/play-store-localized-listings.json" \
     PLAY_LISTING_ICON="$PROJECT_ROOT/assets/icon/ic_launcher_512.png" \
-    # Owner-approved open-spiral icon (924cb17d); refreshed after the old
-    # pre-redesign pin blocked the 1.1.116 listing update.
     PLAY_LISTING_ICON_SHA256="c22c4fde194800588d21ad3ef2047749bb6335ce4b3fff605c00b1a054396c41" \
     PLAY_RECEIPT_PATH="$ARTIFACT_DIR/play-publication-receipt.json" \
     "$SCRIPT_DIR/build-upload-playstore.sh" --skip-build \
