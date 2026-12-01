@@ -1156,6 +1156,31 @@ void main() {
       });
     }
 
+    testWidgets('opening export does not drop the pending viewer session',
+        (tester) async {
+      final preferences = await countSessionWrites();
+      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('viewerExportButton')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const ValueKey('viewerOpenExportAction'));
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      final baseline = preferences.sessionWrites;
+
+      controller.updateZoom(3);
+      await tester.tap(action);
+      await tester.pump();
+      expect(find.byType(ExportOptionsSheet), findsOneWidget);
+      expect(preferences.sessionWrites, baseline);
+      // The export flow can temporarily mutate the controller.
+      controller.updateZoom(9);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(preferences.sessionWrites, baseline + 1);
+      expect(viewerSessionStore.load()!.view.zoom, 3);
+    });
+
     testWidgets('closing with a pending save leaves the viewer inactive',
         (tester) async {
       final preferences = await countSessionWrites();

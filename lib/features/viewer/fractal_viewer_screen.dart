@@ -268,6 +268,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   bool _appVisible = true;
   ViewerSessionStore? _viewerSessionStore;
   Timer? _viewerSessionSaveTimer;
+  ViewerSessionSnapshot? _pendingViewerSession;
   bool _viewerSessionRestored = false;
   bool _viewerSessionRestorePending = false;
 
@@ -618,26 +619,39 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
-  // Keep export and looper playback frames transient, even if either starts
-  // while a save is pending.
-  bool get _canPersistViewerSession =>
-      !isNavigationBlocked && !(_looperController?.isPlaying ?? false);
-
   void _persistViewerSession() {
-    if (_viewerSessionStore == null || !_canPersistViewerSession) return;
+    final controller = _lastController;
+    if (_viewerSessionStore == null ||
+        controller == null ||
+        isNavigationBlocked ||
+        (_looperController?.isPlaying ?? false)) {
+      return;
+    }
+    // Capture before export can temporarily take over the controller. Only
+    // the latest eligible snapshot is written, even if export starts first.
+    _pendingViewerSession = _captureViewerSession(controller);
     _viewerSessionSaveTimer?.cancel();
-    _viewerSessionSaveTimer =
-        Timer(const Duration(milliseconds: 500), _flushViewerSession);
+    _viewerSessionSaveTimer = Timer(const Duration(milliseconds: 500),
+        () => _flushViewerSession(captureLatest: false));
   }
 
-  void _flushViewerSession() {
+  void _flushViewerSession({bool captureLatest = true}) {
     _viewerSessionSaveTimer?.cancel();
     _viewerSessionSaveTimer = null;
-    if (!_canPersistViewerSession) return;
+    final pending = _pendingViewerSession;
+    _pendingViewerSession = null;
     final store = _viewerSessionStore;
+    // A real playback stop saves its frozen frame instead.
+    if (store == null || (_looperController?.isPlaying ?? false)) return;
     final controller = _lastController;
-    if (store == null || controller == null) return;
-    unawaited(store.save(ViewerSessionSnapshot(
+    final snapshot = captureLatest && controller != null && !isNavigationBlocked
+        ? _captureViewerSession(controller)
+        : pending;
+    if (snapshot != null) unawaited(store.save(snapshot));
+  }
+
+  ViewerSessionSnapshot _captureViewerSession(FractalController controller) {
+    return ViewerSessionSnapshot(
       moduleId: controller.module.id,
       params: controller.params,
       view: controller.view,
@@ -656,7 +670,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       controlsVisible: _showControlsHud,
       fullscreenUnobtrusive: _fullscreenUnobtrusive,
       viewerActive: true,
-    )));
+    );
   }
 
   @override
