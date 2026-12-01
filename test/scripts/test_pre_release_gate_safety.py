@@ -39,6 +39,9 @@ def gate(tmp_path):
         import json, os, pathlib, sys, time
         name = pathlib.Path(sys.argv[0]).name
         args = sys.argv[1:]
+        if name == "timeout" and args[0] != "--signal=INT":
+            # Only the soak deadline is simulated; run bounded adb probes normally.
+            os.execv("/usr/bin/timeout", [name, *args])
         with open(os.environ["COMMANDS"], "a") as log:
             log.write(json.dumps([name, *args]) + "\\n")
         installed = pathlib.Path(os.environ["INSTALLED"])
@@ -47,8 +50,12 @@ def gate(tmp_path):
                 args = args[2:]
             failure = os.environ.get("ADB_FAILURE")
             app_state = installed.read_text() if failure and installed.exists() else ""
+            lost_at_abi = pathlib.Path(os.environ["COMMANDS"] + ".lost-at-abi")
+            if failure == "abi-probe" and args == ["shell", "getprop", "ro.product.cpu.abi"]:
+                lost_at_abi.touch()
             if args != ["connect", os.environ["TEST_DEVICE"]] and (
-                failure == "readiness" or app_state == "transport lost before package lookup"
+                failure == "readiness" or lost_at_abi.exists()
+                or app_state == "transport lost before package lookup"
                 or (failure in {"after-install", "install"} and app_state == "disposable release artifact")
             ):
                 print("adb: device not found", file=sys.stderr)
@@ -136,8 +143,11 @@ def gate(tmp_path):
 
     def run(*args, fail_gate=None, android_device=None, restored_ui=None,
             complete_soak=False, terminal_failure=None, terminal_jank=None,
-            through_release=False, scratch_base=None, adb_failure=None, through_lanes=False):
+            through_release=False, scratch_base=None, adb_failure=None, through_lanes=False,
+            blocked_gate_log=False):
         run_env = env.copy()
+        if blocked_gate_log:
+            (tmp_path / "evidence/gate.log").mkdir(parents=True)
         if adb_failure:
             run_env["ADB_FAILURE"] = adb_failure
         if scratch_base is not None:
@@ -317,6 +327,7 @@ def test_android_device_environment_accepts_only_explicit_matching_consent(gate)
 
 @pytest.mark.parametrize("failure, step, installs", [
     ("readiness", "device readiness", 0),
+    ("abi-probe", "probe device ABI", 0),
     ("package-lookup", "check installed package before uninstall", 0),
     ("install", "install production-mode device artifact", 1),
     ("after-install", "prepare durable viewer session", 1),
@@ -330,8 +341,20 @@ def test_lost_adb_names_device_and_step_without_retry(gate, failure, step, insta
     assert sum(call[:4] == ["adb", "-s", DEVICE, "install"] for call in calls) == installs
     if failure == "readiness":
         assert calls == [["adb", "connect", DEVICE], ["adb", "-s", DEVICE, "get-state"]]
+    if failure == "abi-probe":
+        assert calls == [["adb", "connect", DEVICE], ["adb", "-s", DEVICE, "get-state"],
+                         ["adb", "-s", DEVICE, "shell", "getprop", "ro.product.cpu.abi"],
+                         ["adb", "-s", DEVICE, "get-state"]]
     if failure == "package-lookup":
         assert not any(call[:4] == ["adb", "-s", DEVICE, "uninstall"] for call in calls)
+
+
+def test_readiness_log_failure_is_not_a_lost_device(gate):
+    result, _, _ = gate("--skip-host", "--device", DEVICE, "--disposable-device", DEVICE,
+                        blocked_gate_log=True)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "gate.log" in result.stderr
+    assert "adb lost device" not in result.stderr
 
 
 def test_failed_install_with_present_package_still_fails(gate):

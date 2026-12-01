@@ -135,13 +135,17 @@ print_command() {
   printf '\n'
 }
 
+gate_heading() {
+  printf '\n=== %s ===\n' "$1" | tee -a "$LOG_DIR/gate.log"
+}
+
 run_gate() {
   local label="$1"; shift
   if [[ "$DRY_RUN" -eq 1 ]]; then
     print_command "$@"
     return 0
   fi
-  printf '\n=== %s ===\n' "$label" | tee -a "$LOG_DIR/gate.log" || return
+  gate_heading "$label" || return
   "$@" 2>&1 | tee -a "$LOG_DIR/gate.log"
 }
 
@@ -173,12 +177,12 @@ adb_lost_device() {
 }
 
 check_adb_connection() {
-  adb -s "$DEVICE" get-state >/dev/null || adb_lost_device "$1"
+  timeout --kill-after=2s 10s adb -s "$DEVICE" get-state >/dev/null || adb_lost_device "$1"
 }
 
 package_is_present() {
   local path
-  if ! path="$(adb -s "$DEVICE" shell pm path "$PACKAGE")"; then
+  if ! path="$(timeout --kill-after=2s 10s adb -s "$DEVICE" shell pm path "$PACKAGE")"; then
     # A missing package can also make pm path exit nonzero.
     check_adb_connection "$1"
     return 1
@@ -191,8 +195,6 @@ adb_gate() {
   run_gate "$label" adb -s "$DEVICE" "$@" || status=$?
   [[ "$status" -ne 0 ]] || return 0
 
-  # Readiness is itself the transport probe; don't repeat it on failure.
-  [[ "$1" != get-state ]] || adb_lost_device "$label"
   check_adb_connection "$label"
   if [[ "$1" == install ]] && package_is_present "$label"; then
     printf 'install reported failure but package is present\n' >&2
@@ -541,10 +543,16 @@ fi
 discover_device
 if [[ "$DRY_RUN" -eq 0 ]]; then
   adb connect "$DEVICE" >/dev/null 2>&1 || true
-fi
-adb_gate "device readiness" get-state
-if [[ "$DRY_RUN" -eq 0 ]]; then
-  DEVICE_ANDROID_ABI="$(adb -s "$DEVICE" shell getprop ro.product.cpu.abi | tr -d '\r[:space:]')"
+  # Keep log failures separate from the readiness probe's transport failure.
+  gate_heading "device readiness"
+  device_state="$(timeout --kill-after=2s 10s adb -s "$DEVICE" get-state)" || adb_lost_device "device readiness"
+  printf '%s\n' "$device_state" | tee -a "$LOG_DIR/gate.log"
+  DEVICE_ANDROID_ABI="$(timeout --kill-after=2s 10s adb -s "$DEVICE" shell getprop ro.product.cpu.abi | tr -d '\r[:space:]')" || {
+    abi_status=$?
+    check_adb_connection "probe device ABI"
+    printf 'Device ABI probe failed (exit %s).\n' "$abi_status" >&2
+    exit "$abi_status"
+  }
   case "$DEVICE_ANDROID_ABI" in
     arm64-v8a) DEVICE_FLUTTER_TARGET=android-arm64 ;;
     armeabi-v7a) DEVICE_FLUTTER_TARGET=android-arm ;;
@@ -552,6 +560,7 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
     *) echo "Unsupported device ABI for release gate: $DEVICE_ANDROID_ABI" >&2; exit 2 ;;
   esac
 else
+  print_command timeout --kill-after=2s 10s adb -s "$DEVICE" get-state
   DEVICE_ANDROID_ABI=x86_64
   DEVICE_FLUTTER_TARGET=android-x64
 fi
