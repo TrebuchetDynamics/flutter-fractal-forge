@@ -22,11 +22,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
+# shellcheck source=scripts/ci/play-api.sh
+. "$SCRIPT_DIR/ci/play-api.sh"
 
 PACKAGE_NAME="${PLAY_PACKAGE_NAME:-com.trebuchetdynamics.fractal.forge}"
 TRACK="${PLAY_TRACK:-production}"
 RELEASE_STATUS="${PLAY_RELEASE_STATUS:-completed}"
-KEY_JSON="${PLAY_SERVICE_ACCOUNT_JSON:-play-console-upload/play-service-account.json}"
+KEY_JSON="$(play_key_json)"
 TMP_FILES=()
 TMP_DIRS=()
 SKIP_BUILD=0
@@ -120,11 +122,10 @@ ensure_bundletool() {
   printf '%s\n' "$jar"
 }
 json_field() { python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 request() {
   local body status
   body="$(mktemp)"; TMP_FILES+=("$body")
-  status="$(curl -sS -w '%{http_code}' -o "$body" "$@")" || { cat "$body" >&2; die "curl failed"; }
+  status="$(play_authorized_curl "$ACCESS_TOKEN" -sS -w '%{http_code}' -o "$body" "$@")" || { cat "$body" >&2; die "curl failed"; }
   if [[ ! "$status" =~ ^2 ]]; then
     cat "$body" >&2
     die "HTTP $status"
@@ -233,51 +234,19 @@ PY
 fi
 RELEASE_NAME="Fractal Forge ${VERSION_NAME:-unknown} (${BUILD_NUMBER:-unknown})"
 
-KEY_FILE="$(mktemp)"; TMP_FILES+=("$KEY_FILE")
-python3 - "$KEY_JSON" "$KEY_FILE" <<'PY'
-import json, sys
-src, dst = sys.argv[1:3]
-data = json.load(open(src, encoding='utf-8'))
-open(dst, 'w', encoding='utf-8').write(data['private_key'])
-PY
-CLIENT_EMAIL="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["client_email"])' "$KEY_JSON")"
-chmod 600 "$KEY_FILE"
-
-NOW="$(date +%s)"
-EXP="$((NOW + 3600))"
-HEADER='{"alg":"RS256","typ":"JWT"}'
-PAYLOAD="$(python3 - <<PY
-import json
-print(json.dumps({
-  'iss': '$CLIENT_EMAIL',
-  'scope': 'https://www.googleapis.com/auth/androidpublisher',
-  'aud': 'https://oauth2.googleapis.com/token',
-  'iat': $NOW,
-  'exp': $EXP,
-}, separators=(',', ':')))
-PY
-)"
-SIGNING_INPUT="$(printf '%s' "$HEADER" | b64url).$(printf '%s' "$PAYLOAD" | b64url)"
-SIGNATURE="$(printf '%s' "$SIGNING_INPUT" | openssl dgst -sha256 -sign "$KEY_FILE" -binary | b64url)"
-ASSERTION="$SIGNING_INPUT.$SIGNATURE"
-
 log "Requesting Google access token..."
-TOKEN_RESPONSE="$(request -X POST 'https://oauth2.googleapis.com/token' \
-  -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
-  --data-urlencode "assertion=$ASSERTION")"
-ACCESS_TOKEN="$(printf '%s' "$TOKEN_RESPONSE" | json_field access_token)"
+ACCESS_TOKEN="$(play_access_token)" || die "could not obtain a Play access token"
+[[ -n "$ACCESS_TOKEN" ]] || die "empty Play access token"
 
 API="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME"
 UPLOAD="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE_NAME"
-AUTH=(-H "Authorization: Bearer $ACCESS_TOKEN")
 
 log "Creating Play edit..."
-EDIT_RESPONSE="$(request -X POST "${AUTH[@]}" -H 'Content-Type: application/json' -d '{}' "$API/edits")"
+EDIT_RESPONSE="$(request -X POST -H 'Content-Type: application/json' -d '{}' "$API/edits")"
 EDIT_ID="$(printf '%s' "$EDIT_RESPONSE" | json_field id)"
 
 log "Uploading verified bundle snapshot for: $AAB"
-BUNDLE_RESPONSE="$(request -X POST "${AUTH[@]}" \
+BUNDLE_RESPONSE="$(request -X POST \
   -H 'Content-Type: application/octet-stream' \
   --data-binary "@$AAB_PATH" \
   "$UPLOAD/edits/$EDIT_ID/bundles?uploadType=media")"
@@ -290,7 +259,7 @@ LISTING_PAYLOAD_DIR=""
 if [[ -n "$LISTINGS_JSON" ]]; then
   log "Preparing all localized listings in the same Play edit..."
   CURRENT_LISTINGS="$(mktemp)"; TMP_FILES+=("$CURRENT_LISTINGS")
-  request "${AUTH[@]}" "$API/edits/$EDIT_ID/listings" > "$CURRENT_LISTINGS"
+  request "$API/edits/$EDIT_ID/listings" > "$CURRENT_LISTINGS"
   LISTING_PAYLOAD_DIR="$(mktemp -d)"; TMP_DIRS+=("$LISTING_PAYLOAD_DIR")
   LISTING_LOCALES_OUTPUT="$(python3 - "$LISTINGS_JSON" "$CURRENT_LISTINGS" "$LISTING_PAYLOAD_DIR" <<'PY'
 import json, pathlib, sys
@@ -320,7 +289,7 @@ PY
   [[ ${#LISTING_LOCALES[@]} -gt 0 && -n "${LISTING_LOCALES[0]}" ]] ||
     die "No localized listing payloads were prepared"
   for locale in "${LISTING_LOCALES[@]}"; do
-    request -X PUT "${AUTH[@]}" -H 'Content-Type: application/json; charset=utf-8' \
+    request -X PUT -H 'Content-Type: application/json; charset=utf-8' \
       --data-binary "@$LISTING_PAYLOAD_DIR/$locale.json" \
       "$API/edits/$EDIT_ID/listings/$locale" >/dev/null
     log "Updated locale in release edit: $locale"
@@ -330,7 +299,7 @@ fi
 if [[ -n "$LISTING_TITLE" ]]; then
   [[ ${#LISTING_TITLE} -le 30 ]] || die "Play listing title exceeds 30 characters"
   log "Updating listing title for locale $LISTING_LOCALE..."
-  LISTING_RESPONSE="$(request "${AUTH[@]}" "$API/edits/$EDIT_ID/listings/$LISTING_LOCALE")"
+  LISTING_RESPONSE="$(request "$API/edits/$EDIT_ID/listings/$LISTING_LOCALE")"
   LISTING_BODY="$(mktemp)"; TMP_FILES+=("$LISTING_BODY")
   LISTING_RESPONSE="$LISTING_RESPONSE" LISTING_TITLE="$LISTING_TITLE" python3 - "$LISTING_BODY" <<'PY'
 import json, os, pathlib, sys
@@ -338,13 +307,13 @@ listing = json.loads(os.environ["LISTING_RESPONSE"])
 listing["title"] = os.environ["LISTING_TITLE"]
 pathlib.Path(sys.argv[1]).write_text(json.dumps(listing, separators=(",", ":")), encoding="utf-8")
 PY
-  request -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' \
+  request -X PUT -H 'Content-Type: application/json' \
     --data-binary "@$LISTING_BODY" "$API/edits/$EDIT_ID/listings/$LISTING_LOCALE" >/dev/null
 fi
 
 if [[ -n "$LISTING_ICON" ]]; then
   log "Uploading approved listing icon for locale $LISTING_LOCALE..."
-  ICON_RESPONSE="$(request -X POST "${AUTH[@]}" \
+  ICON_RESPONSE="$(request -X POST \
     -H 'Content-Type: image/png' \
     --data-binary "@$LISTING_ICON" \
     "$UPLOAD/edits/$EDIT_ID/listings/$LISTING_LOCALE/icon?uploadType=media")"
@@ -366,15 +335,15 @@ open(sys.argv[1], 'w', encoding='utf-8').write(json.dumps(body, separators=(',',
 PY
 
 log "Assigning versionCode $VERSION_CODE to track '$TRACK' as '$RELEASE_STATUS'..."
-request -X PUT "${AUTH[@]}" -H 'Content-Type: application/json' --data-binary "@$TRACK_BODY" "$API/edits/$EDIT_ID/tracks/$TRACK" >/dev/null
+request -X PUT -H 'Content-Type: application/json' --data-binary "@$TRACK_BODY" "$API/edits/$EDIT_ID/tracks/$TRACK" >/dev/null
 
 log "Committing Play edit..."
-COMMIT_RESPONSE="$(request -X POST "${AUTH[@]}" "$API/edits/$EDIT_ID:commit")"
+COMMIT_RESPONSE="$(request -X POST "$API/edits/$EDIT_ID:commit")"
 
 log "Verifying committed track and listing icon in a fresh edit..."
-VERIFY_EDIT_RESPONSE="$(request -X POST "${AUTH[@]}" -H 'Content-Type: application/json' -d '{}' "$API/edits")"
+VERIFY_EDIT_RESPONSE="$(request -X POST -H 'Content-Type: application/json' -d '{}' "$API/edits")"
 VERIFY_EDIT_ID="$(printf '%s' "$VERIFY_EDIT_RESPONSE" | json_field id)"
-VERIFY_TRACK_RESPONSE="$(request "${AUTH[@]}" "$API/edits/$VERIFY_EDIT_ID/tracks/$TRACK")"
+VERIFY_TRACK_RESPONSE="$(request "$API/edits/$VERIFY_EDIT_ID/tracks/$TRACK")"
 VERIFY_TRACK_RESPONSE="$VERIFY_TRACK_RESPONSE" EXPECTED_BUILD_NUMBER="$EXPECTED_BUILD_NUMBER" RELEASE_STATUS="$RELEASE_STATUS" python3 - <<'PY'
 import json, os
 track = json.loads(os.environ["VERIFY_TRACK_RESPONSE"])
@@ -386,13 +355,13 @@ if not any(expected in [str(v) for v in release.get("versionCodes", [])]
     raise SystemExit("Committed Play track does not contain the expected version/status")
 PY
 if [[ -n "$LISTING_TITLE" ]]; then
-  VERIFY_LISTING_RESPONSE="$(request "${AUTH[@]}" "$API/edits/$VERIFY_EDIT_ID/listings/$LISTING_LOCALE")"
+  VERIFY_LISTING_RESPONSE="$(request "$API/edits/$VERIFY_EDIT_ID/listings/$LISTING_LOCALE")"
   [[ "$(printf '%s' "$VERIFY_LISTING_RESPONSE" | json_field title)" == "$LISTING_TITLE" ]] ||
     die "Committed Play listing title does not match '$LISTING_TITLE'"
 fi
 if [[ -n "$LISTINGS_JSON" ]]; then
   for locale in "${LISTING_LOCALES[@]}"; do
-    VERIFY_LOCALIZED_RESPONSE="$(request "${AUTH[@]}" "$API/edits/$VERIFY_EDIT_ID/listings/$locale")"
+    VERIFY_LOCALIZED_RESPONSE="$(request "$API/edits/$VERIFY_EDIT_ID/listings/$locale")"
     VERIFY_LOCALIZED_RESPONSE="$VERIFY_LOCALIZED_RESPONSE" python3 - "$LISTING_PAYLOAD_DIR/$locale.json" "$locale" <<'PY'
 import json, os, sys
 expected = json.load(open(sys.argv[1], encoding='utf-8'))
@@ -404,7 +373,7 @@ PY
   done
 fi
 if [[ -n "$LISTING_ICON" ]]; then
-  VERIFY_ICON_RESPONSE="$(request "${AUTH[@]}" "$API/edits/$VERIFY_EDIT_ID/listings/$LISTING_LOCALE/icon")"
+  VERIFY_ICON_RESPONSE="$(request "$API/edits/$VERIFY_EDIT_ID/listings/$LISTING_LOCALE/icon")"
   VERIFY_ICON_RESPONSE="$VERIFY_ICON_RESPONSE" EXPECTED_ICON_ID="$ICON_ID" python3 - <<'PY'
 import json, os
 images = json.loads(os.environ["VERIFY_ICON_RESPONSE"])
@@ -413,7 +382,7 @@ if not any(str(image.get("id")) == os.environ["EXPECTED_ICON_ID"] for image in i
     raise SystemExit("Committed Play listing icon ID was not found in verification edit")
 PY
 fi
-request -X DELETE "${AUTH[@]}" "$API/edits/$VERIFY_EDIT_ID" >/dev/null
+request -X DELETE "$API/edits/$VERIFY_EDIT_ID" >/dev/null
 
 LISTING_LOCALES_CSV="$(IFS=,; echo "${LISTING_LOCALES[*]:-}")"
 RECEIPT_TMP="$(mktemp)"; TMP_FILES+=("$RECEIPT_TMP")

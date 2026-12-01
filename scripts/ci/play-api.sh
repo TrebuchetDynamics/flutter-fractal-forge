@@ -6,9 +6,8 @@
 # deleting its own throwaway edit. Uploading, committing and listing changes
 # stay in scripts/build-upload-playstore.sh, which is the only writer.
 #
-# Credentials come from PLAY_SERVICE_ACCOUNT_JSON and are never echoed; the
-# decoded private key lives in a private temporary file that is removed again
-# as soon as the token is minted.
+# Credentials come from PLAY_SERVICE_ACCOUNT_JSON. The signing key, assertion
+# and authorization header never go on an external command line.
 
 PLAY_API_BASE="https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 
@@ -43,8 +42,10 @@ _b64url() {
 }
 
 # Echo a bearer token for the configured service account.
-play_access_token() {
-  local key_json key_file client_email now header payload signature assertion
+play_access_token() (
+  set -o pipefail
+  umask 077
+  local key_json work key_file client_email now header payload signature
   local token_response access_token
   play_require_tools || return 2
   key_json="$(play_key_json)"
@@ -52,20 +53,20 @@ play_access_token() {
     echo "Play service account JSON unavailable: $key_json" >&2
     return 2
   }
-  key_file="$(mktemp)" || return 2
-  python3 - "$key_json" "$key_file" <<'PY' || { rm -f "$key_file"; echo "Play service account JSON is not readable" >&2; return 2; }
+  work="$(mktemp -d)" || return 2
+  trap 'rm -rf -- "$work"' EXIT
+  key_file="$work/key"
+  python3 - "$key_json" "$key_file" <<'PY' || { echo "Play service account JSON is not readable" >&2; return 2; }
 import json, pathlib, sys
 pathlib.Path(sys.argv[2]).write_text(json.load(open(sys.argv[1], encoding="utf-8"))["private_key"])
 PY
-  chmod 600 "$key_file" 2>/dev/null || true
   client_email="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("client_email", ""))' "$key_json" 2>/dev/null)"
   if [[ -z "$client_email" ]]; then
-    rm -f "$key_file"
     echo "Play service account client_email missing" >&2
     return 2
   fi
-  now="$(date +%s)"
-  header="$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | _b64url)"
+  now="$(date +%s)" || return 2
+  header="$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | _b64url)" || return 2
   payload="$(CLIENT_EMAIL="$client_email" NOW="$now" python3 - <<'PY'
 import base64, json, os
 body = {"iss": os.environ["CLIENT_EMAIL"],
@@ -74,18 +75,17 @@ body = {"iss": os.environ["CLIENT_EMAIL"],
         "iat": int(os.environ["NOW"]), "exp": int(os.environ["NOW"]) + 3600}
 print(base64.urlsafe_b64encode(json.dumps(body, separators=(",", ":")).encode()).decode().rstrip("="))
 PY
-)"
+)" || return 2
   if ! signature="$(printf '%s' "$header.$payload" | openssl dgst -sha256 -sign "$key_file" -binary | _b64url)"; then
-    rm -f "$key_file"
     echo "could not sign the Play service-account assertion" >&2
     return 2
   fi
-  rm -f "$key_file"
-  assertion="$header.$payload.$signature"
+  rm -f -- "$key_file"
+  printf '%s' "$header.$payload.$signature" > "$work/assertion" || return 2
   if ! token_response="$(curl -fsS -X POST 'https://oauth2.googleapis.com/token' \
       -H 'Content-Type: application/x-www-form-urlencoded' \
       --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
-      --data-urlencode "assertion=$assertion")"; then
+      --data-urlencode "assertion@$work/assertion")"; then
     echo "could not exchange the Play service-account assertion for a token" >&2
     return 2
   fi
@@ -94,13 +94,24 @@ PY
     return 2
   }
   printf '%s\n' "$access_token"
-}
+)
+
+# Run curl with a bearer token read from a private, per-request header file.
+play_authorized_curl() (
+  local token="$1" header_file
+  shift
+  umask 077
+  header_file="$(mktemp)" || return 2
+  trap 'rm -f -- "$header_file"' EXIT
+  printf 'Authorization: Bearer %s\n' "$token" > "$header_file" || return 2
+  curl -H "@$header_file" "$@"
+)
 
 # Echo a fresh edit id for token $1.
 play_open_edit() {
   local token="$1"
   [[ -n "$token" ]] || { echo "play_open_edit requires a token" >&2; return 2; }
-  curl -fsS -X POST -H "Authorization: Bearer $token" \
+  play_authorized_curl "$token" -fsS -X POST \
     -H 'Content-Type: application/json' -d '{}' "$(play_api_url)/edits" |
     python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'
 }
@@ -109,12 +120,12 @@ play_open_edit() {
 play_discard_edit() {
   local token="$1" edit="$2"
   [[ -n "$token" && -n "$edit" ]] || return 0
-  curl -fsS -X DELETE -H "Authorization: Bearer $token" "$(play_api_url)/edits/$edit" >/dev/null 2>&1 || true
+  play_authorized_curl "$token" -fsS -X DELETE "$(play_api_url)/edits/$edit" >/dev/null 2>&1 || true
 }
 
 # Echo the JSON resource at /edits/<edit><suffix> with token $1.
 play_get() {
   local token="$1" edit="$2" suffix="$3"
   [[ -n "$token" && -n "$edit" ]] || { echo "play_get requires a token and edit" >&2; return 2; }
-  curl -fsS -H "Authorization: Bearer $token" "$(play_api_url)/edits/$edit$suffix"
+  play_authorized_curl "$token" -fsS "$(play_api_url)/edits/$edit$suffix"
 }

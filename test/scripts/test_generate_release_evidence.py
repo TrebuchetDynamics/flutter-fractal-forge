@@ -316,7 +316,7 @@ class ReleaseEvidenceTest(unittest.TestCase):
         self.assertIn('AAB_PACKAGE" == "$PACKAGE_NAME', upload_script)
         self.assertIn('actual_package" == "com.trebuchetdynamics.fractal.forge', release_script)
         self.assertIn("package: name='com.trebuchetdynamics.fractal.forge'", release_script)
-        self.assertIn('Authorization: Bearer $' + 'ACCESS_TOKEN', upload_script)
+        self.assertIn('ACCESS_TOKEN="$(play_access_token)"', upload_script)
         self.assertNotIn('Authorization: Bearer ' + '*' * 3, upload_script)
         self.assertIn('TRACK="${PLAY_TRACK:-production}"', upload_script)
         self.assertIn('RELEASE_STATUS="${PLAY_RELEASE_STATUS:-completed}"', upload_script)
