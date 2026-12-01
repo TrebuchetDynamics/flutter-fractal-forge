@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/app/startup.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // The platform interface lets this test hold real startup stores pending.
@@ -24,6 +27,15 @@ class _DelayedPreferences extends InMemorySharedPreferencesStore {
     await ready.future;
     return super.getAll();
   }
+}
+
+class _StartupPathProvider extends PathProviderPlatform {
+  _StartupPathProvider(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
 }
 
 void main() {
@@ -183,6 +195,66 @@ void main() {
     expect(controller.module.id, 'julia');
     expect(controller.view.zoom, 7);
   });
+
+  for (final retryFails in [false, true]) {
+    final description = retryFails
+        ? 'Linux preferences recovery stops after one failed retry'
+        : 'Linux startup backs up corrupt preferences and opens the catalog';
+    testWidgets(description, (tester) async {
+      final directory = Directory.systemTemp.createTempSync('startup_prefs_');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      const truncated = '{"flutter.exploration_history":"[';
+      final prefs = File('${directory.path}/shared_preferences.json')
+        ..writeAsStringSync(truncated);
+      final previousPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _StartupPathProvider(directory.path);
+      addTearDown(() => PathProviderPlatform.instance = previousPathProvider);
+
+      var reads = 0;
+      const retryError = FormatException('preferences retry failed');
+      final previousOnError = FlutterError.onError;
+      final reportedErrors = <FlutterErrorDetails>[];
+      final catalog = find.byType(FractalCatalogScreen);
+      final startupFailed = find.text('Startup failed');
+      FlutterError.onError = reportedErrors.add;
+      try {
+        await tester.pumpWidget(DeferredStartupApp(getPreferences: () async {
+          if (++reads == 1) throw const FormatException('truncated JSON');
+          if (retryFails) throw retryError;
+          return SharedPreferences.getInstance();
+        }));
+        // Let the real filesystem rename finish while pumping the test clock.
+        for (var i = 0;
+            i < 250 &&
+                catalog.evaluate().isEmpty &&
+                startupFailed.evaluate().isEmpty;
+            i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+      } finally {
+        FlutterError.onError = previousOnError;
+      }
+
+      expect(reads, 2);
+      expect(prefs.existsSync(), isFalse);
+      final backup = directory.listSync().whereType<File>().singleWhere(
+          (file) => file.path.startsWith('${prefs.path}.corrupt-'));
+      expect(backup.path, matches(r'/shared_preferences\.json\.corrupt-\d+$'));
+      expect(backup.readAsStringSync(), truncated);
+      if (retryFails) {
+        expect(find.text('Startup failed'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+        expect(reportedErrors.single.exception, same(retryError));
+      } else {
+        expect(find.byType(FractalCatalogScreen), findsOneWidget);
+        expect(find.text('Startup failed'), findsNothing);
+        expect(reportedErrors, isEmpty);
+      }
+    }, skip: !Platform.isLinux);
+  }
 
   testWidgets('DeferredStartupApp shows retry UI instead of hanging forever',
       (tester) async {
