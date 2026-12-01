@@ -161,11 +161,11 @@ vec3 lichtenbergField(vec2 p, float growthRadius, float branchAngle, int complex
     float fa = float(arm);
     float baseAngle = 6.28318 * fa / float(numArms);
 
-    // Take short steps near the branching core and longer ones near the tip
-    // so the coarser walk still follows the expanding growth front.
+    // Use fixed world-space steps so an advancing front exposes more of the
+    // branch walk instead of scaling up the existing branches.
     vec2 pos = vec2(0.0);
     float angle = baseAngle;
-    float segLen = growthRadius * 0.16;
+    float segLen = 0.09;
     float radialDist = 0.0;
     int remaining = branchBudget;
 

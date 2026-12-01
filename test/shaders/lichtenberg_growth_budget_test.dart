@@ -88,9 +88,7 @@ class _Walk {
     final secondaries = _loopLimit('ss');
     final tertiaries = _loopLimit('ts');
     final primaryNoise = 1 + math.min(complexity, _loopLimit('i')).toInt();
-    final initialLength = fragmentBudget == null
-        ? _literal(r'float segLen = ([\d.]+);')
-        : radius * _literal(r'float segLen = growthRadius \* ([\d.]+);');
+    final initialLength = _literal(r'float segLen = ([\d.]+);');
     final lengthFactor = _literal(r'segLen \*= ([\d.]+);');
 
     var noise = 0;
