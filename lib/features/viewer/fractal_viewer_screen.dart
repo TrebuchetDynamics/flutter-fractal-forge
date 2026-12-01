@@ -261,11 +261,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   AutoExploreService? _autoExploreService;
   @override
   LooperController? _looperController;
+  bool _looperWasPlaying = false;
 
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
   ViewerSessionStore? _viewerSessionStore;
+  Timer? _viewerSessionSaveTimer;
   bool _viewerSessionRestored = false;
   bool _viewerSessionRestorePending = false;
 
@@ -324,7 +326,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
-      _persistViewerSession();
+      _flushViewerSession();
     }
     final visible = state == AppLifecycleState.resumed;
     if (_appVisible == visible) return;
@@ -403,20 +405,24 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         ..setAppVisible(_appVisible);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
+      _looperWasPlaying = false;
       _looperController = LooperController(
         controller: controller,
         exportIsBusy: () => _exporting || _exportService.coordinator.isBusy,
         onWillPlay: () => _autoExploreService?.pause(),
       )..addListener(_onLooperChanged);
       if (!_viewerSessionRestorePending) {
-        _persistViewerSession();
+        _flushViewerSession();
       }
     }
   }
 
   void _onLooperChanged() {
     if (!mounted) return;
-    if (!(_looperController?.isPlaying ?? false)) _persistViewerSession();
+    final wasPlaying = _looperWasPlaying;
+    _looperWasPlaying = _looperController?.isPlaying ?? false;
+    // Idle notifications (including redundant stops) are not playback stops.
+    if (wasPlaying && !_looperWasPlaying) _flushViewerSession();
     setState(() {});
   }
 
@@ -612,11 +618,22 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
+  // Keep export and looper playback frames transient, even if either starts
+  // while a save is pending.
+  bool get _canPersistViewerSession =>
+      !isNavigationBlocked && !(_looperController?.isPlaying ?? false);
+
   void _persistViewerSession() {
-    // Batch preset frames and other export state must remain transient.
-    if (isNavigationBlocked) return;
-    // Keep animation frames transient. Pause/lifecycle saves the frozen state.
-    if (_looperController?.isPlaying ?? false) return;
+    if (_viewerSessionStore == null || !_canPersistViewerSession) return;
+    _viewerSessionSaveTimer?.cancel();
+    _viewerSessionSaveTimer =
+        Timer(const Duration(milliseconds: 500), _flushViewerSession);
+  }
+
+  void _flushViewerSession() {
+    _viewerSessionSaveTimer?.cancel();
+    _viewerSessionSaveTimer = null;
+    if (!_canPersistViewerSession) return;
     final store = _viewerSessionStore;
     final controller = _lastController;
     if (store == null || controller == null) return;
@@ -647,6 +664,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _renderConfirmTimer?.cancel();
     _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
+    _viewerSessionSaveTimer?.cancel();
     unawaited(
         _viewerSessionStore?.markViewerInactive() ?? Future<void>.value());
     WidgetsBinding.instance.removeObserver(this);
