@@ -510,6 +510,8 @@ void main() {
           },
           reason: entry.key as String);
       const historicalHashes = {
+        'lib/core/services/platform/deep_link_service.dart':
+            'e3a2dd6e3a50de08a724c0449ae5953291b5620b52bea4d7a82ad541079c263e',
         'lib/core/services/rendering/palette/palette_service.dart':
             '76f2b893127fcb7d336937648a07360d5f6831d1c6339230e996c3181530753c',
         'test/migration/support/provenance_transition.dart':

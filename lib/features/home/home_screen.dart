@@ -152,12 +152,27 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _initBrowserDeepLink() {
+    final data =
+        DeepLinkService.parseBrowserUri(DeepLinkService.initialBrowserUri);
+    if (data == null) return;
+    final store = context.read<ViewerSessionStore?>();
+    // Session restoration can clear the marker before the first frame.
+    final renderUnconfirmed = store?.renderUnconfirmed ?? false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _handledInitialLink) return;
-      final data =
-          DeepLinkService.parseBrowserUri(DeepLinkService.initialBrowserUri);
-      if (data == null) return;
       _handledInitialLink = true;
+      if (renderUnconfirmed) {
+        if (store!.renderUnconfirmed) unawaited(store.markViewerInactive());
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(l10n.homeLinkRenderUnconfirmed),
+          action: SnackBarAction(
+            label: l10n.homeOpenLinkAnyway,
+            onPressed: () => _handleDeepLink(data),
+          ),
+        ));
+        return;
+      }
       _handleDeepLink(data);
     });
   }

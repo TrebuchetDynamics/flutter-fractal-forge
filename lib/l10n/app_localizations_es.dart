@@ -1950,6 +1950,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Termina la operación actual y vuelve a abrir el enlace.';
 
   @override
+  String get homeLinkRenderUnconfirmed =>
+      'El visor anterior no terminó de renderizar, así que no se abrió el enlace.';
+
+  @override
+  String get homeOpenLinkAnyway => 'Abrir enlace de todos modos';
+
+  @override
   String homeUnknownFractalType(Object type) {
     return 'Tipo de fractal desconocido: $type';
   }

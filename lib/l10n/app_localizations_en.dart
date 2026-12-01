@@ -1926,6 +1926,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finish the current operation, then open the link again.';
 
   @override
+  String get homeLinkRenderUnconfirmed =>
+      'The previous viewer did not finish rendering, so the link was not opened.';
+
+  @override
+  String get homeOpenLinkAnyway => 'Open link anyway';
+
+  @override
   String homeUnknownFractalType(Object type) {
     return 'Unknown fractal type: $type';
   }

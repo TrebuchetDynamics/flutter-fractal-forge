@@ -3603,6 +3603,18 @@ abstract class AppLocalizations {
   /// **'Finish the current operation, then open the link again.'**
   String get homeLinkBusy;
 
+  /// No description provided for @homeLinkRenderUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous viewer did not finish rendering, so the link was not opened.'**
+  String get homeLinkRenderUnconfirmed;
+
+  /// No description provided for @homeOpenLinkAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link anyway'**
+  String get homeOpenLinkAnyway;
+
   /// No description provided for @homeUnknownFractalType.
   ///
   /// In en, this message translates to:
