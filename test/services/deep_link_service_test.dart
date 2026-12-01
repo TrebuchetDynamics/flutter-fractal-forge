@@ -765,7 +765,7 @@ void main() {
         expect(parsed.toParams(), {'c': false});
       });
 
-      test('creates https URL with fractal.trebuchetdynamics.com host', () {
+      test('creates https URL on the Android App Link route', () {
         final uri = DeepLinkService.buildWebUri(
           moduleId: 'mandelbrot',
           params: {'iterations': 100},
@@ -774,7 +774,7 @@ void main() {
 
         expect(uri.scheme, 'https');
         expect(uri.host, 'fractal.trebuchetdynamics.com');
-        expect(uri.path, '/');
+        expect(uri.path, '/view');
         expect(uri.queryParameters['t'], 'mandelbrot');
         expect(uri.queryParameters['type'], isNull);
         expect(uri.queryParameters['iterations'], isNull);

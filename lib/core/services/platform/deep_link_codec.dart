@@ -999,7 +999,7 @@ class DeepLinkCodec {
     return Uri(
       scheme: 'https',
       host: 'fractal.trebuchetdynamics.com',
-      path: '/',
+      path: '/view',
       queryParameters: readable ? query : _compactWebQueryParameters(query),
     );
   }

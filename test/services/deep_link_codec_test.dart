@@ -114,12 +114,12 @@ void main() {
     ]) {
       expect(
         build(moduleId: 'julia', params: params, view: view).toString(),
-        'https://fractal.trebuchetdynamics.com/?t=julia&$compactCamera&p=$payload',
+        'https://fractal.trebuchetdynamics.com/view?t=julia&$compactCamera&p=$payload',
       );
       expect(
         build(moduleId: 'julia', params: params, view: view, readable: true)
             .toString(),
-        'https://fractal.trebuchetdynamics.com/?type=julia&$camera'
+        'https://fractal.trebuchetdynamics.com/view?type=julia&$camera'
         '&param.custom=0.125&param.enabled=true&param.label=%22blue%22',
       );
       final restored = codec.DeepLinkCodec.parseUri(

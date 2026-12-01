@@ -239,6 +239,7 @@ void main() {
       viewerSessionDebounceTask,
       webReloadCrashGuardTask,
       offsetDefaultViewsTask,
+      sharedWebLinkViewPathTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -323,6 +324,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == webReloadCrashGuardTask);
     final offsetDefaultViews =
         candidates.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
+    final sharedWebLinkViewPath =
+        candidates.singleWhere((s) => s['task'] == sharedWebLinkViewPathTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -375,6 +378,7 @@ void main() {
         viewerSessionDebounce,
         webReloadCrashGuard,
         offsetDefaultViews,
+        sharedWebLinkViewPath,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -400,7 +404,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            offsetDefaultViews['binding_maps'][id]['after'] as Map,
+            sharedWebLinkViewPath['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
