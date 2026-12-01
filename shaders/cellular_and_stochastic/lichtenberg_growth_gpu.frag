@@ -123,6 +123,17 @@ float sdSegment(vec2 p, vec2 a, vec2 b) {
   return length(pa - ba * h);
 }
 
+// Normal-map taps sample the same geometry, so only repeat the distance work.
+float sampleSegment(vec2 p, vec2 a, vec2 b, float normalOffset, inout vec2 normalDistances) {
+  if (normalOffset > 0.0) {
+    normalDistances = min(normalDistances, vec2(
+      sdSegment(p + vec2(normalOffset, 0.0), a, b),
+      sdSegment(p + vec2(0.0, normalOffset), a, b)
+    ));
+  }
+  return sdSegment(p, a, b);
+}
+
 float lichtenbergGrowthRadius(float growthSpeed, float time, int iters) {
   float staticRadius = mix(0.22, 1.05, clamp(float(iters) / 50.0, 0.0, 1.0));
   return min(1.25, staticRadius * (0.65 + 0.35 * growthSpeed) + time * growthSpeed * 0.04);
@@ -130,17 +141,19 @@ float lichtenbergGrowthRadius(float growthSpeed, float time, int iters) {
 
 // Lichtenberg growth field computation
 // Returns vec3(distance, generation, radialDist)
-vec3 lichtenbergField(vec2 p, float growthSpeed, float branchAngle, int complexity, float time, int iters) {
+vec3 lichtenbergField(vec2 p, float growthRadius, float branchAngle, int complexity, int iters,
+                      float normalOffset, out vec2 normalDistances) {
   float minDist = 1e6;
+  normalDistances = vec2(1e6);
   float bestGen = 0.0;
   float bestRadial = 0.0;
 
-  // Growth front radius. Include iteration-driven visible growth so static
-  // share previews don't open on a blank seed frame.
-  float growthRadius = lichtenbergGrowthRadius(growthSpeed, time, iters);
-
-  // Number of primary arms
   int numArms = 5 + int(float(complexity) * 0.5);
+  // Share the fragment's noise budget evenly so one busy arm can't starve
+  // the others. Reserve three primary steps (one noise sample plus fBm each).
+  // Secondary and tertiary steps share the remainder at one sample per step.
+  const int NOISE_BUDGET = 300;
+  int branchBudget = NOISE_BUDGET / numArms - 3 * (complexity + 1);
 
   for (int arm = 0; arm < 10; arm++) {
     if (arm >= numArms) break;
@@ -148,13 +161,15 @@ vec3 lichtenbergField(vec2 p, float growthSpeed, float branchAngle, int complexi
     float fa = float(arm);
     float baseAngle = 6.28318 * fa / float(numArms);
 
-    // Trace the arm from center outward
+    // Take short steps near the branching core and longer ones near the tip
+    // so the coarser walk still follows the expanding growth front.
     vec2 pos = vec2(0.0);
     float angle = baseAngle;
-    float segLen = 0.04;
+    float segLen = growthRadius * 0.16;
     float radialDist = 0.0;
+    int remaining = branchBudget;
 
-    for (int seg = 0; seg < 50; seg++) {
+    for (int seg = 0; seg < 3; seg++) {
       if (seg >= iters) break;
 
       float fs = float(seg);
@@ -173,7 +188,7 @@ vec3 lichtenbergField(vec2 p, float growthSpeed, float branchAngle, int complexi
 
       vec2 nextPos = pos + segLen * vec2(cos(angle), sin(angle));
 
-      float d = sdSegment(p, pos, nextPos);
+      float d = sampleSegment(p, pos, nextPos, normalOffset, normalDistances);
       if (d < minDist) {
         minDist = d;
         bestGen = 0.0;
@@ -193,14 +208,15 @@ vec3 lichtenbergField(vec2 p, float growthSpeed, float branchAngle, int complexi
         for (int ss = 0; ss < 25; ss++) {
           float fss = float(ss);
           subRadial += subLen;
-          if (subRadial > growthRadius) break;
+          if (subRadial > growthRadius || remaining <= 0) break;
+          remaining--;
 
           float subNoise = (vnoise(vec2(fa * 11.0 + fss * 1.1, fs * 2.0 + fss) * 2.5) - 0.5);
           subAngle += subNoise * branchAngle * 1.5;
 
           vec2 subNext = subPos + subLen * vec2(cos(subAngle), sin(subAngle));
 
-          float sd = sdSegment(p, subPos, subNext);
+          float sd = sampleSegment(p, subPos, subNext, normalOffset, normalDistances);
           if (sd < minDist) {
             minDist = sd;
             bestGen = 1.0;
@@ -218,13 +234,14 @@ vec3 lichtenbergField(vec2 p, float growthSpeed, float branchAngle, int complexi
             for (int ts = 0; ts < 12; ts++) {
               float fts = float(ts);
               tRadial += tLen;
-              if (tRadial > growthRadius) break;
+              if (tRadial > growthRadius || remaining <= 0) break;
+              remaining--;
 
               float tNoise = (vnoise(vec2(fa * 17.0 + fts, fss * 3.0 + ts) * 3.0) - 0.5);
               tAngle += tNoise * branchAngle * 2.0;
 
               vec2 tNext = tPos + tLen * vec2(cos(tAngle), sin(tAngle));
-              float td = sdSegment(p, tPos, tNext);
+              float td = sampleSegment(p, tPos, tNext, normalOffset, normalDistances);
               if (td < minDist) {
                 minDist = td;
                 bestGen = 2.0;
@@ -241,7 +258,7 @@ vec3 lichtenbergField(vec2 p, float growthSpeed, float branchAngle, int complexi
       }
 
       pos = nextPos;
-      segLen *= 0.95;
+      segLen *= 1.6;
     }
   }
 
@@ -261,10 +278,13 @@ void main() {
   int schemeInt = int(uColorScheme);
   float time = uTime;
 
-  // Growth radius for growth-front visualization
+  // Include iteration-driven growth so static previews aren't blank seeds.
   float growthRadius = lichtenbergGrowthRadius(growthSpeed, time, iters);
 
-  vec3 field = lichtenbergField(p, growthSpeed, branchAngle, complexity, time, iters);
+  float normalOffset = schemeInt >= 50 ? 0.003 / max(0.000001, uZoom) : 0.0;
+  vec2 normalDistances;
+  vec3 field = lichtenbergField(p, growthRadius, branchAngle, complexity, iters,
+                               normalOffset, normalDistances);
   float dist = field.x;
   float gen = field.y;
   float radialDist = field.z;
@@ -286,16 +306,9 @@ void main() {
 
   // Normal-map shading (colorScheme 50-63)
   if (schemeInt >= 50) {
-    float eps = 0.003 / max(0.000001, uZoom);
-    vec3 fR = lichtenbergField(p + vec2(eps, 0.0), growthSpeed, branchAngle, complexity, time, iters);
-    vec3 fU = lichtenbergField(p + vec2(0.0, eps), growthSpeed, branchAngle, complexity, time, iters);
-
-    float iR = smoothstep(thickness * 2.0, thickness * 0.3, fR.x) +
-               smoothstep(thickness * 10.0, thickness, fR.x) * 0.4;
-    float iU = smoothstep(thickness * 2.0, thickness * 0.3, fU.x) +
-               smoothstep(thickness * 10.0, thickness, fU.x) * 0.4;
-
-    vec2 grad = vec2(iR - (line + glow), iU - (line + glow)) / eps;
+    vec2 tapIntensity = smoothstep(thickness * 2.0, thickness * 0.3, normalDistances) +
+                        smoothstep(thickness * 10.0, thickness, normalDistances) * 0.4;
+    vec2 grad = (tapIntensity - vec2(line + glow)) / normalOffset;
     float gLen = length(grad);
     vec2 nv = (gLen > 1e-6) ? grad / gLen : vec2(0.0);
 
