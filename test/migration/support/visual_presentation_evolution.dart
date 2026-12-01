@@ -94,6 +94,12 @@ const webReloadCrashGuardPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const sharedWebLinkViewPathTask = 'SHARED-WEB-LINK-VIEW-PATH-133';
+const sharedWebLinkViewPathPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -471,6 +477,7 @@ void validateVisualStage(Map stage) {
     coralGrowthPositionsTask => coralGrowthPositionsPaths,
     viewerSessionDebounceTask => viewerSessionDebouncePaths,
     webReloadCrashGuardTask => webReloadCrashGuardPaths,
+    sharedWebLinkViewPathTask => sharedWebLinkViewPathPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -612,7 +619,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == lichtenbergGrowthBudgetTask ||
       stage['task'] == coralGrowthPositionsTask ||
       stage['task'] == viewerSessionDebounceTask ||
-      stage['task'] == webReloadCrashGuardTask;
+      stage['task'] == webReloadCrashGuardTask ||
+      stage['task'] == sharedWebLinkViewPathTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
