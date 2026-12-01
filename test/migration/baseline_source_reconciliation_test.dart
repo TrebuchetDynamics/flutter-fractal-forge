@@ -236,6 +236,7 @@ void main() {
       renderConfirmFramesTask,
       lichtenbergGrowthBudgetTask,
       coralGrowthPositionsTask,
+      viewerSessionDebounceTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -314,6 +315,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
     final coralGrowthPositions =
         candidates.singleWhere((s) => s['task'] == coralGrowthPositionsTask);
+    final viewerSessionDebounce =
+        candidates.singleWhere((s) => s['task'] == viewerSessionDebounceTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -363,6 +366,7 @@ void main() {
         renderConfirmFrames,
         lichtenbergGrowthBudget,
         coralGrowthPositions,
+        viewerSessionDebounce,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -388,7 +392,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            coralGrowthPositions['binding_maps'][id]['after'] as Map,
+            viewerSessionDebounce['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }

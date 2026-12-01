@@ -261,11 +261,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   AutoExploreService? _autoExploreService;
   @override
   LooperController? _looperController;
+  bool _looperWasPlaying = false;
 
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
   ViewerSessionStore? _viewerSessionStore;
+  Timer? _viewerSessionSaveTimer;
+  ViewerSessionSnapshot? _pendingViewerSession;
   bool _viewerSessionRestored = false;
   bool _viewerSessionRestorePending = false;
 
@@ -324,7 +327,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
-      _persistViewerSession();
+      _flushViewerSession();
     }
     final visible = state == AppLifecycleState.resumed;
     if (_appVisible == visible) return;
@@ -403,20 +406,24 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         ..setAppVisible(_appVisible);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
+      _looperWasPlaying = false;
       _looperController = LooperController(
         controller: controller,
         exportIsBusy: () => _exporting || _exportService.coordinator.isBusy,
         onWillPlay: () => _autoExploreService?.pause(),
       )..addListener(_onLooperChanged);
       if (!_viewerSessionRestorePending) {
-        _persistViewerSession();
+        _flushViewerSession();
       }
     }
   }
 
   void _onLooperChanged() {
     if (!mounted) return;
-    if (!(_looperController?.isPlaying ?? false)) _persistViewerSession();
+    final wasPlaying = _looperWasPlaying;
+    _looperWasPlaying = _looperController?.isPlaying ?? false;
+    // Idle notifications (including redundant stops) are not playback stops.
+    if (wasPlaying && !_looperWasPlaying) _flushViewerSession();
     setState(() {});
   }
 
@@ -613,14 +620,38 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   }
 
   void _persistViewerSession() {
-    // Batch preset frames and other export state must remain transient.
-    if (isNavigationBlocked) return;
-    // Keep animation frames transient. Pause/lifecycle saves the frozen state.
-    if (_looperController?.isPlaying ?? false) return;
-    final store = _viewerSessionStore;
     final controller = _lastController;
-    if (store == null || controller == null) return;
-    unawaited(store.save(ViewerSessionSnapshot(
+    if (_viewerSessionStore == null ||
+        controller == null ||
+        isNavigationBlocked ||
+        (_looperController?.isPlaying ?? false)) {
+      return;
+    }
+    // Capture before export can temporarily take over the controller. Only
+    // the latest eligible snapshot is written, even if export starts first.
+    _pendingViewerSession = _captureViewerSession(controller);
+    _viewerSessionSaveTimer?.cancel();
+    _viewerSessionSaveTimer = Timer(const Duration(milliseconds: 500),
+        () => _flushViewerSession(captureLatest: false));
+  }
+
+  void _flushViewerSession({bool captureLatest = true}) {
+    _viewerSessionSaveTimer?.cancel();
+    _viewerSessionSaveTimer = null;
+    final pending = _pendingViewerSession;
+    _pendingViewerSession = null;
+    final store = _viewerSessionStore;
+    // A real playback stop saves its frozen frame instead.
+    if (store == null || (_looperController?.isPlaying ?? false)) return;
+    final controller = _lastController;
+    final snapshot = captureLatest && controller != null && !isNavigationBlocked
+        ? _captureViewerSession(controller)
+        : pending;
+    if (snapshot != null) unawaited(store.save(snapshot));
+  }
+
+  ViewerSessionSnapshot _captureViewerSession(FractalController controller) {
+    return ViewerSessionSnapshot(
       moduleId: controller.module.id,
       params: controller.params,
       view: controller.view,
@@ -639,7 +670,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       controlsVisible: _showControlsHud,
       fullscreenUnobtrusive: _fullscreenUnobtrusive,
       viewerActive: true,
-    )));
+    );
   }
 
   @override
@@ -647,6 +678,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _renderConfirmTimer?.cancel();
     _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
+    _viewerSessionSaveTimer?.cancel();
     unawaited(
         _viewerSessionStore?.markViewerInactive() ?? Future<void>.value());
     WidgetsBinding.instance.removeObserver(this);

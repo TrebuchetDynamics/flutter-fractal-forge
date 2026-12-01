@@ -59,16 +59,33 @@ Uint8List _cameraBytes(FractalViewState view) {
   return bytes.buffer.asUint8List();
 }
 
-class _CountingViewerSessionStore extends ViewerSessionStore {
-  _CountingViewerSessionStore(super.preferences);
+class _CountingSessionPreferences implements SharedPreferences {
+  _CountingSessionPreferences(this._preferences);
 
-  int saves = 0;
+  final SharedPreferences _preferences;
+  int sessionWrites = 0;
 
   @override
-  Future<void> save(ViewerSessionSnapshot snapshot) async {
-    saves++;
-    await super.save(snapshot);
+  String? getString(String key) => _preferences.getString(key);
+
+  @override
+  Future<bool> setString(String key, String value) {
+    if (key == ViewerSessionStore.preferencesKey) sessionWrites++;
+    return _preferences.setString(key, value);
   }
+
+  @override
+  bool? getBool(String key) => _preferences.getBool(key);
+
+  @override
+  Future<bool> setBool(String key, bool value) =>
+      _preferences.setBool(key, value);
+
+  @override
+  Future<bool> remove(String key) => _preferences.remove(key);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _LooperExportService extends ExportService {
@@ -1107,12 +1124,89 @@ void main() {
       expect(find.byKey(const Key('viewerBackToCatalogButton')), findsNothing);
     });
 
+    Future<_CountingSessionPreferences> countSessionWrites() async {
+      final preferences =
+          _CountingSessionPreferences(await SharedPreferences.getInstance());
+      viewerSessionStore = ViewerSessionStore(preferences);
+      return preferences;
+    }
+
+    for (final moduleId in ['mandelbrot', 'langton_ant']) {
+      testWidgets('$moduleId coalesces 60 view updates into one trailing save',
+          (tester) async {
+        final preferences = await countSessionWrites();
+        controller.selectModule(registry.byId(moduleId), animate: false);
+        await tester
+            .pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+        await tester.pump();
+        final baseline = preferences.sessionWrites;
+        final before = controller.view.pan.x;
+
+        for (var i = 1; i <= 60; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          controller.updateView(controller.view.copyWith(
+            pan: Vector2(before + i * 0.01, controller.view.pan.y),
+          ));
+        }
+        await tester.pump(const Duration(milliseconds: 499));
+        expect(preferences.sessionWrites, baseline);
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(preferences.sessionWrites, baseline + 1);
+        expect(viewerSessionStore.load()!.view.pan.x, controller.view.pan.x);
+      });
+    }
+
+    testWidgets('opening export does not drop the pending viewer session',
+        (tester) async {
+      final preferences = await countSessionWrites();
+      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('viewerExportButton')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const ValueKey('viewerOpenExportAction'));
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      final baseline = preferences.sessionWrites;
+
+      controller.updateZoom(3);
+      await tester.tap(action);
+      await tester.pump();
+      expect(find.byType(ExportOptionsSheet), findsOneWidget);
+      expect(preferences.sessionWrites, baseline);
+      // The export flow can temporarily mutate the controller.
+      controller.updateZoom(9);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(preferences.sessionWrites, baseline + 1);
+      expect(viewerSessionStore.load()!.view.zoom, 3);
+    });
+
+    testWidgets('closing with a pending save leaves the viewer inactive',
+        (tester) async {
+      final preferences = await countSessionWrites();
+      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester.pump();
+      final baseline = preferences.sessionWrites;
+      final savedZoom = viewerSessionStore.load()!.view.zoom;
+
+      controller.updateView(controller.view.copyWith(zoom: savedZoom * 2));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(preferences.sessionWrites, baseline + 1); // Marked inactive only.
+      final closed = viewerSessionStore.load()!;
+      expect(closed.viewerActive, isFalse);
+      expect(closed.view.zoom, savedZoom);
+    });
+
     testWidgets('lifecycle pause durably saves the exact viewer state',
         (tester) async {
+      final preferences = await countSessionWrites();
       await tester.pumpWidget(
         buildTestWidget(provideViewerSessionStore: true),
       );
       await tester.pumpAndSettle();
+      final baseline = preferences.sessionWrites;
 
       controller.selectModule(registry.byId('julia'), animate: false);
       controller.updateParam('iterations', 321);
@@ -1121,9 +1215,11 @@ void main() {
       controller.setGlowEnabled(true);
       final expectedIterations = controller.params['iterations'];
       await tester.pump();
+      expect(preferences.sessionWrites, baseline);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
+      expect(preferences.sessionWrites, baseline + 1);
 
       final restored = viewerSessionStore.load();
       expect(restored, isNotNull);
@@ -1135,6 +1231,8 @@ void main() {
       expect(restored.view.pan.y, 0.25);
       expect(restored.view.zoom, 8.0);
       expect(restored.glowEnabled, isTrue);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(preferences.sessionWrites, baseline + 1);
       historyProvider.cancelPendingRecord();
     });
 
@@ -1267,6 +1365,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       expect(controller.module.id, 'julia');
       expect(find.byType(FractalControlsHud), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
       final saved = viewerSessionStore.load()!;
       expect(saved.moduleId, 'julia');
       expect(saved.params['iterations'], 123);
@@ -1868,22 +1967,21 @@ void main() {
     testWidgets(
         'the loop saves the frozen session once, not every animation tick',
         (tester) async {
-      final store =
-          _CountingViewerSessionStore(await SharedPreferences.getInstance());
-      viewerSessionStore = store;
+      final preferences = await countSessionWrites();
       controller.selectModule(registry.byId('julia'), animate: false);
       await tester.pumpWidget(buildTestWidget(
           provideViewerSessionStore: true, restoreViewerSession: false));
       await tester.pumpAndSettle();
       await buildLoop(tester);
-      final baseline = store.saves;
+      final baseline = preferences.sessionWrites;
       await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pump(const Duration(seconds: 2));
-      expect(store.saves, baseline);
-      // Stopping persists the frozen frame once, not every animation tick.
+      expect(preferences.sessionWrites, baseline);
+      // Stopping persists the frozen frame without waiting for the debounce.
       await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pump();
-      expect(store.saves, baseline + 1);
+      expect(preferences.sessionWrites, baseline + 1);
+      expect(viewerSessionStore.load()!.view.zoom, controller.view.zoom);
       historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
     });

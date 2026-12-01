@@ -79,6 +79,12 @@ const coralGrowthPositionsPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const viewerSessionDebounceTask = 'VIEWER-SESSION-DEBOUNCE-128';
+const viewerSessionDebouncePaths = [
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -454,6 +460,7 @@ void validateVisualStage(Map stage) {
     renderConfirmFramesTask => renderConfirmFramesPaths,
     lichtenbergGrowthBudgetTask => lichtenbergGrowthBudgetPaths,
     coralGrowthPositionsTask => coralGrowthPositionsPaths,
+    viewerSessionDebounceTask => viewerSessionDebouncePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -593,7 +600,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == foldRaymarchBudgetTask ||
       stage['task'] == renderConfirmFramesTask ||
       stage['task'] == lichtenbergGrowthBudgetTask ||
-      stage['task'] == coralGrowthPositionsTask;
+      stage['task'] == coralGrowthPositionsTask ||
+      stage['task'] == viewerSessionDebounceTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
