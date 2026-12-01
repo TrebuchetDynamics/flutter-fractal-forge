@@ -232,6 +232,7 @@ void main() {
       pascalUlamPrimesTask,
       sacksSpiralTask,
       apollonianGpuHangTask,
+      foldRaymarchBudgetTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -302,6 +303,8 @@ void main() {
     final sacks = candidates.singleWhere((s) => s['task'] == sacksSpiralTask);
     final apollonianGpuHang =
         candidates.singleWhere((s) => s['task'] == apollonianGpuHangTask);
+    final foldRaymarchBudget =
+        candidates.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -347,6 +350,7 @@ void main() {
         pascalUlamPrimes,
         sacks,
         apollonianGpuHang,
+        foldRaymarchBudget,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -372,7 +376,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            apollonianGpuHang['binding_maps'][id]['after'] as Map,
+            foldRaymarchBudget['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
