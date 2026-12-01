@@ -347,6 +347,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == foldRaymarchBudgetTask ||
           s['task'] == renderConfirmFramesTask ||
           s['task'] == lichtenbergGrowthBudgetTask ||
+          s['task'] == coralGrowthPositionsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
