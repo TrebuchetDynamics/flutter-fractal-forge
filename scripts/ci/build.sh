@@ -12,7 +12,7 @@ case "${1:?job required}" in
     source scripts/ci/android-signing.sh
     scripts/pre-release-gate.sh --build-name="$RELEASE_VERSION" --build-number="$RELEASE_BUILD_NUMBER" \
       --log-dir release-artifacts/final-device-gate --skip-host \
-      --device "$ANDROID_DEVICE" --disposable-device "$ANDROID_DISPOSABLE_DEVICE"
+      --device "${ANDROID_DEVICE:-}" --disposable-device "${ANDROID_DISPOSABLE_DEVICE:-}"
     ;;
   linux)
     scripts/release.sh linux --prepare="$RELEASE_VERSION" --build-number="$RELEASE_BUILD_NUMBER"

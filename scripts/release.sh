@@ -408,11 +408,11 @@ preflight_publish() {
       --build-number="$RESOLVED_ANDROID_BUILD_NUMBER" \
       --log-dir "$FINAL_DEVICE_EVIDENCE_DIR" \
       --skip-host \
-      --device "$ANDROID_DEVICE" --disposable-device "$ANDROID_DISPOSABLE_DEVICE"
+      --device "${ANDROID_DEVICE:-}" --disposable-device "${ANDROID_DISPOSABLE_DEVICE:-}"
   else
     "$SCRIPT_DIR/pre-release-gate.sh" \
       --log-dir "$FINAL_DEVICE_EVIDENCE_DIR" \
-      --device "$ANDROID_DEVICE" --disposable-device "$ANDROID_DISPOSABLE_DEVICE"
+      --device "${ANDROID_DEVICE:-}" --disposable-device "${ANDROID_DISPOSABLE_DEVICE:-}"
   fi
 }
 

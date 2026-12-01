@@ -326,6 +326,12 @@ esac
         self.assertIn('confirm --disposable-device ID with the same ID', result.stderr)
         self.assertFalse((self.root / 'release-artifacts/final-device-gate').exists())
 
+        del self.env['ANDROID_DISPOSABLE_DEVICE']
+        result = self.run_worker('bash', 'scripts/ci/build.sh', 'device')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('--disposable-device requires a nonempty device ID', result.stderr)
+        self.assertFalse((self.root / 'release-artifacts/final-device-gate').exists())
+
     def test_play_stage_forwards_listing_metadata(self):
         self.write('release-artifacts/evidence/release-manifest.json', '{}')
         aab = self.write('release-artifacts/fractal-forge-android-v1.2.3.aab', 'fixture')
