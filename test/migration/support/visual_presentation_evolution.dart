@@ -114,6 +114,12 @@ const sharedWebLinkViewPathPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const fluidWarpRetryTask = 'FLUID-WARP-RETRY-143';
+const fluidWarpRetryPaths = [
+  'lib/features/renderer/widgets/effects/fluid_warp_effect.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -493,6 +499,7 @@ void validateVisualStage(Map stage) {
     webReloadCrashGuardTask => webReloadCrashGuardPaths,
     offsetDefaultViewsTask => offsetDefaultViewsPaths,
     sharedWebLinkViewPathTask => sharedWebLinkViewPathPaths,
+    fluidWarpRetryTask => fluidWarpRetryPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -635,7 +642,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == coralGrowthPositionsTask ||
       stage['task'] == viewerSessionDebounceTask ||
       stage['task'] == webReloadCrashGuardTask ||
-      stage['task'] == sharedWebLinkViewPathTask;
+      stage['task'] == sharedWebLinkViewPathTask ||
+      stage['task'] == fluidWarpRetryTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
