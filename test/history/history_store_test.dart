@@ -223,5 +223,37 @@ void main() {
       expect(loaded, hasLength(1));
       expect(loaded.first.id, equals('1'));
     });
+
+    test('an entry that cannot be parsed survives later saves', () async {
+      const unreadable = {
+        'id': 'from-newer-build',
+        'schema': 99,
+        'nested': [1, 2.5, 'x'],
+      };
+      for (final key in ['exploration_history', 'exploration_favorites']) {
+        SharedPreferences.setMockInitialValues({
+          key: jsonEncode([unreadable, _makeEntry('valid').toJson()]),
+        });
+        final store = await HistoryStore.create();
+        final favorites = key == 'exploration_favorites';
+        final loaded = favorites ? store.loadFavorites() : store.loadHistory();
+        final next = [...loaded, _makeEntry('new')];
+        // Save two times: the kept entry must not be lost or repeated.
+        for (var i = 0; i < 2; i++) {
+          await (favorites
+              ? store.saveFavorites(next)
+              : store.saveHistory(next));
+        }
+
+        final prefs = await SharedPreferences.getInstance();
+        final payload = jsonDecode(prefs.getString(key)!) as List;
+        expect(payload, contains(equals(unreadable)), reason: key);
+        expect(payload, hasLength(3), reason: key);
+        final reloaded =
+            favorites ? store.loadFavorites() : store.loadHistory();
+        expect(reloaded.map((entry) => entry.id), ['valid', 'new'],
+            reason: 'the unreadable entry stays hidden in $key');
+      }
+    });
   });
 }

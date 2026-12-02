@@ -132,6 +132,15 @@ const fluidWarpRetryPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const keepUnreadableEntriesTask = 'KEEP-UNREADABLE-ENTRIES-144';
+const keepUnreadableEntriesPaths = [
+  'lib/core/models/fractal_preset.dart',
+  'lib/core/services/storage/history_store.dart',
+  'lib/core/services/storage/preset_storage_slot.dart',
+  'lib/core/services/storage/preset_store.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -514,6 +523,7 @@ void validateVisualStage(Map stage) {
     looperNumberWallsTask => looperNumberWallsPaths,
     numberWallGenerationTask => numberWallGenerationPaths,
     fluidWarpRetryTask => fluidWarpRetryPaths,
+    keepUnreadableEntriesTask => keepUnreadableEntriesPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -659,7 +669,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == sharedWebLinkViewPathTask ||
       stage['task'] == looperNumberWallsTask ||
       stage['task'] == numberWallGenerationTask ||
-      stage['task'] == fluidWarpRetryTask;
+      stage['task'] == fluidWarpRetryTask ||
+      stage['task'] == keepUnreadableEntriesTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
