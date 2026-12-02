@@ -253,6 +253,10 @@ void main() {
       fractalArtGalleriesTask,
       rootFinderDivergenceTask,
       batchExportGalleryTask,
+      polyhedralIfsBudgetTask,
+      batchExportContinueTask,
+      contactSheetMemoryTask,
+      exportWorkerExitTask,
       randomCategorySourceTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -366,6 +370,14 @@ void main() {
         candidates.singleWhere((s) => s['task'] == rootFinderDivergenceTask);
     final batchExportGallery =
         candidates.singleWhere((s) => s['task'] == batchExportGalleryTask);
+    final polyhedralIfsBudget =
+        candidates.singleWhere((s) => s['task'] == polyhedralIfsBudgetTask);
+    final batchExportContinue =
+        candidates.singleWhere((s) => s['task'] == batchExportContinueTask);
+    final contactSheetMemory =
+        candidates.singleWhere((s) => s['task'] == contactSheetMemoryTask);
+    final exportWorkerExit =
+        candidates.singleWhere((s) => s['task'] == exportWorkerExitTask);
     final randomCategorySource =
         candidates.singleWhere((s) => s['task'] == randomCategorySourceTask);
     expect(
@@ -434,6 +446,10 @@ void main() {
         fractalArtGalleries,
         rootFinderDivergence,
         batchExportGallery,
+        polyhedralIfsBudget,
+        batchExportContinue,
+        contactSheetMemory,
+        exportWorkerExit,
         randomCategorySource,
       ]);
       for (final id in maps.keys.cast<String>()) {

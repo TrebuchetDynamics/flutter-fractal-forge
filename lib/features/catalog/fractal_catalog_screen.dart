@@ -143,6 +143,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   final _scrollController = ScrollController();
   Timer? _scrollSaveDebounce;
   int _browseStateRevision = 0;
+  bool _browsingStateLoaded = false;
   bool get _isSearchFocused => _focusNode.hasFocus;
   bool _isSearchVisible = false;
   CatalogViewMode _viewMode = CatalogViewMode.grid;
@@ -229,36 +230,51 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         prefs.getStringList(_favoritesPrefKey) ?? const <String>[];
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
     final offset = prefs.getDouble(_scrollOffsetPrefKey) ?? 0.0;
-    if (!mounted || revision != _browseStateRevision) return;
-    setState(() {
-      _debouncedQuery = query;
-      _searchController.text = query;
-      _selectedCategory = category;
-      _selectedCollection =
-          collection == _favoritesCategory || collection == _recentCategory
-              ? collection
-              : null;
-      _dimensionFilter = dimension;
-      _favoriteCatalogIds = favorites.toSet();
-      _recentCatalogIds = recent;
-    });
-    _publishToolbarState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      _scrollController.jumpTo(
-        offset.clamp(0.0, _scrollController.position.maxScrollExtent),
-      );
-    });
+    final changed = revision != _browseStateRevision;
+    if (mounted && !changed) {
+      setState(() {
+        _debouncedQuery = query;
+        _searchController.text = query;
+        _selectedCategory = category;
+        _selectedCollection =
+            collection == _favoritesCategory || collection == _recentCategory
+                ? collection
+                : null;
+        _dimensionFilter = dimension;
+        _favoriteCatalogIds = favorites.toSet();
+        _recentCatalogIds = recent;
+      });
+      _publishToolbarState();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        _scrollController.jumpTo(
+          offset.clamp(0.0, _scrollController.position.maxScrollExtent),
+        );
+      });
+    } else if (mounted) {
+      // Keep newer refinements, but don't discard lists we hadn't loaded yet.
+      setState(() {
+        _favoriteCatalogIds = {...favorites, ..._favoriteCatalogIds};
+        _recentCatalogIds = {..._recentCatalogIds, ...recent}.take(20).toList();
+      });
+    }
+    _browsingStateLoaded = true;
+    if (mounted && changed) await _persistBrowsingState();
   }
 
   void _onCatalogScrolled() {
+    if (!_browsingStateLoaded) return;
     _scrollSaveDebounce?.cancel();
-    _scrollSaveDebounce = Timer(const Duration(milliseconds: 250), () {
-      unawaited(_persistBrowsingState());
+    _scrollSaveDebounce = Timer(const Duration(milliseconds: 250), () async {
+      if (!_scrollController.hasClients) return;
+      final offset = _scrollController.offset;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_scrollOffsetPrefKey, offset);
     });
   }
 
   Future<void> _persistBrowsingState() async {
+    if (!_browsingStateLoaded) return;
     final query = _searchController.text;
     final category = _selectedCategory;
     final collection = _selectedCollection;
@@ -268,6 +284,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final offset =
         _scrollController.hasClients ? _scrollController.offset : null;
     final prefs = await SharedPreferences.getInstance();
+    // Write the snapshot before other keys so a newer scroll save can't be
+    // overwritten while this save waits for those writes.
+    if (offset != null) {
+      await prefs.setDouble(_scrollOffsetPrefKey, offset);
+    }
     await prefs.setString(_queryPrefKey, query);
     await prefs.setInt(_dimensionPrefKey, dimension);
     if (collection == null) {
@@ -282,9 +303,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     }
     await prefs.setStringList(_favoritesPrefKey, favorites);
     await prefs.setStringList(_recentPrefKey, recent);
-    if (offset != null) {
-      await prefs.setDouble(_scrollOffsetPrefKey, offset);
-    }
   }
 
   void _onSearchChanged() {

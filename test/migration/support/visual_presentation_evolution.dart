@@ -214,6 +214,34 @@ const batchExportGalleryPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const polyhedralIfsBudgetTask = 'POLYHEDRAL-IFS-BUDGET-156';
+const polyhedralIfsBudgetPaths = [
+  'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const batchExportContinueTask = 'BATCH-EXPORT-CONTINUE-159';
+const batchExportContinuePaths = [
+  'lib/core/services/export/batch_export_service.dart',
+  'lib/features/export/batch_export_dialog.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const contactSheetMemoryTask = 'CONTACT-SHEET-MEMORY-158';
+const contactSheetMemoryPaths = [
+  'lib/core/services/export/batch_export_service.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const exportWorkerExitTask = 'EXPORT-WORKER-EXIT-161';
+const exportWorkerExitPaths = [
+  'lib/core/services/export/export_worker.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const randomCategorySourceTask = 'RANDOM-CATEGORY-SOURCE-163';
 const randomCategorySourcePaths = [
   'lib/features/viewer/fractal_viewer_screen.dart',
@@ -673,6 +701,10 @@ void validateVisualStage(Map stage) {
     attractorTrajectoryPanTask => attractorTrajectoryPanPaths,
     rootFinderDivergenceTask => rootFinderDivergencePaths,
     batchExportGalleryTask => batchExportGalleryPaths,
+    polyhedralIfsBudgetTask => polyhedralIfsBudgetPaths,
+    batchExportContinueTask => batchExportContinuePaths,
+    contactSheetMemoryTask => contactSheetMemoryPaths,
+    exportWorkerExitTask => exportWorkerExitPaths,
     randomCategorySourceTask => randomCategorySourcePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -829,6 +861,10 @@ void validateVisualStage(Map stage) {
       stage['task'] == attractorTrajectoryPanTask ||
       stage['task'] == rootFinderDivergenceTask ||
       stage['task'] == batchExportGalleryTask ||
+      stage['task'] == polyhedralIfsBudgetTask ||
+      stage['task'] == batchExportContinueTask ||
+      stage['task'] == contactSheetMemoryTask ||
+      stage['task'] == exportWorkerExitTask ||
       stage['task'] == randomCategorySourceTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

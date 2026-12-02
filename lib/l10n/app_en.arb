@@ -91,6 +91,8 @@
   "batchExportCancelling": "Cancelling…",
   "batchExportCancelled": "Cancelled",
   "batchExportDone": "Done",
+  "batchExportPartial": "{exported} of {total} exported",
+  "@batchExportPartial": {"placeholders": {"exported": {"type": "int"}, "total": {"type": "int"}}},
   "batchExportGalleryCopyFailed": "{count, plural, one{{count} image not copied to the gallery (saved in the app folder only).} other{{count} images not copied to the gallery (saved in the app folder only).}}",
   "@batchExportGalleryCopyFailed": {
     "placeholders": {

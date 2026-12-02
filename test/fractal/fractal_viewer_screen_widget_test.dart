@@ -3294,10 +3294,13 @@ void main() {
           .toList();
       expect(find.byKey(const ValueKey('randomCategory:$target')),
           findsOneWidget);
-      expect(tiles.map((tile) => tile.key).toSet(), {
+      // Keep even Unclassified when the core catalog has eligible entries in it.
+      final expectedKeys = {
         for (final category in categoriesById.values)
           ValueKey('randomCategory:$category'),
-      });
+      };
+      expect(tiles, hasLength(expectedKeys.length));
+      expect(tiles.map((tile) => tile.key).toSet(), expectedKeys);
       for (final tile in tiles) {
         final key = tile.key! as ValueKey<String>;
         if (key.value == 'randomCategory:$target') continue;

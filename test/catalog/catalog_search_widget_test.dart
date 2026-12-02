@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -8,6 +10,37 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+class _RecordingPreferences extends InMemorySharedPreferencesStore {
+  _RecordingPreferences(Map<String, Object> data, {this.ready})
+      : super.withData(data);
+
+  final Completer<void>? ready;
+  Completer<void>? queryWrite;
+  final writes = <String>[];
+
+  @override
+  Future<Map<String, Object>> getAll() async {
+    await ready?.future;
+    return super.getAll();
+  }
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    writes.add(key);
+    final result = await super.setValue(valueType, key, value);
+    if (key == 'flutter.catalog_browse_query') await queryWrite?.future;
+    return result;
+  }
+
+  @override
+  Future<bool> remove(String key) {
+    writes.add(key);
+    return super.remove(key);
+  }
+}
 
 void main() {
   setUp(() {
@@ -15,7 +48,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Future<void> pumpCatalog(WidgetTester tester) async {
+  Future<void> pumpCatalog(WidgetTester tester,
+      {bool openViewer = true}) async {
     final registry = ModuleRegistry();
 
     await tester.pumpWidget(
@@ -26,12 +60,14 @@ void main() {
             create: (_) => FractalController(registry),
           ),
         ],
-        child: const MaterialApp(
-          locale: Locale('en'),
+        child: MaterialApp(
+          locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: FractalCatalogScreen(),
+            body: FractalCatalogScreen(
+              onOpenViewer: openViewer ? null : (duration, family) {},
+            ),
           ),
         ),
       ),
@@ -154,6 +190,87 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('catalog_browse_category'), 'Complex dynamics');
     expect(prefs.getDouble('catalog_browse_scroll_offset'), closeTo(600, 0.1));
+  });
+
+  testWidgets('Catalog browse persistence writes only the offset on scroll',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final store = _RecordingPreferences({});
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    store.writes.clear();
+
+    final scrollable = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
+    tester.state<ScrollableState>(scrollable).position.jumpTo(600);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(store.writes, ['flutter.catalog_browse_scroll_offset']);
+  });
+
+  testWidgets('Catalog scroll offset survives an earlier pending browse save',
+      (tester) async {
+    final store = _RecordingPreferences({});
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final queryWrite = store.queryWrite = Completer<void>();
+    await tester
+        .tap(find.byKey(const Key('catalogCategoryChip_complex_dynamics')));
+    await tester.pump();
+    expect(store.writes, contains('flutter.catalog_browse_query'));
+
+    final scrollable = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
+    tester.state<ScrollableState>(scrollable).position.jumpTo(600);
+    await tester.pump(const Duration(milliseconds: 300));
+    queryWrite.complete();
+    await tester.pump();
+
+    final saved = await store.getAll();
+    expect(saved['flutter.catalog_browse_scroll_offset'], closeTo(600, 0.1));
+  });
+
+  testWidgets(
+      'Catalog browse persistence merges favorites after a delayed load',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final ready = Completer<void>();
+    final store = _RecordingPreferences({
+      'flutter.catalog_browse_query': 'Barnsley Fern',
+      'flutter.catalog_favorite_ids': <String>['core.barnsley_fern'],
+      'flutter.catalog_recent_ids': <String>['core.julia', 'core.mandelbrot'],
+    }, ready: ready);
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester, openViewer: false);
+    await showSearch(tester);
+    await tester.enterText(
+      find.byKey(const Key('catalogSearchField')),
+      'Mandelbrot',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('catalogFavorite_core.mandelbrot')));
+    await tester
+        .tap(find.byKey(const Key('catalogModuleCard_core.mandelbrot')));
+    expect(store.writes, isEmpty);
+
+    ready.complete();
+    await tester.pump();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('catalog_favorite_ids'),
+        unorderedEquals(['core.barnsley_fern', 'core.mandelbrot']));
+    expect(prefs.getStringList('catalog_recent_ids'),
+        ['core.mandelbrot', 'core.julia']);
+    expect(prefs.getString('catalog_browse_query'), 'Mandelbrot');
+    expect(store.writes.where((key) => key == 'flutter.catalog_favorite_ids'),
+        hasLength(1));
   });
 
   testWidgets('Catalog favorites persist and filter the grid', (tester) async {

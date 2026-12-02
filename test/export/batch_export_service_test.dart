@@ -90,6 +90,11 @@ class _NoopBatchExportFramePump implements BatchExportFramePump {
   Future<void> waitForPresetRender() async {}
 }
 
+class _UnprintablePresetError implements Exception {
+  @override
+  String toString() => throw StateError('cannot format the preset error');
+}
+
 class _CoordinatorCancellationWorker implements ExportWorker {
   final Completer<void> started = Completer<void>();
 
@@ -704,6 +709,83 @@ void main() {
       );
     });
 
+    test('an item failure skips only that preset', () async {
+      final presets = [for (var i = 1; i <= 4; i++) _makePreset('Preset $i')];
+      final done = <BatchExportItemResult>[];
+      var applyCalls = 0;
+      final result = await runBatchExport(
+        usingService: serviceWithFileOperations(const IoExportFileOperations()),
+        presets: presets,
+        applyPreset: (_) async {
+          if (++applyCalls == 2) {
+            throw StateError('preset could not be applied');
+          }
+        },
+        onItemDone: done.add,
+      );
+
+      expect(applyCalls, 4);
+      expect(result.items.map((item) => item.preset.name),
+          ['Preset 1', 'Preset 3', 'Preset 4']);
+      expect(done, result.items);
+      expect(result.failedItems, 1);
+      expect(await result.directory.exists(), isTrue);
+      expect(
+        await result.directory.list().map((entry) => entry.path).toList(),
+        unorderedEquals([
+          for (final item in result.items) item.file.path,
+          result.contactSheet!.path,
+        ]),
+      );
+      expect(
+          img.decodePng(await result.contactSheet!.readAsBytes()), isNotNull);
+    });
+
+    test('a failure while logging an item error does not stop the batch',
+        () async {
+      final result = await runBatchExport(
+        usingService: serviceWithFileOperations(const IoExportFileOperations()),
+        presets: [_makePreset('Broken'), _makePreset('Working')],
+        applyPreset: (preset) async {
+          if (preset.name == 'Broken') throw _UnprintablePresetError();
+        },
+      );
+
+      expect(result.items.single.preset.name, 'Working');
+      expect(result.failedItems, 1);
+    });
+
+    test('an only preset that fails to apply still throws its error', () async {
+      final error = StateError('preset could not be applied');
+      await expectLater(
+        runBatchExport(
+          usingService:
+              serviceWithFileOperations(const IoExportFileOperations()),
+          presets: [_makePreset('Only preset')],
+          applyPreset: (_) async => throw error,
+        ),
+        throwsA(same(error)),
+      );
+    });
+
+    test('if all presets fail, the first error is thrown', () async {
+      final firstError = StateError('first preset could not be applied');
+      var applyCalls = 0;
+      await expectLater(
+        runBatchExport(
+          usingService:
+              serviceWithFileOperations(const IoExportFileOperations()),
+          presets: [_makePreset('First'), _makePreset('Second')],
+          applyPreset: (_) async {
+            if (++applyCalls == 1) throw firstError;
+            throw StateError('second preset could not be applied');
+          },
+        ),
+        throwsA(same(firstError)),
+      );
+      expect(applyCalls, 2);
+    });
+
     for (final sheet in [false, true]) {
       final output = sheet ? 'contact sheet' : 'batch item';
       test('$output unsupported destination collision preserves the prior link',
@@ -929,6 +1011,33 @@ void main() {
       expect(
           img.decodePng(await result.contactSheet!.readAsBytes()), isNotNull);
       expect(progress.last, 'Cancelled after 1/1');
+    });
+
+    test('more presets than the tile cap give numbered contact sheets',
+        () async {
+      final result = await runBatchExport(
+        usingService: BatchExportService(
+          exportService: _CapturingExportService(tmpDir.path),
+          framePump: const _NoopBatchExportFramePump(),
+          contactSheetMaxTiles: 2,
+        ),
+        presets: [for (var i = 0; i < 5; i++) _makePreset('Preset $i')],
+      );
+
+      expect(result.items, hasLength(5));
+      expect(
+        [for (final sheet in result.contactSheets) sheet.uri.pathSegments.last],
+        [
+          'contact_sheet_mandelbrot.png',
+          'contact_sheet_mandelbrot_02.png',
+          'contact_sheet_mandelbrot_03.png',
+        ],
+      );
+      expect(result.contactSheet!.path, result.contactSheets.first.path);
+      for (final sheet in result.contactSheets) {
+        expect(await sheet.exists(), isTrue);
+        expect(img.decodePng(await sheet.readAsBytes()), isNotNull);
+      }
     });
 
     test('contact sheet partial write preserves prior destination', () async {
@@ -1309,6 +1418,37 @@ void main() {
       expect(sheet.getPixel(256, 254).r, 12);
       expect(sheet.getPixel(256, 255).r, 255);
       expect(sheet.getPixel(256, 256).r, 12);
+    });
+
+    test('200 files with a cap of 48 give 5 bounded sheets', () async {
+      final dir = await Directory.systemTemp.createTemp('contact_sheets_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final tile = img.Image(width: 2, height: 2);
+      img.fill(tile, color: img.ColorRgb8(0, 255, 0));
+      final png = img.encodePng(tile);
+      final files = [
+        for (var i = 0; i < 200; i++)
+          File('${dir.path}/$i.png')..writeAsBytesSync(png),
+      ];
+      const tileSize = 8;
+      const padding = 1;
+
+      final sheets = await const BatchExportContactSheetBuilder().buildSheets(
+        files,
+        columns: 4,
+        tileSize: tileSize,
+        padding: padding,
+        maxTilesPerSheet: 48,
+      );
+
+      expect(sheets, hasLength(5));
+      final heights = [
+        for (final bytes in sheets) img.decodePng(bytes)!.height,
+      ];
+      const fullHeight = padding + 12 * (tileSize + padding);
+      expect(heights.sublist(0, 4), everyElement(fullHeight));
+      // 200 - 4 * 48 = 8 tiles: two rows.
+      expect(heights.last, padding + 2 * (tileSize + padding));
     });
 
     test('builds a PNG sheet from valid image files and skips bad inputs',

@@ -364,6 +364,10 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == attractorTrajectoryPanTask ||
           s['task'] == rootFinderDivergenceTask ||
           s['task'] == batchExportGalleryTask ||
+          s['task'] == polyhedralIfsBudgetTask ||
+          s['task'] == batchExportContinueTask ||
+          s['task'] == contactSheetMemoryTask ||
+          s['task'] == exportWorkerExitTask ||
           s['task'] == randomCategorySourceTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
