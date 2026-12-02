@@ -30,12 +30,14 @@ class BatchExportResult {
   final Directory directory;
   final List<BatchExportItemResult> items;
   final File? contactSheet;
+  final int galleryCopyFailures;
   final int failedItems;
 
   const BatchExportResult({
     required this.directory,
     required this.items,
     this.contactSheet,
+    this.galleryCopyFailures = 0,
     this.failedItems = 0,
   });
 }
@@ -263,6 +265,7 @@ class BatchExportService {
       final effectiveFormat =
           _exportService.resolveEffectiveFormat(options.format);
       var wasCancelled = false;
+      var galleryCopyFailures = 0;
       var failedItems = 0;
       (Object, StackTrace)? firstFailure;
 
@@ -312,6 +315,12 @@ class BatchExportService {
             cancellationToken: token,
             isCancelled: isCancelled,
           );
+          if (await _exportService.copyToGalleryFailed(
+            bytes,
+            committedFile.uri.pathSegments.last,
+          )) {
+            galleryCopyFailures++;
+          }
           item = BatchExportItemResult(
             preset: preset,
             file: committedFile,
@@ -324,8 +333,12 @@ class BatchExportService {
         } catch (error, stackTrace) {
           firstFailure ??= (error, stackTrace);
           failedItems++;
-          AppLogger.instance.warn('export', 'Skipping failed batch preset',
-              data: {'preset': preset.name, 'error': '$error'});
+          try {
+            AppLogger.instance.warn('export', 'Skipping failed batch preset',
+                data: {'preset': preset.name, 'error': '$error'});
+          } catch (_) {
+            // Reporting a skip must not prevent the remaining exports.
+          }
           continue;
         }
 
@@ -372,6 +385,12 @@ class BatchExportService {
               cancellationToken: token,
               isCancelled: isCancelled,
             );
+            if (await _exportService.copyToGalleryFailed(
+              pngBytes,
+              contactSheet.uri.pathSegments.last,
+            )) {
+              galleryCopyFailures++;
+            }
           } on ExportCancelledException {
             wasCancelled = true;
           } catch (e) {
@@ -392,6 +411,7 @@ class BatchExportService {
         directory: directory,
         items: results,
         contactSheet: contactSheet,
+        galleryCopyFailures: galleryCopyFailures,
         failedItems: failedItems,
       );
     });

@@ -22,6 +22,10 @@ uniform float uTransparentBg;
 
 out vec4 fragColor;
 
+// Child candidates per pixel in the march, plus four distance samples on a hit.
+// 13,200 preserves the full default Jerusalem march (110 * 6 * 20).
+const int BUDGET = 13200;
+
 vec3 linearToSRGB(vec3 value) {
     value = clamp(value, 0.0, 1.0);
     bvec3 cutoff = lessThan(value, vec3(0.0031308));
@@ -193,32 +197,41 @@ float cantorDustDistance(vec3 point, int depth) {
     return abs(boxDistance(point)) * worldScale;
 }
 
-float sceneDistance(vec3 point) {
-    int depth = int(clamp(uIterations, 1.0, 12.0));
-    int fractalType = int(uFractalType);
-    if (fractalType == 1) {
-        int jerusalemDepth = depth;
-        if (jerusalemDepth > 9) jerusalemDepth = 9;
-        return jerusalemDistance(point, jerusalemDepth);
-    }
+float sceneDistance(vec3 point, int fractalType, int depth) {
+    if (fractalType == 1) return jerusalemDistance(point, depth);
     if (fractalType == 2) return octahedronFractalDistance(point, depth);
-    if (fractalType == 3) {
-        int cantorDepth = depth;
-        if (cantorDepth > 10) cantorDepth = 10;
-        return cantorDustDistance(point, cantorDepth);
-    }
+    if (fractalType == 3) return cantorDustDistance(point, depth);
     return vicsekDistance(point, depth);
 }
 
-vec3 surfaceNormal(vec3 point) {
+vec3 surfaceNormal(vec3 point, int fractalType, int depth) {
     const float epsilon = 0.0015;
     vec2 e = vec2(1.0, -1.0) * epsilon;
     return normalize(
-        e.xyy * sceneDistance(point + e.xyy) +
-        e.yyx * sceneDistance(point + e.yyx) +
-        e.yxy * sceneDistance(point + e.yxy) +
-        e.xxx * sceneDistance(point + e.xxx)
+        e.xyy * sceneDistance(point + e.xyy, fractalType, depth) +
+        e.yyx * sceneDistance(point + e.yyx, fractalType, depth) +
+        e.yxy * sceneDistance(point + e.yxy, fractalType, depth) +
+        e.xxx * sceneDistance(point + e.xxx, fractalType, depth)
     );
+}
+
+bool rayIntersectsBounds(vec3 origin, vec3 direction, float extent, float maxDistance) {
+    float nearT = 0.0;
+    float farT = maxDistance;
+    for (int axis = 0; axis < 3; axis++) {
+        float o = origin[axis];
+        float d = direction[axis];
+        if (d == 0.0) {
+            if (abs(o) > extent) return false;
+        } else {
+            float a = (-extent - o) / d;
+            float b = (extent - o) / d;
+            nearT = max(nearT, min(a, b));
+            farT = min(farT, max(a, b));
+            if (nearT > farT) return false;
+        }
+    }
+    return true;
 }
 
 vec3 palette(float phase) {
@@ -233,8 +246,30 @@ void main() {
     vec3 target = vec3(uMousePos, 0.0);
     vec3 origin = target + rotation * vec3(0.0, 0.0, 3.2 / max(uZoom, 0.2));
     vec3 direction = normalize(rotation * vec3(uv, -1.5));
+    int fractalType = int(uFractalType);
+    int depth = int(clamp(uIterations, 1.0, 12.0));
+    int children = 7;
+    if (fractalType == 1) {
+        if (depth > 9) depth = 9;
+        children = 8 + 12;
+    } else if (fractalType == 2) {
+        children = 6;
+    } else if (fractalType == 3) {
+        if (depth > 10) depth = 10;
+        children = 8;
+    }
     int maxSteps = int(clamp(uSteps, 20.0, 160.0));
+    // SkSL does not support the integer overload of min().
+    int budgetSteps = BUDGET / (depth * children);
+    if (budgetSteps < maxSteps) maxSteps = budgetSteps;
     float hitThreshold = 0.0012 / max(uZoom, 0.2);
+    float maxDistance = max(uBailout, 3.0);
+    // The octahedron estimate can be 0.577 times the true distance. Pad by
+    // more than sqrt(3) thresholds, plus a small allowance for float error.
+    float extent = 1.00001 + 2.0 * hitThreshold;
+    // A miss skips all distance samples. A possible hit still starts at the
+    // camera so hitStep (and therefore the palette phase) does not change.
+    if (!rayIntersectsBounds(origin, direction, extent, maxDistance)) maxSteps = 0;
     float travelled = 0.0;
     float hitStep = -1.0;
     vec3 hitPoint = origin;
@@ -242,13 +277,13 @@ void main() {
     for (int stepIndex = 0; stepIndex < 160; stepIndex++) {
         if (stepIndex >= maxSteps) break;
         hitPoint = origin + direction * travelled;
-        float distanceValue = sceneDistance(hitPoint);
+        float distanceValue = sceneDistance(hitPoint, fractalType, depth);
         if (distanceValue < hitThreshold) {
             hitStep = float(stepIndex);
             break;
         }
         travelled += max(distanceValue * 0.65, hitThreshold * 0.35);
-        if (travelled > max(uBailout, 3.0)) break;
+        if (travelled > maxDistance) break;
     }
 
     if (hitStep < 0.0) {
@@ -261,7 +296,7 @@ void main() {
         return;
     }
 
-    vec3 normal = surfaceNormal(hitPoint);
+    vec3 normal = surfaceNormal(hitPoint, fractalType, depth);
     vec3 lightDirection = normalize(vec3(0.7, 0.9, 0.6));
     float diffuse = max(dot(normal, lightDirection), 0.0);
     float rim = pow(1.0 - max(dot(normal, -direction), 0.0), 2.0);

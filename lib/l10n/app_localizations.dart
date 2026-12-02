@@ -566,6 +566,12 @@ abstract class AppLocalizations {
   /// **'{exported} of {total} exported'**
   String batchExportPartial(int exported, int total);
 
+  /// No description provided for @batchExportGalleryCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} image not copied to the gallery (saved in the app folder only).} other{{count} images not copied to the gallery (saved in the app folder only).}}'**
+  String batchExportGalleryCopyFailed(int count);
+
   /// No description provided for @batchExportNoPresets.
   ///
   /// In en, this message translates to:
@@ -3630,7 +3636,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeFractalCountBadge.
   ///
   /// In en, this message translates to:
-  /// **'1055 fractals'**
+  /// **'1090 fractals'**
   String get homeFractalCountBadge;
 
   /// No description provided for @catalogAllFractals.
@@ -4218,7 +4224,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutBlurb.
   ///
   /// In en, this message translates to:
-  /// **'GPU-accelerated exploration of 1055 production fractals, with deep zoom and real-time rendering.'**
+  /// **'GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.'**
   String get settingsAboutBlurb;
 
   /// No description provided for @settingsSourceCode.

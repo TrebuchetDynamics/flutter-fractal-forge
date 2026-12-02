@@ -362,6 +362,9 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == cpuSlowModePublishTask ||
           s['task'] == cpuBlackFallbackTask ||
           s['task'] == attractorTrajectoryPanTask ||
+          s['task'] == rootFinderDivergenceTask ||
+          s['task'] == batchExportGalleryTask ||
+          s['task'] == polyhedralIfsBudgetTask ||
           s['task'] == batchExportContinueTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

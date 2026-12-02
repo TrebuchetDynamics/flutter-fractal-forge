@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_preset.dart';
@@ -105,6 +106,7 @@ class _FakeBatchExportService implements BatchExportService {
     this.throwError = false,
     this.contactSheet,
     this.onAppliedPreset,
+    this.galleryCopyFailures = 0,
   });
 
   final void Function(FractalPreset)? onAppliedPreset;
@@ -113,6 +115,7 @@ class _FakeBatchExportService implements BatchExportService {
   final int failedItems;
   final bool throwError;
   final File? contactSheet;
+  final int galleryCopyFailures;
 
   @override
   Future<BatchExportResult> exportPresets({
@@ -154,6 +157,7 @@ class _FakeBatchExportService implements BatchExportService {
       items: items,
       failedItems: failedItems,
       contactSheet: contactSheet,
+      galleryCopyFailures: galleryCopyFailures,
     );
   }
 
@@ -394,6 +398,31 @@ void main() {
       expect(find.text('Done'), findsOneWidget,
           reason: 'the dialog is still awaiting an export directory');
       expect(find.byType(GridView), findsOneWidget);
+    });
+
+    testWidgets('completion reports how many gallery copies failed',
+        (tester) async {
+      await pumpDialog(
+        tester,
+        textScale: 3,
+        size: const Size(320, 568),
+        batchExportService: _FakeBatchExportService(
+          directory: dir,
+          itemCount: 2,
+          galleryCopyFailures: 2,
+        ),
+      );
+
+      final status = find.text(
+        'Done. 2 images not copied to the gallery (saved in the app folder only).',
+      );
+      expect(status, findsOneWidget);
+      expect(tester.renderObject<RenderParagraph>(status).didExceedMaxLines,
+          isFalse);
+      expect(find.text('Done'), findsNothing);
+      expect(find.byType(GridView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await disposeAccessibilityTestWidget(tester);
     });
 
     testWidgets('every control is named exactly once', (tester) async {

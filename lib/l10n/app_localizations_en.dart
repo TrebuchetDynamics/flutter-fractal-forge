@@ -273,6 +273,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String batchExportGalleryCopyFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count images not copied to the gallery (saved in the app folder only).',
+      one:
+          '$count image not copied to the gallery (saved in the app folder only).',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get batchExportNoPresets => 'No presets to export.';
 
   @override
@@ -1943,7 +1956,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeFractalCountBadge => '1055 fractals';
+  String get homeFractalCountBadge => '1090 fractals';
 
   @override
   String get catalogAllFractals => 'All Fractals';
@@ -2267,7 +2280,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutBlurb =>
-      'GPU-accelerated exploration of 1055 production fractals, with deep zoom and real-time rendering.';
+      'GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.';
 
   @override
   String get settingsSourceCode => 'Source code';
