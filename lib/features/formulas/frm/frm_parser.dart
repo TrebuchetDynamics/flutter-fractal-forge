@@ -201,7 +201,18 @@ final class FrmParser {
   FrmExpr _parsePower() {
     final base = _parsePrimary();
     if (_match(FrmTokKind.caret)) {
-      return FrmBinary(FrmBinaryOp.pow, base, _parseUnary());
+      // Guard the exponent recursion too: `z^z^z^...` would otherwise overflow
+      // the stack, because [_parsePrimary] has already released its count.
+      if (_exprDepth >= _maxExprDepth) {
+        throw FormatException(
+            'Expression nested too deeply', '', _peek().offset);
+      }
+      _exprDepth++;
+      try {
+        return FrmBinary(FrmBinaryOp.pow, base, _parseUnary());
+      } finally {
+        _exprDepth--;
+      }
     }
     return base;
   }
