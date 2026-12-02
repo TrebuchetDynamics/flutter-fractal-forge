@@ -8,6 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 int _doubleInput(int input) => input * 2;
 
+Never _exitWorker() => Isolate.exit();
+
+Never _exitInputWorker(int input) => Isolate.exit();
+
+Future<int> _failAsynchronously() {
+  scheduleMicrotask(() => throw StateError('uncaught export error'));
+  return Completer<int>().future;
+}
+
 void main() {
   group('ExportCoordinator', () {
     test('allows only one export operation at a time and releases it',
@@ -113,6 +122,83 @@ void main() {
         21,
       );
       expect(value, 42);
+    });
+
+    test('reports an isolate exit without a result', () async {
+      if (kIsWeb) return;
+
+      await expectLater(
+        const IsolateExportWorker()
+            .run(_exitWorker)
+            .timeout(const Duration(seconds: 10)),
+        throwsA(isA<ExportWorkerException>()),
+      );
+    });
+
+    test('releases the export after a worker exits without a result', () async {
+      if (kIsWeb) return;
+      final coordinator = ExportCoordinator();
+      const worker = IsolateExportWorker();
+
+      await expectLater(
+        coordinator
+            .run(ExportKind.image,
+                (token) => worker.run(_exitWorker, token: token))
+            .timeout(const Duration(seconds: 10)),
+        throwsA(isA<ExportWorkerException>()),
+      );
+      expect(coordinator.isBusy, isFalse);
+      expect(
+        await coordinator.run(
+          ExportKind.image,
+          (token) => worker.runWithInput(_doubleInput, 21, token: token),
+        ),
+        42,
+      );
+    });
+
+    test('releases the export after an input worker exits without a result',
+        () async {
+      if (kIsWeb) return;
+      final coordinator = ExportCoordinator();
+      const worker = IsolateExportWorker();
+
+      await expectLater(
+        coordinator
+            .run(
+              ExportKind.image,
+              (token) =>
+                  worker.runWithInput(_exitInputWorker, 21, token: token),
+            )
+            .timeout(const Duration(seconds: 10)),
+        throwsA(isA<ExportWorkerException>()),
+      );
+      expect(coordinator.isBusy, isFalse);
+      expect(
+        await coordinator.run(
+          ExportKind.image,
+          (token) => worker.runWithInput(_doubleInput, 21, token: token),
+        ),
+        42,
+      );
+    });
+
+    test('reports the error and stack trace of an uncaught async error',
+        () async {
+      if (kIsWeb) return;
+
+      await expectLater(
+        const IsolateExportWorker()
+            .run(_failAsynchronously)
+            .timeout(const Duration(seconds: 10)),
+        throwsA(
+          isA<ExportWorkerException>()
+              .having((error) => error.message, 'message',
+                  contains('uncaught export error'))
+              .having((error) => error.workerStackTrace, 'worker stack trace',
+                  contains('_failAsynchronously')),
+        ),
+      );
     });
 
     test('stops awaiting in-flight work when its token is cancelled', () async {

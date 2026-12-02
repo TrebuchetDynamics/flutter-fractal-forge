@@ -182,9 +182,10 @@ void main() {
   test('Fractal art galleries are the catalog-only successor to trajectory pan',
       () {
     final stages = orderedVisualStages(readVisualStages());
-    final stage = stages.last;
-    expect(stage['task'], fractalArtGalleriesTask);
-    expect(stages[stages.length - 2]['task'], attractorTrajectoryPanTask);
+    final stage =
+        stages.singleWhere((s) => s['task'] == fractalArtGalleriesTask);
+    expect(
+        stages[stages.indexOf(stage) - 1]['task'], attractorTrajectoryPanTask);
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], fractalArtGalleryModuleIds);
     expect(stage['compiled_artifacts'], isEmpty);
