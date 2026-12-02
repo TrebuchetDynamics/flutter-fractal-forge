@@ -284,6 +284,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final offset =
         _scrollController.hasClients ? _scrollController.offset : null;
     final prefs = await SharedPreferences.getInstance();
+    // Write the snapshot before other keys so a newer scroll save can't be
+    // overwritten while this save waits for those writes.
+    if (offset != null) {
+      await prefs.setDouble(_scrollOffsetPrefKey, offset);
+    }
     await prefs.setString(_queryPrefKey, query);
     await prefs.setInt(_dimensionPrefKey, dimension);
     if (collection == null) {
@@ -298,9 +303,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     }
     await prefs.setStringList(_favoritesPrefKey, favorites);
     await prefs.setStringList(_recentPrefKey, recent);
-    if (offset != null) {
-      await prefs.setDouble(_scrollOffsetPrefKey, offset);
-    }
   }
 
   void _onSearchChanged() {

@@ -18,6 +18,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
       : super.withData(data);
 
   final Completer<void>? ready;
+  Completer<void>? queryWrite;
   final writes = <String>[];
 
   @override
@@ -27,9 +28,11 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
   }
 
   @override
-  Future<bool> setValue(String valueType, String key, Object value) {
+  Future<bool> setValue(String valueType, String key, Object value) async {
     writes.add(key);
-    return super.setValue(valueType, key, value);
+    final result = await super.setValue(valueType, key, value);
+    if (key == 'flutter.catalog_browse_query') await queryWrite?.future;
+    return result;
   }
 
   @override
@@ -206,6 +209,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(store.writes, ['flutter.catalog_browse_scroll_offset']);
+  });
+
+  testWidgets('Catalog scroll offset survives an earlier pending browse save',
+      (tester) async {
+    final store = _RecordingPreferences({});
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final queryWrite = store.queryWrite = Completer<void>();
+    await tester
+        .tap(find.byKey(const Key('catalogCategoryChip_complex_dynamics')));
+    await tester.pump();
+    expect(store.writes, contains('flutter.catalog_browse_query'));
+
+    final scrollable = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
+    tester.state<ScrollableState>(scrollable).position.jumpTo(600);
+    await tester.pump(const Duration(milliseconds: 300));
+    queryWrite.complete();
+    await tester.pump();
+
+    final saved = await store.getAll();
+    expect(saved['flutter.catalog_browse_scroll_offset'], closeTo(600, 0.1));
   });
 
   testWidgets(
