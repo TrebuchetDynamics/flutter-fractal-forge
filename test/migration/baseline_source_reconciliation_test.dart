@@ -217,6 +217,7 @@ void main() {
       fractalArtGalleriesTask,
       focalZoomClampTask,
       catalogStartHereTask,
+      sculptureGalleryBatch4Task,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

@@ -4715,6 +4715,11 @@
     "capability": "static"
   },
   {
+    "id": "sculpture_coiled_coil",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "sculpture_cube_flake",
     "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
@@ -4760,6 +4765,26 @@
     "capability": "static"
   },
   {
+    "id": "sculpture_puzzle_ball",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_pythagoras_cube_tree",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_recursive_aqueduct",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_recursive_cube_frame",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "sculpture_recursive_pagoda",
     "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
@@ -4776,6 +4801,11 @@
   },
   {
     "id": "sculpture_seashell_horn",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_snow_crystal",
     "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
   },

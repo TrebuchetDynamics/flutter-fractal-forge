@@ -165,7 +165,15 @@ void main() {
     ];
     final historical = _provenanceStages;
     final candidates = _orderedVisualStages;
+    // The chain may end at a catalog addition; a maintenance successor
+    // carries only the common stage keys.
     final stage = copy(candidates.last)
+      ..removeWhere((key, _) => const {
+            'kind',
+            'added_module_ids',
+            'added_paths',
+            'changed_paths',
+          }.contains(key))
       ..['task'] = task
       ..['semantic_deltas'] = <String, Object?>{}
       ..['compiled_artifacts'] = [];
@@ -318,6 +326,18 @@ void main() {
     expect(stages[stages.indexOf(stage) - 1]['task'], attractorTrajectoryPanTask);
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], fractalArtGalleryModuleIds);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
+  test('Sculpture batch 4 follows the escape-time catalog defaults stage', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage =
+        stages.singleWhere((s) => s['task'] == sculptureGalleryBatch4Task);
+    expect(stages[stages.indexOf(stage) - 1]['task'],
+        'ESCAPE-TIME-CATALOG-DEFAULTS-254');
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], sculptureGalleryBatch4ModuleIds);
+    expect(stage['added_paths'], isEmpty);
     expect(stage['compiled_artifacts'], isEmpty);
   });
 

@@ -666,7 +666,7 @@ const _catalogStartHerePaths = [
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
-// Extend this sorted list when the galleries grow; the pubspec count follows it.
+// Recorded and merged: later gallery growth appends its own stage below.
 const fractalArtGalleryModuleIds = [
   'art_doyle_spiral_packing',
   'art_droste_spiral',
@@ -708,6 +708,17 @@ const _artGalleryShader =
     'shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag';
 const _sculptureGalleryShader =
     'shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag';
+// Six more sculptures on the existing sculpture shader, appended after the
+// recorded gallery stage.
+const sculptureGalleryBatch4Task = 'SCULPTURE-GALLERY-BATCH-04';
+const sculptureGalleryBatch4ModuleIds = [
+  'sculpture_coiled_coil',
+  'sculpture_puzzle_ball',
+  'sculpture_pythagoras_cube_tree',
+  'sculpture_recursive_aqueduct',
+  'sculpture_recursive_cube_frame',
+  'sculpture_snow_crystal',
+];
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
 // Authorize the complete module replacement independently of its stage seal.
 const _antPlaybackDeltaHash =
@@ -833,6 +844,19 @@ const _catalogAdditionPolicies = {
       'lib/l10n/app_localizations_en.dart',
       'lib/l10n/app_localizations_es.dart',
       'pubspec.yaml',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  sculptureGalleryBatch4Task: {
+    'added_module_ids': sculptureGalleryBatch4ModuleIds,
+    'added_paths': <String>[],
+    'changed_paths': [
+      'lib/core/modules/builders/raymarched_3d/fractal_sculpture_gallery.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      _sculptureGalleryShader,
       'test/migration/support/visual_presentation_evolution.dart',
     ],
   },
@@ -1193,6 +1217,7 @@ void validateVisualStage(Map stage,
         deltas,
         catalogPolicy['added_module_ids']!.toSet(),
         addedPaths,
+        changedPaths,
         maps['shader-contracts']['after'] as Map);
   } else if (exactAnt) {
     visualRequire(visualHash(deltas) == _langtonAntDeltaHash,
@@ -1291,8 +1316,8 @@ Set<String> _addedAssets(Map deltas, Set<String> ids) =>
         .map((r) => r['shader_asset'] as String)
         .toSet();
 
-void _validateCatalogAdditionRecords(
-    Map deltas, Set<String> ids, Set<String> addedPaths, Map shaderBindings) {
+void _validateCatalogAdditionRecords(Map deltas, Set<String> ids,
+    Set<String> addedPaths, Set<String> changedPaths, Map shaderBindings) {
   visualRequire(_equal.equals(deltas.keys.toSet(), baselineNames.toSet()),
       'catalog addition requires all five inventories');
   for (final name in baselineNames) {
@@ -1318,9 +1343,9 @@ void _validateCatalogAdditionRecords(
     final asset = module['shader_asset'];
     visualRequire(
         asset is String &&
-            addedPaths.contains(asset) &&
+            (addedPaths.contains(asset) || changedPaths.contains(asset)) &&
             shaderBindings.containsKey(asset),
-        'catalog addition module requires a new bound shader asset');
+        'catalog addition module requires a new or changed bound shader asset');
     (idsByAsset[asset as String] ??= []).add(module['id'] as String);
   }
   final contracts = {
@@ -1328,8 +1353,11 @@ void _validateCatalogAdditionRecords(
       contract['asset']: contract,
   };
   for (final entry in idsByAsset.entries) {
+    final members = contracts[entry.key]?['module_ids'];
     visualRequire(
-        _equal.equals(contracts[entry.key]?['module_ids'], entry.value),
+        addedPaths.contains(entry.key)
+            ? _equal.equals(members, entry.value)
+            : members is List && members.toSet().containsAll(entry.value),
         'catalog addition shader contract membership for ${entry.key}');
   }
 }
@@ -1503,6 +1531,23 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'licences and credits adds only its notices asset');
     }
+    final batch4Total = 1055 +
+        fractalArtGalleryModuleIds.length +
+        sculptureGalleryBatch4ModuleIds.length;
+    final batch4Count = '$batch4Total production fractals';
+    for (final stage
+        in ordered.where((s) => s['task'] == sculptureGalleryBatch4Task)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      final after = before.replaceFirst(galleryCount, batch4Count);
+      visualRequire(
+          before.contains(galleryCount) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Sculpture batch 4 changes only the production count');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
     // Reverse the notices asset and the exact spiral and gallery additions
@@ -1510,6 +1555,7 @@ void validateVisualSourceChain(
     var pubspec = File('pubspec.yaml')
         .readAsStringSync()
         .replaceFirst(noticesRegistration, '');
+    pubspec = pubspec.replaceFirst(batch4Count, galleryCount);
     if (pubspec.contains(galleryRegistrations)) {
       pubspec = pubspec
           .replaceFirst(galleryRegistrations, '')
@@ -1806,14 +1852,32 @@ void _evolveCatalogAddition(String name, Map document, Map stage) {
   final key = _inventoryRecordKey(name);
   final ids = (stage['added_module_ids'] as List).cast<String>().toSet();
   final deltas = stage['semantic_deltas'] as Map;
-  final added = name == 'shader-contracts' ? _addedAssets(deltas, ids) : ids;
   final payload = document['payload'] as Map;
   final before = (payload['records'] as List).cast<Map>();
+  // A shader that is already recorded may gain modules; only its module_ids
+  // change, so drop the new IDs and compare it with the retained records.
+  final extended = name == 'shader-contracts'
+      ? _addedAssets(deltas, ids)
+          .where((a) => before.any((r) => r[key] == a))
+          .toSet()
+      : <String>{};
+  final added = name == 'shader-contracts'
+      ? _addedAssets(deltas, ids).difference(extended)
+      : ids;
   visualRequire(!before.any((r) => added.contains(r[key])),
       'catalog addition ID/asset already present in $name');
   final after = (deltas[name] as List).cast<Map>();
   // Copy before re-ranking; never mutate receipt records or historical bytes.
-  final projected = name == 'modules' ? after.map(_copy).toList() : after;
+  final projected = name == 'modules' || extended.isNotEmpty
+      ? after.map(_copy).toList()
+      : after;
+  for (final record in projected.where((r) => extended.contains(r[key]))) {
+    final members = record['module_ids'];
+    visualRequire(members is List && members.toSet().containsAll(ids),
+        'catalog addition extended shader must list the new modules');
+    record['module_ids'] =
+        (members as List).where((id) => !ids.contains(id)).toList();
+  }
   if (name == 'modules') {
     final removed = projected.where((r) => added.contains(r[key])).toSet();
     final allEntries = <Map>[];

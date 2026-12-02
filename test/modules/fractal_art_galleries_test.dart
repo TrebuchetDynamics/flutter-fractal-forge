@@ -53,6 +53,12 @@ const _sculptures = {
   'sculpture_inverted_menger': 12,
   'sculpture_menger_geode': 13,
   'sculpture_recursive_pagoda': 14,
+  'sculpture_pythagoras_cube_tree': 15,
+  'sculpture_coiled_coil': 16,
+  'sculpture_recursive_cube_frame': 17,
+  'sculpture_snow_crystal': 18,
+  'sculpture_recursive_aqueduct': 19,
+  'sculpture_puzzle_ball': 20,
 };
 
 /// Mirror of `xorBits` in the gallery shader (no integer bitwise ops in SkSL).

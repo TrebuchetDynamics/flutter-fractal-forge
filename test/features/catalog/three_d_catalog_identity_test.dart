@@ -74,6 +74,12 @@ void main() {
       'sculpture_inverted_menger',
       'sculpture_menger_geode',
       'sculpture_recursive_pagoda',
+      'sculpture_pythagoras_cube_tree',
+      'sculpture_coiled_coil',
+      'sculpture_recursive_cube_frame',
+      'sculpture_snow_crystal',
+      'sculpture_recursive_aqueduct',
+      'sculpture_puzzle_ball',
     });
 
     final removedClones = <String>{
