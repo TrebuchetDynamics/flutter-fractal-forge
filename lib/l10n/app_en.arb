@@ -91,6 +91,12 @@
   "batchExportCancelling": "Cancelling…",
   "batchExportCancelled": "Cancelled",
   "batchExportDone": "Done",
+  "batchExportGalleryCopyFailed": "{count, plural, one{{count} image not copied to the gallery (saved in the app folder only).} other{{count} images not copied to the gallery (saved in the app folder only).}}",
+  "@batchExportGalleryCopyFailed": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "batchExportNoPresets": "No presets to export.",
   "batchExportSavedTo": "Saved to:",
   "batchExportContactSheet": "Contact sheet",

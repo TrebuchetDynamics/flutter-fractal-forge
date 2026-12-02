@@ -84,6 +84,7 @@
   "batchExportCancelling": "Cancelando…",
   "batchExportCancelled": "Cancelado",
   "batchExportDone": "Listo",
+  "batchExportGalleryCopyFailed": "{count, plural, one{{count} imagen no se copió a la galería (guardada solo en la carpeta de la aplicación).} other{{count} imágenes no se copiaron a la galería (guardadas solo en la carpeta de la aplicación).}}",
   "batchExportNoPresets": "No hay presets para exportar.",
   "batchExportSavedTo": "Guardado en:",
   "batchExportContactSheet": "Hoja de contacto",

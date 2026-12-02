@@ -986,7 +986,7 @@ class ExportService {
       destination,
       cancellationToken: cancellationToken,
     );
-    final galleryCopyFailed = await _galleryCopyFailed(bytes, filename);
+    final galleryCopyFailed = await copyToGalleryFailed(bytes, filename);
     return (file: committed, galleryCopyFailed: galleryCopyFailed);
   }
 
@@ -1147,7 +1147,9 @@ class ExportService {
   @visibleForTesting
   bool get isAndroid => Platform.isAndroid;
 
-  Future<bool> _galleryCopyFailed(Uint8List bytes, String filename) async {
+  /// Copies a committed image to the Android gallery and reports copy failure.
+  /// Returns false when no gallery copy is applicable.
+  Future<bool> copyToGalleryFailed(Uint8List bytes, String filename) async {
     if (kIsWeb || !isAndroid || !_isImageFilename(filename)) return false;
 
     try {
