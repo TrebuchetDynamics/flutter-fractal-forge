@@ -216,40 +216,59 @@ void main() {
     expect(grid!.values.length, 64);
     expect(grid.values.last.length, 256);
     expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+    for (final offset in [0, 127, 255]) {
+      expect(
+        grid.values.last[offset],
+        NumberWallCell.determinant(
+            NumberWallSequence.signedPagoda, 63, 63 + offset, BigInt.two),
+      );
+    }
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('cancels an int wall at a yield without returning a partial grid',
+      () async {
+    var cancelled = false;
+    final grid = await NumberWallGrid.generate(
+      sequence: NumberWallSequence.signedPagoda,
+      prime: BigInt.two,
+      rowCount: 64,
+      columnStart: 63,
+      columnCount: 256,
+      isCancelled: () => cancelled,
+      yieldChunk: () async {
+        cancelled = true;
+      },
+    );
+    expect(cancelled, isTrue);
+    expect(grid, isNull);
+  });
 
   test('generated walls equal the determinant oracle on sampled cells',
       () async {
-    // 2^31-1 is the largest prime of the int path on native targets. 2^61-1
-    // uses the BigInt path, whose determinant fallback is slow, so its wall
-    // is smaller.
-    for (final (prime, rowCount, columnCount) in [
-      ('2', 64, 256),
-      ('3', 64, 256),
-      ('7', 64, 256),
-      ('2147483647', 64, 256),
-      ('2305843009213693951', 24, 64),
-    ].map((wall) => (BigInt.parse(wall.$1), wall.$2, wall.$3))) {
+    const rowCount = 24;
+    const columnCount = 17;
+    // Near the JS and native int limits, use a shifted viewport so squares
+    // exercise large products. The last prime uses BigInt on every target.
+    for (final (decimal, columnStart) in [
+      ('2', rowCount - 1),
+      ('3', rowCount - 1),
+      ('7', rowCount - 1),
+      ('67108859', 1000000),
+      ('2147483647', 1000000),
+      ('2305843009213693951', rowCount - 1),
+    ]) {
+      final prime = BigInt.parse(decimal);
       for (final sequence in NumberWallSequence.values) {
         final grid = await NumberWallGrid.generate(
           sequence: sequence,
           prime: prime,
           rowCount: rowCount,
-          columnStart: rowCount - 1,
+          columnStart: columnStart,
           columnCount: columnCount,
         );
-        // Every third row and the last row, at both edges and at a column
-        // that moves across the width.
-        for (final row in {
-          for (var row = 0; row < rowCount; row += 3) row,
-          rowCount - 1,
-        }) {
-          for (final offset in {
-            0,
-            (row * 37 + 11) % columnCount,
-            columnCount - 1,
-          }) {
-            final column = rowCount - 1 + offset;
+        for (final row in [0, 1, 2, 3, 6, 12, rowCount - 1]) {
+          for (final offset in [0, columnCount ~/ 2, columnCount - 1]) {
+            final column = columnStart + offset;
             expect(
               grid!.values[row][offset],
               NumberWallCell.determinant(sequence, row, column, prime),
@@ -259,5 +278,5 @@ void main() {
         }
       }
     }
-  }, timeout: const Timeout(Duration(seconds: 120)));
+  });
 }
