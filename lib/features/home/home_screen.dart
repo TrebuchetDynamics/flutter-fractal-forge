@@ -102,7 +102,8 @@ class _HomeScreenState extends State<HomeScreen>
           shouldCommit: shouldCommit);
       if (!committed || !shouldCommit()) return;
     } on Object {
-      unawaited(context.read<ViewerSessionStore?>()?.markViewerInactive());
+      // Home can unmount during the await, so do not use its context here.
+      unawaited(store.markViewerInactive());
       return;
     }
     if (!shouldCommit()) return;
