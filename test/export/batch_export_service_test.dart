@@ -15,6 +15,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'
+    show MethodCall, MethodChannel, PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -204,6 +206,13 @@ class _CapturingExportService extends _StubExportService {
     img.fill(image, color: img.ColorRgb8(1, 2, 3));
     return Uint8List.fromList(img.encodePng(image));
   }
+}
+
+class _AndroidCapturingExportService extends _CapturingExportService {
+  _AndroidCapturingExportService(super.basePath);
+
+  @override
+  bool get isAndroid => true;
 }
 
 FractalPreset _makePreset(String name) => FractalPreset(
@@ -453,6 +462,60 @@ void main() {
   // Uses plain test() so real async IO works without fake-async interference.
   // isCancelled always returns true so endOfFrame is never awaited.
   // ---------------------------------------------------------------------------
+  group('Android batch export gallery copy', () {
+    const channel = MethodChannel('fractalforge/media_store');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const filenames = [
+      'mandelbrot_001_first.png',
+      'mandelbrot_002_second.png',
+      'contact_sheet_mandelbrot.png',
+    ];
+
+    for (final failedFilename in [null, filenames.first, filenames.last]) {
+      test(
+          failedFilename == null
+              ? 'copies both items and the contact sheet'
+              : 'reports a failed copy of $failedFilename but keeps all files',
+          () async {
+        final calls = <MethodCall>[];
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.arguments['filename'] == failedFilename) {
+            throw PlatformException(code: 'media_store_save_failed');
+          }
+          return 'content://media/external_primary/images/media/${calls.length}';
+        });
+
+        final result = await runBatchExport(
+          usingService: BatchExportService(
+            exportService: _AndroidCapturingExportService(tmpDir.path),
+            framePump: const _NoopBatchExportFramePump(),
+          ),
+          presets: [_makePreset('First'), _makePreset('Second')],
+        );
+
+        expect(calls.map((call) => call.method), List.filled(3, 'saveImage'));
+        expect(result.items, hasLength(2));
+        expect(result.contactSheet, isNotNull);
+        final files = [
+          ...result.items.map((item) => item.file),
+          result.contactSheet!,
+        ];
+        for (var i = 0; i < files.length; i++) {
+          expect(files[i].uri.pathSegments.last, filenames[i]);
+          expect(calls[i].arguments, {
+            'filename': filenames[i],
+            'mimeType': 'image/png',
+            'bytes': await files[i].readAsBytes(),
+          });
+        }
+        expect(result.galleryCopyFailures, failedFilename == null ? 0 : 1);
+      });
+    }
+  });
+
   group('BatchExportService.exportPresets cancellation before loop body', () {
     test('empty preset list returns empty result without reaching loop body',
         () async {

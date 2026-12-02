@@ -361,6 +361,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == cpuRefineAfterChangeTask ||
           s['task'] == cpuSlowModePublishTask ||
           s['task'] == cpuBlackFallbackTask ||
+          s['task'] == batchExportGalleryTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
