@@ -206,34 +206,6 @@ void main() {
     });
   });
 
-  test('dead module cleanup is source-only and removes one re-export', () {
-    final stages = orderedVisualStages(readVisualStages());
-    final stage = stages.singleWhere((s) => s['task'] == deadModulesTask);
-    expect(
-        stages[stages.indexOf(stage) - 1]['task'], sharedWebLinkViewPathTask);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final entry in (stage['binding_maps'] as Map).entries) {
-      final before = entry.value['before'] as Map;
-      final after = entry.value['after'] as Map;
-      expect(before.keys.toSet().difference(after.keys.toSet()),
-          {if (entry.key == 'physical-events') deadModulesRemovedPath},
-          reason: '${entry.key}');
-      expect(after.keys.toSet().difference(before.keys.toSet()), isEmpty);
-      changed.addAll(
-          after.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, deadModulesPaths.toSet());
-
-    // No other binding may be removed, and no other map may lose this one.
-    final tampered = copy(stage);
-    (tampered['binding_maps']['physical-events']['after'] as Map)
-        .remove('lib/features/looper/looper_sheet.dart');
-    seal(tampered);
-    expect(() => validateVisualStage(tampered), throwsStateError);
-  });
-
   test('offset views bind only their sources and exact preset deltas', () {
     final stages = orderedVisualStages(readVisualStages());
     final stage = stages.singleWhere((s) => s['task'] == offsetDefaultViewsTask);

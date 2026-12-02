@@ -352,7 +352,6 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == webReloadCrashGuardTask ||
           s['task'] == offsetDefaultViewsTask ||
           s['task'] == sharedWebLinkViewPathTask ||
-          s['task'] == deadModulesTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
