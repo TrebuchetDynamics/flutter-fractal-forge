@@ -18,6 +18,7 @@ import 'package:flutter_fractals/main.dart';
 import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../a11y/shared/main_app_a11y_harness.dart';
 
@@ -30,6 +31,47 @@ class _DocumentsPathProvider extends PathProviderPlatform {
 
   @override
   Future<String?> getApplicationDocumentsPath() async => path;
+}
+
+/// A stored viewer session whose restore fails when [_FailingSnapshot.fail]
+/// completes.
+class _FailingRestoreStore extends ViewerSessionStore {
+  _FailingRestoreStore(super.preferences);
+
+  final snapshot = _FailingSnapshot();
+  int markedInactive = 0;
+
+  @override
+  ViewerSessionSnapshot? load() => snapshot;
+
+  @override
+  Future<void> markViewerInactive() async => markedInactive++;
+}
+
+class _FailingSnapshot implements ViewerSessionSnapshot {
+  final fail = Completer<void>();
+  bool applying = false;
+
+  @override
+  String get moduleId => 'mandelbrot';
+
+  @override
+  bool get viewerActive => true;
+
+  @override
+  Future<bool> applyToController(
+    FractalController controller, {
+    bool notifyListeners = true,
+    void Function()? onCommitted,
+    bool Function()? shouldCommit,
+  }) async {
+    applying = true;
+    await fail.future;
+    throw StateError('the controller failed after Home unmounted');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -664,6 +706,25 @@ void main() {
         }
       });
     }
+
+    testWidgets(
+        'a startup restore that fails after Home unmounts reports no error',
+        (tester) async {
+      final links = await platformLinks();
+      final store = _FailingRestoreStore(await SharedPreferences.getInstance());
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pump();
+      expect(store.snapshot.applying, isTrue,
+          reason: 'the restore waits for the controller');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.snapshot.fail.complete();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(store.markedInactive, 1,
+          reason: 'the failed restore is not tried again at the next start');
+    });
 
     testWidgets('viewer push and pop respect each reduced motion source',
         (tester) async {

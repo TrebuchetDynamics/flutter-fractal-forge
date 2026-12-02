@@ -213,7 +213,15 @@ Test {
       expect(() => FrmParser(deepMinus).parseFile(),
           throwsA(isA<FormatException>()));
 
+      // A chained power recurses for each exponent, after _parsePrimary has
+      // released its depth count.
+      final deepPower = body('${'z^' * 2000}1');
+      expect(() => FrmParser(deepPower).parseFile(),
+          throwsA(isA<FormatException>()));
+
       // A modestly nested expression (well under the limit) still parses.
+      final okPower = body('${'z^' * 32}1');
+      expect(FrmParser(okPower).parseFile().formulas.single.name, 'Deep');
       final ok = body('${'(' * 32}1${')' * 32} + pixel');
       expect(FrmParser(ok).parseFile().formulas.single.name, 'Deep');
     });

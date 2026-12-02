@@ -28,6 +28,11 @@ class FluidWarpEffect extends StatefulWidget {
     required this.touchActive,
   });
 
+  /// Replaces the shader load in tests, where ImageFilter shaders are not
+  /// supported and the asset load cannot be made to fail.
+  @visibleForTesting
+  static Future<ui.FragmentProgram> Function()? debugLoadProgram;
+
   @override
   State<FluidWarpEffect> createState() => _FluidWarpEffectState();
 }
@@ -54,7 +59,12 @@ class _FluidWarpEffectState extends State<FluidWarpEffect> {
       // Keep the last gesture alive briefly so a release leaves a fluid wake.
       _touchEnergy *= math.exp(-dt / 260.0);
     }
-    if (widget.enabled) _ensureProgram();
+    if (widget.enabled) {
+      _ensureProgram();
+    } else if (_program == null) {
+      // Forget a failed load, so the next enable tries again.
+      _load = null;
+    }
   }
 
   @override
@@ -71,10 +81,13 @@ class _FluidWarpEffectState extends State<FluidWarpEffect> {
   }
 
   Future<void> _ensureProgram() async {
-    if (!widget.enabled || !ui.ImageFilter.isShaderFilterSupported) return;
+    final debugLoad = FluidWarpEffect.debugLoadProgram;
+    if (!widget.enabled) return;
+    if (debugLoad == null && !ui.ImageFilter.isShaderFilterSupported) return;
     if (_program != null) return;
     try {
-      _load ??= ui.FragmentProgram.fromAsset('shaders/runtime/fluid_warp.frag');
+      _load ??= debugLoad?.call() ??
+          ui.FragmentProgram.fromAsset('shaders/runtime/fluid_warp.frag');
       _program = await _load;
     } catch (e) {
       // ponytail: single attempt; re-toggle fluid mode to retry
