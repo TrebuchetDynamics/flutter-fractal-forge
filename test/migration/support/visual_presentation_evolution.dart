@@ -196,6 +196,13 @@ const attractorTrajectoryPanPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const rootFinderDivergenceTask = 'ROOT-FINDER-DIVERGENCE-154';
+const rootFinderDivergencePaths = [
+  'shaders/root_finding/durand_kerner_gpu.frag',
+  'shaders/root_finding/ehrlich_aberth_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const batchExportGalleryTask = 'BATCH-EXPORT-GALLERY-157';
 const batchExportGalleryPaths = [
   'lib/core/services/export/batch_export_service.dart',
@@ -657,6 +664,7 @@ void validateVisualStage(Map stage) {
     cpuSlowModePublishTask => cpuSlowModePublishPaths,
     cpuBlackFallbackTask => cpuBlackFallbackPaths,
     attractorTrajectoryPanTask => attractorTrajectoryPanPaths,
+    rootFinderDivergenceTask => rootFinderDivergencePaths,
     batchExportGalleryTask => batchExportGalleryPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -811,6 +819,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == cpuSlowModePublishTask ||
       stage['task'] == cpuBlackFallbackTask ||
       stage['task'] == attractorTrajectoryPanTask ||
+      stage['task'] == rootFinderDivergenceTask ||
       stage['task'] == batchExportGalleryTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
