@@ -519,10 +519,14 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
               zoom: widget.state.view.zoom,
             );
 
-      // Match the existing row 0/8/16/... publication cadence while batching
-      // the intervening rows into one isolate request. This removes thousands
-      // of mobile IPC round trips from a high-resolution slow-mode render.
+      // Batch rows 0, then 8 at a time, into one isolate request each. This
+      // removes thousands of mobile IPC round trips from a high-resolution
+      // slow-mode render.
       var row = 0;
+      // Decoding and uploading the full buffer is the costly part of a
+      // publish, so publish row 0, then on the tiled pass's 80 ms throttle,
+      // and always after the last batch.
+      DateTime? lastPublish;
       while (row < h) {
         if (!mounted || job != _job) {
           _setSlowModeActive(false);
@@ -566,6 +570,15 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
           resp.rgba,
         );
 
+        row += tileHeight;
+        final now = DateTime.now();
+        final last = lastPublish;
+        if (last != null &&
+            row < h &&
+            now.difference(last) <= const Duration(milliseconds: 80)) {
+          continue;
+        }
+        lastPublish = now;
         final img =
             await CpuRenderFrame(rgba: buffer, width: w, height: h).toImage();
         if (!mounted || job != _job) {
@@ -582,7 +595,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         });
         oldImage?.dispose();
         widget.onPartial?.call();
-        row += tileHeight;
       }
 
       if (mounted && job == _job) {

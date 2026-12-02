@@ -120,6 +120,71 @@ void main() {
       }
     });
   });
+  testWidgets('slow mode publishes on a throttle and ends on the full image',
+      (tester) async {
+    final module = ModuleRegistry().byId('fibonacci_complex_julia');
+    final params = Map<String, Object>.unmodifiable({
+      ...module.defaultPreset.params,
+      'iterations': 4,
+      'juliaCReal': .1,
+    });
+    var partials = 0;
+    int? partialsAtStart;
+    int? partialsAtEnd;
+
+    await tester.runAsync(() async {
+      // This module renders slow mode at exactly 2x: 8x1800 here.
+      await tester.pumpWidget(MaterialApp(
+        home: CpuFractalRenderer(
+          module: module,
+          state: FractalRenderState(
+            params: params,
+            view: module.defaultPreset.view,
+            transparentBackground: false,
+          ),
+          width: 4,
+          height: 900,
+          onPartial: () => partials++,
+          onSlowModeActiveChanged: (active) {
+            if (active) {
+              partialsAtStart ??= partials;
+            } else {
+              partialsAtEnd ??= partials;
+            }
+          },
+        ),
+      ));
+      try {
+        final deadline = Stopwatch()..start();
+        while (partialsAtEnd == null &&
+            deadline.elapsed < const Duration(seconds: 60)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+        expect(partialsAtEnd, isNotNull, reason: 'slow mode finished');
+        expect(partialsAtEnd! - partialsAtStart!, lessThanOrEqualTo(30),
+            reason: 'one decode and upload for each throttle window, '
+                'not one for each batch of 8 rows');
+
+        final image = tester.widget<RawImage>(find.byType(RawImage)).image!;
+        expect([image.width, image.height], [8, 1800]);
+        final bytes = (await image.toByteData())!;
+        for (var row = 1792; row < 1800; row++) {
+          for (var x = 0; x < 8; x++) {
+            final i = (row * 8 + x) * 4;
+            expect(
+                bytes.getUint8(i) +
+                    bytes.getUint8(i + 1) +
+                    bytes.getUint8(i + 2),
+                greaterThan(0),
+                reason: 'row $row, x $x holds a rendered pixel');
+          }
+        }
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+  });
 }
 
 Future<void> pumpUntil(
