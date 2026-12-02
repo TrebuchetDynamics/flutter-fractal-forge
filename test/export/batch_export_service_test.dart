@@ -1013,6 +1013,33 @@ void main() {
       expect(progress.last, 'Cancelled after 1/1');
     });
 
+    test('more presets than the tile cap give numbered contact sheets',
+        () async {
+      final result = await runBatchExport(
+        usingService: BatchExportService(
+          exportService: _CapturingExportService(tmpDir.path),
+          framePump: const _NoopBatchExportFramePump(),
+          contactSheetMaxTiles: 2,
+        ),
+        presets: [for (var i = 0; i < 5; i++) _makePreset('Preset $i')],
+      );
+
+      expect(result.items, hasLength(5));
+      expect(
+        [for (final sheet in result.contactSheets) sheet.uri.pathSegments.last],
+        [
+          'contact_sheet_mandelbrot.png',
+          'contact_sheet_mandelbrot_02.png',
+          'contact_sheet_mandelbrot_03.png',
+        ],
+      );
+      expect(result.contactSheet!.path, result.contactSheets.first.path);
+      for (final sheet in result.contactSheets) {
+        expect(await sheet.exists(), isTrue);
+        expect(img.decodePng(await sheet.readAsBytes()), isNotNull);
+      }
+    });
+
     test('contact sheet partial write preserves prior destination', () async {
       final operations = _BatchCommitOperations(
         failWriteAt: 2,
@@ -1391,6 +1418,37 @@ void main() {
       expect(sheet.getPixel(256, 254).r, 12);
       expect(sheet.getPixel(256, 255).r, 255);
       expect(sheet.getPixel(256, 256).r, 12);
+    });
+
+    test('200 files with a cap of 48 give 5 bounded sheets', () async {
+      final dir = await Directory.systemTemp.createTemp('contact_sheets_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final tile = img.Image(width: 2, height: 2);
+      img.fill(tile, color: img.ColorRgb8(0, 255, 0));
+      final png = img.encodePng(tile);
+      final files = [
+        for (var i = 0; i < 200; i++)
+          File('${dir.path}/$i.png')..writeAsBytesSync(png),
+      ];
+      const tileSize = 8;
+      const padding = 1;
+
+      final sheets = await const BatchExportContactSheetBuilder().buildSheets(
+        files,
+        columns: 4,
+        tileSize: tileSize,
+        padding: padding,
+        maxTilesPerSheet: 48,
+      );
+
+      expect(sheets, hasLength(5));
+      final heights = [
+        for (final bytes in sheets) img.decodePng(bytes)!.height,
+      ];
+      const fullHeight = padding + 12 * (tileSize + padding);
+      expect(heights.sublist(0, 4), everyElement(fullHeight));
+      // 200 - 4 * 48 = 8 tiles: two rows.
+      expect(heights.last, padding + 2 * (tileSize + padding));
     });
 
     test('builds a PNG sheet from valid image files and skips bad inputs',
