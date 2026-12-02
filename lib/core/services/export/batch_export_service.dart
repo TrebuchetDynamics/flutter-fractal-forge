@@ -26,12 +26,21 @@ class BatchExportItemResult {
   });
 }
 
+/// Most tiles on one contact sheet. With 4 columns of 512 px tiles this is
+/// 12 rows: a 2128x6352 RGBA sheet, about 54 MB.
+const int batchContactSheetMaxTiles = 48;
+
 class BatchExportResult {
   final Directory directory;
   final List<BatchExportItemResult> items;
+
+  /// The first contact sheet, or null when none was written.
   final File? contactSheet;
   final int galleryCopyFailures;
   final int failedItems;
+
+  /// Every contact sheet that was written, in order.
+  final List<File> contactSheets;
 
   const BatchExportResult({
     required this.directory,
@@ -39,6 +48,7 @@ class BatchExportResult {
     this.contactSheet,
     this.galleryCopyFailures = 0,
     this.failedItems = 0,
+    this.contactSheets = const <File>[],
   });
 }
 
@@ -222,6 +232,7 @@ class BatchExportService {
   final BatchExportFramePump _framePump;
   final ExportCoordinator? _coordinatorOverride;
   final ExportWorker _worker;
+  final int _contactSheetMaxTiles;
 
   const BatchExportService({
     ExportService exportService = const ExportService(),
@@ -229,11 +240,13 @@ class BatchExportService {
     BatchExportFramePump framePump = const WidgetsBindingBatchExportFramePump(),
     ExportCoordinator? coordinator,
     ExportWorker worker = const IsolateExportWorker(),
+    int contactSheetMaxTiles = batchContactSheetMaxTiles,
   })  : _exportService = exportService,
         _clock = clock,
         _framePump = framePump,
         _coordinatorOverride = coordinator,
-        _worker = worker;
+        _worker = worker,
+        _contactSheetMaxTiles = contactSheetMaxTiles;
 
   ExportCoordinator get _coordinator =>
       _coordinatorOverride ?? ExportCoordinator.shared;
@@ -351,51 +364,58 @@ class BatchExportService {
         Error.throwWithStackTrace(failure.$1, failure.$2);
       }
 
-      File? contactSheet;
+      final contactSheets = <File>[];
       if (results.isNotEmpty) {
         if (isCancelled() || token.isCancelled) {
           wasCancelled = true;
         } else {
           onProgress?.call(0.95, 'Building contact sheet…');
-          try {
-            final images = <Uint8List>[];
-            for (final result in results) {
+          final slug = slugify(moduleId, emptyFallback: 'untitled')!;
+          final sheets = _contactSheetChunks(
+            [for (final result in results) result.file.path],
+            _contactSheetMaxTiles,
+          );
+          for (var i = 0; i < sheets.length; i++) {
+            try {
               token.throwIfCancelled();
               if (isCancelled()) throw const ExportCancelledException();
-              images.add(await result.file.readAsBytes());
+              // The worker reads and decodes one file at a time.
+              final pngBytes = await _worker.runWithInput(
+                _encodeContactSheet,
+                <String, Object>{
+                  'paths': sheets[i],
+                  'columns': 4,
+                  'tileSize': 512,
+                  'padding': 16,
+                },
+                token: token,
+              );
+              token.throwIfCancelled();
+              if (isCancelled()) throw const ExportCancelledException();
+              final suffix =
+                  i == 0 ? '' : '_${(i + 1).toString().padLeft(2, '0')}';
+              final out =
+                  File('${directory.path}/contact_sheet_$slug$suffix.png');
+              final sheet = await _exportService.commitBytesToFile(
+                pngBytes,
+                out,
+                cancellationToken: token,
+                isCancelled: isCancelled,
+              );
+              contactSheets.add(sheet);
+              if (await _exportService.copyToGalleryFailed(
+                pngBytes,
+                sheet.uri.pathSegments.last,
+              )) {
+                galleryCopyFailures++;
+              }
+            } on ExportCancelledException {
+              wasCancelled = true;
+              break;
+            } catch (e) {
+              AppLogger.instance.warn('export', 'Failed to build contact sheet',
+                  data: {'error': '$e', 'sheet': i + 1});
             }
-            final pngBytes = await _worker.runWithInput(
-              _encodeContactSheet,
-              <String, Object>{
-                'images': images,
-                'columns': 4,
-                'tileSize': 512,
-                'padding': 16,
-              },
-              token: token,
-            );
-            token.throwIfCancelled();
-            if (isCancelled()) throw const ExportCancelledException();
-            final name =
-                'contact_sheet_${slugify(moduleId, emptyFallback: 'untitled')!}.png';
-            final out = File('${directory.path}/$name');
-            contactSheet = await _exportService.commitBytesToFile(
-              pngBytes,
-              out,
-              cancellationToken: token,
-              isCancelled: isCancelled,
-            );
-            if (await _exportService.copyToGalleryFailed(
-              pngBytes,
-              contactSheet.uri.pathSegments.last,
-            )) {
-              galleryCopyFailures++;
-            }
-          } on ExportCancelledException {
-            wasCancelled = true;
-          } catch (e) {
-            AppLogger.instance.warn('export', 'Failed to build contact sheet',
-                data: {'error': '$e'});
           }
         }
       }
@@ -410,7 +430,8 @@ class BatchExportService {
       return BatchExportResult(
         directory: directory,
         items: results,
-        contactSheet: contactSheet,
+        contactSheet: contactSheets.isEmpty ? null : contactSheets.first,
+        contactSheets: contactSheets,
         galleryCopyFailures: galleryCopyFailures,
         failedItems: failedItems,
       );
@@ -436,40 +457,63 @@ class BatchExportService {
   }
 }
 
+List<List<String>> _contactSheetChunks(List<String> paths, int maxTiles) {
+  final size = math.max(1, maxTiles);
+  return [
+    for (var start = 0; start < paths.length; start += size)
+      paths.sublist(start, math.min(paths.length, start + size)),
+  ];
+}
+
 class BatchExportContactSheetBuilder {
   const BatchExportContactSheetBuilder();
 
+  /// Builds one sheet that holds every file.
   Future<Uint8List> build(
     List<File> files, {
     required int columns,
     required int tileSize,
     required int padding,
   }) async {
-    final images = <Uint8List>[];
-    for (final file in files) {
-      try {
-        images.add(await file.readAsBytes());
-      } catch (e) {
-        AppLogger.instance.warn('export', 'Skipping contact-sheet image',
-            data: {'error': '$e'});
-      }
-    }
     return _encodeContactSheet(<String, Object>{
-      'images': images,
+      'paths': [for (final file in files) file.path],
       'columns': columns,
       'tileSize': tileSize,
       'padding': padding,
     });
   }
+
+  /// Builds as many sheets as the files need, with at most
+  /// [maxTilesPerSheet] tiles on each.
+  Future<List<Uint8List>> buildSheets(
+    List<File> files, {
+    required int columns,
+    required int tileSize,
+    required int padding,
+    int maxTilesPerSheet = batchContactSheetMaxTiles,
+  }) async {
+    return [
+      for (final paths in _contactSheetChunks(
+        [for (final file in files) file.path],
+        maxTilesPerSheet,
+      ))
+        _encodeContactSheet(<String, Object>{
+          'paths': paths,
+          'columns': columns,
+          'tileSize': tileSize,
+          'padding': padding,
+        }),
+    ];
+  }
 }
 
 Uint8List _encodeContactSheet(Map<String, Object> input) {
-  final files = (input['images']! as List).cast<Uint8List>();
+  final paths = (input['paths']! as List).cast<String>();
   final columns = input['columns']! as int;
   final tileSize = input['tileSize']! as int;
   final padding = input['padding']! as int;
   final cols = columns.clamp(1, 12).toInt();
-  final rows = ((files.length + cols - 1) / cols).floor().clamp(1, 1 << 20);
+  final rows = ((paths.length + cols - 1) / cols).floor().clamp(1, 1 << 20);
   final width = padding + cols * (tileSize + padding);
   final height = padding + rows * (tileSize + padding);
 
@@ -477,10 +521,11 @@ Uint8List _encodeContactSheet(Map<String, Object> input) {
   img.fill(sheet, color: img.ColorRgba8(12, 12, 12, 255));
 
   var imageIndex = 0;
-  for (final bytes in files) {
+  for (final path in paths) {
+    // One file at a time: only one source image is in memory.
     final img.Image? decoded;
     try {
-      decoded = img.decodeImage(bytes);
+      decoded = img.decodeImage(File(path).readAsBytesSync());
     } on Object {
       continue;
     }
