@@ -38,6 +38,7 @@ part 'escape_time_catalog/research_batches/batch_30_high_impact_visuals.dart';
 part 'escape_time_catalog/research_batches/batch_31_mix_family.dart';
 part 'escape_time_catalog/research_batches/batch_32_planar_slices.dart';
 part 'escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart';
+part 'escape_time_catalog/research_batches/batch_34_curved_chaos_games.dart';
 part 'escape_time_catalog/families/kaleidoscopes.dart';
 
 FractalParameter _floatParam({
@@ -103,6 +104,7 @@ final List<EscapeTimeConfig> escapeTimeCatalog = [
   ..._batch31MixFamilyCatalog,
   ..._batch32PlanarSliceCatalog,
   ..._batch33FractalArtGalleryCatalog,
+  ..._batch34CurvedChaosGamesCatalog,
   ..._kaleidoscopesCatalog,
 ];
 

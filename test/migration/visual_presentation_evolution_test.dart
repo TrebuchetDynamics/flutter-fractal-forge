@@ -191,12 +191,24 @@ void main() {
 
   test('Sculpture batch 4 follows the Polyhedral IFS web index stage', () {
     final stages = orderedVisualStages(readVisualStages());
-    final stage = stages.last;
-    expect(stage['task'], sculptureGalleryBatch4Task);
-    expect(stages[stages.length - 2]['task'], polyhedralIfsWebIndexTask);
+    final stage =
+        stages.singleWhere((s) => s['task'] == sculptureGalleryBatch4Task);
+    expect(
+        stages[stages.indexOf(stage) - 1]['task'], polyhedralIfsWebIndexTask);
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], sculptureGalleryBatch4ModuleIds);
     expect(stage['added_paths'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
+  test('Curved chaos games are the catalog-addition chain end after batch 4',
+      () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage = stages.last;
+    expect(stage['task'], curvedChaosGamesTask);
+    expect(stages[stages.length - 2]['task'], sculptureGalleryBatch4Task);
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], curvedChaosGameModuleIds);
     expect(stage['compiled_artifacts'], isEmpty);
   });
 

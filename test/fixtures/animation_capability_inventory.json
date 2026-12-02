@@ -690,6 +690,21 @@
     "capability": "static"
   },
   {
+    "id": "curved_chaos_game_curvature",
+    "shaderAsset": "shaders/ifs_and_geometric/curved_chaos_game_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "curved_chaos_game_hyperbolic",
+    "shaderAsset": "shaders/ifs_and_geometric/curved_chaos_game_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "curved_chaos_game_spherical",
+    "shaderAsset": "shaders/ifs_and_geometric/curved_chaos_game_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "cyclic_ca",
     "shaderAsset": "shaders/cellular_and_stochastic/cyclic_ca_gpu.frag",
     "capability": "static"

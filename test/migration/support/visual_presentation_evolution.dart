@@ -311,6 +311,15 @@ const sculptureGalleryBatch4ModuleIds = [
   'sculpture_recursive_cube_frame',
   'sculpture_snow_crystal',
 ];
+// Curved chaos games on their own shader, appended after sculpture batch 4.
+const curvedChaosGamesTask = 'CURVED-CHAOS-GAMES-01';
+const curvedChaosGameModuleIds = [
+  'curved_chaos_game_curvature',
+  'curved_chaos_game_hyperbolic',
+  'curved_chaos_game_spherical',
+];
+const _curvedChaosShader =
+    'shaders/ifs_and_geometric/curved_chaos_game_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
 // Authorize the complete module replacement independently of its stage seal.
 const _antPlaybackDeltaHash =
@@ -449,6 +458,21 @@ const _catalogAdditionPolicies = {
       'lib/l10n/app_localizations_es.dart',
       'pubspec.yaml',
       _sculptureGalleryShader,
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  curvedChaosGamesTask: {
+    'added_module_ids': curvedChaosGameModuleIds,
+    'added_paths': [
+      'lib/core/modules/builders/escape_time_catalog/research_batches/batch_34_curved_chaos_games.dart',
+      _curvedChaosShader,
+    ],
+    'changed_paths': [
+      'lib/core/modules/builders/escape_time_catalog.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
       'test/migration/support/visual_presentation_evolution.dart',
     ],
   },
@@ -1351,12 +1375,38 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'Sculpture batch 4 changes only the production count');
     }
+    // The chaos games share batch 4's base revision; their parent bytes are
+    // batch 4's result.
+    final chaosCount =
+        '${batch4Total + curvedChaosGameModuleIds.length} production fractals';
+    const chaosRegistration = '    - $_curvedChaosShader\n';
+    const chaosAnchor = '    - $_sculptureGalleryShader\n';
+    for (final stage in ordered.where((s) => s['task'] == curvedChaosGamesTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision'])
+          .replaceFirst(galleryCount, batch4Count);
+      final after = before
+          .replaceFirst(chaosAnchor, '$chaosAnchor$chaosRegistration')
+          .replaceFirst(batch4Count, chaosCount);
+      visualRequire(
+          before.contains(batch4Count) &&
+              before.contains(chaosAnchor) &&
+              !before.contains(chaosRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Curved chaos games add only their shader registration and bump the count');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
     // Reverse the exact spiral and gallery additions for these historical
     // prefix checks.
     var pubspec = File('pubspec.yaml').readAsStringSync();
-    pubspec = pubspec.replaceFirst(batch4Count, galleryCount);
+    pubspec = pubspec
+        .replaceFirst(chaosRegistration, '')
+        .replaceFirst(chaosCount, batch4Count)
+        .replaceFirst(batch4Count, galleryCount);
     if (pubspec.contains(galleryRegistrations)) {
       pubspec = pubspec
           .replaceFirst(galleryRegistrations, '')
