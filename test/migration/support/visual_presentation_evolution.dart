@@ -230,6 +230,12 @@ const batchExportContinuePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const contactSheetMemoryTask = 'CONTACT-SHEET-MEMORY-158';
+const contactSheetMemoryPaths = [
+  'lib/core/services/export/batch_export_service.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const exportWorkerExitTask = 'EXPORT-WORKER-EXIT-161';
 const exportWorkerExitPaths = [
   'lib/core/services/export/export_worker.dart',
@@ -690,6 +696,7 @@ void validateVisualStage(Map stage) {
     batchExportGalleryTask => batchExportGalleryPaths,
     polyhedralIfsBudgetTask => polyhedralIfsBudgetPaths,
     batchExportContinueTask => batchExportContinuePaths,
+    contactSheetMemoryTask => contactSheetMemoryPaths,
     exportWorkerExitTask => exportWorkerExitPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -848,6 +855,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == batchExportGalleryTask ||
       stage['task'] == polyhedralIfsBudgetTask ||
       stage['task'] == batchExportContinueTask ||
+      stage['task'] == contactSheetMemoryTask ||
       stage['task'] == exportWorkerExitTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

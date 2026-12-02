@@ -255,6 +255,7 @@ void main() {
       batchExportGalleryTask,
       polyhedralIfsBudgetTask,
       batchExportContinueTask,
+      contactSheetMemoryTask,
       exportWorkerExitTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -372,6 +373,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == polyhedralIfsBudgetTask);
     final batchExportContinue =
         candidates.singleWhere((s) => s['task'] == batchExportContinueTask);
+    final contactSheetMemory =
+        candidates.singleWhere((s) => s['task'] == contactSheetMemoryTask);
     final exportWorkerExit =
         candidates.singleWhere((s) => s['task'] == exportWorkerExitTask);
     expect(
@@ -442,6 +445,7 @@ void main() {
         batchExportGallery,
         polyhedralIfsBudget,
         batchExportContinue,
+        contactSheetMemory,
         exportWorkerExit,
       ]);
       for (final id in maps.keys.cast<String>()) {

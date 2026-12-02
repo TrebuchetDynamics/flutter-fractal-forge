@@ -366,6 +366,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == batchExportGalleryTask ||
           s['task'] == polyhedralIfsBudgetTask ||
           s['task'] == batchExportContinueTask ||
+          s['task'] == contactSheetMemoryTask ||
           s['task'] == exportWorkerExitTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
