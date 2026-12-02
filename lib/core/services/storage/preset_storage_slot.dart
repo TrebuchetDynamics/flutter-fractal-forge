@@ -17,7 +17,9 @@ final class PresetStorageSlot {
         .toList(growable: false);
   }
 
-  String encode(Iterable<FractalPreset> presets) {
+  /// [previousPayload] is the payload this write replaces. Its entries that
+  /// do not parse are written back, so they are not deleted.
+  String encode(Iterable<FractalPreset> presets, {String? previousPayload}) {
     final input = presets.toList(growable: false);
     final matching = _matchingModule(input).toList(growable: false);
 
@@ -26,7 +28,10 @@ final class PresetStorageSlot {
       'PresetStorageSlot can only encode presets for "$moduleId"',
     );
 
-    return FractalPreset.listToPrefs(matching);
+    return FractalPreset.listToPrefs(
+      matching,
+      unreadable: FractalPreset.unreadableFromPrefs(previousPayload),
+    );
   }
 
   Iterable<FractalPreset> _matchingModule(Iterable<FractalPreset> presets) {

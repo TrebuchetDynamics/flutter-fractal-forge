@@ -150,8 +150,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   String? _selectedCategory;
   String? _selectedCollection;
   CatalogDimensionFilter _dimensionFilter = CatalogDimensionFilter.all;
-  final Set<String> _favoriteCatalogIds = <String>{};
-  final List<String> _recentCatalogIds = <String>[];
+  // Replace these collections on update so their identity represents the
+  // membership (and, for Recent, order) used by the filter cache.
+  Set<String> _favoriteCatalogIds = const <String>{};
+  List<String> _recentCatalogIds = const <String>[];
   final Set<String> _collapsedCategories = <String>{};
 
   // Search debounce - prevents rebuild on every keystroke
@@ -161,6 +163,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   // Cached catalog — rebuilt only when registry changes.
   CatalogRepository? _catalog;
   ModuleRegistry? _catalogRegistry;
+  ({
+    Object key,
+    CatalogFilterResult result,
+    Map<String, List<CatalogEntry>> groups,
+  })? _filteredCatalog;
 
   // Global shimmer controller
   late final _GlobalShimmerController _shimmerController;
@@ -232,12 +239,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ? collection
               : null;
       _dimensionFilter = dimension;
-      _favoriteCatalogIds
-        ..clear()
-        ..addAll(favorites);
-      _recentCatalogIds
-        ..clear()
-        ..addAll(recent);
+      _favoriteCatalogIds = favorites.toSet();
+      _recentCatalogIds = recent;
     });
     _publishToolbarState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -485,9 +488,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   void _toggleFavorite(String catalogId) {
     _browseStateRevision++;
     setState(() {
-      if (!_favoriteCatalogIds.add(catalogId)) {
-        _favoriteCatalogIds.remove(catalogId);
+      final favorites = {..._favoriteCatalogIds};
+      if (!favorites.add(catalogId)) {
+        favorites.remove(catalogId);
       }
+      _favoriteCatalogIds = favorites;
     });
     unawaited(_persistBrowsingState());
   }
@@ -495,12 +500,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   void _recordRecentlyViewed(String catalogId) {
     _browseStateRevision++;
     setState(() {
-      _recentCatalogIds
+      final recent = [..._recentCatalogIds]
         ..remove(catalogId)
         ..insert(0, catalogId);
-      if (_recentCatalogIds.length > 20) {
-        _recentCatalogIds.removeRange(20, _recentCatalogIds.length);
+      if (recent.length > 20) {
+        recent.removeRange(20, recent.length);
       }
+      _recentCatalogIds = recent;
     });
     unawaited(_persistBrowsingState());
   }
@@ -592,36 +598,52 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final filterCriteria = _currentFilterCriteria;
-    final filterResult = CatalogFilter.apply(
-      entries: switch (_selectedCollection) {
-        _favoritesCategory => _catalog!.entries
-            .where((entry) => _favoriteCatalogIds.contains(entry.catalogId)),
-        _recentCategory => _catalog!.entries
-            .where((entry) => _recentCatalogIds.contains(entry.catalogId)),
-        _ => _catalog!.exploreEntries,
+    final criteria = _currentFilterCriteria;
+    final catalog = _catalog!;
+    final filterKey = (
+      catalog,
+      l10n,
+      criteria.query,
+      criteria.selectedCategory,
+      criteria.dimensionFilter,
+      _selectedCollection,
+      switch (_selectedCollection) {
+        _favoritesCategory => _favoriteCatalogIds,
+        _recentCategory => _recentCatalogIds,
+        _ => null,
       },
-      criteria: filterCriteria,
-      l10n: l10n,
     );
-    final query = filterCriteria.searchQuery.value;
-    final baseEntries = filterResult.filteredEntries;
-    final filteredEntries = switch (_selectedCollection) {
-      _favoritesCategory => baseEntries
-          .where((entry) => _favoriteCatalogIds.contains(entry.catalogId))
-          .toList(growable: false),
-      _recentCategory => <CatalogEntry>[
-          for (final catalogId in _recentCatalogIds)
-            ...baseEntries.where((entry) => entry.catalogId == catalogId),
-        ],
-      _ => baseEntries,
-    };
-    final groupedEntries = _selectedCollection == _recentCategory
-        ? <String, List<CatalogEntry>>{
-            _categoryDisplayLabel(_recentCategory): filteredEntries
-          }
-        : _groupAndSort(filteredEntries, l10n,
-            query: filterCriteria.searchQuery);
+    final query = criteria.searchQuery;
+    var filteredCatalog = _filteredCatalog;
+    if (filteredCatalog == null || filteredCatalog.key != filterKey) {
+      final result = CatalogFilter.apply(
+        entries: switch (_selectedCollection) {
+          _favoritesCategory => catalog.entries
+              .where((entry) => _favoriteCatalogIds.contains(entry.catalogId)),
+          _recentCategory => catalog.entries
+              .where((entry) => _recentCatalogIds.contains(entry.catalogId)),
+          _ => catalog.exploreEntries,
+        },
+        criteria: criteria,
+        l10n: l10n,
+      );
+      // Grouping also scores matches, so reuse both on unrelated rebuilds.
+      final entries = result.filteredEntries;
+      final groups = _selectedCollection == _recentCategory
+          ? <String, List<CatalogEntry>>{
+              _categoryDisplayLabel(_recentCategory): [
+                for (final catalogId in _recentCatalogIds)
+                  ...entries.where((entry) => entry.catalogId == catalogId),
+              ],
+            }
+          : _groupAndSort(entries, l10n, query: query);
+      _filteredCatalog = filteredCatalog = (
+        key: filterKey,
+        result: result,
+        groups: groups,
+      );
+    }
+    final filterResult = filteredCatalog.result;
     return GestureDetector(
       key: const Key('catalogCategorySwipeArea'),
       behavior: HitTestBehavior.opaque,
@@ -642,20 +664,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                 child: _buildPinnedTopBar(context, l10n, filterResult),
               ),
             ),
-            if (filteredEntries.isEmpty)
+            if (filterResult.filteredEntries.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: _EmptyState(
-                  query: query,
+                  query: query.value,
                   l10n: l10n,
                   onClear: _clearCatalogRefinements,
                 ),
               )
             else if (_viewMode == CatalogViewMode.list)
-              _buildListContentSliver(groupedEntries, l10n)
+              _buildListContentSliver(filteredCatalog.groups, l10n)
             else
               _buildGridContentSliver(
-                groupedEntries,
+                filteredCatalog.groups,
                 l10n,
                 miniatures: _viewMode == CatalogViewMode.miniatures,
               ),
@@ -982,15 +1004,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               Icons.search_rounded,
               color: _isSearchFocused ? AppColors.primary : AppColors.textMuted,
             ),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    key: const ValueKey('clear'),
-                    tooltip:
-                        MaterialLocalizations.of(context).deleteButtonTooltip,
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: _clearSearchInput,
-                  ),
+            // Let an empty suffix collapse; the button sizes its own tap target.
+            suffixIconConstraints: const BoxConstraints(),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) => value.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      key: const ValueKey('clear'),
+                      tooltip:
+                          MaterialLocalizations.of(context).deleteButtonTooltip,
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: _clearSearchInput,
+                    ),
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
               borderSide: BorderSide(
@@ -1015,7 +1042,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               vertical: 10,
             ),
           ),
-          onChanged: (_) => setState(() {}),
         ),
       ),
     );

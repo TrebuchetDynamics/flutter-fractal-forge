@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vector_math/vector_math_64.dart';
@@ -225,6 +227,32 @@ void main() {
       final loaded = await store.loadUserPresets('mandelbrot');
 
       expect(loaded.first.name, equals('Original'));
+    });
+
+    test('a preset that cannot be parsed survives later saves', () async {
+      final store = await PresetStore.create();
+      await store.saveUserPreset(_makePreset('valid', 'mandelbrot'));
+      final prefs = await SharedPreferences.getInstance();
+      const unreadable = {
+        'id': 'from-newer-build',
+        'schema': 99,
+        'nested': [1, 2.5, 'x'],
+      };
+      final stored = jsonDecode(prefs.getString('user_presets_mandelbrot')!);
+      await prefs.setString(
+          'user_presets_mandelbrot', jsonEncode([unreadable, ...stored]));
+
+      await store.saveUserPreset(_makePreset('new', 'mandelbrot'));
+      await store.updatePreset('mandelbrot', 'new', name: 'Renamed');
+      await store.deleteUserPreset('mandelbrot', 'valid');
+
+      final payload =
+          jsonDecode(prefs.getString('user_presets_mandelbrot')!) as List;
+      expect(payload, contains(equals(unreadable)));
+      expect(payload, hasLength(2));
+      final loaded = await store.loadUserPresets('mandelbrot');
+      expect(loaded.map((preset) => preset.id), ['new'],
+          reason: 'the unreadable entry stays hidden');
     });
   });
 }

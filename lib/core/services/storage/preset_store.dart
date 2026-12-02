@@ -87,6 +87,13 @@ class PresetStore {
     PresetStorageSlot slot,
     List<FractalPreset> presets,
   ) async {
-    await _prefs.setString(slot.key, slot.encode(presets));
+    final previous = _prefs.get(slot.key);
+    await _prefs.setString(
+      slot.key,
+      slot.encode(
+        presets,
+        previousPayload: previous is String ? previous : null,
+      ),
+    );
   }
 }

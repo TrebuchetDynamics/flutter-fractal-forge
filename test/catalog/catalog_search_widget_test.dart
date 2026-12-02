@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -63,6 +64,41 @@ void main() {
     expect(find.text('Mandelbrot'), findsNothing);
 
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('typing five characters filters once, after the debounce',
+      (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    await tester.pump(const Duration(seconds: 1));
+    var passes = 0;
+    CatalogFilter.onApplyForTesting = () => passes++;
+    addTearDown(() => CatalogFilter.onApplyForTesting = null);
+
+    final field = find.byKey(const Key('catalogSearchField'));
+    for (final text in ['J', 'Ju', 'Jul', 'Juli', 'Julia']) {
+      await tester.enterText(field, text);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(passes, 0,
+          reason: 'typing $text must not filter before the debounce');
+      expect(find.byKey(const ValueKey('clear')), findsOneWidget);
+    }
+
+    // Text scaling rebuilds the catalog while the debounced query is pending.
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+    await tester.pump(const Duration(milliseconds: 249));
+    expect(passes, 0);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(passes, 1);
+    expect(find.byKey(const Key('catalogModuleCard_core.julia')), findsOneWidget);
+    expect(find.text('Mandelbrot'), findsNothing);
+
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pump(const Duration(seconds: 3));
+    expect(passes, 1,
+        reason: 'rebuilding with the applied query must reuse the result');
   });
 
   testWidgets('Catalog restores persisted search and filter state',
@@ -141,6 +177,12 @@ void main() {
     expect(find.text('Mandelbrot'), findsWidgets);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('catalog_favorite_ids'), ['core.mandelbrot']);
+
+    await tester.tap(find.byKey(const Key('catalogFavorite_core.mandelbrot')));
+    await tester.pump();
+    expect(find.byKey(const Key('catalogModuleCard_core.mandelbrot')),
+        findsNothing);
+    expect(prefs.getStringList('catalog_favorite_ids'), isEmpty);
   });
 
   testWidgets('Opening a module records it in the recent filter',

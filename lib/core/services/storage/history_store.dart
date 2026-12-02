@@ -76,7 +76,15 @@ class HistoryStore {
     List<HistoryEntry> entries,
   ) async {
     final bounded = slot.mostRecent(entries);
-    await _prefs.setString(slot.key, _HistoryEntryCodec.serialize(bounded));
+    final previous = _prefs.get(slot.key);
+    await _prefs.setString(
+      slot.key,
+      _HistoryEntryCodec.serialize(
+        bounded,
+        unreadable:
+            _HistoryEntryCodec.unreadable(previous is String ? previous : null),
+      ),
+    );
   }
 
   Future<void> _enqueueWrite(Future<void> Function() write) {
@@ -155,7 +163,33 @@ class _HistoryEntryCodec {
     }
   }
 
-  static String serialize(List<HistoryEntry> entries) {
-    return jsonEncode(entries.map((e) => e.toJson()).toList());
+  /// The decoded entries of [payload] that [parse] skips. A save writes them
+  /// back, so an entry from another app version is not deleted.
+  static List<Object?> unreadable(String? payload) {
+    if (payload == null || payload.isEmpty) return const [];
+    try {
+      return [
+        for (final item in jsonDecode(payload) as List)
+          if (!_parses(item)) item,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static bool _parses(Object? item) {
+    try {
+      HistoryEntry.fromJson((item as Map).cast<String, Object?>());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String serialize(
+    List<HistoryEntry> entries, {
+    List<Object?> unreadable = const [],
+  }) {
+    return jsonEncode([...entries.map((e) => e.toJson()), ...unreadable]);
   }
 }
