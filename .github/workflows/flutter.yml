@@ -37,4 +37,10 @@ jobs:
       - name: Analyze
         run: flutter analyze
       - name: Test
-        run: flutter test --no-pub
+        shell: bash
+        # The physical events oracle test refuses a shared TMPDIR: it wants
+        # a private one (mode 0700).
+        run: |
+          export TMPDIR="$RUNNER_TEMP/private-tmp"
+          mkdir -m 700 -p "$TMPDIR"
+          flutter test --no-pub
