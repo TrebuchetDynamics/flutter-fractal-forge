@@ -57,7 +57,7 @@ Use the [independent-lane campaign](MULTIPLATFORM.md#independent-platform-releas
 5. deletes build output, builds all three a second time, and requires byte-for-byte equality;
 6. creates a deterministic fdroiddata metadata archive bound to the full release commit and the upstream reference-binary URLs.
 
-The legacy GitLab `fdroid` and `fdroid-scan` jobs are reference configuration only while GitLab CI dispatch is deferred. They are not the current preparation route. Owner update (2026-11-29): `./release.sh` builds the references with `scripts/build-fdroid-references.sh` at the recipe path `/tmp/fractal-forge-reproducible`, signs them (v2 only, `--alignment-preserved`), checks them with `apksigcopier compare`, attaches them to the GitHub release, then updates !46920 in place via `scripts/release_fdroid_mr.py`.
+The legacy GitLab `fdroid` and `fdroid-scan` jobs were removed with `.gitlab-ci.yml` on 2026-12-02. Owner update (2026-11-29): `./release.sh` builds the references with `scripts/build-fdroid-references.sh` at the recipe path `/tmp/fractal-forge-reproducible`, signs them (v2 only, `--alignment-preserved`), checks them with `apksigcopier compare`, attaches them to the GitHub release, then updates !46920 in place via `scripts/release_fdroid_mr.py`.
 
 Select the pinned provisioned SDK/cache using the [common offline setup](../../../AGENTS.md#common-offline-integration-gate), including Cargo fmt/clippy/locked offline tests, analyzer/Flutter/Python/Bats and both unchanged locks (`pubspec.lock`, `rust/Cargo.lock`). That host gate is not F-Droid distribution qualification. For an authorized independent-lane campaign, use placeholders replaced with one reconciled, frozen candidate identity:
 
@@ -89,7 +89,7 @@ The first release eligible for catalog submission is `1.1.97`. `v1.1.93` predate
 
 ## One-time official catalog submission
 
-The existing submission is [fdroiddata !46920](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46920). Update that merge request in place; do not open a duplicate. Its source repository is [TrebuchetDynamics/flutter-fractal-forge on GitLab](https://gitlab.com/TrebuchetDynamics/flutter-fractal-forge). Published reference APKs remain hosted on GitHub.
+The existing submission is [fdroiddata !46920](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46920). Update that merge request in place; do not open a duplicate. Its recipe builds from GitHub (`Repo: https://github.com/TrebuchetDynamics/flutter-fractal-forge.git`; read from the merge request branch on 2026-12-02), and the source, issue tracker and reference APKs are on GitHub too. F-Droid hosts `fdroiddata` on GitLab, so this merge request is the one GitLab contact that remains; the project's own GitLab mirror is not needed and is no longer updated.
 
 Official publication requires one human-reviewed fdroiddata merge:
 

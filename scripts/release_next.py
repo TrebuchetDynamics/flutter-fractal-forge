@@ -13,9 +13,8 @@ failure:
             (Play, Cloudflare web, Linux to the GitHub release)
 5. fdroid    build and sign the F-Droid reference APKs at the recipe path
 6. github    tag and release with every artifact and the store notes
-7. gitlab    fast-forward the mirror, push the tag, same release and files
-8. mr        update the fdroiddata MR recipe and comment (never a new MR)
-9. report   print where everything went and why anything was skipped
+7. mr        update the fdroiddata MR recipe and comment (never a new MR)
+8. report   print where everything went and why anything was skipped
 
 Preparation and publication stay two separately verified phases; this script
 only stops chaining them by hand. An ambiguous remote write is never retried.
@@ -271,7 +270,7 @@ def _verified_paths(campaign: dict, lane: str) -> list[Path]:
 
 def distribute(plan: Plan, commit: str, campaign: dict, artifact_dir: Path,
                run: Runner | None = None) -> dict[str, dict]:
-    """F-Droid references, GitHub, GitLab and the fdroiddata MR, each recorded separately."""
+    """F-Droid references, GitHub and the fdroiddata MR, each recorded separately."""
     import release_distribute as dist
     import release_fdroid_mr
     import release_platform_lanes as lanes
@@ -299,7 +298,7 @@ def distribute(plan: Plan, commit: str, campaign: dict, artifact_dir: Path,
     if steps["fdroid-references"]["status"] == "published":
         files += [*refs, bundle]
     if not files:
-        steps["github"] = steps["gitlab"] = {"status": "failed", "reason": "no verified release files"}
+        steps["github"] = {"status": "failed", "reason": "no verified release files"}
         steps["fdroid-mr"] = {"status": "skipped", "reason": "no GitHub release to point at"}
         return steps
     files.append(dist.write_checksums(files, artifact_dir / "SHA256SUMS"))
@@ -313,10 +312,6 @@ def distribute(plan: Plan, commit: str, campaign: dict, artifact_dir: Path,
         except RuntimeError as error:
             github["publication_reason"] = f"published; notes not updated: {error}"
     steps["github"] = {"status": github["publication"], "reason": github.get("publication_reason", "")}
-
-    gitlab = dist.GitLab()
-    result = lanes.publish_once(record, gitlab.write, gitlab.readback)
-    steps["gitlab"] = {"status": result["publication"], "reason": result.get("publication_reason", "")}
 
     has_refs = steps["fdroid-references"]["status"] == "published"
     if github["publication"] != "published" or not has_refs:
