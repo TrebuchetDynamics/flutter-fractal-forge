@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/renderer/cpu/cpu_fractal_renderer.dart';
+import 'package:flutter_fractals/features/renderer/cpu/pipeline/cpu_render_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
 
@@ -182,6 +183,76 @@ void main() {
         }
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+  });
+  group('multibrot10 with an all-black user view', () {
+    // At pan (0, 0), zoom 20 the whole frame is inside the set, and this
+    // formula returns pure black there.
+    bool fullFrame(CpuTileRenderRequest r) =>
+        r.x0 == 0 && r.y0 == 0 && r.w == r.fullWidth && r.h == r.fullHeight;
+
+    Future<List<CpuTileRenderRequest>> run(
+        WidgetTester tester, List<double> zooms) async {
+      final module = ModuleRegistry().byId('multibrot10');
+      final requests = <CpuTileRenderRequest>[];
+      CpuFractalRenderer.debugOnTileRequest = requests.add;
+      addTearDown(() => CpuFractalRenderer.debugOnTileRequest = null);
+      final slowMode = <bool>[];
+
+      await tester.runAsync(() async {
+        Future<void> pumpRenderer(double zoom) => tester.pumpWidget(MaterialApp(
+              home: CpuFractalRenderer(
+                module: module,
+                state: FractalRenderState(
+                  params: module.defaultPreset.params,
+                  view: module.defaultPreset.view
+                      .copyWith(pan: Vector2.zero(), zoom: zoom),
+                  transparentBackground: false,
+                ),
+                width: 240,
+                height: 240,
+                onSlowModeActiveChanged: slowMode.add,
+              ),
+            ));
+        try {
+          await pumpRenderer(zooms.first);
+          for (final zoom in zooms.skip(1)) {
+            await pumpUntil(
+                tester, () => requests.isNotEmpty, 'the first tile request');
+            await pumpRenderer(zoom);
+          }
+          final deadline = Stopwatch()..start();
+          while (!slowMode.contains(false) &&
+              deadline.elapsed < const Duration(seconds: 60)) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            await tester.pump();
+          }
+          expect(slowMode, contains(false), reason: 'slow mode finished');
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      });
+      return requests;
+    }
+
+    testWidgets('every request uses the user view', (tester) async {
+      final requests = await run(tester, [20]);
+      expect(requests, isNotEmpty);
+      expect(requests.where(fullFrame), isEmpty,
+          reason: 'no full-frame fallback render');
+      for (final r in requests) {
+        expect([r.panX, r.panY, r.zoom], [0, 0, 20]);
+      }
+    });
+
+    testWidgets('a cancelled pass starts no fallback render', (tester) async {
+      final requests = await run(tester, [20, 21]);
+      expect(requests.where(fullFrame), isEmpty,
+          reason: 'no full-frame fallback render');
+      for (final r in requests) {
+        expect([r.panX, r.panY], [0, 0]);
+        expect([20, 21], contains(r.zoom));
       }
     });
   });
