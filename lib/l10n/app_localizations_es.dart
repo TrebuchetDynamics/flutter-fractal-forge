@@ -271,6 +271,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get batchExportDone => 'Listo';
 
   @override
+  String batchExportPartial(int exported, int total) {
+    return '$exported de $total exportados';
+  }
+
+  @override
   String batchExportGalleryCopyFailed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
