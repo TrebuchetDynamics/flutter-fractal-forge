@@ -249,6 +249,7 @@ void main() {
       cpuRefineAfterChangeTask,
       cpuSlowModePublishTask,
       cpuBlackFallbackTask,
+      rootFinderDivergenceTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -353,6 +354,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == cpuSlowModePublishTask);
     final cpuBlackFallback =
         candidates.singleWhere((s) => s['task'] == cpuBlackFallbackTask);
+    final rootFinderDivergence =
+        candidates.singleWhere((s) => s['task'] == rootFinderDivergenceTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -415,6 +418,7 @@ void main() {
         cpuRefineAfterChange,
         cpuSlowModePublish,
         cpuBlackFallback,
+        rootFinderDivergence,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -440,7 +444,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            cpuBlackFallback['binding_maps'][id]['after'] as Map,
+            rootFinderDivergence['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
