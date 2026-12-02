@@ -179,6 +179,17 @@ void main() {
     expect(stage['compiled_artifacts'], isEmpty);
   });
 
+  test('Fractal art galleries are the catalog-only successor to trajectory pan',
+      () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage = stages.last;
+    expect(stage['task'], fractalArtGalleriesTask);
+    expect(stages[stages.length - 2]['task'], attractorTrajectoryPanTask);
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], fractalArtGalleryModuleIds);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
   test('Apollonian GPU hang fix is adjacent and source-only', () {
     final stages = orderedVisualStages(readVisualStages());
     final prior = stages.singleWhere((s) => s['task'] == sacksSpiralTask);

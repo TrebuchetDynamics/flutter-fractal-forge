@@ -59,6 +59,21 @@ void main() {
       'mandelbulb',
       'recursive_sine_sphere',
       'imordial_brot',
+      'sculpture_sphereflake',
+      'sculpture_cube_flake',
+      'sculpture_icosahedral_kifs',
+      'sculpture_dodecahedral_kifs',
+      'sculpture_icosidodecahedral_kifs',
+      'sculpture_mosely_snowflake',
+      'sculpture_mosely_heavier',
+      'sculpture_ring_of_rings',
+      'sculpture_branching_tree',
+      'sculpture_ridged_mountains',
+      'sculpture_octahedron_flake',
+      'sculpture_seashell_horn',
+      'sculpture_inverted_menger',
+      'sculpture_menger_geode',
+      'sculpture_recursive_pagoda',
     });
 
     final removedClones = <String>{

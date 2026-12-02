@@ -2,6 +2,7 @@ import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/builders/built_in_preset_contract.dart';
 import 'package:flutter_fractals/core/modules/builders/escape_time_builder.dart';
+import 'package:flutter_fractals/core/modules/builders/uniform_layout.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:vector_math/vector_math_64.dart';
 
@@ -36,6 +37,7 @@ part 'escape_time_catalog/research_batches/batch_29_clean_room_visuals.dart';
 part 'escape_time_catalog/research_batches/batch_30_high_impact_visuals.dart';
 part 'escape_time_catalog/research_batches/batch_31_mix_family.dart';
 part 'escape_time_catalog/research_batches/batch_32_planar_slices.dart';
+part 'escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart';
 part 'escape_time_catalog/families/kaleidoscopes.dart';
 
 FractalParameter _floatParam({
@@ -100,6 +102,7 @@ final List<EscapeTimeConfig> escapeTimeCatalog = [
   ..._batch30HighImpactVisualsCatalog,
   ..._batch31MixFamilyCatalog,
   ..._batch32PlanarSliceCatalog,
+  ..._batch33FractalArtGalleryCatalog,
   ..._kaleidoscopesCatalog,
 ];
 
