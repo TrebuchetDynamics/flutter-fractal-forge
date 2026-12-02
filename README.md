@@ -1,46 +1,132 @@
-# Fractal Forge
+<p align="center">
+  <img src="assets/icon/ic_launcher_512.png" width="88" height="88" alt="Fractal Forge app icon">
+</p>
 
-Fractal Forge is an open-source, interactive fractal explorer built with Flutter. Browse **1055 production fractals**, adjust their parameters, and inspect the mathematics behind the view.
+<h1 align="center">Fractal Forge</h1>
 
-- **[Open the web preview](https://fractal.trebuchetdynamics.com)** — start in a modern WebGL 2.0 browser. **Preview limitation:** web is not full app parity; export, sharing, CPU precision, deep zoom and hardware GPU behavior remain incompletely qualified. See the [backend matrix](docs/engineering/rendering/renderer_backend_matrix.md).
-- **[Get the Android app](https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge)** — the primary mobile experience, with fuller platform integrations.
-- **[Build locally](#run-it-locally)** — use the pinned Flutter SDK for a browser or installable target.
+<p align="center">
+  <strong>An open-source fractal explorer with 1055 production fractals, rendered live on the GPU.</strong><br>
+  Escape-time sets, root-finding basins, attractors, tilings, cellular systems and ray-marched 3D forms.<br>
+  Built with Flutter and GLSL. No ads, no tracking, no account.
+</p>
 
-## See what it renders
+<p align="center">
+  <a href="https://fractal.trebuchetdynamics.com"><b>Open the web preview</b></a> ·
+  <a href="https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge"><b>Get it on Google Play</b></a> ·
+  <a href="#run-it-locally"><b>Build from source</b></a>
+</p>
 
-Explore the catalog, then open a card that catches your eye.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-blue" alt="License: Apache 2.0"></a>
+  <a href="https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/latest"><img src="https://img.shields.io/github/v/release/TrebuchetDynamics/flutter-fractal-forge?label=release" alt="Latest GitHub release"></a>
+</p>
 
-![Existing browser screenshot: two rows of catalog cards, including escape-time patterns, attractors and tilings](assets/readme/catalog-grid.webp)
-
-*Existing browser screenshot, not current UI or platform-parity evidence. [View the catalog capture at full size](assets/readme/catalog-grid.webp).*
+<p align="center">
+  <img src="assets/readme/showcase.webp" width="100%" alt="Four Android screenshots of Fractal Forge: a Mandelbrot set with a red and lavender palette, a purple and gold Julia set, a bronze 3D Mandelbulb, and the catalog with searchable fractal cards">
+</p>
+<p align="center"><sub>Android captures from 6 November 2026 (Mandelbrot, Julia, Mandelbulb, catalog). They show one device. They are not cross-platform parity evidence. <a href="docs/store_listing/screenshot_captures.json">Capture provenance</a>.</sub></p>
 
 ## Try it
 
+| Where | How to start | What to expect |
+| --- | --- | --- |
+| **Browser** | [fractal.trebuchetdynamics.com](https://fractal.trebuchetdynamics.com) | Fastest start. Needs WebGL 2.0. A preview, not the full app. |
+| **Android** | [Google Play](https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge) | The primary mobile experience, with export, sharing and wallpaper. |
+| **Android APK** | [GitHub Releases](https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/latest) | Developer-signed reference APKs. F-Droid acceptance is pending. |
+| **Desktop, iOS** | [Build from source](#run-it-locally) | Linux, macOS and Windows development targets. iOS needs Apple signing. |
+
+> [!NOTE]
+> **The web preview is not full app parity.** Export, sharing, CPU precision, deep zoom and hardware GPU behavior are not fully qualified on the web. See the [backend matrix](docs/engineering/rendering/renderer_backend_matrix.md).
+
 ### Browser preview
 
-Start with the **[web preview](https://fractal.trebuchetdynamics.com)** and follow one short path:
+Your first minute in any version:
 
-1. **Browse** — pick a catalog card to open its viewer.
-2. **Adjust** — drag to pan in 2D or rotate in 3D; pinch or scroll to zoom. Open parameter controls to change iterations, palette, a preset or formula-specific settings.
-3. **Inspect** — read the current rule/formula and any unverified or inspired qualification. A colorful preview is not mathematical certification.
+1. **Browse.** Pick a catalog card to open its viewer.
+2. **Adjust.** Drag to pan in 2D or rotate in 3D. Pinch or scroll to zoom. Open the parameter controls to change iterations, palette, a preset or formula-specific settings.
+3. **Inspect.** Read the current rule or formula and any "unverified" or "inspired" label. A colorful preview is not mathematical certification.
 
-![Existing browser screenshot: Mandelbulb form centered in the viewer, with a row of controls below](assets/readme/viewer-controls.webp)
+On Android or a desktop build, you also get the fullest export, sharing, wallpaper and precision behavior. Availability still depends on the module and platform.
 
-*Existing browser screenshot illustrating the viewer, not a guide to today's button layout or export qualification. [View the viewer capture at full size](assets/readme/viewer-controls.webp).*
+## What makes it useful
 
-### Android
+- **Many kinds of mathematics.** Escape-time formulas, root-finding basins, attractors, IFS, cellular systems, tilings and ray-marched 3D forms, in one catalog.
+- **Shape a view.** Pan, zoom, presets, 64 color schemes and family-specific parameters. Some modules add a deeper GPU preview or a CPU precision path.
+- **Keep a result.** Image export, sharing and wallpaper on supported installable targets. These tools do not satisfy the [cross-platform release gate](#platform-support).
 
-Install **[Fractal Forge from Google Play](https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge)** and follow the same browse → adjust → inspect path. Use an installable target for the fullest export, sharing, wallpaper and precision behavior; availability still depends on the module and platform.
+<p align="center">
+  <img src="assets/readme/shape-and-keep.webp" width="80%" alt="Three Android screenshots of the viewer's bottom sheets: the Color Scheme picker with palettes such as Fire, Ocean and Magma Core; the Export sheet with Save image, Save and share, and Wallpaper; and the Camera looper with A and B keyframes and a duration slider">
+</p>
+<p align="center"><sub>Color schemes, export and the camera looper, from the same 6 November 2026 Android captures.</sub></p>
+
+<details>
+<summary><b>Experimental and specialist tools</b></summary>
+
+<br>
+
+- **Dual Mandelbrot/Julia view.** Long-press to set the Julia seed.
+- **Fourier View** (finite image-spectrum analysis) and **Fractal Uncertainty Lab** (finite-mask experiments). Neither tool plays audio or proves a continuous theorem. Fourier Music was removed. The silent camera looper is a separate animation tool. See the [Fourier guide and historical music scope](docs/research/fractal-uncertainty-and-fourier-mode.md).
+- **GaussianMoatMap.** The `gaussian_prime_lattice` viewer supports bounded prime walking. The [Gaussian status](PRD.md#gaussian-moat-walking-visualization) separates integration, test source, dated Linux/Chromium execution and unverified release inclusion. Code on main is not proof that the Play build includes it.
+- **Number Walls.** Six sequence variants of one finite-field determinant visualization. Choose a prime quick pick, or enter decimal digits and tap **Apply**. Invalid or unverified edits, imports and restored sessions keep the previous completed field and settings. **Cancel** stops a pending check. **Continue checking** raises its trial-division budget. Large primes may not finish quickly. Tap a cell, or focus the plot and use the arrow keys, to read its exact row, column, modulus and residue. Integer computation stays in Dart. GPU mode samples the completed field, CPU mode uses Canvas, and Auto can fall back to Canvas. Self-similarity depends on the sequence and modulus. Cross-platform images, export and installed-device qualification are separate gates in the [Number Walls contract](docs/engineering/spec.md#number-walls-and-modular-windows).
+
+</details>
+
+## Explore the catalog
+
+| Family | Examples |
+| --- | --- |
+| Escape-time | Mandelbrot, Julia, Burning Ship, Tricorn, Nova, Phoenix, Lyapunov |
+| Root finding | Newton, Halley, Householder, Schroeder, Traub–Ostrowski |
+| Attractors | Clifford, Peter de Jong, Lorenz, Rössler, Aizawa, Sprott |
+| IFS and geometry | Sierpiński, Koch, Barnsley Fern, Hilbert, circle inversion |
+| Cellular and number systems | Wolfram rules, Life-like families, Langton systems, Wireworld, Farey and Ulam views |
+| Fractalish motion | Arachnid lattices, radial sigils, recursive arcana frames, aurora tides, keyframed metamorphosis |
+| 3D and hypercomplex | Mandelbulb, Mandelbox, pseudo-Kleinian, quaternion Julia, KIFS, recursive surfaces |
+
+The count includes only stable, renderable identities. Palettes, camera angles, presets and thumbnails do not count as separate fractals. The [system specification](docs/engineering/spec.md) has the specialist contracts.
+
+## Controls
+
+| Gesture | 2D fractals | 3D fractals |
+| --- | --- | --- |
+| Drag | Pan | Rotate |
+| Pinch / scroll | Zoom | Zoom |
+| Double tap | 2× zoom anchored to tap | 2× zoom anchored to tap |
+| Long press | Set the Julia seed in the dual viewer | Not used |
+
+Common controls include iterations, bailout, power, color scheme, Julia seed, orbit traps, rendering technique and family-specific coefficients. Hold **Edit** to open Controls directly. On phones, choose one selected parameter to adjust and keep more of the canvas visible.
+
+**Animation.** **Play** runs the camera looper. Hold **Play** to build or edit its path. A loop needs at least two points. Playback stops when the app goes to the background or you leave the viewer. Reduced motion disables live shader-time animation. The former eight-second parameter-breathing loop is no longer available. See the [viewer behavior](lib/features/viewer/fractal_viewer_screen.dart), [looper controller](lib/features/looper/looper_controller.dart) and [change notes](docs/engineering/release/PLAY_1.1.121.md#what-changed-since-the-published-11120).
+
+## Privacy, accessibility and security
+
+**No ads, tracking, account requirement or data collection.** The production app has no remote analytics or remote crash-reporting SDK. Settings, presets, history and exports can stay on the device. Diagnostics are shared only by explicit user action. Read the [privacy policy](https://fractal.trebuchetdynamics.com/privacy-policy) and its [repository source](web/privacy-policy.html) for storage, permissions and sharing details.
+
+Accessibility options include **high contrast, reduced motion, screen-reader labels and configurable touch targets**. Report security concerns through the [security policy](SECURITY.md).
+
+## How it renders
+
+Exploration, history and output tools share the selected module's view state. A preview alone does not prove that an exported image matches that state.
+
+| Path | Intended use |
+| --- | --- |
+| Realtime GPU | Interactive pan, zoom and parameter changes |
+| Extended GPU preview | Deeper double-float or perturbation-backed preview for supported modules |
+| CPU Precision | Slower refinement for modules with a native CPU formula |
+
+Precision depends on the module's capabilities. A synthetic fallback is **not** CPU Precision. See the [renderer policy](docs/engineering/spec.md#rendering-interface) and [backend matrix](docs/engineering/rendering/renderer_backend_matrix.md) for supported paths and dated evidence.
+
+**Architecture.** The Flutter app shell uses Provider services. `CatalogRepository` and `ModuleRegistry` supply each `FractalModule`. The viewer uses shared controller state for rendering, controls, presets, history and output tools. The registry combines declarative configs, shared catalogs, custom builders and debug-only diagnostics.
 
 ## Run it locally
 
 ### Prerequisites
 
 - Flutter SDK matching the [repository toolchain pin](fdroid/flutter.version) ([installation guide](https://docs.flutter.dev/get-started/install))
-- Bundled Dart from that Flutter SDK; do not independently upgrade Dart
+- The Dart SDK bundled with that Flutter SDK. Do not upgrade Dart separately.
 - A GPU or emulator with shader support: WebGL 2.0 for browsers, or compatible GPU drivers for installable targets
 
-For provisioned offline work, use the [common offline setup](AGENTS.md#common-offline-integration-gate). It selects the existing pinned SDK and package cache for the process without installing tools or changing a shared SDK.
+For provisioned offline work, use the [common offline setup](AGENTS.md#common-offline-integration-gate). It selects the existing pinned SDK and package cache for the process. It does not install tools or change a shared SDK.
 
 ```bash
 git clone https://github.com/TrebuchetDynamics/flutter-fractal-forge.git
@@ -56,70 +142,19 @@ flutter devices
 flutter run -d linux     # or android, macos, windows, ios
 ```
 
-Once the catalog opens, follow [the first-use sequence](#browser-preview). Use Android or a desktop target when diagnosing platform-specific shaders, export, sharing, wallpaper or precision behavior.
+When the catalog opens, follow [your first minute](#browser-preview). Use Android or a desktop target to diagnose platform-specific shaders, export, sharing, wallpaper or precision behavior. For directory structure, release builds and shader contributions, read the [contributor guide](CONTRIBUTING.md).
 
-## What makes it useful
+### Testing
 
-- **Explore different mathematical systems** — escape-time formulas, root-finding basins, attractors, IFS, cellular systems, tilings and ray-marched 3D forms.
-- **Shape a view** — pan, zoom, presets, 64 color schemes and family-specific parameters, with deeper GPU preview and CPU paths where supported.
-- **Keep a result** — image export, sharing and wallpaper tools on supported installable targets. These tools do not establish the cross-platform release gate below.
+The [common offline gate](docs/engineering/test-plan.md#common-offline-gate) starts with checkout-local `flutter pub get --offline --enforce-lockfile`. It includes Rust, analyzer, Flutter, Python and Bats checks. These focused commands are **not** the complete gate, and device and browser journeys are separate:
 
-Experimental tools on main include dual Mandelbrot/Julia views, **Fourier View** (finite image-spectrum analysis) and **Fractal Uncertainty Lab** (finite-mask experiments). Neither numerical tool is audio playback or a continuous-theorem proof. Fourier Music was removed; the silent Camera looper is a separate animation tool. See the [Fourier guide and historical music scope](docs/research/fractal-uncertainty-and-fourier-mode.md).
+```bash
+flutter analyze
+flutter test
+flutter test integration_test/   # requires a device or emulator
+```
 
-The existing `gaussian_prime_lattice` viewer now wires **GaussianMoatMap** for bounded prime walking. Integration, test source, dated Linux/Chromium execution and unverified release inclusion are separated in the [Gaussian status](PRD.md#gaussian-moat-walking-visualization). Presence on main does not imply availability in the Play artifact.
-
-### Privacy, accessibility and security
-
-**No ads, tracking, account requirement or data collection.** The production app has no remote analytics or remote crash-reporting SDK. Settings, presets, history and exports can stay on the device; diagnostics are shared only by explicit user action. Read the [privacy policy](https://fractal.trebuchetdynamics.com/privacy-policy) and its [repository source](web/privacy-policy.html) for storage, permissions and sharing details.
-
-Accessibility options include **high contrast, reduced motion, screen-reader labels and configurable touch targets**. Report security concerns through the [security policy](SECURITY.md). The project uses the [Apache 2.0 license](LICENSE).
-
-## Controls
-
-| Gesture | 2D fractals | 3D fractals |
-| --- | --- | --- |
-| Drag | Pan | Rotate |
-| Pinch / scroll | Zoom | Zoom |
-| Double tap | 2× zoom anchored to tap | 2× zoom anchored to tap |
-| Long press | Set the Julia seed in the dual viewer | Not used |
-
-Common controls include iterations, bailout, power, color scheme, Julia seed, orbit traps, rendering technique and family-specific coefficients.
-
-**Animation:** Play runs the camera looper; hold Play to build or edit its path. A loop needs at least two points. Backgrounding or leaving the viewer stops playback. Reduced motion disables live shader-time animation. The former eight-second parameter-breathing loop is no longer available; see the [viewer behavior](lib/features/viewer/fractal_viewer_screen.dart), [looper controller](lib/features/looper/looper_controller.dart) and [change notes](docs/engineering/release/PLAY_1.1.121.md#what-changed-since-the-published-11120).
-
-## Explore the catalog
-
-| Family | Examples |
-| --- | --- |
-| Escape-time | Mandelbrot, Julia, Burning Ship, Tricorn, Nova, Phoenix, Lyapunov |
-| Root finding | Newton, Halley, Householder, Schroeder, Traub–Ostrowski |
-| Attractors | Clifford, Peter de Jong, Lorenz, Rössler, Aizawa, Sprott |
-| IFS and geometry | Sierpiński, Koch, Barnsley Fern, Hilbert, circle inversion |
-| Cellular and number systems | Wolfram rules, Life-like families, Langton systems, Wireworld, Farey and Ulam views |
-| Fractalish motion | Arachnid lattices, radial sigils, recursive arcana frames, aurora tides, keyframed metamorphosis |
-| 3D and hypercomplex | Mandelbulb, Mandelbox, pseudo-Kleinian, quaternion Julia, KIFS, recursive surfaces |
-
-The count covers stable renderable identities—not palettes, camera angles, presets or thumbnails as separate fractals. See the [system specification](docs/engineering/spec.md) for specialist contracts.
-
-### Number Walls
-
-Open **Number Walls** for six sequence variants of one finite-field determinant visualization. Choose a prime quick pick or enter decimal digits and **Apply**. Invalid or unverified edits, imports and restored sessions retain the previous completed field and committed settings. **Cancel** stops a pending check; **Continue checking** raises its trial-division budget. Large primes are not promised to finish quickly.
-
-Tap a cell, or focus the plot and use arrow keys, to inspect its exact row, column, modulus and residue. Integer computation stays in Dart; GPU mode samples the completed field, CPU mode uses Canvas, and Auto can fall back to Canvas. Self-similarity depends on the sequence and modulus. Cross-platform images, export and installed-device qualification remain separate gates in the [Number Walls contract](docs/engineering/spec.md#number-walls-and-modular-windows).
-
-## From formula to image
-
-Exploration, history and output tools share the selected module's view state. A preview alone does not prove that an exported image matches that state.
-
-### Precision ladder
-
-| Path | Intended use |
-| --- | --- |
-| Realtime GPU | Interactive pan, zoom and parameter changes |
-| Extended GPU preview | Deeper double-float or perturbation-backed preview for supported modules |
-| CPU Precision | Slower refinement for modules with a native CPU formula |
-
-Precision is capability-based. A synthetic fallback is **not** CPU Precision. See the [renderer policy](docs/engineering/spec.md#rendering-interface) and [backend matrix](docs/engineering/rendering/renderer_backend_matrix.md) for supported paths and dated evidence.
+See the [test conventions and focused lanes](test/README.md) and the [Linux catalog audit guide](docs/engineering/performance/LINUX_FRACTAL_AUDIT.md) for real-renderer screenshots, frame timings, headless runs and retained GitLab artifacts. GitLab execution remains [deferred by owner policy](PRD.md#active-release-contract).
 
 ## Platform support
 
@@ -130,31 +165,26 @@ Precision is capability-based. A synthetic fallback is **not** CPU Precision. Se
 | Linux, macOS, Windows | Development targets | Shader behavior depends on GPU and drivers |
 | iOS | Build target | Requires Apple signing and Metal-backed Flutter rendering |
 
-**Accepted next-release gate — not yet qualified as a complete cross-platform journey:** browse → customize → understand → PNG-export must pass on Android, web and Linux. The PNG must match the edited view and selected settings, without a crash or silent placeholder substitution. Existing IDs, favorites and saved presets must remain intact. Unverified/inspired entries may remain with clear qualifications. See the [accepted release contract](PRD.md#active-release-contract) and [verification plan](docs/engineering/test-plan.md#accepted-cross-platform-release-journey); neither screenshots nor this support table claim current parity.
+> [!IMPORTANT]
+> **Accepted next-release gate, not yet qualified as a complete cross-platform journey.** Browse → customize → understand → PNG export must pass on Android, web and Linux. The PNG must match the edited view and selected settings, with no crash and no silent placeholder substitution. Existing IDs, favorites and saved presets must stay intact. Unverified or inspired entries can stay if they are clearly qualified. See the [accepted release contract](PRD.md#active-release-contract) and [verification plan](docs/engineering/test-plan.md#accepted-cross-platform-release-journey). Neither the screenshots nor this table claim current parity.
 
 ## Current development priority
 
-Improve existing quality before expanding the catalog: compact viewer navigation first, then a diverse pilot with attractive defaults, useful controls and matching PNG export. The OpenAI-math shortlist is **proposed, not implemented**. The phone-overlay work from [#30](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/30) and children [#31](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/31), [#32](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/32), [#33](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/33) and [#34](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/34) is integrated on main: hold Edit to open Controls directly; on phones, choose one selected parameter to adjust while leaving more canvas visible. Short-landscape history and overlay hit areas are also updated. See the [tool bindings](lib/features/viewer/chrome/viewer_tools.dart), [parameter HUD](lib/features/viewer/chrome/fractal_controls_hud.dart) and [history sheet](lib/features/history/history_sheet.dart); source integration is not release-inclusion or device qualification evidence. Gaussian map/walk code is integrated on main; local evidence is not full platform qualification or release-inclusion proof. See [the owner decision](PRD.md#quality-first-planning-priority), [scoped Autowork tasks](tasks/items/), [workflow queue owners](docs/README.md#queues-and-history) and [verification plan](docs/engineering/test-plan.md).
+Improve existing quality before expanding the catalog. See [the owner decision](PRD.md#quality-first-planning-priority).
 
-## Architecture
+- **Order of work.** Compact viewer navigation first. Then a diverse pilot with attractive defaults, useful controls and matching PNG export.
+- **Integrated on main.** The phone-overlay work from [#30](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/30) and its children [#31](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/31), [#32](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/32), [#33](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/33) and [#34](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/34): hold Edit to open Controls directly, and on phones adjust one selected parameter with more canvas visible. Short-landscape history and overlay hit areas are also updated. See the [tool bindings](lib/features/viewer/chrome/viewer_tools.dart), [parameter HUD](lib/features/viewer/chrome/fractal_controls_hud.dart) and [history sheet](lib/features/history/history_sheet.dart). Gaussian map and walk code is also on main.
+- **Not yet evidence.** Source integration and local checks are not release-inclusion, device or full platform qualification.
+- **Proposed only.** The OpenAI-math shortlist is **proposed, not implemented**.
 
-Flutter's app shell uses Provider services. `CatalogRepository` and `ModuleRegistry` supply each `FractalModule`; the viewer uses shared controller state for rendering, controls, presets, history and output tools. The registry combines declarative configs, shared catalogs, custom builders and debug-only diagnostics.
-
-For directory structure, release builds and shader contributions, use the [contributor guide](CONTRIBUTING.md).
-
-## Testing
-
-The [common offline gate](docs/engineering/test-plan.md#common-offline-gate) starts with checkout-local `flutter pub get --offline --enforce-lockfile` and includes Rust, analyzer, Flutter, Python and Bats checks. These focused commands are **not** the complete gate; device/browser journeys remain separate:
-
-```bash
-flutter analyze
-flutter test
-flutter test integration_test/   # requires a device or emulator
-```
-
-See the [test conventions and focused lanes](test/README.md) and the [Linux catalog audit guide](docs/engineering/performance/LINUX_FRACTAL_AUDIT.md) for real-renderer screenshots, frame timings, headless runs and retained GitLab artifacts. GitLab execution remains [deferred by owner policy](PRD.md#active-release-contract).
+Work is tracked in [scoped Autowork tasks](tasks/items/), the [workflow queue owners](docs/README.md#queues-and-history) and the [verification plan](docs/engineering/test-plan.md).
 
 ## Project references
+
+<details>
+<summary><b>Product, engineering and planning documents</b></summary>
+
+<br>
 
 - [Current product contract](PRD.md)
 - [Documentation index, workflow queues and history](docs/README.md#queues-and-history)
@@ -175,9 +205,11 @@ See the [test conventions and focused lanes](test/README.md) and the [Linux cata
 - [Security policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
 
+</details>
+
 ## Contributing
 
-Contributions are welcome: thumbnail quality, presets, shader correctness, web-preview QA, accessibility, tests and documentation. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Contributions are welcome: thumbnail quality, presets, shader correctness, web-preview QA, accessibility, tests and documentation. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 
 ## License
 
