@@ -1951,7 +1951,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeFractalCountBadge => '1055 fractals';
+  String get homeFractalCountBadge => '1090 fractals';
 
   @override
   String get catalogAllFractals => 'All Fractals';
@@ -2275,7 +2275,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutBlurb =>
-      'GPU-accelerated exploration of 1055 production fractals, with deep zoom and real-time rendering.';
+      'GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.';
 
   @override
   String get settingsSourceCode => 'Source code';

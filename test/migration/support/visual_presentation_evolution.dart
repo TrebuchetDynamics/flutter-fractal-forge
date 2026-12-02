@@ -190,6 +190,12 @@ const cpuBlackFallbackPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
+const attractorTrajectoryPanPaths = [
+  'lib/features/renderer/widgets/canvas/attractor_trajectory_canvas.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const batchExportGalleryTask = 'BATCH-EXPORT-GALLERY-157';
 const batchExportGalleryPaths = [
   'lib/core/services/export/batch_export_service.dart',
@@ -203,6 +209,49 @@ const batchExportGalleryPaths = [
 ];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
+const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
+// Extend this sorted list when the galleries grow; the pubspec count follows it.
+const fractalArtGalleryModuleIds = [
+  'art_doyle_spiral_packing',
+  'art_droste_spiral',
+  'art_kali_mandala',
+  'art_kaliset',
+  'art_lacunary_boundary',
+  'art_mondrian_subdivision',
+  'art_pappus_chain',
+  'art_phyllotaxis_spokes',
+  'art_polygon_whirl_pentagon',
+  'art_polygon_whirl_square',
+  'art_prouhet_ternary_quilt',
+  'art_recursive_ring_circles',
+  'art_recursive_star_rosette',
+  'art_superformula_bloom',
+  'art_t_square',
+  'art_thue_morse_quilt',
+  'art_twisted_ring_circles',
+  'art_vogel_phyllotaxis',
+  'art_xor_munching_squares',
+  'art_zone_plate_moire',
+  'sculpture_branching_tree',
+  'sculpture_cube_flake',
+  'sculpture_dodecahedral_kifs',
+  'sculpture_icosahedral_kifs',
+  'sculpture_icosidodecahedral_kifs',
+  'sculpture_inverted_menger',
+  'sculpture_menger_geode',
+  'sculpture_mosely_heavier',
+  'sculpture_mosely_snowflake',
+  'sculpture_octahedron_flake',
+  'sculpture_recursive_pagoda',
+  'sculpture_ridged_mountains',
+  'sculpture_ring_of_rings',
+  'sculpture_seashell_horn',
+  'sculpture_sphereflake',
+];
+const _artGalleryShader =
+    'shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag';
+const _sculptureGalleryShader =
+    'shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
 // Authorize the complete module replacement independently of its stage seal.
 const _antPlaybackDeltaHash =
@@ -306,6 +355,24 @@ const _catalogAdditionPolicies = {
     'changed_paths': [
       'lib/core/modules/fractal_mathematics.dart',
       'lib/core/modules/module_registry.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  fractalArtGalleriesTask: {
+    'added_module_ids': fractalArtGalleryModuleIds,
+    'added_paths': [
+      'lib/core/modules/builders/escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart',
+      'lib/core/modules/builders/raymarched_3d/fractal_sculpture_gallery.dart',
+      _sculptureGalleryShader,
+      _artGalleryShader,
+    ],
+    'changed_paths': [
+      'lib/core/modules/builders/escape_time_catalog.dart',
+      'lib/core/modules/builders/raymarched_3d/catalog_impl.dart',
       'lib/l10n/app_localizations.dart',
       'lib/l10n/app_localizations_en.dart',
       'lib/l10n/app_localizations_es.dart',
@@ -589,6 +656,7 @@ void validateVisualStage(Map stage) {
     cpuRefineAfterChangeTask => cpuRefineAfterChangePaths,
     cpuSlowModePublishTask => cpuSlowModePublishPaths,
     cpuBlackFallbackTask => cpuBlackFallbackPaths,
+    attractorTrajectoryPanTask => attractorTrajectoryPanPaths,
     batchExportGalleryTask => batchExportGalleryPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -742,6 +810,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == cpuRefineAfterChangeTask ||
       stage['task'] == cpuSlowModePublishTask ||
       stage['task'] == cpuBlackFallbackTask ||
+      stage['task'] == attractorTrajectoryPanTask ||
       stage['task'] == batchExportGalleryTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -1152,10 +1221,39 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'dead modules removes only its unused dev dependency');
     }
+    const imordialRegistration =
+        '    - shaders/3d_and_hypercomplex/raymarched_volumes/imordial_brot_gpu.frag\n';
+    final galleryCount =
+        '${1055 + fractalArtGalleryModuleIds.length} production fractals';
+    const galleryRegistrations =
+        '    - $_artGalleryShader\n    - $_sculptureGalleryShader\n';
+    for (final stage
+        in ordered.where((s) => s['task'] == fractalArtGalleriesTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      final after = before
+          .replaceFirst(imordialRegistration,
+              '$imordialRegistration$galleryRegistrations')
+          .replaceFirst('1055 production fractals', galleryCount);
+      visualRequire(
+          !before.contains(galleryRegistrations) &&
+              after.contains(galleryRegistrations) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Art galleries add only their shader registrations and bump the count');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
-    // Reverse the exact spiral additions for these historical prefix checks.
+    // Reverse the exact spiral and gallery additions for these historical
+    // prefix checks.
     var pubspec = File('pubspec.yaml').readAsStringSync();
+    if (pubspec.contains(galleryRegistrations)) {
+      pubspec = pubspec
+          .replaceFirst(galleryRegistrations, '')
+          .replaceFirst(galleryCount, '1055 production fractals');
+    }
     // #147 removed one unused dev dependency. Put it back for the same
     // historical prefix checks.
     if (!pubspec.contains(deadModulesRemovedDependency)) {

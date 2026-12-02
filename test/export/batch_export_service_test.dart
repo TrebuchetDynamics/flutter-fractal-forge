@@ -457,11 +457,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // exportPresets — cancellation before loop body
-  // Uses plain test() so real async IO works without fake-async interference.
-  // isCancelled always returns true so endOfFrame is never awaited.
-  // ---------------------------------------------------------------------------
   group('Android batch export gallery copy', () {
     const channel = MethodChannel('fractalforge/media_store');
     final messenger =
@@ -516,6 +511,11 @@ void main() {
     }
   });
 
+  // ---------------------------------------------------------------------------
+  // exportPresets — cancellation before loop body
+  // Uses plain test() so real async IO works without fake-async interference.
+  // isCancelled always returns true so endOfFrame is never awaited.
+  // ---------------------------------------------------------------------------
   group('BatchExportService.exportPresets cancellation before loop body', () {
     test('empty preset list returns empty result without reaching loop body',
         () async {

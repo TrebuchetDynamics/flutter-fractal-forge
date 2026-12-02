@@ -346,14 +346,16 @@ class _TrajectoryPathCache {
             view.zoom;
     final centerX = (bounds.minX + bounds.maxX) / 2;
     final centerY = (bounds.minY + bounds.maxY) / 2;
+    // Match the gesture mapping: pan is normalized by the zoomed short side.
+    final panScale = size.shortestSide * view.zoom;
     Offset screenPoint(OrbitPoint point) {
       final projected = AttractorTrajectoryModel.project(
         point,
         trajectory.settings.projection,
       );
       return Offset(
-        size.width / 2 + (projected.x - centerX + pan.x) * scale,
-        size.height / 2 - (projected.y - centerY + pan.y) * scale,
+        size.width / 2 + (projected.x - centerX) * scale - pan.x * panScale,
+        size.height / 2 - (projected.y - centerY) * scale - pan.y * panScale,
       );
     }
 
