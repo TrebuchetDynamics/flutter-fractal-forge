@@ -246,6 +246,7 @@ void main() {
       keepUnreadableEntriesTask,
       deadModulesTask,
       cpuFallbackFramingTask,
+      cpuRefineAfterChangeTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -344,6 +345,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == deadModulesTask);
     final cpuFallbackFraming =
         candidates.singleWhere((s) => s['task'] == cpuFallbackFramingTask);
+    final cpuRefineAfterChange =
+        candidates.singleWhere((s) => s['task'] == cpuRefineAfterChangeTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -403,6 +406,7 @@ void main() {
         keepUnreadableEntries,
         deadModules,
         cpuFallbackFraming,
+        cpuRefineAfterChange,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -428,7 +432,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            cpuFallbackFraming['binding_maps'][id]['after'] as Map,
+            cpuRefineAfterChange['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }

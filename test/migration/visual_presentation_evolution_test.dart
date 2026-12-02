@@ -233,6 +233,37 @@ void main() {
     expect(() => validateVisualStage(tampered), throwsStateError);
   });
 
+  test('CPU refine fix is source-only and drops the unreached detector', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage =
+        stages.singleWhere((s) => s['task'] == cpuRefineAfterChangeTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], cpuFallbackFramingTask);
+    expect(stage['semantic_deltas'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+    final changed = <String>{};
+    for (final entry in (stage['binding_maps'] as Map).entries) {
+      final before = entry.value['before'] as Map;
+      final after = entry.value['after'] as Map;
+      expect(
+          before.keys.toSet().difference(after.keys.toSet()),
+          {
+            if (entry.key == 'physical-events' || entry.key == 'reference')
+              cpuRefineAfterChangeRemovedPath,
+          },
+          reason: '${entry.key}');
+      expect(after.keys.toSet().difference(before.keys.toSet()), isEmpty);
+      changed.addAll(
+          after.keys.cast<String>().where((p) => before[p] != after[p]));
+    }
+    expect(changed, cpuRefineAfterChangePaths.toSet());
+
+    final tampered = copy(stage);
+    (tampered['binding_maps']['reference']['after'] as Map)
+        .remove('lib/features/renderer/cpu/cpu_fractal_renderer.dart');
+    seal(tampered);
+    expect(() => validateVisualStage(tampered), throwsStateError);
+  });
+
   test('offset views bind only their sources and exact preset deltas', () {
     final stages = orderedVisualStages(readVisualStages());
     final stage = stages.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
