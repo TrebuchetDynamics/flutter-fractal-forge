@@ -447,6 +447,36 @@ Bounded preset storage/import/export inspection found no sufficiently strong unc
 
 Persistence: reuse epic [#8](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/8) and the existing task/PR IDs; save this prioritization there and the new reset evidence on #11. Zero new executable issues, no changed native dependencies, labels, contracts or dispatch. Checks in this pass were source/test/spec reads, complete paginated GitHub issue/PR/comment/review/status reads and merge-ancestry checks; application tests and live qualification were not run. No implementation, commit, push or service changes occurred in this planning pass.
 
+## Repetition frontier 2026-12-02
+
+The owner said: "too much repetitive code; plan how to refactor and reuse more code." This section is a plan. It is not an implementation result. The choices in it are the planner's calls, not owner decisions.
+
+**Measurement.** Source: `main` at `effe63bb`. Method: a sliding-window duplicate finder (10 normalised lines that occur in 5 or more files) and targeted counts. No test was run. The finder flags 22,171 of 226,489 lines, and about 99% of them are in `shaders/`. Edit counts are `git log --since=2026-09-01`.
+
+| Cluster | Measured size | Edits | Decision |
+| --- | --- | --- | --- |
+| Shader helper copies | About 13,100 lines: `linearToSRGB` 492 copies, `palette` 318 (56 different bodies), `cmul` 211, `iqPalette` 180, `getPaletteColor` 158. No shader includes `shaders/shared/*.glsl`. | 42 commits | Guard test first ([#255](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/255)). A rewrite is held: see below. |
+| Provenance stage wiring | About 850 lines: 35 maintenance stages wired by hand in four files under `test/migration/`, about 10 lines each. | 39 to 59 commits for each file | [#251](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/251), then [#252](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/252). |
+| Escape-time catalog | About 1,500 lines: 566 lines restate constructor defaults; 973 lines are parameter lists that differ only in a default value. | 22 commits | [#254](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/254). |
+| Test app shells | About 900 lines: 27 files build the provider and `MaterialApp` shell by hand. | 90 commits in `test/fractal` | [#253](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/253). |
+| Language checks that bypass l10n | 13 checks, 17 ternary sites, in 4 files. | Not measured | [#256](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/256). |
+
+**Order.** The order follows the cost for each change, not the line count. Each change to a bound file needs a provenance stage, so #251 and #252 come first: they make every later change to bound code cheaper. Native dependencies: #252 waits for #251; #254 waits for #252; #256 waits for #251. #253 and #255 touch no bound file and can run at any time. The issues that append a stage must merge in series: a stage that was generated before another stage merged must be generated again.
+
+**Refuted leads.** These were measured and are not planned:
+
+- CPU formulas: 6 of 178 `_cpu_*` functions hand-roll the escape loop (185 lines); 32 call sites use `escapeTime()` already. Three commits, and a hot path.
+- Viewer and catalog input and sheet code: sheets go through `AppBottomSheet`, feedback through `appFeedbackSnackBar`.
+- Release scripts: only one-line helpers repeat.
+- The 18 copies of the uniform set-up (about 180 lines) and the cancel and yield pattern in `lib/core/models/` (24 sites) are small, and they are on render paths.
+
+**Held proposals.** These need an owner decision and have no runnable issue:
+
+- Stage files that store only their changes. Each stage file repeats all eleven binding maps in full: 47 files, 120.2 MB, a median of 1.44 MB, while 0 to 3 entries change in a map. This changes the oracle format, which this repository treats as fixed.
+- Machine-owned shader helpers. After #255, `scripts/sync_surface_lighting.py`'s generated-block method could own the equal copies in up to 492 shaders. It is not verified that the compiled output stays byte-equal, and every one of those shaders is bound. A quoted `#include` is not possible in a maintenance stage, because it changes the shader-contract inventory.
+
+**Builder check.** An independent read of the six drafts against the source corrected them before publication. The main corrections: the stage list cannot produce the mixed task order in `baseline_source_reconciliation_test.dart` alone; one of the 27 test files (`test/migration/support/physical_events_oracle.dart`) is bound and is excluded; the stage tool cannot see import-closure changes and must say so; the language checks fan out to 17 sites.
+
 ## Flutter shell and Rust engine migration
 
 Status: Accepted
