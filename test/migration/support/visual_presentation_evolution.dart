@@ -220,6 +220,16 @@ const polyhedralIfsBudgetPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const batchExportContinueTask = 'BATCH-EXPORT-CONTINUE-159';
+const batchExportContinuePaths = [
+  'lib/core/services/export/batch_export_service.dart',
+  'lib/features/export/batch_export_dialog.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -673,6 +683,7 @@ void validateVisualStage(Map stage) {
     rootFinderDivergenceTask => rootFinderDivergencePaths,
     batchExportGalleryTask => batchExportGalleryPaths,
     polyhedralIfsBudgetTask => polyhedralIfsBudgetPaths,
+    batchExportContinueTask => batchExportContinuePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -828,7 +839,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == attractorTrajectoryPanTask ||
       stage['task'] == rootFinderDivergenceTask ||
       stage['task'] == batchExportGalleryTask ||
-      stage['task'] == polyhedralIfsBudgetTask;
+      stage['task'] == polyhedralIfsBudgetTask ||
+      stage['task'] == batchExportContinueTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
