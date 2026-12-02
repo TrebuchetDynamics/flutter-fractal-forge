@@ -358,6 +358,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == keepUnreadableEntriesTask ||
           s['task'] == deadModulesTask ||
           s['task'] == cpuFallbackFramingTask ||
+          s['task'] == attractorTrajectoryPanTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
