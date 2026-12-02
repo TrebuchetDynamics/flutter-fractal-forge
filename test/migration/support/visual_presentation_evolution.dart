@@ -141,6 +141,16 @@ const keepUnreadableEntriesPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const cpuFallbackFramingTask = 'CPU-FALLBACK-FRAMING-150';
+const cpuFallbackFramingPaths = [
+  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+  'lib/features/renderer/cpu/math/cpu_viewport_mapping.dart',
+  'lib/features/renderer/cpu/pipeline/cpu_render_isolate.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/viewer/rendering/cpu_fallback_pane.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -524,6 +534,7 @@ void validateVisualStage(Map stage) {
     numberWallGenerationTask => numberWallGenerationPaths,
     fluidWarpRetryTask => fluidWarpRetryPaths,
     keepUnreadableEntriesTask => keepUnreadableEntriesPaths,
+    cpuFallbackFramingTask => cpuFallbackFramingPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -670,7 +681,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == looperNumberWallsTask ||
       stage['task'] == numberWallGenerationTask ||
       stage['task'] == fluidWarpRetryTask ||
-      stage['task'] == keepUnreadableEntriesTask;
+      stage['task'] == keepUnreadableEntriesTask ||
+      stage['task'] == cpuFallbackFramingTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;

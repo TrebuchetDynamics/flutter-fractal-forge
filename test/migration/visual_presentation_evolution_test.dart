@@ -575,7 +575,10 @@ void main() {
         ])
           if (before.containsKey(helper)) helper,
       });
-      const historicalHelpers = {
+      const historicalHashes = {
+        // The live renderer is bound by CPU-FALLBACK-FRAMING-150.
+        renderer:
+            'a93a8f81a551c5174f90059fd3e63167d2c3097faf2caf376c1ecf7ffa11141e',
         'test/migration/support/provenance_transition.dart':
             '162266b91a9510be045ed07390120b0ac8500e4f9acc550b1bab2ae8bef723ca',
         'test/migration/support/visual_presentation_evolution.dart':
@@ -583,7 +586,7 @@ void main() {
       };
       for (final path in changed) {
         final current = sha256.convert(File(path).readAsBytesSync()).toString();
-        expect(after[path], historicalHelpers[path] ?? current);
+        expect(after[path], historicalHashes[path] ?? current);
         expect(stages.last['binding_maps'][entry.key]['after'][path], current);
       }
     }

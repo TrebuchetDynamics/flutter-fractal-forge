@@ -28,28 +28,28 @@ void main() {
         zoom: 1.0,
         juliaC: Vector2(-0.8, 0.156),
         sha256:
-            'aab217182dde83af4ec653d0fd9115e673f028d1c8f3d4c4c7cb0d45604268b9',
+            'fbecffbecfe66004c784ade58a3d1260c732f1487c69ba46abf1efcfb5296bf3',
       ),
       'burning_ship': (
         pan: Vector2(-1.75, -0.03),
         zoom: 1.4,
         juliaC: Vector2(-0.8, 0.156),
         sha256:
-            'a9a4a386ae613b62c5a100d17e24e5953693b304a41764b53a1a616701eef7b3',
+            '219784200d3918535477695bfdc42db184f0304b1bb4435c7a7ba1d57f67ee9b',
       ),
       'tricorn': (
         pan: Vector2(-0.5, 0.0),
         zoom: 1.0,
         juliaC: Vector2(-0.8, 0.156),
         sha256:
-            'dbd5f0f1a085556a3233bbc880515877c405fe89942df13f666ad3433a7f3542',
+            '1cf786e8748ba0ff08bac62fd01536ac181e622496fd0e50c9d293b02293312b',
       ),
       'julia': (
         pan: Vector2(0.0, 0.0),
         zoom: 1.2,
         juliaC: Vector2(-0.8, 0.156),
         sha256:
-            'c215c629f9385f6039771aafa5c01249f67232be48ee1a023c544db3c4e3361e',
+            'c128e6df06b63679cf590cd174980c7b9b96ae8ffed05a9f575cad6082615919',
       ),
     };
 
