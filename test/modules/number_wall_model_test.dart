@@ -202,4 +202,62 @@ void main() {
       completion(isNull),
     );
   });
+
+  test('generates the 64x256 prime-2 wall within 5 seconds', () async {
+    final clock = Stopwatch()..start();
+    final grid = await NumberWallGrid.generate(
+      sequence: NumberWallSequence.signedPagoda,
+      prime: BigInt.two,
+      rowCount: 64,
+      columnStart: 63,
+      columnCount: 256,
+    );
+    clock.stop();
+    expect(grid!.values.length, 64);
+    expect(grid.values.last.length, 256);
+    expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('generated walls equal the determinant oracle on sampled cells',
+      () async {
+    // 2^31-1 is the largest prime of the int path on native targets. 2^61-1
+    // uses the BigInt path, whose determinant fallback is slow, so its wall
+    // is smaller.
+    for (final (prime, rowCount, columnCount) in [
+      ('2', 64, 256),
+      ('3', 64, 256),
+      ('7', 64, 256),
+      ('2147483647', 64, 256),
+      ('2305843009213693951', 24, 64),
+    ].map((wall) => (BigInt.parse(wall.$1), wall.$2, wall.$3))) {
+      for (final sequence in NumberWallSequence.values) {
+        final grid = await NumberWallGrid.generate(
+          sequence: sequence,
+          prime: prime,
+          rowCount: rowCount,
+          columnStart: rowCount - 1,
+          columnCount: columnCount,
+        );
+        // Every third row and the last row, at both edges and at a column
+        // that moves across the width.
+        for (final row in {
+          for (var row = 0; row < rowCount; row += 3) row,
+          rowCount - 1,
+        }) {
+          for (final offset in {
+            0,
+            (row * 37 + 11) % columnCount,
+            columnCount - 1,
+          }) {
+            final column = rowCount - 1 + offset;
+            expect(
+              grid!.values[row][offset],
+              NumberWallCell.determinant(sequence, row, column, prime),
+              reason: '$sequence p=$prime row=$row column=$column',
+            );
+          }
+        }
+      }
+    }
+  }, timeout: const Timeout(Duration(seconds: 120)));
 }

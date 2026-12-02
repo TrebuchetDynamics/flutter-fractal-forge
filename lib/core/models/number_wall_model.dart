@@ -336,7 +336,12 @@ class NumberWallCell {
     return determinant(sequence, row, column, prime);
   }
 
-  static BigInt _inverse(BigInt value, BigInt modulus) {
+  static BigInt _inverse(BigInt value, BigInt modulus) =>
+      _inverseOrNull(value, modulus) ??
+      (throw ArgumentError('Modulus is not prime'));
+
+  /// Null when [value] is not a unit modulo [modulus].
+  static BigInt? _inverseOrNull(BigInt value, BigInt modulus) {
     var oldR = value;
     var r = modulus;
     var oldS = BigInt.one;
@@ -346,8 +351,66 @@ class NumberWallCell {
       (oldR, r) = (r, oldR - quotient * r);
       (oldS, s) = (s, oldS - quotient * s);
     }
-    if (oldR != BigInt.one) throw ArgumentError('Modulus is not prime');
-    return oldS.modulo(modulus);
+    return oldR == BigInt.one ? oldS.modulo(modulus) : null;
+  }
+
+  /// Largest modulus bit length whose products stay exact in an `int`:
+  /// 53-bit doubles on the web, 64-bit integers elsewhere.
+  static const _intModulusBits = identical(0, 0.0) ? 26 : 31;
+
+  /// [determinantMatrixMod] with the same pivot order, in `int` arithmetic,
+  /// for the Toeplitz matrix of size [n] whose diagonal is `residues[center]`.
+  /// [scratch] holds at least `n * n` entries.
+  static int _toeplitzDeterminantInt(
+    List<int> residues,
+    int center,
+    int n,
+    int prime,
+    List<int> scratch,
+  ) {
+    final a = scratch;
+    for (var i = 0; i < n; i++) {
+      for (var j = 0; j < n; j++) {
+        a[i * n + j] = residues[center + j - i];
+      }
+    }
+    var determinant = 1;
+    for (var column = 0; column < n; column++) {
+      var pivot = column;
+      while (pivot < n && a[pivot * n + column] == 0) {
+        pivot++;
+      }
+      if (pivot == n) return 0;
+      if (pivot != column) {
+        for (var j = column; j < n; j++) {
+          final value = a[pivot * n + j];
+          a[pivot * n + j] = a[column * n + j];
+          a[column * n + j] = value;
+        }
+        determinant = prime - determinant;
+      }
+      final pivotValue = a[column * n + column];
+      determinant = determinant * pivotValue % prime;
+      // Extended Euclid; every intermediate stays below the modulus.
+      var oldR = pivotValue, r = prime, oldS = 1, s = 0;
+      while (r != 0) {
+        final quotient = oldR ~/ r;
+        (oldR, r) = (r, oldR - quotient * r);
+        (oldS, s) = (s, oldS - quotient * s);
+      }
+      if (oldR != 1) throw ArgumentError('Modulus is not prime');
+      final inverse = oldS % prime;
+      for (var row = column + 1; row < n; row++) {
+        final lead = a[row * n + column];
+        if (lead == 0) continue;
+        final factor = lead * inverse % prime;
+        for (var j = column; j < n; j++) {
+          a[row * n + j] =
+              (a[row * n + j] - factor * a[column * n + j]) % prime;
+        }
+      }
+    }
+    return determinant % prime;
   }
 }
 
@@ -420,26 +483,75 @@ class NumberWallGrid {
         probes = 0;
       }
     }
+    // Desnanot–Jacobi cross rule: each cell follows from the two rows above
+    // it, D(r,c)·D(r-2,c) = D(r-1,c)² − D(r-1,c-1)·D(r-1,c+1), with row -1
+    // all ones. Each row is therefore computed over a halo that shrinks by one
+    // column per row. A cell whose divisor D(r-2,c) is not a unit (a zero
+    // window above it) is computed as a determinant instead.
+    final intPrime = prime.bitLength <= NumberWallCell._intModulusBits
+        ? prime.toInt()
+        : null;
+    final intResidues = intPrime == null
+        ? const <int>[]
+        : [
+            for (var n = support.start; n <= support.end; n++)
+              sequenceValues[n]!.toInt(),
+          ];
+    final scratch =
+        List<int>.filled(intPrime == null ? 0 : rowCount * rowCount, 0);
+    final clock = Stopwatch()..start();
     final rows = <List<BigInt>>[];
+    var north = const <BigInt>[];
+    var north2 = const <BigInt>[];
     for (var row = 0; row < rowCount; row++) {
+      final reach = rowCount - 1 - row;
+      final width = columnCount + 2 * reach;
       final cells = <BigInt>[];
-      for (var offset = 0; offset < columnCount; offset++) {
+      // Index i here is index i + 1 in `north` and i + 2 in `north2`.
+      for (var i = 0; i < width; i++) {
         if (isCancelled?.call() ?? false) return null;
-        final column = columnStart + offset;
-        final matrix = [
-          for (var i = 0; i <= row; i++)
-            [for (var j = 0; j <= row; j++) sequenceValues[column + j - i]!],
-        ];
-        final determinant = await NumberWallCell.determinantMatrixModAsync(
-          matrix,
-          prime,
-          isCancelled: isCancelled,
-          yieldChunk: yieldChunk,
-        );
-        if (determinant == null) return null;
-        cells.add(determinant);
+        final column = columnStart - reach + i;
+        final inverse = switch (row) {
+          0 => null,
+          1 => BigInt.one,
+          _ => NumberWallCell._inverseOrNull(north2[i + 2], prime),
+        };
+        if (row == 0) {
+          cells.add(sequenceValues[column]!);
+        } else if (inverse != null) {
+          final center = north[i + 1];
+          cells.add(((center * center - north[i] * north[i + 2]) * inverse)
+              .modulo(prime));
+        } else if (intPrime != null) {
+          cells.add(BigInt.from(NumberWallCell._toeplitzDeterminantInt(
+              intResidues,
+              column - support.start,
+              row + 1,
+              intPrime,
+              scratch)));
+        } else {
+          final determinant = await NumberWallCell.determinantMatrixModAsync(
+            [
+              for (var k = 0; k <= row; k++)
+                [
+                  for (var j = 0; j <= row; j++) sequenceValues[column + j - k]!
+                ],
+            ],
+            prime,
+            isCancelled: isCancelled,
+            yieldChunk: yieldChunk,
+          );
+          if (determinant == null) return null;
+          cells.add(determinant);
+        }
+        if (clock.elapsedMilliseconds >= 8) {
+          await (yieldChunk?.call() ?? Future<void>.delayed(Duration.zero));
+          clock.reset();
+        }
       }
-      rows.add(cells);
+      rows.add(cells.sublist(reach, reach + columnCount));
+      north2 = north;
+      north = cells;
       await (yieldChunk?.call() ?? Future<void>.delayed(Duration.zero));
     }
     if (isCancelled?.call() ?? false) return null;
