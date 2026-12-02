@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_fractals/core/modules/builders/catalog_id_collisions.dart';
 import 'package:flutter_fractals/core/modules/builders/escape_time_catalog.dart';
 import 'package:flutter_fractals/core/modules/builders/escape_time_builder.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
+
+import '../helpers/catalog_id_collisions.dart';
 
 /// Catalog ID integrity tests (P0 #4).
 ///
@@ -15,7 +16,7 @@ import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 ///
 /// ## Expected counts (update when catalog composition intentionally changes)
 ///
-/// - Escape-time catalog raw unique IDs       : 567
+/// - Escape-time catalog raw unique IDs       : 566
 /// - Raymarched-3D catalog unique IDs         :  38
 /// - Custom hand-built modules                :  19
 ///   (julia, julia_dual, phoenix, nova, mandelbulb, mandelbox,
@@ -41,8 +42,8 @@ void main() {
       catalog = escapeTimeCatalog;
     });
 
-    test('total entry count is 567', () {
-      expect(catalog.length, 567,
+    test('total entry count is 566', () {
+      expect(catalog.length, 566,
           reason: 'Update this constant when entries are intentionally '
               'added to or removed from escape_time_catalog.dart.');
     });

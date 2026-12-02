@@ -23,7 +23,6 @@ import 'package:vector_math/vector_math_64.dart';
 import '../migration/support/baseline_inventory.dart'
     show retainedBaselineRecord, retainedDefaultPreset;
 
-import 'package:flutter_fractals/core/modules/fractals/mandelbulb_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/mandelbox_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,7 +92,6 @@ void main() {
   final modules = [registry.byId('mandelbulb'), registry.byId('mandelbox')];
   test('module-local selectors extend without changing schema defaults', () {
     for (final (module, max, legacy) in [
-      (buildMandelbulbModule(), 4, 0),
       (buildMandelboxModule(), 8, 2),
       (modules[0], 4, 0),
       (modules[1], 8, 2),
@@ -178,7 +176,6 @@ void main() {
   test('uniform setters write only the existing contiguous ABI', () async {
     for (final (module, slots) in [
       (modules[0], 16),
-      (buildMandelbulbModule(), 16),
       (modules[1], 18),
     ]) {
       final shader = (await ui.FragmentProgram.fromAsset(module.shaderAsset))

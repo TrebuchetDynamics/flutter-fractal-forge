@@ -40,7 +40,6 @@ import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../a11y/shared/permission_test_harness.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 Uint8List _cameraBytes(FractalViewState view) {
@@ -656,7 +655,6 @@ void main() {
     setUp(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferences.setMockInitialValues({});
-      installDenyAllPermissionsHandler();
       registry = ModuleRegistry();
       controller = FractalController(registry);
       presetStore = await PresetStore.create();

@@ -17,14 +17,12 @@ import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../a11y/shared/permission_test_harness.dart';
 
 Future<FractalController> _pumpViewer(
   WidgetTester tester,
   Future<Uint8List> Function(double) capture,
 ) async {
   SharedPreferences.setMockInitialValues({});
-  installDenyAllPermissionsHandler();
   await tester.binding.setSurfaceSize(const Size(390, 844));
   final registry = ModuleRegistry();
   final controller = FractalController(registry);

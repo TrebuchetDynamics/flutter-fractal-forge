@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/looper/looper_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
-import 'package:flutter_fractals/shared/widgets/app_sheet_scaffold.dart';
+import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart'
+    show AppSheetScaffold;
 
 class LooperSheet extends StatelessWidget {
   final LooperController controller;
