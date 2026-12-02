@@ -963,59 +963,64 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       textField: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: TextField(
-          key: const Key('catalogSearchField'),
-          controller: _searchController,
-          focusNode: _focusNode,
-          style:
-              AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            isDense: true,
-            filled: true,
-            fillColor: AppColors.surfaceVariant,
-            hintText: Localizations.localeOf(context).languageCode == 'es'
-                ? 'Nombre, fórmula o familia'
-                : 'Name, formula or family',
-            hintStyle:
-                AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              color: _isSearchFocused ? AppColors.primary : AppColors.textMuted,
-            ),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    key: const ValueKey('clear'),
-                    tooltip:
-                        MaterialLocalizations.of(context).deleteButtonTooltip,
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: _clearSearchInput,
-                  ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-              borderSide: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.3),
+        // Only the field follows each keystroke, for its clear button. The
+        // catalog rebuilds after the search debounce.
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _searchController,
+          builder: (context, value, _) => TextField(
+            key: const Key('catalogSearchField'),
+            controller: _searchController,
+            focusNode: _focusNode,
+            style:
+                AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: AppColors.surfaceVariant,
+              hintText: Localizations.localeOf(context).languageCode == 'es'
+                  ? 'Nombre, fórmula o familia'
+                  : 'Name, formula or family',
+              hintStyle:
+                  AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color:
+                    _isSearchFocused ? AppColors.primary : AppColors.textMuted,
               ),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-              borderSide: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.3),
+              suffixIcon: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const ValueKey('clear'),
+                      tooltip:
+                          MaterialLocalizations.of(context).deleteButtonTooltip,
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: _clearSearchInput,
+                    ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+                borderSide: BorderSide(
+                  color: AppColors.border.withValues(alpha: 0.3),
+                ),
               ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-              borderSide: BorderSide(
-                color: AppColors.primary.withValues(alpha: 0.6),
-                width: 1.5,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+                borderSide: BorderSide(
+                  color: AppColors.border.withValues(alpha: 0.3),
+                ),
               ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+                borderSide: BorderSide(
+                  color: AppColors.primary.withValues(alpha: 0.6),
+                  width: 1.5,
+                ),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
             ),
           ),
-          onChanged: (_) => setState(() {}),
         ),
       ),
     );

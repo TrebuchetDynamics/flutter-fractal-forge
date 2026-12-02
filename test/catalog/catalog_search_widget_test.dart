@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -60,6 +61,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Julia'), findsWidgets);
+    expect(find.text('Mandelbrot'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('typing five characters filters once, after the debounce',
+      (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final before = CatalogFilter.applyCount;
+
+    for (final text in ['J', 'Ju', 'Jul', 'Juli', 'Julia']) {
+      await tester.enterText(find.byKey(const Key('catalogSearchField')), text);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(CatalogFilter.applyCount, before,
+        reason: 'no filter pass before the 300 ms debounce ends');
+    expect(find.byKey(const ValueKey('clear')), findsOneWidget,
+        reason: 'the clear button follows the text without a debounce');
+
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(CatalogFilter.applyCount, before + 1);
     expect(find.text('Mandelbrot'), findsNothing);
 
     await tester.pump(const Duration(seconds: 3));
