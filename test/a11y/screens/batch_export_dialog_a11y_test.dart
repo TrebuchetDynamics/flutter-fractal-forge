@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_preset.dart';
@@ -101,16 +102,20 @@ class _FakeBatchExportService implements BatchExportService {
   _FakeBatchExportService({
     required this.directory,
     this.itemCount = 0,
+    this.failedItems = 0,
     this.throwError = false,
     this.contactSheet,
     this.onAppliedPreset,
+    this.galleryCopyFailures = 0,
   });
 
   final void Function(FractalPreset)? onAppliedPreset;
   final Directory directory;
   final int itemCount;
+  final int failedItems;
   final bool throwError;
   final File? contactSheet;
+  final int galleryCopyFailures;
 
   @override
   Future<BatchExportResult> exportPresets({
@@ -150,7 +155,9 @@ class _FakeBatchExportService implements BatchExportService {
     return BatchExportResult(
       directory: directory,
       items: items,
+      failedItems: failedItems,
       contactSheet: contactSheet,
+      galleryCopyFailures: galleryCopyFailures,
     );
   }
 
@@ -393,6 +400,31 @@ void main() {
       expect(find.byType(GridView), findsOneWidget);
     });
 
+    testWidgets('completion reports how many gallery copies failed',
+        (tester) async {
+      await pumpDialog(
+        tester,
+        textScale: 3,
+        size: const Size(320, 568),
+        batchExportService: _FakeBatchExportService(
+          directory: dir,
+          itemCount: 2,
+          galleryCopyFailures: 2,
+        ),
+      );
+
+      final status = find.text(
+        'Done. 2 images not copied to the gallery (saved in the app folder only).',
+      );
+      expect(status, findsOneWidget);
+      expect(tester.renderObject<RenderParagraph>(status).didExceedMaxLines,
+          isFalse);
+      expect(find.text('Done'), findsNothing);
+      expect(find.byType(GridView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await disposeAccessibilityTestWidget(tester);
+    });
+
     testWidgets('every control is named exactly once', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpDialog(tester);
@@ -460,6 +492,24 @@ void main() {
       expect(find.textContaining('Export failed'), findsOneWidget);
       expect(find.text('Preparing…'), findsNothing);
       expect(find.text('Done'), findsNothing);
+      await disposeAccessibilityTestWidget(tester);
+    });
+
+    testWidgets('partial export reports the count and saved paths',
+        (tester) async {
+      final sheet = File('${dir.path}/contact.png');
+      await pumpDialog(tester,
+          batchExportService: _FakeBatchExportService(
+            directory: dir,
+            itemCount: 3,
+            failedItems: 1,
+            contactSheet: sheet,
+          ));
+
+      expect(find.text('3 of 4 exported'), findsOneWidget);
+      expect(find.text('Saved to: ${dir.path}'), findsOneWidget);
+      expect(find.textContaining(sheet.path), findsOneWidget);
+      expect(find.textContaining('Export failed'), findsNothing);
       await disposeAccessibilityTestWidget(tester);
     });
 
