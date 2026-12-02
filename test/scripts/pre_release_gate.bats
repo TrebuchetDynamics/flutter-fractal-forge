@@ -39,6 +39,11 @@ EOF
   [[ "$output" == *"integration_test/performance/catalog_thumbnail_performance_test.dart"* ]]
   [[ "$output" == *"FORCE_RUNTIME_CATALOG_THUMBNAILS=true"* ]]
   [[ "$output" == *"FORCE_GPU_RENDER=true"* ]]
+  [ "$(awk '
+    index($0, "FORCE_GPU_RENDER=true") &&
+    index($0, "integration_test/flows/critical_journey_test.dart -d") { count++ }
+    END { print count + 0 }
+  ' <<<"$output")" -eq 1 ]
   [[ "$output" == *"flutter build apk --release --target-platform android-x64"* ]]
   [[ "$output" == *"--android-project-arg release-abi=x86_64"* ]]
   [[ "$output" == *"--build-name=9.8.7"* ]]
