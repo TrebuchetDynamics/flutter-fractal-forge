@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,50 @@ void main() {
     );
     await tester.pump();
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('re-toggling fluid mode retries a failed shader load',
+      (tester) async {
+    var loads = 0;
+    ui.FragmentProgram? loaded;
+    FluidWarpEffect.debugLoadProgram = () async {
+      if (++loads == 1) throw StateError('first load fails');
+      return loaded =
+          await ui.FragmentProgram.fromAsset('shaders/runtime/fluid_warp.frag');
+    };
+    addTearDown(() => FluidWarpEffect.debugLoadProgram = null);
+
+    var time = 0.0;
+    Future<void> pumpEffect({required bool enabled}) async {
+      await tester.pumpWidget(MaterialApp(
+        home: FluidWarpEffect(
+          enabled: enabled,
+          time: time += 16,
+          touchPosition: Offset.zero,
+          touchActive: false,
+          child: const ColoredBox(color: Colors.black),
+        ),
+      ));
+      // The asset load completes outside the fake-async zone.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+
+    await pumpEffect(enabled: true);
+    expect(loads, 1);
+    await pumpEffect(enabled: true);
+    expect(loads, 1, reason: 'one attempt for each time fluid mode turns on');
+
+    await pumpEffect(enabled: false);
+    await pumpEffect(enabled: true);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)));
+    expect(loads, 2);
+    expect(loaded, isNotNull, reason: 'the second load succeeds');
+
+    await pumpEffect(enabled: false);
+    await pumpEffect(enabled: true);
+    expect(loads, 2, reason: 'a loaded program is not loaded again');
     expect(tester.takeException(), isNull);
   });
 
