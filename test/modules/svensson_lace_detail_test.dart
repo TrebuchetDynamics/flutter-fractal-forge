@@ -10,7 +10,8 @@ void main() {
     final frame = await renderCpuFrame(
       moduleId: 'f1044_svensson_lace',
       viewPan: Vector2(-0.09854253381490707, -0.04662623628973961),
-      viewZoom: 0.5732117983131407,
+      // Replay the reported world extent with the short-side scale.
+      viewZoom: 0.5732117983131407 / 3,
       iterations: 360,
       bailout: 24.0,
       juliaC: Vector2.zero(),

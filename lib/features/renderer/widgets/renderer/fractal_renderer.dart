@@ -434,8 +434,10 @@ class _FractalRendererState extends State<FractalRenderer>
 
     // Widget tests run on a stripped-down engine that doesn't support GPU shaders.
     // Provide a lightweight placeholder surface so gesture + UI behavior can be
-    // exercised in CI without a device/emulator.
-    if (_usePlaceholderSurface) {
+    // exercised in CI without a device/emulator. Explicit CPU precision plans
+    // can use the real CPU renderer without loading a shader.
+    if (_usePlaceholderSurface &&
+        widget.renderPlan?.precision.usesCpuRenderer != true) {
       _stopAnimationTicker(reset: !widget.animationEnabled);
       final content = RepaintBoundary(
         key: widget.boundaryKey,
@@ -549,15 +551,10 @@ class _FractalRendererState extends State<FractalRenderer>
               // - Web browsers already pay CanvasKit/compositor overhead; avoid
               //   high-DPI CPU fallbacks there.
               // - Keep a cap to avoid blowing up render cost on high-DPI screens.
-              final fibonacci = module.id == 'fibonacci_complex_julia';
               final scale =
                   math.min(dpr, 900 / constraints.biggest.longestSide);
-              final w = fibonacci
-                  ? (constraints.maxWidth * scale).round().clamp(1, 900)
-                  : (constraints.maxWidth * dpr).round().clamp(320, 900);
-              final h = fibonacci
-                  ? (constraints.maxHeight * scale).round().clamp(1, 900)
-                  : (constraints.maxHeight * dpr).round().clamp(320, 900);
+              final w = (constraints.maxWidth * scale).round().clamp(1, 900);
+              final h = (constraints.maxHeight * scale).round().clamp(1, 900);
               return CpuFractalRenderer(
                 module: module,
                 state: FractalRenderState(
