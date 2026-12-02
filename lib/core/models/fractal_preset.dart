@@ -264,10 +264,42 @@ class FractalPreset {
     }
   }
 
-  /// Serializes a list of presets to a JSON string.
+  /// The decoded entries of [payload] that [listFromPrefs] skips.
+  ///
+  /// A save writes them back through [listToPrefs], so a preset from another
+  /// app version is not deleted.
+  static List<Object?> unreadableFromPrefs(String? payload) {
+    if (payload == null || payload.isEmpty) return const [];
+    try {
+      return [
+        for (final item in jsonDecode(payload) as List)
+          if (!_parses(item)) item,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static bool _parses(Object? item) {
+    try {
+      FractalPreset.fromJson((item as Map).cast<String, Object?>());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Serializes a list of presets to a JSON string, followed by the
+  /// [unreadable] entries from [unreadableFromPrefs].
   ///
   /// Used for writing to SharedPreferences.
-  static String listToPrefs(List<FractalPreset> presets) {
-    return jsonEncode(presets.map((preset) => preset.toJson()).toList());
+  static String listToPrefs(
+    List<FractalPreset> presets, {
+    List<Object?> unreadable = const [],
+  }) {
+    return jsonEncode([
+      ...presets.map((preset) => preset.toJson()),
+      ...unreadable,
+    ]);
   }
 }
