@@ -182,17 +182,18 @@ final class CatalogFilterResult {
 final class CatalogFilter {
   const CatalogFilter._();
 
-  /// Number of [apply] passes, so a test can prove the screen does not repeat
-  /// one.
   @visibleForTesting
-  static int applyCount = 0;
+  static VoidCallback? onApplyForTesting;
 
   static CatalogFilterResult apply({
     required Iterable<CatalogEntry> entries,
     required CatalogFilterCriteria criteria,
     required AppLocalizations l10n,
   }) {
-    applyCount++;
+    assert(() {
+      onApplyForTesting?.call();
+      return true;
+    }());
     final query = criteria.searchQuery;
     final List<CatalogEntry> matchesSearch;
     if (query.isEmpty) {

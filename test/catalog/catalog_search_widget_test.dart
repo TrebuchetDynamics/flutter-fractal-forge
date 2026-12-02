@@ -71,22 +71,34 @@ void main() {
     await pumpCatalog(tester);
     await showSearch(tester);
     await tester.pump(const Duration(seconds: 1));
-    final before = CatalogFilter.applyCount;
+    var passes = 0;
+    CatalogFilter.onApplyForTesting = () => passes++;
+    addTearDown(() => CatalogFilter.onApplyForTesting = null);
 
+    final field = find.byKey(const Key('catalogSearchField'));
     for (final text in ['J', 'Ju', 'Jul', 'Juli', 'Julia']) {
-      await tester.enterText(find.byKey(const Key('catalogSearchField')), text);
+      await tester.enterText(field, text);
       await tester.pump(const Duration(milliseconds: 50));
+      expect(passes, 0,
+          reason: 'typing $text must not filter before the debounce');
+      expect(find.byKey(const ValueKey('clear')), findsOneWidget);
     }
-    expect(CatalogFilter.applyCount, before,
-        reason: 'no filter pass before the 300 ms debounce ends');
-    expect(find.byKey(const ValueKey('clear')), findsOneWidget,
-        reason: 'the clear button follows the text without a debounce');
 
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(CatalogFilter.applyCount, before + 1);
+    // Text scaling rebuilds the catalog while the debounced query is pending.
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+    await tester.pump(const Duration(milliseconds: 249));
+    expect(passes, 0);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(passes, 1);
+    expect(find.byKey(const Key('catalogModuleCard_core.julia')), findsOneWidget);
     expect(find.text('Mandelbrot'), findsNothing);
 
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
     await tester.pump(const Duration(seconds: 3));
+    expect(passes, 1,
+        reason: 'rebuilding with the applied query must reuse the result');
   });
 
   testWidgets('Catalog restores persisted search and filter state',
@@ -165,6 +177,12 @@ void main() {
     expect(find.text('Mandelbrot'), findsWidgets);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('catalog_favorite_ids'), ['core.mandelbrot']);
+
+    await tester.tap(find.byKey(const Key('catalogFavorite_core.mandelbrot')));
+    await tester.pump();
+    expect(find.byKey(const Key('catalogModuleCard_core.mandelbrot')),
+        findsNothing);
+    expect(prefs.getStringList('catalog_favorite_ids'), isEmpty);
   });
 
   testWidgets('Opening a module records it in the recent filter',
