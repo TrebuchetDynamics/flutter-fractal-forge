@@ -218,6 +218,7 @@ void main() {
       focalZoomClampTask,
       catalogStartHereTask,
       sculptureGalleryBatch4Task,
+      curvedChaosGamesTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

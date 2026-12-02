@@ -341,6 +341,17 @@ void main() {
     expect(stage['compiled_artifacts'], isEmpty);
   });
 
+  test('Curved chaos games are the catalog-addition chain end after batch 4',
+      () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage = stages.last;
+    expect(stage['task'], curvedChaosGamesTask);
+    expect(stages[stages.length - 2]['task'], sculptureGalleryBatch4Task);
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], curvedChaosGameModuleIds);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
   test('dead module cleanup is source-only and removes one re-export', () {
     final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == deadModulesTask);

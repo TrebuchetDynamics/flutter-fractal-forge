@@ -10,7 +10,7 @@
     "module_registry": "lib/core/modules/module_registry.dart"
   },
   "counts": {
-    "explore_core": 1104,
+    "explore_core": 1107,
     "explore_performance": 0,
     "manifest": 200
   },
@@ -154,6 +154,9 @@
       "core.coupled_logistic_map_lattice",
       "core.crazybrot",
       "core.cubic_connectedness_locus",
+      "core.curved_chaos_game_curvature",
+      "core.curved_chaos_game_hyperbolic",
+      "core.curved_chaos_game_spherical",
       "core.cyclic_ca",
       "core.cyclic_cellular_automaton",
       "core.cyclosorus_fern",
