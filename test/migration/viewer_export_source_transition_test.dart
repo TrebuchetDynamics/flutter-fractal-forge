@@ -166,6 +166,8 @@ void main() {
               'ad93db9fb534c68c62c42556f17acbd741c01c384b5e05a06031d8f429ca2dd0',
           'lib/features/viewer/fractal_viewer_screen.dart':
               'fc9fb32c7bc6986f2edf35b25e702391223dfaa3cdbc933efa68654de4076136',
+          'lib/features/viewer/navigation/viewer_interactions.dart':
+              '0136f541e62468c5e8cb54a54764623803ad670ed82f2ddc3676884228982d0c',
           'lib/features/viewer/diagnostics/gpu_health_probe.dart':
               'c25402a3109a98d629323c1020f6a724946d9548607265093411dfa7ce61c3cf',
           'lib/features/viewer/diagnostics/viewer_gpu_health.dart':

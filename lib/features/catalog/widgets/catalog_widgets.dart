@@ -1281,7 +1281,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
           source: CatalogThumbnailSource.diskCache,
         );
         // Promote to the in-memory cache for the rest of the session.
-        unawaited(CatalogThumbnailCache.store(signature, bytes));
+        unawaited(CatalogThumbnailCache.promoteDiskHit(signature, bytes));
         setState(() => _cachedPreviewBytes = bytes);
         return;
       }

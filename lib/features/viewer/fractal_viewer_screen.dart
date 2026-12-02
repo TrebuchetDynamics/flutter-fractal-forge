@@ -18,7 +18,6 @@ import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
-import 'package:flutter_fractals/core/modules/fractal_mathematics.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
@@ -51,6 +50,7 @@ import 'package:flutter_fractals/features/renderer/models/fractal_render_snapsho
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dart';
@@ -80,6 +80,7 @@ import 'package:flutter_fractals/features/viewer/diagnostics/gpu_health_probe.da
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_fractals/shared/widgets/app_feedback_snack_bar.dart';
 import 'package:flutter_fractals/shared/widgets/app_sheet_actions.dart';
+import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 
 part 'diagnostics/viewer_gpu_health.dart';
 part 'diagnostics/viewer_debug_report.dart';
@@ -1475,7 +1476,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   key: ValueKey('randomCategory:$category'),
                   value: selected.contains(category),
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(category),
+                  title: Text(mathematicalLabel(context, category)),
                   onChanged: selected.length == 1 && selected.contains(category)
                       ? null
                       : (value) => setSheetState(() {
