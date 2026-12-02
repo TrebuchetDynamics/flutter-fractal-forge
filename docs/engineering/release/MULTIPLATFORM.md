@@ -171,9 +171,14 @@ push the branch to GitLab. GitHub is the upstream source and published
 release mirror; GitLab is the **only CI executor**. `.gitlab-ci.yml` runs analyzer,
 full Flutter host tests, shell/Python regression tests, research tests, and the
 emitted Dart integration check for branches and merge requests. The protected
-default branch also runs the five Android integration suites on the device runner. No active GitHub
-Actions workflows remain. GitHub-only pushes do not trigger GitLab checks: push
-the same branch to GitLab and review its pipeline there.
+default branch also runs the five Android integration suites on the device runner.
+
+Update of 2026-12-02: GitLab has no runners, so that pipeline does not run for
+ordinary development. The check for a pull request is the GitHub workflow
+[`flutter.yml`](../../../.github/workflows/flutter.yml): the analyzer and the
+full `flutter test` suite on the pinned Flutter SDK. It reads no secret and
+publishes nothing. The path-scoped `rust.yml` is the only other GitHub workflow.
+`.gitlab-ci.yml` stays as the definition of the release pipeline.
 
 ### Legacy release jobs and gates
 
