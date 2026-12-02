@@ -250,6 +250,7 @@ void main() {
       cpuSlowModePublishTask,
       cpuBlackFallbackTask,
       attractorTrajectoryPanTask,
+      fractalArtGalleriesTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -356,6 +357,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == cpuBlackFallbackTask);
     final attractorTrajectoryPan =
         candidates.singleWhere((s) => s['task'] == attractorTrajectoryPanTask);
+    final fractalArtGalleries =
+        candidates.singleWhere((s) => s['task'] == fractalArtGalleriesTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -419,6 +422,7 @@ void main() {
         cpuSlowModePublish,
         cpuBlackFallback,
         attractorTrajectoryPan,
+        fractalArtGalleries,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -444,7 +448,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            attractorTrajectoryPan['binding_maps'][id]['after'] as Map,
+            fractalArtGalleries['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
