@@ -32,6 +32,13 @@ class ReleasePlatformLanesTest(unittest.TestCase):
         allocation.start()
         self.addCleanup(allocation.stop)
 
+    def test_host_test_limit_fits_the_measured_suite(self):
+        # 2026-12-02: 49 minutes on a GitHub runner; 1800 seconds stopped two releases.
+        self.assertGreaterEqual(LANES.SHARED_CHECK_SECONDS["flutter_host_tests"], 5400)
+        self.assertEqual(set(LANES.SHARED_CHECK_SECONDS), {"flutter_analyze", "flutter_host_tests"})
+        source = (ROOT / "scripts/release_platform_lanes.py").read_text()
+        self.assertIn("timeout=SHARED_CHECK_SECONDS[check]", source)
+
     def test_cli_prepare_records_all_lanes_and_stops_after_common_gate_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)
