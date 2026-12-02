@@ -349,6 +349,78 @@ class NumberWallCell {
     if (oldR != BigInt.one) throw ArgumentError('Modulus is not prime');
     return oldS.modulo(modulus);
   }
+
+  /// Largest modulus bit length whose products stay exact in an `int`:
+  /// 53-bit precision when compiled to JavaScript, 64-bit integers otherwise.
+  static const _intModulusBits = identical(0, 0.0) ? 26 : 31;
+
+  /// [determinantMatrixMod] with the same pivot order, in `int` arithmetic,
+  /// for the Toeplitz matrix of size [n] whose diagonal is `residues[center]`.
+  /// [scratch] holds at least `n * n` entries.
+  static int _toeplitzDeterminantInt(
+    List<int> residues,
+    int center,
+    int n,
+    int prime,
+    List<int> scratch,
+  ) {
+    final a = scratch;
+    for (var i = 0; i < n; i++) {
+      for (var j = 0; j < n; j++) {
+        a[i * n + j] = residues[center + j - i];
+      }
+    }
+    var determinant = 1;
+    for (var column = 0; column < n; column++) {
+      var pivot = column;
+      while (pivot < n && a[pivot * n + column] == 0) {
+        pivot++;
+      }
+      if (pivot == n) return 0;
+      final pivotStart = column * n;
+      if (pivot != column) {
+        final swapStart = pivot * n;
+        for (var j = column; j < n; j++) {
+          final value = a[swapStart + j];
+          a[swapStart + j] = a[pivotStart + j];
+          a[pivotStart + j] = value;
+        }
+        determinant = prime - determinant;
+      }
+      // Eliminated columns are never read again. Over F₂ every nonzero
+      // pivot and factor is 1, so elimination is just XOR of the row tails.
+      if (prime == 2) {
+        for (var rowStart = pivotStart + n; rowStart < n * n; rowStart += n) {
+          if (a[rowStart + column] == 0) continue;
+          for (var j = column + 1; j < n; j++) {
+            a[rowStart + j] ^= a[pivotStart + j];
+          }
+        }
+        continue;
+      }
+      final pivotValue = a[pivotStart + column];
+      determinant = determinant * pivotValue % prime;
+      // Extended Euclid; every intermediate is bounded by the modulus.
+      var oldR = pivotValue, r = prime, oldS = 1, s = 0;
+      while (r != 0) {
+        final quotient = oldR ~/ r;
+        (oldR, r) = (r, oldR - quotient * r);
+        (oldS, s) = (s, oldS - quotient * s);
+      }
+      if (oldR != 1) throw ArgumentError('Modulus is not prime');
+      final inverse = oldS % prime;
+      for (var rowStart = pivotStart + n; rowStart < n * n; rowStart += n) {
+        final lead = a[rowStart + column];
+        if (lead == 0) continue;
+        final factor = lead * inverse % prime;
+        for (var j = column + 1; j < n; j++) {
+          a[rowStart + j] =
+              (a[rowStart + j] - factor * a[pivotStart + j]) % prime;
+        }
+      }
+    }
+    return determinant;
+  }
 }
 
 class NumberWallGrid {
@@ -420,27 +492,55 @@ class NumberWallGrid {
         probes = 0;
       }
     }
+    final intPrime = prime.bitLength <= NumberWallCell._intModulusBits
+        ? prime.toInt()
+        : null;
+    final intResidues = intPrime == null
+        ? const <int>[]
+        : [
+            for (var n = support.start; n <= support.end; n++)
+              sequenceValues[n]!.toInt(),
+          ];
+    final scratch =
+        List<int>.filled(intPrime == null ? 0 : rowCount * rowCount, 0);
+    final clock = Stopwatch()..start();
     final rows = <List<BigInt>>[];
     for (var row = 0; row < rowCount; row++) {
       final cells = <BigInt>[];
       for (var offset = 0; offset < columnCount; offset++) {
         if (isCancelled?.call() ?? false) return null;
         final column = columnStart + offset;
-        final matrix = [
-          for (var i = 0; i <= row; i++)
-            [for (var j = 0; j <= row; j++) sequenceValues[column + j - i]!],
-        ];
-        final determinant = await NumberWallCell.determinantMatrixModAsync(
-          matrix,
-          prime,
-          isCancelled: isCancelled,
-          yieldChunk: yieldChunk,
-        );
-        if (determinant == null) return null;
-        cells.add(determinant);
+        if (intPrime != null) {
+          cells.add(BigInt.from(NumberWallCell._toeplitzDeterminantInt(
+              intResidues,
+              column - support.start,
+              row + 1,
+              intPrime,
+              scratch)));
+          // A bounded (at most 64×64) int determinant is synchronous.
+          // Yield between cells so pending edits can cancel the generation.
+          if (clock.elapsedMilliseconds >= 8) {
+            await (yieldChunk?.call() ?? Future<void>.delayed(Duration.zero));
+            clock.reset();
+          }
+        } else {
+          final matrix = [
+            for (var i = 0; i <= row; i++)
+              [for (var j = 0; j <= row; j++) sequenceValues[column + j - i]!],
+          ];
+          final determinant = await NumberWallCell.determinantMatrixModAsync(
+            matrix,
+            prime,
+            isCancelled: isCancelled,
+            yieldChunk: yieldChunk,
+          );
+          if (determinant == null) return null;
+          cells.add(determinant);
+        }
       }
       rows.add(cells);
       await (yieldChunk?.call() ?? Future<void>.delayed(Duration.zero));
+      clock.reset();
     }
     if (isCancelled?.call() ?? false) return null;
     return NumberWallGrid._(
