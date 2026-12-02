@@ -249,6 +249,12 @@ const randomCategorySourcePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const polyhedralIfsWebIndexTask = 'POLYHEDRAL-IFS-WEB-INDEX-156';
+const polyhedralIfsWebIndexPaths = [
+  'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -706,6 +712,7 @@ void validateVisualStage(Map stage) {
     contactSheetMemoryTask => contactSheetMemoryPaths,
     exportWorkerExitTask => exportWorkerExitPaths,
     randomCategorySourceTask => randomCategorySourcePaths,
+    polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -865,7 +872,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == batchExportContinueTask ||
       stage['task'] == contactSheetMemoryTask ||
       stage['task'] == exportWorkerExitTask ||
-      stage['task'] == randomCategorySourceTask;
+      stage['task'] == randomCategorySourceTask ||
+      stage['task'] == polyhedralIfsWebIndexTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
