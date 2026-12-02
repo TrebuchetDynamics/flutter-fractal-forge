@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add 35 fractal art and sculpture identities (20 2D motifs on a shared Fractal Art Gallery shader, 15 ray-marched 3D sculptures on a shared Sculpture Gallery shader); catalog 1055 → 1090. See docs/catalog/fractal-art-galleries.md.
+
 ### Changed
 
 - Add a source-bound ten-module whole-Session native compile fixture and mutually exclusive --session launcher mode; retain separate official native execution gates. (RUST-M2-SESSION-FIXTURE)

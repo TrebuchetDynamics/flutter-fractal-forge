@@ -5,7 +5,7 @@
 <h1 align="center">Fractal Forge</h1>
 
 <p align="center">
-  <strong>An open-source fractal explorer with 1055 production fractals, rendered live on the GPU.</strong><br>
+  <strong>An open-source fractal explorer with 1090 production fractals, rendered live on the GPU.</strong><br>
   Escape-time sets, root-finding basins, attractors, tilings, cellular systems and ray-marched 3D forms.<br>
   Built with Flutter and GLSL. No ads, no tracking, no account.
 </p>
