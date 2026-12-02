@@ -167,7 +167,7 @@ Run from the repository root with the Flutter SDK and dependencies available:
 | Real GPU rendering | `flutter test integration_test/rendering/` on a supported desktop/device GPU | The selected rendering assertions and image checks pass on the named backend. Preserve screenshots/reports when the target test emits them. |
 | Full catalog visual audit | `python3 scripts/audit-linux-fractals.py` on Linux with its documented display/GPU setup | Audit report records each selected module's render result and visual metrics. A timeout or omitted module is incomplete evidence. |
 
-CI's current validation and device integration job definitions are in `.gitlab-ci.yml`. The optional Linux catalog audit runs separately from the standard validation job. A test's presence is not evidence that it passed; record the exact command, environment, and result for each acceptance claim.
+The check for a pull request is `.github/workflows/flutter.yml`: `flutter pub get --enforce-lockfile`, `flutter analyze` and `flutter test` on the Flutter version in `fdroid/flutter.version`. The release pipeline's validation and device integration job definitions are in `.gitlab-ci.yml`. The optional Linux catalog audit runs separately from the standard validation job. A test's presence is not evidence that it passed; record the exact command, environment, and result for each acceptance claim.
 
 ## Risk-based scenarios
 

@@ -281,6 +281,9 @@ SH
   grep -Fq 'scanner --exit-code' "$REPO_ROOT/scripts/ci/fdroid-scan.sh"
   grep -Fq 'base_code * 10 + 3' "$REPO_ROOT/scripts/ci/fdroid-scan.sh"
   grep -Fq 'release-artifacts/fdroid' "$REPO_ROOT/.gitlab-ci.yml"
-  # Only the isolated, nonpublishing Rust check is authorized on GitHub.
-  [ "$(ls -A "$REPO_ROOT/.github/workflows")" = rust.yml ]
+  # Only nonpublishing checks are authorized on GitHub: the pull request
+  # check and the isolated Rust check. Neither may read a secret.
+  [ "$(ls -A "$REPO_ROOT/.github/workflows" | tr '\n' ' ')" = "flutter.yml rust.yml " ]
+  ! grep -q 'secrets\.' "$REPO_ROOT"/.github/workflows/*.yml
+  grep -Fq 'contents: read' "$REPO_ROOT/.github/workflows/flutter.yml"
 }
