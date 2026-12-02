@@ -218,9 +218,9 @@ vec3 surfaceNormal(vec3 point, int fractalType, int depth) {
 bool rayIntersectsBounds(vec3 origin, vec3 direction, float extent, float maxDistance) {
     float nearT = 0.0;
     float farT = maxDistance;
-    for (int axis = 0; axis < 3; axis++) {
-        float o = origin[axis];
-        float d = direction[axis];
+    for (int i = 0; i < 3; i++) {
+        float o = origin[i];
+        float d = direction[i];
         if (d == 0.0) {
             if (abs(o) > extent) return false;
         } else {
