@@ -10,7 +10,6 @@ import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/param_reader.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import '../validation/render_validation.dart';
-import '../validation/convergence_detector.dart';
 import 'formulas/cpu_iterators.dart';
 import 'math/cpu_viewport_mapping.dart';
 import 'pipeline/cpu_iteration_budget.dart';
@@ -61,9 +60,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
   RenderCheckResult? _lastValidation;
 
   // Convergence detection for adaptive iteration adjustment.
-  final ConvergenceDetector _convergenceDetector = const ConvergenceDetector();
-  Uint8List? _previousFrameBuffer;
-  bool _isConverged = false;
 
   CpuTileWorker? _worker;
 
@@ -124,50 +120,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
 
   void _markInteraction() {
     _lastInteractionAt = DateTime.now();
-    // Reset convergence state on new interaction.
-    _isConverged = false;
-  }
-
-  /// Checks frame-to-frame convergence and updates iteration budget.
-  /// Returns adjusted iteration count based on convergence result.
-  int _checkConvergence(
-      Uint8List currentBuffer, int width, int height, int currentIterations) {
-    final prev = _previousFrameBuffer;
-
-    if (prev == null || prev.length != currentBuffer.length) {
-      // First frame - store and return current iterations.
-      _previousFrameBuffer = Uint8List.fromList(currentBuffer);
-      _isConverged = false;
-      return currentIterations;
-    }
-
-    // Compare with previous frame.
-    final result = _convergenceDetector.detect(
-      previous: prev,
-      current: currentBuffer,
-      width: width,
-      height: height,
-      currentIterations: currentIterations,
-    );
-
-    // Store current buffer for next comparison.
-    _previousFrameBuffer = Uint8List.fromList(currentBuffer);
-    _isConverged = result.converged;
-
-    // Log convergence state in debug mode.
-    if (kDebugMode && result.changeRatio > 0.01) {
-      AppLogger.instance.debug('renderer', 'CPU convergence', data: {
-        'converged': result.converged,
-        'changeRatio': result.changeRatio,
-        'iterations': currentIterations,
-        'suggestedIterations': result.suggestedIterations,
-      });
-    }
-
-    // Use suggested iterations for next render if not converged.
-    return widget.module.id == 'fibonacci_complex_julia'
-        ? currentIterations
-        : result.suggestedIterations.clamp(50, _iterationMaxForModule());
   }
 
   bool _shouldStillBeInteracting() {
@@ -188,9 +140,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         // Still moving; we'll get rescheduled by later updates.
         return;
       }
-      // Skip refine pass if the preview frame already converged — no
-      // visible change would result from the extra CPU work.
-      if (_isConverged) return;
       _renderRefine();
     });
   }
@@ -452,11 +401,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
       final img = await frame.toImage();
 
       if (isPreview) {
-        // Always run convergence check after preview pass.
-        // On first frame _checkConvergence stores the buffer and returns;
-        // on subsequent frames it compares and updates _isConverged.
-        _checkConvergence(frame.rgba, frame.width, frame.height, iterations);
-
         // Optional validation only in debug builds.
         RenderCheckResult? validation;
         if (kDebugMode) {

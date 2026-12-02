@@ -158,6 +158,16 @@ const deadModulesPaths = [
 const deadModulesRemovedPath = 'lib/shared/widgets/app_sheet_scaffold.dart';
 const deadModulesRemovedDependency =
     '  permission_handler_platform_interface: ^4.2.3\n';
+const cpuRefineAfterChangeTask = 'CPU-REFINE-AFTER-CHANGE-149';
+const cpuRefineAfterChangePaths = [
+  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// The CPU renderer no longer imports the convergence detector, so the two
+// maps that follow the renderer's import graph no longer reach it.
+const cpuRefineAfterChangeRemovedPath =
+    'lib/features/renderer/validation/convergence_detector.dart';
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
@@ -542,6 +552,7 @@ void validateVisualStage(Map stage) {
     fluidWarpRetryTask => fluidWarpRetryPaths,
     keepUnreadableEntriesTask => keepUnreadableEntriesPaths,
     deadModulesTask => deadModulesPaths,
+    cpuRefineAfterChangeTask => cpuRefineAfterChangePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -689,7 +700,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == numberWallGenerationTask ||
       stage['task'] == fluidWarpRetryTask ||
       stage['task'] == keepUnreadableEntriesTask ||
-      stage['task'] == deadModulesTask;
+      stage['task'] == deadModulesTask ||
+      stage['task'] == cpuRefineAfterChangeTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
@@ -758,6 +770,13 @@ void validateVisualStage(Map stage) {
             if (entry.key == 'physical-events') deadModulesRemovedPath,
           }),
           'dead modules removed binding');
+    } else if (stage['task'] == cpuRefineAfterChangeTask) {
+      visualRequire(
+          _equal.equals(removed, {
+            if (entry.key == 'physical-events' || entry.key == 'reference')
+              cpuRefineAfterChangeRemovedPath,
+          }),
+          'CPU refine removed binding');
     } else {
       visualRequire(removed.isEmpty, 'removed binding');
     }

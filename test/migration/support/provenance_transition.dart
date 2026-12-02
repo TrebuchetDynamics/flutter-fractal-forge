@@ -357,6 +357,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == fluidWarpRetryTask ||
           s['task'] == keepUnreadableEntriesTask ||
           s['task'] == deadModulesTask ||
+          s['task'] == cpuRefineAfterChangeTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
