@@ -62,7 +62,8 @@ void main() {
 
   test('custom 3D modules use the shared camera uniform layout', () {
     const moduleSources = {
-      'mandelbulb': 'lib/core/modules/fractals/mandelbulb_module.dart',
+      // The shipped Mandelbulb comes from the raymarched 3D catalog builder.
+      'mandelbulb': 'lib/core/modules/builders/raymarched_3d/builder.dart',
       'mandelbox': 'lib/core/modules/fractals/mandelbox_module.dart',
       'hydrogen_orbital':
           'lib/core/modules/fractals/hydrogen_orbital_module.dart',

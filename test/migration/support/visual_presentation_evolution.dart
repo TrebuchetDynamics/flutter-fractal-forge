@@ -141,6 +141,23 @@ const keepUnreadableEntriesPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const deadModulesTask = 'DEAD-MODULES-147';
+const deadModulesPaths = [
+  'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
+  'lib/core/modules/fractals/mandelbulb_module.dart',
+  'lib/core/modules/module_registry.dart',
+  'lib/features/catalog/data/catalog_repository.dart',
+  'lib/features/looper/looper_sheet.dart',
+  'pubspec.lock',
+  'pubspec.yaml',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// The deleted one-line re-export of app_bottom_sheet.dart. Only the full
+// viewer (physical-events) reached it, through looper_sheet.dart.
+const deadModulesRemovedPath = 'lib/shared/widgets/app_sheet_scaffold.dart';
+const deadModulesRemovedDependency =
+    '  permission_handler_platform_interface: ^4.2.3\n';
 const cpuFallbackFramingTask = 'CPU-FALLBACK-FRAMING-150';
 const cpuFallbackFramingPaths = [
   'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
@@ -534,6 +551,7 @@ void validateVisualStage(Map stage) {
     numberWallGenerationTask => numberWallGenerationPaths,
     fluidWarpRetryTask => fluidWarpRetryPaths,
     keepUnreadableEntriesTask => keepUnreadableEntriesPaths,
+    deadModulesTask => deadModulesPaths,
     cpuFallbackFramingTask => cpuFallbackFramingPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -682,6 +700,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == numberWallGenerationTask ||
       stage['task'] == fluidWarpRetryTask ||
       stage['task'] == keepUnreadableEntriesTask ||
+      stage['task'] == deadModulesTask ||
       stage['task'] == cpuFallbackFramingTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -745,6 +764,12 @@ void validateVisualStage(Map stage) {
                   _removedAntShader,
               }),
           'exact ant binding key sets');
+    } else if (stage['task'] == deadModulesTask) {
+      visualRequire(
+          _equal.equals(removed, {
+            if (entry.key == 'physical-events') deadModulesRemovedPath,
+          }),
+          'dead modules removed binding');
     } else {
       visualRequire(removed.isEmpty, 'removed binding');
     }
@@ -1065,10 +1090,35 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'Sacks adds only its shader registration and bumps the count');
     }
+    for (final stage in ordered.where((s) => s['task'] == deadModulesTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      visualRequire(
+          before.contains(deadModulesRemovedDependency) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256
+                      .convert(utf8.encode(before.replaceFirst(
+                          deadModulesRemovedDependency, '')))
+                      .toString() ==
+                  record['after']['pubspec.yaml'],
+          'dead modules removes only its unused dev dependency');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
     // Reverse the exact spiral additions for these historical prefix checks.
     var pubspec = File('pubspec.yaml').readAsStringSync();
+    // #147 removed one unused dev dependency. Put it back for the same
+    // historical prefix checks.
+    if (!pubspec.contains(deadModulesRemovedDependency)) {
+      const next = '  flutter_lints: ';
+      visualRequire(
+          ordered.every((s) => s['task'] != deadModulesTask) ||
+              pubspec.contains(next),
+          'dead modules pubspec anchor');
+      pubspec =
+          pubspec.replaceFirst(next, '$deadModulesRemovedDependency$next');
+    }
     if (pubspec.contains(sacksRegistration)) {
       pubspec = pubspec
           .replaceFirst(sacksRegistration, '')

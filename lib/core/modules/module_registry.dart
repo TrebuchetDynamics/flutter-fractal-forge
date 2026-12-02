@@ -27,7 +27,6 @@ import 'package:flutter_fractals/core/modules/fractals/julia_dual_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/julia_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/juliabulb_3d_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/mandelbox_module.dart';
-import 'package:flutter_fractals/core/modules/fractals/mandelbulb_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/nova_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/number_wall_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/langton_ant_module.dart';
@@ -87,11 +86,8 @@ class ModuleRegistry {
   static List<FractalModule> _buildAll() {
     // IDs already in the escape-time catalog (built declaratively).
     // Defensive de-duplication keeps registry stable even if the catalog
-    // accidentally contains repeated ids. Phoenix is purpose-built below; do
-    // not keep the generic catalog module around just to override it later.
-    final catalogModules = _dedupeById(buildEscapeTimeCatalogModules())
-        .where((m) => m.id != 'phoenix')
-        .toList(growable: false);
+    // accidentally contains repeated ids.
+    final catalogModules = _dedupeById(buildEscapeTimeCatalogModules());
     final catalogIds = catalogModules.map((m) => m.id).toSet();
 
     // Custom modules with special params/uniforms
@@ -109,8 +105,6 @@ class ModuleRegistry {
       buildNumberWallModule(),
       // Nova needs relaxation param instead of bailout
       if (!catalogIds.contains('nova')) buildNovaModule(),
-      // Mandelbulb is 3D with rotation uniforms
-      if (!catalogIds.contains('mandelbulb')) buildMandelbulbModule(),
       // Mandelbox is 3D with box-fold + sphere-fold DE
       if (!catalogIds.contains('mandelbox')) buildMandelboxModule(),
       // Hydrogen orbital is a volumetric density renderer with custom controls.

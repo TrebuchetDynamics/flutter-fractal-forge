@@ -1081,14 +1081,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     category: 'Escape-Time',
   ),
   EscapeTimeConfig(
-    id: 'phoenix',
-    name: 'Phoenix',
-    shaderAsset: 'shaders/escape_time_family/core/phoenix_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
-  ),
-  EscapeTimeConfig(
     id: 'picard_mann_newton',
     name: 'Picard Mann Newton',
     shaderAsset: 'shaders/root_finding/picard_mann_newton_gpu.frag',

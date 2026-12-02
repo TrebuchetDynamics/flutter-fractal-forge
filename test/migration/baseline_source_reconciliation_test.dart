@@ -244,6 +244,7 @@ void main() {
       numberWallGenerationTask,
       fluidWarpRetryTask,
       keepUnreadableEntriesTask,
+      deadModulesTask,
       cpuFallbackFramingTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -339,6 +340,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == fluidWarpRetryTask);
     final keepUnreadableEntries =
         candidates.singleWhere((s) => s['task'] == keepUnreadableEntriesTask);
+    final deadModules =
+        candidates.singleWhere((s) => s['task'] == deadModulesTask);
     final cpuFallbackFraming =
         candidates.singleWhere((s) => s['task'] == cpuFallbackFramingTask);
     expect(
@@ -398,6 +401,7 @@ void main() {
         numberWallGeneration,
         fluidWarpRetry,
         keepUnreadableEntries,
+        deadModules,
         cpuFallbackFraming,
       ]);
       for (final id in maps.keys.cast<String>()) {

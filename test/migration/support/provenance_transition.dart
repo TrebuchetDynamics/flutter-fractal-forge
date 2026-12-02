@@ -356,6 +356,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == numberWallGenerationTask ||
           s['task'] == fluidWarpRetryTask ||
           s['task'] == keepUnreadableEntriesTask ||
+          s['task'] == deadModulesTask ||
           s['task'] == cpuFallbackFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

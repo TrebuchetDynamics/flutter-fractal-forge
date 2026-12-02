@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
-import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart'
-    hide AppSheetScaffold;
+import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_fractals/shared/widgets/app_sheet_actions.dart';
-import 'package:flutter_fractals/shared/widgets/app_sheet_scaffold.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Covers the shared modal frame and footer that feature sheets now reuse.

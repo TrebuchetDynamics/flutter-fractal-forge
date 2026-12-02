@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../a11y/shared/permission_test_harness.dart';
 import '../helpers/localized_material_app.dart';
 
 void main() {
@@ -22,7 +21,6 @@ void main() {
     setUp(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferences.setMockInitialValues({});
-      installDenyAllPermissionsHandler();
       presetStore = await PresetStore.create();
       accessibilityService = await AccessibilityService.create();
       rendererSettingsService = await RendererSettingsService.create();

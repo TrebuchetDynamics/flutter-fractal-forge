@@ -37,6 +37,8 @@ class CatalogRepository {
       for (final config in escapeTimeCatalog) config.id: config.category,
       for (final config in raymarched3DCatalog) config.id: config.category,
       'hydrogen_orbital': 'Scientific Visualization',
+      // Phoenix is a custom module with no catalog config.
+      'phoenix': 'Escape-Time',
       'number_wall': 'Number Walls',
     };
     final performanceIds =

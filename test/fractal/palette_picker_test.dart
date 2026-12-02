@@ -17,7 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../a11y/shared/permission_test_harness.dart';
 import '../helpers/overflow_guard.dart';
 
 void main() {
@@ -35,7 +34,6 @@ void main() {
       TestWidgetsFlutterBinding.ensureInitialized();
       paletteDisposed = false;
       SharedPreferences.setMockInitialValues({});
-      installDenyAllPermissionsHandler();
       registry = ModuleRegistry();
       controller = FractalController(registry);
       presetStore = await PresetStore.create();
