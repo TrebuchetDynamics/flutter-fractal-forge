@@ -358,6 +358,9 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == keepUnreadableEntriesTask ||
           s['task'] == deadModulesTask ||
           s['task'] == cpuFallbackFramingTask ||
+          s['task'] == cpuRefineAfterChangeTask ||
+          s['task'] == cpuSlowModePublishTask ||
+          s['task'] == cpuBlackFallbackTask ||
           s['task'] == attractorTrajectoryPanTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

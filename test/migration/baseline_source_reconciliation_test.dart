@@ -246,6 +246,9 @@ void main() {
       keepUnreadableEntriesTask,
       deadModulesTask,
       cpuFallbackFramingTask,
+      cpuRefineAfterChangeTask,
+      cpuSlowModePublishTask,
+      cpuBlackFallbackTask,
       attractorTrajectoryPanTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -345,6 +348,12 @@ void main() {
         candidates.singleWhere((s) => s['task'] == deadModulesTask);
     final cpuFallbackFraming =
         candidates.singleWhere((s) => s['task'] == cpuFallbackFramingTask);
+    final cpuRefineAfterChange =
+        candidates.singleWhere((s) => s['task'] == cpuRefineAfterChangeTask);
+    final cpuSlowModePublish =
+        candidates.singleWhere((s) => s['task'] == cpuSlowModePublishTask);
+    final cpuBlackFallback =
+        candidates.singleWhere((s) => s['task'] == cpuBlackFallbackTask);
     final attractorTrajectoryPan =
         candidates.singleWhere((s) => s['task'] == attractorTrajectoryPanTask);
     expect(
@@ -406,6 +415,9 @@ void main() {
         keepUnreadableEntries,
         deadModules,
         cpuFallbackFraming,
+        cpuRefineAfterChange,
+        cpuSlowModePublish,
+        cpuBlackFallback,
         attractorTrajectoryPan,
       ]);
       for (final id in maps.keys.cast<String>()) {

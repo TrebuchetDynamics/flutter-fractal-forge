@@ -10,7 +10,6 @@ import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/param_reader.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import '../validation/render_validation.dart';
-import '../validation/convergence_detector.dart';
 import 'formulas/cpu_iterators.dart';
 import 'math/cpu_viewport_mapping.dart';
 import 'pipeline/cpu_iteration_budget.dart';
@@ -38,6 +37,11 @@ class CpuFractalRenderer extends StatefulWidget {
   /// Called when slow mode active state changes.
   final ValueChanged<bool>? onSlowModeActiveChanged;
 
+  /// Receives every tile request just before it goes to the worker, so a test
+  /// can see which view and which part of the frame the renderer asks for.
+  @visibleForTesting
+  static void Function(CpuTileRenderRequest request)? debugOnTileRequest;
+
   const CpuFractalRenderer({
     super.key,
     required this.module,
@@ -61,9 +65,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
   RenderCheckResult? _lastValidation;
 
   // Convergence detection for adaptive iteration adjustment.
-  final ConvergenceDetector _convergenceDetector = const ConvergenceDetector();
-  Uint8List? _previousFrameBuffer;
-  bool _isConverged = false;
 
   CpuTileWorker? _worker;
 
@@ -124,50 +125,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
 
   void _markInteraction() {
     _lastInteractionAt = DateTime.now();
-    // Reset convergence state on new interaction.
-    _isConverged = false;
-  }
-
-  /// Checks frame-to-frame convergence and updates iteration budget.
-  /// Returns adjusted iteration count based on convergence result.
-  int _checkConvergence(
-      Uint8List currentBuffer, int width, int height, int currentIterations) {
-    final prev = _previousFrameBuffer;
-
-    if (prev == null || prev.length != currentBuffer.length) {
-      // First frame - store and return current iterations.
-      _previousFrameBuffer = Uint8List.fromList(currentBuffer);
-      _isConverged = false;
-      return currentIterations;
-    }
-
-    // Compare with previous frame.
-    final result = _convergenceDetector.detect(
-      previous: prev,
-      current: currentBuffer,
-      width: width,
-      height: height,
-      currentIterations: currentIterations,
-    );
-
-    // Store current buffer for next comparison.
-    _previousFrameBuffer = Uint8List.fromList(currentBuffer);
-    _isConverged = result.converged;
-
-    // Log convergence state in debug mode.
-    if (kDebugMode && result.changeRatio > 0.01) {
-      AppLogger.instance.debug('renderer', 'CPU convergence', data: {
-        'converged': result.converged,
-        'changeRatio': result.changeRatio,
-        'iterations': currentIterations,
-        'suggestedIterations': result.suggestedIterations,
-      });
-    }
-
-    // Use suggested iterations for next render if not converged.
-    return widget.module.id == 'fibonacci_complex_julia'
-        ? currentIterations
-        : result.suggestedIterations.clamp(50, _iterationMaxForModule());
   }
 
   bool _shouldStillBeInteracting() {
@@ -188,9 +145,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         // Still moving; we'll get rescheduled by later updates.
         return;
       }
-      // Skip refine pass if the preview frame already converged — no
-      // visible change would result from the extra CPU work.
-      if (_isConverged) return;
       _renderRefine();
     });
   }
@@ -319,6 +273,7 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
       final worker = _worker;
       if (worker == null)
         return CpuRenderFrame(rgba: full, width: width, height: height);
+      CpuFractalRenderer.debugOnTileRequest?.call(req);
       final resp = await worker.renderTile(req);
 
       // Blit tile into full buffer.
@@ -421,42 +376,9 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         },
       );
 
-      // Ensure user always sees something.
-      if (_isNearlyBlack(frame.rgba)) {
-        final fallback = _fallbackView(widget.module);
-        final req = CpuTileRenderRequest(
-          moduleId: widget.module.id,
-          power: readDouble(widget.state.params, 'power', 2),
-          panX: fallback.$1.x,
-          panY: fallback.$1.y,
-          zoom: fallback.$2,
-          iterations: iterations,
-          bailout: control,
-          juliaCX: juliaC.x,
-          juliaCY: juliaC.y,
-          fullWidth: w,
-          fullHeight: h,
-          x0: 0,
-          y0: 0,
-          w: w,
-          h: h,
-          sampleCount: 1,
-        );
-        final worker = _worker;
-        if (worker != null) {
-          final resp = await worker.renderTile(req);
-          frame = CpuRenderFrame(rgba: resp.rgba, width: w, height: h);
-        }
-      }
-
       final img = await frame.toImage();
 
       if (isPreview) {
-        // Always run convergence check after preview pass.
-        // On first frame _checkConvergence stores the buffer and returns;
-        // on subsequent frames it compares and updates _isConverged.
-        _checkConvergence(frame.rgba, frame.width, frame.height, iterations);
-
         // Optional validation only in debug builds.
         RenderCheckResult? validation;
         if (kDebugMode) {
@@ -575,10 +497,14 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
               zoom: widget.state.view.zoom,
             );
 
-      // Match the existing row 0/8/16/... publication cadence while batching
-      // the intervening rows into one isolate request. This removes thousands
-      // of mobile IPC round trips from a high-resolution slow-mode render.
+      // Batch rows 0, then 8 at a time, into one isolate request each. This
+      // removes thousands of mobile IPC round trips from a high-resolution
+      // slow-mode render.
       var row = 0;
+      // Decoding and uploading the full buffer is the costly part of a
+      // publish, so publish row 0, then on the tiled pass's 80 ms throttle,
+      // and always after the last batch.
+      DateTime? lastPublish;
       while (row < h) {
         if (!mounted || job != _job) {
           _setSlowModeActive(false);
@@ -613,6 +539,7 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
           _setSlowModeActive(false);
           return;
         }
+        CpuFractalRenderer.debugOnTileRequest?.call(req);
         final resp = await worker.renderTile(req);
 
         final dstOffset = row * w * 4;
@@ -622,6 +549,15 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
           resp.rgba,
         );
 
+        row += tileHeight;
+        final now = DateTime.now();
+        final last = lastPublish;
+        if (last != null &&
+            row < h &&
+            now.difference(last) <= const Duration(milliseconds: 80)) {
+          continue;
+        }
+        lastPublish = now;
         final img =
             await CpuRenderFrame(rgba: buffer, width: w, height: h).toImage();
         if (!mounted || job != _job) {
@@ -638,7 +574,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         });
         oldImage?.dispose();
         widget.onPartial?.call();
-        row += tileHeight;
       }
 
       if (mounted && job == _job) {
@@ -656,26 +591,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         });
       }
     }
-  }
-
-  bool _isNearlyBlack(Uint8List rgba) {
-    final totalPixels = rgba.length ~/ 4;
-    final threshold = (totalPixels * 0.005).ceil();
-    int nonBlack = 0;
-    for (int i = 0; i < rgba.length; i += 4) {
-      if (rgba[i] > 8 || rgba[i + 1] > 8 || rgba[i + 2] > 8) {
-        nonBlack++;
-        if (nonBlack >= threshold) return false;
-      }
-    }
-    return true;
-  }
-
-  (Vector2, double) _fallbackView(FractalModule module) {
-    // Prefer each module's curated default preset (stable fallback baseline).
-    final view = module.defaultPreset.view;
-    final zoom = view.zoom > 0 ? view.zoom : 1.0;
-    return (Vector2(view.pan.x, view.pan.y), zoom);
   }
 
   int _iterationMaxForModule() {

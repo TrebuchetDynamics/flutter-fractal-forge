@@ -168,6 +168,28 @@ const cpuFallbackFramingPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const cpuRefineAfterChangeTask = 'CPU-REFINE-AFTER-CHANGE-149';
+const cpuRefineAfterChangePaths = [
+  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// The CPU renderer no longer imports the convergence detector, so the two
+// maps that follow the renderer's import graph no longer reach it.
+const cpuRefineAfterChangeRemovedPath =
+    'lib/features/renderer/validation/convergence_detector.dart';
+const cpuSlowModePublishTask = 'CPU-SLOW-MODE-PUBLISH-152';
+const cpuSlowModePublishPaths = [
+  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const cpuBlackFallbackTask = 'CPU-BLACK-FALLBACK-153';
+const cpuBlackFallbackPaths = [
+  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
 const attractorTrajectoryPanPaths = [
   'lib/features/renderer/widgets/canvas/attractor_trajectory_canvas.dart',
@@ -559,6 +581,9 @@ void validateVisualStage(Map stage) {
     keepUnreadableEntriesTask => keepUnreadableEntriesPaths,
     deadModulesTask => deadModulesPaths,
     cpuFallbackFramingTask => cpuFallbackFramingPaths,
+    cpuRefineAfterChangeTask => cpuRefineAfterChangePaths,
+    cpuSlowModePublishTask => cpuSlowModePublishPaths,
+    cpuBlackFallbackTask => cpuBlackFallbackPaths,
     attractorTrajectoryPanTask => attractorTrajectoryPanPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -709,6 +734,9 @@ void validateVisualStage(Map stage) {
       stage['task'] == keepUnreadableEntriesTask ||
       stage['task'] == deadModulesTask ||
       stage['task'] == cpuFallbackFramingTask ||
+      stage['task'] == cpuRefineAfterChangeTask ||
+      stage['task'] == cpuSlowModePublishTask ||
+      stage['task'] == cpuBlackFallbackTask ||
       stage['task'] == attractorTrajectoryPanTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -778,6 +806,13 @@ void validateVisualStage(Map stage) {
             if (entry.key == 'physical-events') deadModulesRemovedPath,
           }),
           'dead modules removed binding');
+    } else if (stage['task'] == cpuRefineAfterChangeTask) {
+      visualRequire(
+          _equal.equals(removed, {
+            if (entry.key == 'physical-events' || entry.key == 'reference')
+              cpuRefineAfterChangeRemovedPath,
+          }),
+          'CPU refine removed binding');
     } else {
       visualRequire(removed.isEmpty, 'removed binding');
     }

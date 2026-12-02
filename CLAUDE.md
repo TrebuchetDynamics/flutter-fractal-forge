@@ -50,3 +50,14 @@ This section localizes the Karpathy guardrails for `workspace-sidon/trebuchet-dy
 - Surgical boundary: do not rely on visual vibes; validate rendering numerically and describe results in screen-reader-friendly text.
 - Stop and ask when: a visual requirement lacks measurable acceptance criteria or accessibility impact is uncertain.
 <!-- karpathy-project-adjustment:end -->
+
+## Third-party content and attribution
+
+Everything that we did not write ourselves needs a row in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) in the same change: code,
+shaders, formulas, palettes, images, fonts, text and data, and also techniques,
+papers and visual ideas that were used without copying. Do not copy material
+before you have read its licence. The allowed licences, the steps for a
+Shadertoy shader and the clean-room steps are in
+[docs/engineering/third-party-content.md](docs/engineering/third-party-content.md).
+`flutter test test/docs/third_party_notices_test.dart` checks the registry.
