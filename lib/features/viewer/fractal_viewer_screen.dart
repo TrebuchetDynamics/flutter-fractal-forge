@@ -1875,7 +1875,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         kaleidoscopeMirror: activeController.kaleidoscopeMirror,
                         looperPlaying: _looperController?.isPlaying ?? false,
                         looperAvailable: _looperController != null &&
-                            activeController.module.id != 'langton_ant',
+                            !activeController.module.hidesEffectControls,
                         canGoPreviousFractal:
                             context.watch<HistoryProvider?>()?.canGoBack ??
                                 false,
