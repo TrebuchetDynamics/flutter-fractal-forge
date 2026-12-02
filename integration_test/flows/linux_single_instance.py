@@ -24,7 +24,7 @@ binary = Path(sys.argv[1]).resolve(strict=True)
 
 def windows():
     tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True, timeout=5)
-    return re.findall(r'^\s*(0x[0-9a-f]+) "flutter_fractals":', tree, re.MULTILINE)
+    return re.findall(r'^\s*(0x[0-9a-f]+) "Fractal Forge":', tree, re.MULTILINE)
 
 
 def observe_until(condition, seconds):
