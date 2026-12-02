@@ -93,7 +93,7 @@ void main() {
 
     expect(find.text('Laboratorio de incertidumbre fractal'), findsOneWidget);
     expect(
-      find.text('Finite numerical experiment—not a mathematical proof.'),
+      find.text('Experimento numérico finito, no una demostración matemática.'),
       findsOneWidget,
     );
     expect(find.text('Profundidad de recursión: 2'), findsOneWidget);
