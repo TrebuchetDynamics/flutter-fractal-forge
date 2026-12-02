@@ -1,6 +1,7 @@
 import 'package:flutter_fractals/core/models/fractal_preset.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,20 @@ void main() {
       expect(decision.reason,
           ViewerRandomFractalCandidateReason.performanceFractal);
       expect(decision.isEligible, isFalse);
+    });
+
+    test('uses catalog categories for the chooser and candidate filter', () {
+      final registry = ModuleRegistry();
+      const category = 'Procedural and artistic systems';
+      expect(viewerRandomCategories(registry), contains(category));
+
+      final candidates = viewerRandomFractalCandidates(
+        registry,
+        currentModuleId: 'mandelbrot',
+        allowedCategories: {category},
+      );
+      expect(candidates.map((module) => module.id),
+          contains('kaleidoscope_basic'));
     });
 
     test('excludes debug diagnostic modules from random navigation', () {

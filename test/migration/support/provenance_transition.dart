@@ -364,6 +364,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == attractorTrajectoryPanTask ||
           s['task'] == rootFinderDivergenceTask ||
           s['task'] == batchExportGalleryTask ||
+          s['task'] == randomCategorySourceTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
