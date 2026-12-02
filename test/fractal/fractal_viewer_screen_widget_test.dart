@@ -12,7 +12,6 @@ import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
-import 'package:flutter_fractals/core/modules/fractal_mathematics.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_worker.dart';
@@ -21,6 +20,7 @@ import 'package:flutter_fractals/core/services/platform/accessibility_service.da
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/services/storage/history_store.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
@@ -3277,19 +3277,30 @@ void main() {
           .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
       await tester.pumpAndSettle();
       expect(find.text('Random categories'), findsOneWidget);
-      final categories = <String>{
-        for (final module in registry.modules)
-          if (!module.shaderAsset.startsWith('shaders/diagnostic/') &&
-              !module.id.startsWith('test_'))
-            FractalMathematics.forModule(module).family,
-      }.toList()
-        ..sort();
-      expect(categories.length, greaterThan(1));
-      final target = categories.first;
+      final catalog = CatalogRepository.fromFamilies(
+        coreModules: registry.modules,
+      );
+      final categoriesById = {
+        for (final entry in catalog.entries)
+          if (ViewerRandomFractalCandidate.fromModule(
+            entry.module,
+            currentModuleId: '',
+          ).isEligible)
+            entry.module.id: entry.category,
+      };
+      const target = 'Procedural and artistic systems';
       final tiles = tester
           .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
           .toList();
-      expect(tiles, hasLength(categories.length));
+      expect(find.byKey(const ValueKey('randomCategory:$target')),
+          findsOneWidget);
+      // Keep even Unclassified when the core catalog has eligible entries in it.
+      final expectedKeys = {
+        for (final category in categoriesById.values)
+          ValueKey('randomCategory:$category'),
+      };
+      expect(tiles, hasLength(expectedKeys.length));
+      expect(tiles.map((tile) => tile.key).toSet(), expectedKeys);
       for (final tile in tiles) {
         final key = tile.key! as ValueKey<String>;
         if (key.value == 'randomCategory:$target') continue;
@@ -3301,12 +3312,28 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       for (var i = 0; i < 3; i++) {
+        final previousId = controller.module.id;
         await tester.tap(find.byKey(const ValueKey('viewerRandomFractalFab')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 700));
-        expect(FractalMathematics.forModule(controller.module).family, target);
+        expect(controller.module.id, isNot(previousId));
+        expect(categoriesById[controller.module.id], target);
         historyProvider.cancelPendingRecord();
       }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('random category labels use the Spanish catalog translation',
+        (tester) async {
+      await tester.pumpWidget(buildTestWidget(locale: const Locale('es')));
+      await tester.pumpAndSettle();
+      await tester
+          .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sistemas procedurales y artísticos'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
     });
 

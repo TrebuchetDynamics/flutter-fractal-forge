@@ -242,6 +242,13 @@ const exportWorkerExitPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const randomCategorySourceTask = 'RANDOM-CATEGORY-SOURCE-163';
+const randomCategorySourcePaths = [
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/navigation/viewer_interactions.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -698,6 +705,7 @@ void validateVisualStage(Map stage) {
     batchExportContinueTask => batchExportContinuePaths,
     contactSheetMemoryTask => contactSheetMemoryPaths,
     exportWorkerExitTask => exportWorkerExitPaths,
+    randomCategorySourceTask => randomCategorySourcePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -856,7 +864,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == polyhedralIfsBudgetTask ||
       stage['task'] == batchExportContinueTask ||
       stage['task'] == contactSheetMemoryTask ||
-      stage['task'] == exportWorkerExitTask;
+      stage['task'] == exportWorkerExitTask ||
+      stage['task'] == randomCategorySourceTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
