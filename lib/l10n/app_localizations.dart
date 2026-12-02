@@ -560,6 +560,18 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get batchExportDone;
 
+  /// No description provided for @batchExportPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{exported} of {total} exported'**
+  String batchExportPartial(int exported, int total);
+
+  /// No description provided for @batchExportGalleryCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} image not copied to the gallery (saved in the app folder only).} other{{count} images not copied to the gallery (saved in the app folder only).}}'**
+  String batchExportGalleryCopyFailed(int count);
+
   /// No description provided for @batchExportNoPresets.
   ///
   /// In en, this message translates to:

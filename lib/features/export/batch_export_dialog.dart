@@ -166,7 +166,20 @@ class _BatchExportDialogState extends State<BatchExportDialog> {
       setState(() {
         _outDir = result.directory;
         _contactSheet = result.contactSheet;
-        _status = _cancelled ? l10n.batchExportCancelled : l10n.batchExportDone;
+        final String completionStatus;
+        if (_cancelled) {
+          completionStatus = l10n.batchExportCancelled;
+        } else if (result.failedItems > 0) {
+          final exported = result.items.length;
+          completionStatus =
+              l10n.batchExportPartial(exported, exported + result.failedItems);
+        } else {
+          completionStatus = l10n.batchExportDone;
+        }
+        final failures = result.galleryCopyFailures;
+        _status = failures > 0
+            ? '$completionStatus. ${l10n.batchExportGalleryCopyFailed(failures)}'
+            : completionStatus;
         _progress = 1.0;
       });
     } on ExportCancelledException {
@@ -262,8 +275,6 @@ class _BatchExportDialogState extends State<BatchExportDialog> {
                           children: [
                             Text(
                               _status,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodyMedium.copyWith(
                                 color: AppColors.textSecondary,
                               ),

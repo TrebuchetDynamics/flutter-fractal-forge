@@ -196,6 +196,40 @@ const attractorTrajectoryPanPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const rootFinderDivergenceTask = 'ROOT-FINDER-DIVERGENCE-154';
+const rootFinderDivergencePaths = [
+  'shaders/root_finding/durand_kerner_gpu.frag',
+  'shaders/root_finding/ehrlich_aberth_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const batchExportGalleryTask = 'BATCH-EXPORT-GALLERY-157';
+const batchExportGalleryPaths = [
+  'lib/core/services/export/batch_export_service.dart',
+  'lib/core/services/export/export_service.dart',
+  'lib/features/export/batch_export_dialog.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const polyhedralIfsBudgetTask = 'POLYHEDRAL-IFS-BUDGET-156';
+const polyhedralIfsBudgetPaths = [
+  'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const batchExportContinueTask = 'BATCH-EXPORT-CONTINUE-159';
+const batchExportContinuePaths = [
+  'lib/core/services/export/batch_export_service.dart',
+  'lib/features/export/batch_export_dialog.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const exportWorkerExitTask = 'EXPORT-WORKER-EXIT-161';
 const exportWorkerExitPaths = [
   'lib/core/services/export/export_worker.dart',
@@ -652,6 +686,10 @@ void validateVisualStage(Map stage) {
     cpuSlowModePublishTask => cpuSlowModePublishPaths,
     cpuBlackFallbackTask => cpuBlackFallbackPaths,
     attractorTrajectoryPanTask => attractorTrajectoryPanPaths,
+    rootFinderDivergenceTask => rootFinderDivergencePaths,
+    batchExportGalleryTask => batchExportGalleryPaths,
+    polyhedralIfsBudgetTask => polyhedralIfsBudgetPaths,
+    batchExportContinueTask => batchExportContinuePaths,
     exportWorkerExitTask => exportWorkerExitPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -806,6 +844,10 @@ void validateVisualStage(Map stage) {
       stage['task'] == cpuSlowModePublishTask ||
       stage['task'] == cpuBlackFallbackTask ||
       stage['task'] == attractorTrajectoryPanTask ||
+      stage['task'] == rootFinderDivergenceTask ||
+      stage['task'] == batchExportGalleryTask ||
+      stage['task'] == polyhedralIfsBudgetTask ||
+      stage['task'] == batchExportContinueTask ||
       stage['task'] == exportWorkerExitTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

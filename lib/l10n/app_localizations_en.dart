@@ -268,6 +268,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batchExportDone => 'Done';
 
   @override
+  String batchExportPartial(int exported, int total) {
+    return '$exported of $total exported';
+  }
+
+  @override
+  String batchExportGalleryCopyFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count images not copied to the gallery (saved in the app folder only).',
+      one:
+          '$count image not copied to the gallery (saved in the app folder only).',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get batchExportNoPresets => 'No presets to export.';
 
   @override
