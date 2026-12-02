@@ -1,6 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/onboarding/splash_screen.dart';
+import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -12,6 +18,7 @@ Future<void> _mountSplash(
   FractalSplashScreen splash, {
   bool disableAnimations = false,
   AccessibilityService? accessibility,
+  ModuleRegistry? registry,
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       FakeAccessibilityFeatures(disableAnimations: disableAnimations);
@@ -36,6 +43,9 @@ Future<void> _mountSplash(
       child: app,
     );
   }
+  if (registry != null) {
+    app = Provider<ModuleRegistry>.value(value: registry, child: app);
+  }
   await tester.pumpWidget(app);
 }
 
@@ -58,6 +68,57 @@ Future<void> _expectMotion(WidgetTester tester, bool animated) async {
 
 void main() {
   group('FractalSplashScreen', () {
+    test('selects only allowlisted 2D modules across seeds', () {
+      final registry = ModuleRegistry();
+      for (final id in splashFractalModuleIds) {
+        expect(registry.byId(id).dimension, FractalDimension.twoD, reason: id);
+      }
+      for (var seed = 0; seed < 32; seed++) {
+        final module = pickSplashFractalModule(registry, math.Random(seed));
+        expect(splashFractalModuleIds, contains(module?.id),
+            reason: 'seed $seed');
+      }
+    });
+
+    testWidgets('renders an allowlisted module with its default parameters',
+        (tester) async {
+      final registry = ModuleRegistry();
+      var finished = false;
+      final splash = FractalSplashScreen(onFinished: () => finished = true);
+      await _mountSplash(tester, splash, registry: registry);
+      const elapsed = Duration(seconds: 1);
+      await tester.pump(elapsed);
+
+      final controller = Provider.of<FractalController>(
+        tester.element(find.byType(FractalRenderer)),
+        listen: false,
+      );
+      expect(splashFractalModuleIds, contains(controller.module.id));
+      final defaults = FractalController(registry)
+        ..selectModule(controller.module, animate: false);
+      addTearDown(defaults.dispose);
+      expect(controller.params, defaults.params);
+      await tester.pump(splash.duration - elapsed);
+      expect(finished, isTrue);
+    });
+
+    testWidgets('uses the fallback when no allowlisted module is registered',
+        (tester) async {
+      final registry = ModuleRegistry();
+      registry.modules.removeWhere(
+        (module) => splashFractalModuleIds.contains(module.id),
+      );
+      var finished = false;
+      final splash = FractalSplashScreen(onFinished: () => finished = true);
+      await _mountSplash(tester, splash, registry: registry);
+
+      expect(find.byType(FractalRenderer), findsNothing);
+      expect(_decorationAngle(tester), 0);
+      expect(find.text('FRACTAL FORGE'), findsOneWidget);
+      await tester.pump(splash.duration);
+      expect(finished, isTrue);
+    });
+
     testWidgets('shows title and finishes within three seconds',
         (tester) async {
       var finished = false;
