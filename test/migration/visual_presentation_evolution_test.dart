@@ -189,6 +189,17 @@ void main() {
     expect(stage['compiled_artifacts'], isEmpty);
   });
 
+  test('Sculpture batch 4 follows the Polyhedral IFS web index stage', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage = stages.last;
+    expect(stage['task'], sculptureGalleryBatch4Task);
+    expect(stages[stages.length - 2]['task'], polyhedralIfsWebIndexTask);
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], sculptureGalleryBatch4ModuleIds);
+    expect(stage['added_paths'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
   test('Apollonian GPU hang fix is adjacent and source-only', () {
     final stages = orderedVisualStages(readVisualStages());
     final prior = stages.singleWhere((s) => s['task'] == sacksSpiralTask);

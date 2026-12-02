@@ -21,6 +21,12 @@ precision highp float;
 //  12  Inverted Menger      Menger sponge under sphere inversion
 //  13  Menger geode         Menger sponge cut by a sphere, uPower = cut radius
 //  14  Recursive pagoda     twisted slab spawning 4 towers, twist uPower degrees
+//  15  Pythagoras cube tree four tilted half-size cubes per cube, tilt uPower
+//  16  Coiled coil          coil on a coil on a ring, uPower turns per turn
+//  17  Recursive cube frame box frames on every corner, ratio uPower
+//  18  Snow crystal         six-fold dendrite plate, branch point uPower
+//  19  Recursive aqueduct   arch tiers, uPower times more arches per tier
+//  20  Puzzle ball          concentric pierced shells, window angle uPower
 //
 // Uniform layout matches the shared Raymarched3D contract.
 uniform float uTime;          // 0
@@ -377,6 +383,213 @@ float mountainsDE(vec3 p, int iters) {
     return max((p.y - h) * 0.4, abs(p.x) > 2.2 || abs(p.z) > 2.2 ? max(abs(p.x), abs(p.z)) - 2.2 : -1e9);
 }
 
+// ── 15: Pythagoras cube tree ─────────────────────────────────────────
+// A cube trunk carries four half-size cubes on the quadrants of its top
+// face, each tilted outward by uPower degrees and turned 45 degrees, and so
+// on: a 3D take on the Pythagoras tree.
+float pythagorasCubeTreeDE(vec3 p, int iters) {
+    float tilt = clamp(uPower, 0.0, 60.0) * PI / 180.0;
+    float k = 0.5;
+    float s = 1.0;
+    p.y += 1.0;
+    float d = boxSDF3(p - vec3(0.0, 0.5, 0.0), vec3(0.5));
+    float depth = 0.0;
+    for (int i = 0; i < 10; i++) {
+        if (i >= iters) break;
+        p.y -= 1.0;
+        p.xz = abs(p.xz);
+        p.xz = rot2(p.xz, -PI / 4.0);
+        p.x -= 0.3536;
+        p.xy = rot2(p.xy, tilt);
+        p /= k;
+        s *= k;
+        float di = boxSDF3(p - vec3(0.0, 0.5, 0.0), vec3(0.5)) * s;
+        if (di < d) { d = di; depth = float(i + 1); }
+    }
+    gTrap = depth / max(float(iters), 1.0);
+    return d;
+}
+
+// ── 16: Coiled coil ──────────────────────────────────────────────────
+// A wire coiled around a coil around a ring. Each level has a core curve with
+// local coordinates: arc length s and a cross-section c. The next wire is a
+// helix on the cylinder of radius r around that core, angle k s + phase.
+// Unwrapping the cylinder surface, (U, V) = (s, r theta), the helix is a line
+// of slope r k; the point's offset dv from that line gives the next level's
+// arc length and cross-section (a moving frame, curvature ignored). The first
+// coil makes 16 turns around the ring and every later wire makes uPower turns
+// per turn of its core; integer turns keep the wire closed across the seam.
+// Far from a level's envelope (radius "reach") its plain distance is used.
+float coiledCoilDE(vec3 p, int iters) {
+    float n = floor(clamp(uPower, 6.0, 20.0) + 0.5);
+    int levels = int(clamp(float(iters), 1.0, 3.0));
+    float ratio = 0.28;
+    float r = 0.25;
+    float tube = 0.35 * r * pow(ratio, float(levels - 1));
+    float reach = tube;
+    for (int i = 0; i < 3; i++) {
+        if (i >= levels) break;
+        reach += r;
+        r *= ratio;
+    }
+    float s = atan(p.z, p.x);
+    vec2 c = vec2(length(p.xz) - 1.0, p.y);
+    float k = 16.0;
+    r = 0.25;
+    for (int i = 0; i < 3; i++) {
+        if (i >= levels) break;
+        float rho = length(c);
+        float coarse = rho - reach;
+        if (coarse > 0.1 * reach) {
+            gTrap = float(i) / float(levels);
+            return coarse * 0.8;
+        }
+        float theta = atan(c.y, c.x);
+        float w = theta - k * s - 1.3 * float(i);
+        w = mod(w + PI, 2.0 * PI) - PI;
+        float dv = r * w;
+        float L = sqrt(1.0 + r * k * r * k);
+        s = s * L + dv * r * k / L;
+        c = vec2(rho - r, dv / L);
+        reach -= r;
+        k = n * k / L;
+        r *= ratio;
+    }
+    gTrap = 0.5 + 0.5 * sin(atan(c.y, c.x));
+    return (length(c) - tube) * 0.8;
+}
+
+// ── 17: Recursive cube frame ─────────────────────────────────────────
+// Square-section edges of a cube (box frame), with a frame scaled by uPower
+// centred on every corner, recursively.
+float boxFrameSDF(vec3 p, vec3 b, float e) {
+    p = abs(p) - b;
+    vec3 q = abs(p + e) - e;
+    return min(min(
+        length(max(vec3(p.x, q.y, q.z), 0.0)) + min(max(p.x, max(q.y, q.z)), 0.0),
+        length(max(vec3(q.x, p.y, q.z), 0.0)) + min(max(q.x, max(p.y, q.z)), 0.0)),
+        length(max(vec3(q.x, q.y, p.z), 0.0)) + min(max(q.x, max(q.y, p.z)), 0.0));
+}
+
+float cubeFrameDE(vec3 p, int iters) {
+    float k = clamp(uPower, 0.3, 0.55);
+    float s = 1.0;
+    float d = boxFrameSDF(p, vec3(1.0), 0.07);
+    float depth = 0.0;
+    for (int i = 0; i < 8; i++) {
+        if (i >= iters) break;
+        p = (abs(p) - vec3(1.0)) / k;
+        s *= k;
+        float di = boxFrameSDF(p, vec3(1.0), 0.07) * s;
+        if (di < d) { d = di; depth = float(i + 1); }
+    }
+    gTrap = depth / max(float(iters), 1.0);
+    return d;
+}
+
+// ── 18: Snow crystal ─────────────────────────────────────────────────
+// Six-fold dendrite in the xy plane: fold into a 30 degree wedge around +x,
+// draw the arm, then recurse with a smaller six-armed star centred at
+// uPower along the arm. Plate thickness shrinks with each level.
+float snowCrystalDE(vec3 p, int iters) {
+    float x0 = clamp(uPower, 0.4, 0.8);
+    float k = clamp(0.9 - x0, 0.2, 0.45);
+    float s = 1.0;
+    float sector = PI / 3.0;
+    float d = 1e9;
+    float depth = 0.0;
+    vec2 q = p.xy;
+    float z = p.z;
+    for (int i = 0; i < 9; i++) {
+        if (i > iters) break;
+        float a = atan(q.y, q.x);
+        a = abs(mod(a + 0.5 * sector, sector) - 0.5 * sector);
+        q = length(q) * vec2(cos(a), sin(a));
+        float arm = length(vec2(q.x - clamp(q.x, 0.0, 1.0), q.y)) - 0.045;
+        if (i == 0) {
+            // Hexagonal centre plate.
+            float hex = max(q.x * 0.8660254 + q.y * 0.5, q.x) - 0.22;
+            arm = min(arm, hex);
+        }
+        vec2 w = vec2(arm, abs(z) - 0.05);
+        float di = (min(max(w.x, w.y), 0.0) + length(max(w, vec2(0.0)))) * s;
+        if (di < d) { d = di; depth = float(i); }
+        q = (q - vec2(x0, 0.0)) / k;
+        z /= k;
+        s *= k;
+    }
+    gTrap = depth / max(float(iters), 1.0);
+    return d * 0.8;
+}
+
+// ── 19: Recursive aqueduct ───────────────────────────────────────────
+// Tiers of round arches; each tier sits on the last and has uPower times as
+// many arches at 1/uPower the size, like the stacked tiers of a Roman
+// aqueduct carried on down to small scales.
+float aqueductDE(vec3 p, int iters) {
+    float n = floor(clamp(uPower, 2.0, 3.0) + 0.5);
+    float halfW = 1.6;
+    float period = 0.8;
+    float h = 0.9;
+    float y0 = -1.0;
+    float t = 0.2;
+    float d = 1e9;
+    float depth = 0.0;
+    for (int i = 0; i < 7; i++) {
+        if (i >= iters) break;
+        float ly = p.y - y0;
+        float block = max(max(abs(p.x) - halfW, abs(ly - 0.5 * h) - 0.5 * h),
+                          abs(p.z) - t);
+        float qx = mod(p.x + halfW, period) - 0.5 * period;
+        float r = 0.32 * period;
+        float spring = 0.6 * h;
+        float hole = min(max(abs(qx) - r, ly - spring),
+                         length(vec2(qx, ly - spring)) - r);
+        float di = max(block, -hole);
+        if (di < d) { d = di; depth = float(i); }
+        y0 += h;
+        h /= n;
+        period /= n;
+        t *= 0.75;
+    }
+    gTrap = depth / max(float(iters), 1.0);
+    return d;
+}
+
+// ── 20: Puzzle ball ──────────────────────────────────────────────────
+// Concentric carved shells, like an ivory puzzle ball: shell k has radius
+// 0.72^k, and its 6 face and 8 corner directions are cut out as round
+// windows (cones of half-angle uPower and 0.7 uPower), each shell turned a
+// little more so the windows do not line up.
+float coneHole(vec3 p, vec3 dir, float alpha) {
+    float l = length(p);
+    float c = clamp(dot(p, dir) / max(l, 1e-6), -1.0, 1.0);
+    float theta = acos(c);
+    return l * sin(clamp(theta - alpha, -PI * 0.5, PI * 0.5));
+}
+
+float puzzleBallDE(vec3 p, int iters) {
+    float alpha = clamp(uPower, 0.15, 0.6);
+    float r = 1.0;
+    float d = 1e9;
+    float depth = 0.0;
+    for (int i = 0; i < 8; i++) {
+        if (i >= iters) break;
+        vec3 q = p;
+        q.xz = rot2(q.xz, 0.45 * float(i));
+        q.xy = rot2(q.xy, 0.3 * float(i));
+        q = octaFold(q);
+        float shell = abs(length(q) - r) - 0.045 * r;
+        float holes = min(coneHole(q, vec3(1.0, 0.0, 0.0), alpha),
+                          coneHole(q, vec3(0.57735027), 0.7 * alpha));
+        float di = max(shell, -holes);
+        if (di < d) { d = di; depth = float(i); }
+        r *= 0.72;
+    }
+    gTrap = depth / max(float(iters), 1.0);
+    return d;
+}
+
 float sceneDE(vec3 p, int iters) {
     int v = int(floor(uFractalType + 0.5));
     if (v == 0) return flakeDE(p, iters, 0);
@@ -393,7 +606,13 @@ float sceneDE(vec3 p, int iters) {
     if (v == 11) return seashellDE(p, iters);
     if (v == 12) return invertedMengerDE(p, iters);
     if (v == 13) return mengerGeodeDE(p, iters);
-    return pagodaDE(p, iters);
+    if (v == 14) return pagodaDE(p, iters);
+    if (v == 15) return pythagorasCubeTreeDE(p, iters);
+    if (v == 16) return coiledCoilDE(p, iters);
+    if (v == 17) return cubeFrameDE(p, iters);
+    if (v == 18) return snowCrystalDE(p, iters);
+    if (v == 19) return aqueductDE(p, iters);
+    return puzzleBallDE(p, iters);
 }
 
 vec3 getColor(float t, int scheme) {

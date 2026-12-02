@@ -10,7 +10,7 @@
     "module_registry": "lib/core/modules/module_registry.dart"
   },
   "counts": {
-    "explore_core": 1098,
+    "explore_core": 1104,
     "explore_performance": 0,
     "manifest": 200
   },
@@ -959,6 +959,7 @@
       "core.schroeder_z6",
       "core.scroll_waves",
       "core.sculpture_branching_tree",
+      "core.sculpture_coiled_coil",
       "core.sculpture_cube_flake",
       "core.sculpture_dodecahedral_kifs",
       "core.sculpture_icosahedral_kifs",
@@ -968,10 +969,15 @@
       "core.sculpture_mosely_heavier",
       "core.sculpture_mosely_snowflake",
       "core.sculpture_octahedron_flake",
+      "core.sculpture_puzzle_ball",
+      "core.sculpture_pythagoras_cube_tree",
+      "core.sculpture_recursive_aqueduct",
+      "core.sculpture_recursive_cube_frame",
       "core.sculpture_recursive_pagoda",
       "core.sculpture_ridged_mountains",
       "core.sculpture_ring_of_rings",
       "core.sculpture_seashell_horn",
+      "core.sculpture_snow_crystal",
       "core.sculpture_sphereflake",
       "core.secant_cosecant",
       "core.secant_fractal",

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add 35 fractal art and sculpture identities (20 2D motifs on a shared Fractal Art Gallery shader, 15 ray-marched 3D sculptures on a shared Sculpture Gallery shader); catalog 1055 → 1090. See docs/catalog/fractal-art-galleries.md.
+- Add 41 fractal art and sculpture identities (20 2D motifs on a shared Fractal Art Gallery shader, 21 ray-marched 3D sculptures on a shared Sculpture Gallery shader); catalog 1055 → 1096. See docs/catalog/fractal-art-galleries.md.
 
 ### Changed
 
