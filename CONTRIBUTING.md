@@ -248,6 +248,12 @@ For a Google Play upload build:
 
 ## Adding New Fractals
 
+If any part of the addition comes from someone else (a Shadertoy shader, a formula
+from a paper, a palette, an image), follow
+[Third-party content and attribution](docs/engineering/third-party-content.md)
+first, and add its row to [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) in the same
+pull request.
+
 A typical shader-backed addition should stay focused:
 
 1. Add or update the `.frag` shader.

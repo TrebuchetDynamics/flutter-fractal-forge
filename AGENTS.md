@@ -8,6 +8,17 @@ Start with the [current product contract](PRD.md) and [workflow queues and histo
 
 Generated directory inventories in nested `AGENTS.md` files and the historical `AI_RULES.md` are snapshots, not current catalog counts, API examples or SDK pins. Keep applicable manual safety instructions; resolve volatile details through the [toolchain pin](fdroid/flutter.version), [manifest](pubspec.yaml), actual source and [documentation roles](docs/README.md#artifact-roles-and-evidence-boundaries).
 
+## Third-party content and attribution
+
+Everything that we did not write ourselves needs a row in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) in the same change: code,
+shaders, formulas, palettes, images, fonts, text and data, and also techniques,
+papers and visual ideas that were used without copying. Do not copy material
+before you have read its licence. The allowed licences, the steps for a
+Shadertoy shader and the clean-room steps are in
+[docs/engineering/third-party-content.md](docs/engineering/third-party-content.md).
+`flutter test test/docs/third_party_notices_test.dart` checks the registry.
+
 ## Key Files
 
 | File | Description |
