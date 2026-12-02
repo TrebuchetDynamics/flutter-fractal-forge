@@ -255,10 +255,28 @@ def main(argv: list[str] | None = None) -> int:
     release.lanes("prepare", plan, artifact_dir)
     campaign = release.lanes("publish", plan, artifact_dir)
     print(report(campaign), flush=True)
+    blocker = shared_gate_blocker(campaign)
+    if blocker:
+        print(f"release-wide steps not run: {blocker}; nothing release-wide was published", flush=True)
+        return 1
     steps = distribute(plan, commit, campaign, artifact_dir)
     print(report_steps(steps), flush=True)
     lanes_ok = campaign.get("status") in ("complete", "partial")
     return 0 if lanes_ok and all(s["status"] in ("published", "skipped") for s in steps.values()) else 1
+
+
+SHARED_CHECKS = ("source_integrity", "privacy_policy", "flutter_analyze", "flutter_host_tests")
+
+
+def shared_gate_blocker(campaign: dict) -> str | None:
+    """Why the release-wide steps must not run, or None when the shared gate passed.
+
+    The tag, the GitHub release and the fdroiddata MR update are public and are not
+    undone, so they need the same shared gate as every lane: all four checks passed.
+    """
+    checks = campaign.get("shared_checks") or {}
+    bad = [f"{name}={checks.get(name, 'missing')}" for name in SHARED_CHECKS if checks.get(name) != "passed"]
+    return ("shared gate did not pass (" + ", ".join(bad) + ")") if bad else None
 
 
 def _verified_paths(campaign: dict, lane: str) -> list[Path]:

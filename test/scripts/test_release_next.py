@@ -163,5 +163,35 @@ class ReleaseNextPrepTest(unittest.TestCase):
         self.assertFalse(any(c[:2] == ["git", "push"] for c in runner.calls))
 
 
+class SharedGateTest(unittest.TestCase):
+    PASSED = {"source_integrity": "passed", "privacy_policy": "passed",
+              "flutter_analyze": "passed", "flutter_host_tests": "passed"}
+
+    def test_all_four_passed_allows_the_release_wide_steps(self):
+        self.assertIsNone(release_next.shared_gate_blocker({"shared_checks": dict(self.PASSED)}))
+
+    def test_a_timed_out_host_test_blocks_the_release_wide_steps(self):
+        # 1.1.130, first attempt: flutter test timed out, every check was recorded as
+        # unknown, and the tag, GitHub release and fdroiddata MR update still ran.
+        checks = dict.fromkeys(self.PASSED, "unknown")
+        self.assertIn("flutter_host_tests=unknown", release_next.shared_gate_blocker({"shared_checks": checks}))
+
+    def test_one_failed_or_missing_check_blocks(self):
+        for name in self.PASSED:
+            with self.subTest(name=name):
+                failed = dict(self.PASSED, **{name: "failed"})
+                self.assertIn(f"{name}=failed", release_next.shared_gate_blocker({"shared_checks": failed}))
+                missing = {k: v for k, v in self.PASSED.items() if k != name}
+                self.assertIn(f"{name}=missing", release_next.shared_gate_blocker({"shared_checks": missing}))
+        self.assertIsNotNone(release_next.shared_gate_blocker({}))
+
+    def test_main_does_not_distribute_when_the_gate_did_not_pass(self):
+        source = (ROOT / "scripts/release_next.py").read_text()
+        gate = source.index("blocker = shared_gate_blocker(campaign)")
+        call = source.index("steps = distribute(plan, commit, campaign, artifact_dir)")
+        self.assertLess(gate, call)
+        self.assertIn("return 1", source[gate:call])
+
+
 if __name__ == "__main__":
     unittest.main()
