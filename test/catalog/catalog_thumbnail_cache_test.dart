@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -162,6 +163,59 @@ void main() {
       final bytes = CatalogThumbnailCache.inMemory(sig);
       expect(bytes, isNotNull);
       expect(bytes, pngHeader);
+    });
+
+    group('disk hit promotion', () {
+      const signature = 'warm-thumbnail';
+      final pngHeader = Uint8List(24)
+        ..setAll(
+            0, [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+        ..[19] = 1
+        ..[23] = 1;
+      late Directory directory;
+      late File file;
+
+      setUp(() async {
+        directory = await Directory.systemTemp.createTemp('catalog-cache-');
+        addTearDown(() => directory.delete(recursive: true));
+        CatalogThumbnailCache.diskDirectoryForTesting = directory;
+        await CatalogThumbnailCache.store(signature, pngHeader);
+        expect(CatalogThumbnailCache.diskWritesForTesting, 1);
+        file = (await directory.list().single) as File;
+        await file.setLastModified(DateTime(2020));
+
+        // Simulate a relaunch: only the disk cache survives.
+        await CatalogThumbnailCache.clearForTesting();
+        expect(CatalogThumbnailCache.diskDirectoryForTesting, isNull);
+        expect(CatalogThumbnailCache.diskWritesForTesting, 0);
+        expect(CatalogThumbnailCache.inMemory(signature), isNull);
+        CatalogThumbnailCache.diskDirectoryForTesting = directory;
+      });
+
+      test('refreshes mtime and memory without rewriting the PNG', () async {
+        final writes = CatalogThumbnailCache.diskWritesForTesting;
+        final bytes = await CatalogThumbnailCache.diskBytes(signature);
+        expect(bytes, pngHeader);
+        await CatalogThumbnailCache.promoteDiskHit(signature, bytes!);
+
+        expect((await directory.list().single).path, file.path);
+        expect(await file.readAsBytes(), pngHeader);
+        expect(CatalogThumbnailCache.diskWritesForTesting, writes);
+        final modified = await file.lastModified();
+        expect(modified.isAfter(DateTime(2021)), isTrue);
+        expect(CatalogThumbnailCache.inMemory(signature), pngHeader);
+      });
+
+      test('still serves memory when the file disappears before touch',
+          () async {
+        final bytes = await CatalogThumbnailCache.diskBytes(signature);
+        expect(bytes, pngHeader);
+        await file.delete();
+        await CatalogThumbnailCache.promoteDiskHit(signature, bytes!);
+
+        expect(await file.exists(), isFalse);
+        expect(CatalogThumbnailCache.inMemory(signature), pngHeader);
+      });
     });
 
     test('memory cache evicts old thumbnails after its bounded capacity',

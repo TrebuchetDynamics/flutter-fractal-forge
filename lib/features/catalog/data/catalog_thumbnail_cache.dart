@@ -84,14 +84,22 @@ class CatalogThumbnailCache {
   static final LinkedHashMap<String, Uint8List> _memory =
       LinkedHashMap<String, Uint8List>();
 
-  /// Disk is a production-only optimization. In automated tests the
-  /// path_provider platform channel never answers, which would park pending
-  /// futures forever; tests exercise the in-memory layer instead.
+  @visibleForTesting
+  static Directory? diskDirectoryForTesting;
+
+  static int _diskWritesForTesting = 0;
+
+  @visibleForTesting
+  static int get diskWritesForTesting => _diskWritesForTesting;
+
+  /// Skip disk in automated tests unless a directory is supplied directly.
+  /// The path_provider channel never answers in tests.
   static bool get _diskEnabled =>
-      !kIsWeb && !RuntimeModeService.isAutomatedTest;
+      !kIsWeb &&
+      (diskDirectoryForTesting != null || !RuntimeModeService.isAutomatedTest);
 
   /// Whether callers should wait briefly for a native warm-cache lookup before
-  /// mounting a GPU renderer. Web and tests have no persistent cache layer.
+  /// mounting a GPU renderer.
   static bool get usesPersistentStorage => _diskEnabled;
 
   /// Deterministic key for a thumbnail's pixels. Must be identical at check
@@ -204,6 +212,22 @@ class CatalogThumbnailCache {
     }
   }
 
+  /// Promotes a disk hit to memory and refreshes its disk LRU timestamp
+  /// without rewriting the PNG or counting it toward pruning.
+  static Future<void> promoteDiskHit(String signature, Uint8List png) async {
+    _memory.remove(signature);
+    _memory[signature] = png;
+    while (_memory.length > _maxMemoryEntries) {
+      _memory.remove(_memory.keys.first);
+    }
+    try {
+      final file = await _fileFor(signature);
+      if (file != null) await file.setLastModified(DateTime.now());
+    } catch (_) {
+      // The timestamp is best-effort; memory still holds the entry.
+    }
+  }
+
   /// Best-effort: memory is authoritative; disk write is fire-and-forget.
   static Future<void> store(String signature, Uint8List png) async {
     _memory.remove(signature);
@@ -216,6 +240,7 @@ class CatalogThumbnailCache {
       final file = await _fileFor(signature);
       if (file != null) {
         await file.parent.create(recursive: true);
+        if (diskDirectoryForTesting != null) _diskWritesForTesting++;
         await file.writeAsBytes(png, flush: true);
       }
       _storesSincePrune++;
@@ -280,8 +305,9 @@ class CatalogThumbnailCache {
   static Future<File?> _fileFor(String signature) async {
     if (!_diskEnabled) return null;
     try {
-      final supportDir = await getApplicationSupportDirectory();
-      final dir = Directory('${supportDir.path}/$_dirName');
+      final dir = diskDirectoryForTesting ??
+          Directory(
+              '${(await getApplicationSupportDirectory()).path}/$_dirName');
       return File('${dir.path}/$signature.png');
     } catch (_) {
       return null;
@@ -317,5 +343,7 @@ class CatalogThumbnailCache {
   static Future<void> clearForTesting() async {
     _memory.clear();
     _storesSincePrune = 0;
+    diskDirectoryForTesting = null;
+    _diskWritesForTesting = 0;
   }
 }
