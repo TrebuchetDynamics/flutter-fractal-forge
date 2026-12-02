@@ -102,6 +102,8 @@ final class IsolateExportWorker implements ExportWorker {
       isolate = await Isolate.spawn<_WorkerInvocation<T>>(
         _runExportWorker<T>,
         _WorkerInvocation<T>(task, resultPort.sendPort),
+        onExit: resultPort.sendPort,
+        onError: resultPort.sendPort,
         debugName: 'export-worker',
       );
       onSpawned?.call();
@@ -132,6 +134,8 @@ final class IsolateExportWorker implements ExportWorker {
       isolate = await Isolate.spawn<_WorkerInputInvocation>(
         _runExportInputWorker,
         _WorkerInputInvocation(task, input, resultPort.sendPort),
+        onExit: resultPort.sendPort,
+        onError: resultPort.sendPort,
         debugName: 'export-input-worker',
       );
       onSpawned?.call();
@@ -146,11 +150,10 @@ final class IsolateExportWorker implements ExportWorker {
     ReceivePort resultPort,
     ExportCancellationToken? token,
   ) async {
-    final Future<Object> resultFuture =
-        resultPort.first.then<Object>((message) => message as Object);
-    final Object message = token == null
+    final Future<Object?> resultFuture = resultPort.first;
+    final Object? message = token == null
         ? await resultFuture
-        : await Future.any<Object>([
+        : await Future.any<Object?>([
             resultFuture,
             token.whenCancelled.then<Object>(
               (_) => const ExportCancelledException(),
@@ -159,6 +162,12 @@ final class IsolateExportWorker implements ExportWorker {
     if (message is ExportCancelledException) throw message;
     if (message is _WorkerFailure) {
       throw ExportWorkerException(message.error, message.stackTrace);
+    }
+    if (message == null) {
+      throw const ExportWorkerException('Isolate exited without a result', '');
+    }
+    if (message case [String error, String stackTrace]) {
+      throw ExportWorkerException(error, stackTrace);
     }
     return (message as _WorkerSuccess).value as T;
   }

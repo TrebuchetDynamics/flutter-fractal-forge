@@ -256,6 +256,7 @@ void main() {
       polyhedralIfsBudgetTask,
       batchExportContinueTask,
       contactSheetMemoryTask,
+      exportWorkerExitTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -374,6 +375,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == batchExportContinueTask);
     final contactSheetMemory =
         candidates.singleWhere((s) => s['task'] == contactSheetMemoryTask);
+    final exportWorkerExit =
+        candidates.singleWhere((s) => s['task'] == exportWorkerExitTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -443,6 +446,7 @@ void main() {
         polyhedralIfsBudget,
         batchExportContinue,
         contactSheetMemory,
+        exportWorkerExit,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -468,7 +472,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            contactSheetMemory['binding_maps'][id]['after'] as Map,
+            exportWorkerExit['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
