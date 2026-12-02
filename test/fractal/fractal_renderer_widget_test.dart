@@ -1,9 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_fractals/core/modules/module_registry.dart';
-import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/features/renderer/cpu/cpu_fractal_renderer.dart';
+import 'package:flutter_fractals/features/renderer/policy/precision_ladder_policy.dart';
+import 'package:flutter_fractals/features/renderer/policy/render_plan.dart';
+import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fractal_controller_widget_harness.dart';
@@ -35,6 +39,34 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('fractalTestSurface')), findsOneWidget);
+    });
+
+    testWidgets('CPU precision preserves the portrait aspect at DPR 2',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      controller.selectModule(registry.byId('mandelbrot'));
+      const precision = PrecisionLadderDecision(
+        moduleId: 'mandelbrot',
+        dimension: FractalDimension.twoD,
+        zoom: 1e31,
+        renderPath: PrecisionLadderRenderPath.cpu,
+        tier: PrecisionLadderTier.precisionRefine,
+        exactness: PrecisionLadderExactness.cpuPrecision,
+      );
+
+      await tester.pumpWidget(harness.wrapScaffold(
+        const FractalRenderer(renderPlan: RendererPlan.gpu(precision)),
+      ));
+
+      final renderer = tester.widget<CpuFractalRenderer>(
+        find.byType(CpuFractalRenderer),
+      );
+      expect(renderer.height, 900);
+      expect(
+          renderer.width / renderer.height, closeTo(0.5, 1 / renderer.height));
     });
 
     testWidgets('test surface has black background', (tester) async {

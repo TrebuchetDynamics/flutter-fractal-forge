@@ -260,6 +260,7 @@ Uint8List renderCpuRectRgba({
     viewZoom: zoom,
     width: fullWidth,
     height: fullHeight,
+    useLegacyScale: moduleId == 'fibonacci_complex_julia',
   );
 
   // Each X sample is reused for every row and each Y sample for every column.

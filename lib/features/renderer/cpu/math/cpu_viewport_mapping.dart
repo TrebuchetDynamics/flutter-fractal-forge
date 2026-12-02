@@ -137,6 +137,8 @@ final class CpuRenderSamplePoint {
 /// Pixel coordinates are edge-inclusive for iteration buffers, preserving the
 /// existing scalar-field/golden contract. Subpixel sample coordinates are
 /// center-of-pixel positions and must stay inside the same [-1, 1] viewport.
+/// The standard scale uses the short side, like the shaders and gestures.
+/// Fibonacci Complex Julia opts into its shader's fixed vertical extent.
 final class CpuViewportMapping {
   final double centerX;
   final double centerY;
@@ -148,12 +150,14 @@ final class CpuViewportMapping {
     required double viewZoom,
     required int width,
     required int height,
+    bool useLegacyScale = false,
   }) : this.fromScalars(
           panX: viewPan.x,
           panY: viewPan.y,
           viewZoom: viewZoom,
           width: width,
           height: height,
+          useLegacyScale: useLegacyScale,
         );
 
   CpuViewportMapping.fromScalars({
@@ -162,25 +166,24 @@ final class CpuViewportMapping {
     required double viewZoom,
     required int width,
     required int height,
+    bool useLegacyScale = false,
   }) : this._(
           center: CpuViewportCenter.fromScalars(panX: panX, panY: panY),
           viewZoom: viewZoom,
-          width: width,
-          height: height,
+          aspect: CpuViewportDimensions.fromSize(width: width, height: height)
+              .aspect,
+          useLegacyScale: useLegacyScale,
         );
 
   CpuViewportMapping._({
     required CpuViewportCenter center,
     required double viewZoom,
-    required int width,
-    required int height,
+    required this.aspect,
+    required bool useLegacyScale,
   })  : centerX = center.x,
         centerY = center.y,
-        scale = 1.5 / normalizeZoom(viewZoom),
-        aspect = CpuViewportDimensions.fromSize(
-          width: width,
-          height: height,
-        ).aspect;
+        scale = (useLegacyScale ? 1.5 : 0.5 * math.max(1.0, 1 / aspect)) /
+            normalizeZoom(viewZoom);
 
   static double normalizeZoom(double zoom) => normalizeCpuZoom(zoom);
 

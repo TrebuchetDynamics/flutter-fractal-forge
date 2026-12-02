@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_fractals/features/renderer/cpu/cpu_fractal_renderer.dart';
 import 'package:flutter_fractals/features/renderer/cpu/pipeline/cpu_render_isolate.dart';
 import 'package:flutter_fractals/features/renderer/cpu/math/cpu_viewport_mapping.dart';
@@ -6,6 +8,29 @@ import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 void main() {
   group('CPU viewport mapping', () {
+    for (final (width, height) in [(400, 800), (600, 600), (800, 400)]) {
+      test('matches GPU and gesture coordinates at ${width}x$height', () {
+        final pan = Vector2(-0.42, 0.18);
+        const zoom = 2.4;
+        const px = 123.5;
+        const py = 345.5;
+        final viewport = CpuViewportMapping(
+          viewPan: pan,
+          viewZoom: zoom,
+          width: width,
+          height: height,
+        );
+        final (x, y) = viewport.coordinate(
+          nx: px / width * 2 - 1,
+          ny: py / height * 2 - 1,
+        );
+        final denominator = math.min(width, height) * zoom;
+
+        expect(x, closeTo(pan.x + (px - width / 2) / denominator, 1e-12));
+        expect(y, closeTo(pan.y + (py - height / 2) / denominator, 1e-12));
+      });
+    }
+
     test('subpixel samples stay inside the normalized viewport', () {
       final viewport = CpuViewportMapping(
         viewPan: Vector2.zero(),
@@ -87,10 +112,10 @@ void main() {
           height: 2,
         );
 
-        expect(viewport.scale, 1.5, reason: 'zoom=$zoom');
+        expect(viewport.scale, 0.5, reason: 'zoom=$zoom');
         expect(
           viewport.coordinate(nx: 0.5, ny: -0.5),
-          (0.75, -0.75),
+          (0.25, -0.25),
           reason: 'zoom=$zoom',
         );
       }
@@ -119,7 +144,7 @@ void main() {
         expect(viewport.centerY, center.y, reason: 'pan=$pan');
         expect(
           viewport.coordinate(nx: 0.5, ny: -0.5),
-          (0.75, expectedY - 0.75),
+          (0.25, expectedY - 0.25),
           reason: 'pan=$pan',
         );
       }
@@ -148,10 +173,10 @@ void main() {
         height: -1,
       );
 
-      expect(zeroWidthViewport.coordinate(nx: 0.5, ny: -0.5), (0.75, -0.75));
+      expect(zeroWidthViewport.coordinate(nx: 0.5, ny: -0.5), (0.25, -0.25));
       expect(
         negativeHeightViewport.coordinate(nx: 0.5, ny: -0.5),
-        (0.75, -0.75),
+        (0.25, -0.25),
       );
     });
 
@@ -198,8 +223,8 @@ void main() {
         sampleOffsetY: 0.5,
       );
 
-      expect(coordinate.x, 0.75);
-      expect(coordinate.y, -0.75);
+      expect(coordinate.x, 0.25);
+      expect(coordinate.y, -0.25);
     });
 
     test('isolate sample mapping shares invalid pan normalization', () {
@@ -215,8 +240,8 @@ void main() {
         sampleOffsetY: 0.5,
       );
 
-      expect(coordinate.x, 0.75);
-      expect(coordinate.y, -0.75);
+      expect(coordinate.x, 0.25);
+      expect(coordinate.y, -0.25);
     });
 
     test('anti-aliasing grid makes non-square sample counts replayable', () {

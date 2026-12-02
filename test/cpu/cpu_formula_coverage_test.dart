@@ -128,9 +128,10 @@ void main() {
       const width = 64;
       const height = 64;
 
-      // One standard view for consistent comparisons.
+      // Keep the original +/-0.5 world extent so the comparison samples
+      // exterior as well as interior points with short-side framing.
       final viewPan = Vector2(-0.5, 0.0);
-      const viewZoom = 3.0;
+      const viewZoom = 1.0;
       const iterations = 80;
       const bailout = 4.0;
       final juliaC = Vector2(-0.8, 0.156);
@@ -185,8 +186,9 @@ void main() {
       const width = 64;
       const height = 64;
 
+      // Same world extent as the formula comparison above.
       final viewPan = Vector2(-0.5, 0.0);
-      const viewZoom = 3.0;
+      const viewZoom = 1.0;
       const iterations = 80;
       const bailout = 4.0;
       final juliaC = Vector2(-0.8, 0.156);

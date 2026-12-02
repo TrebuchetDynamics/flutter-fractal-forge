@@ -802,6 +802,7 @@ Future<Uint16List?> renderCpuIterationBuffer({
     viewZoom: viewZoom,
     width: width,
     height: height,
+    useLegacyScale: moduleId == 'fibonacci_complex_julia',
   );
 
   final itFn = proxyIteratorForModule(moduleId);
