@@ -37,6 +37,11 @@ class CpuFractalRenderer extends StatefulWidget {
   /// Called when slow mode active state changes.
   final ValueChanged<bool>? onSlowModeActiveChanged;
 
+  /// Receives every tile request just before it goes to the worker, so a test
+  /// can see which view and which part of the frame the renderer asks for.
+  @visibleForTesting
+  static void Function(CpuTileRenderRequest request)? debugOnTileRequest;
+
   const CpuFractalRenderer({
     super.key,
     required this.module,
@@ -268,6 +273,7 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
       final worker = _worker;
       if (worker == null)
         return CpuRenderFrame(rgba: full, width: width, height: height);
+      CpuFractalRenderer.debugOnTileRequest?.call(req);
       final resp = await worker.renderTile(req);
 
       // Blit tile into full buffer.
@@ -369,34 +375,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
           widget.onPartial?.call();
         },
       );
-
-      // Ensure user always sees something.
-      if (_isNearlyBlack(frame.rgba)) {
-        final fallback = _fallbackView(widget.module);
-        final req = CpuTileRenderRequest(
-          moduleId: widget.module.id,
-          power: readDouble(widget.state.params, 'power', 2),
-          panX: fallback.$1.x,
-          panY: fallback.$1.y,
-          zoom: fallback.$2,
-          iterations: iterations,
-          bailout: control,
-          juliaCX: juliaC.x,
-          juliaCY: juliaC.y,
-          fullWidth: w,
-          fullHeight: h,
-          x0: 0,
-          y0: 0,
-          w: w,
-          h: h,
-          sampleCount: 1,
-        );
-        final worker = _worker;
-        if (worker != null) {
-          final resp = await worker.renderTile(req);
-          frame = CpuRenderFrame(rgba: resp.rgba, width: w, height: h);
-        }
-      }
 
       final img = await frame.toImage();
 
@@ -561,6 +539,7 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
           _setSlowModeActive(false);
           return;
         }
+        CpuFractalRenderer.debugOnTileRequest?.call(req);
         final resp = await worker.renderTile(req);
 
         final dstOffset = row * w * 4;
@@ -612,26 +591,6 @@ class _CpuFractalRendererState extends State<CpuFractalRenderer> {
         });
       }
     }
-  }
-
-  bool _isNearlyBlack(Uint8List rgba) {
-    final totalPixels = rgba.length ~/ 4;
-    final threshold = (totalPixels * 0.005).ceil();
-    int nonBlack = 0;
-    for (int i = 0; i < rgba.length; i += 4) {
-      if (rgba[i] > 8 || rgba[i + 1] > 8 || rgba[i + 2] > 8) {
-        nonBlack++;
-        if (nonBlack >= threshold) return false;
-      }
-    }
-    return true;
-  }
-
-  (Vector2, double) _fallbackView(FractalModule module) {
-    // Prefer each module's curated default preset (stable fallback baseline).
-    final view = module.defaultPreset.view;
-    final zoom = view.zoom > 0 ? view.zoom : 1.0;
-    return (Vector2(view.pan.x, view.pan.y), zoom);
   }
 
   int _iterationMaxForModule() {
