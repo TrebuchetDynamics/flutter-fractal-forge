@@ -3,6 +3,7 @@ import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/renderer/cpu/cpu_fractal_renderer.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vector_math/vector_math_64.dart';
 
 void main() {
   testWidgets('equal parameter snapshots keep the completed slow-mode image',
@@ -64,6 +65,56 @@ void main() {
         }));
         await pumpUntil(tester, () => partials > completedPartials,
             'a preview for the edited parameter');
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+  });
+
+  testWidgets('a change that leaves the preview equal still refines',
+      (tester) async {
+    final module = ModuleRegistry().byId('mandelbrot');
+    final params = Map<String, Object>.unmodifiable(
+        {...module.defaultPreset.params, 'iterations': 60});
+    // Far outside the set every pixel escapes at once, so the preview does
+    // not depend on the iteration limit: a stable region.
+    final view = module.defaultPreset.view.copyWith(pan: Vector2(50, 50));
+    // Above the 200 px interactive minimum, so the 0.8 preview scale gives a
+    // smaller image (240 px wide) than the widget.
+    final slowMode = <bool>[];
+
+    await tester.runAsync(() async {
+      Future<void> pumpRenderer(Map<String, Object> params) =>
+          tester.pumpWidget(MaterialApp(
+            home: CpuFractalRenderer(
+              module: module,
+              state: FractalRenderState(
+                params: params,
+                view: view,
+                transparentBackground: false,
+              ),
+              width: 300,
+              height: 260,
+              onSlowModeActiveChanged: slowMode.add,
+            ),
+          ));
+
+      try {
+        await pumpRenderer(params);
+        await pumpUntil(
+            tester, () => slowMode.contains(false), 'slow mode to finish');
+        final imageFinder = find.byType(RawImage);
+        expect(tester.widget<RawImage>(imageFinder).image!.width,
+            greaterThanOrEqualTo(300));
+
+        await pumpRenderer(
+            Map<String, Object>.unmodifiable({...params, 'iterations': 61}));
+        // Longer than the preview debounce, the refine delay and both passes.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pump();
+        expect(tester.widget<RawImage>(imageFinder).image!.width,
+            greaterThanOrEqualTo(300),
+            reason: 'the 0.8-scale preview must not be the final image');
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
       }
