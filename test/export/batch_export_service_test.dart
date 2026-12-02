@@ -641,6 +641,68 @@ void main() {
       );
     });
 
+    test('an item failure skips only that preset', () async {
+      final presets = [for (var i = 1; i <= 4; i++) _makePreset('Preset $i')];
+      final done = <BatchExportItemResult>[];
+      var applyCalls = 0;
+      final result = await runBatchExport(
+        usingService: serviceWithFileOperations(const IoExportFileOperations()),
+        presets: presets,
+        applyPreset: (_) async {
+          if (++applyCalls == 2)
+            throw StateError('preset could not be applied');
+        },
+        onItemDone: done.add,
+      );
+
+      expect(applyCalls, 4);
+      expect(result.items.map((item) => item.preset.name),
+          ['Preset 1', 'Preset 3', 'Preset 4']);
+      expect(done, result.items);
+      expect(result.failedItems, 1);
+      expect(await result.directory.exists(), isTrue);
+      expect(
+        await result.directory.list().map((entry) => entry.path).toList(),
+        unorderedEquals([
+          for (final item in result.items) item.file.path,
+          result.contactSheet!.path,
+        ]),
+      );
+      expect(
+          img.decodePng(await result.contactSheet!.readAsBytes()), isNotNull);
+    });
+
+    test('an only preset that fails to apply still throws its error', () async {
+      final error = StateError('preset could not be applied');
+      await expectLater(
+        runBatchExport(
+          usingService:
+              serviceWithFileOperations(const IoExportFileOperations()),
+          presets: [_makePreset('Only preset')],
+          applyPreset: (_) async => throw error,
+        ),
+        throwsA(same(error)),
+      );
+    });
+
+    test('if all presets fail, the first error is thrown', () async {
+      final firstError = StateError('first preset could not be applied');
+      var applyCalls = 0;
+      await expectLater(
+        runBatchExport(
+          usingService:
+              serviceWithFileOperations(const IoExportFileOperations()),
+          presets: [_makePreset('First'), _makePreset('Second')],
+          applyPreset: (_) async {
+            if (++applyCalls == 1) throw firstError;
+            throw StateError('second preset could not be applied');
+          },
+        ),
+        throwsA(same(firstError)),
+      );
+      expect(applyCalls, 2);
+    });
+
     for (final sheet in [false, true]) {
       final output = sheet ? 'contact sheet' : 'batch item';
       test('$output unsupported destination collision preserves the prior link',

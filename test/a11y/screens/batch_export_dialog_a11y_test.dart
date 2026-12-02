@@ -101,6 +101,7 @@ class _FakeBatchExportService implements BatchExportService {
   _FakeBatchExportService({
     required this.directory,
     this.itemCount = 0,
+    this.failedItems = 0,
     this.throwError = false,
     this.contactSheet,
     this.onAppliedPreset,
@@ -109,6 +110,7 @@ class _FakeBatchExportService implements BatchExportService {
   final void Function(FractalPreset)? onAppliedPreset;
   final Directory directory;
   final int itemCount;
+  final int failedItems;
   final bool throwError;
   final File? contactSheet;
 
@@ -150,6 +152,7 @@ class _FakeBatchExportService implements BatchExportService {
     return BatchExportResult(
       directory: directory,
       items: items,
+      failedItems: failedItems,
       contactSheet: contactSheet,
     );
   }
@@ -460,6 +463,24 @@ void main() {
       expect(find.textContaining('Export failed'), findsOneWidget);
       expect(find.text('Preparing…'), findsNothing);
       expect(find.text('Done'), findsNothing);
+      await disposeAccessibilityTestWidget(tester);
+    });
+
+    testWidgets('partial export reports the count and saved paths',
+        (tester) async {
+      final sheet = File('${dir.path}/contact.png');
+      await pumpDialog(tester,
+          batchExportService: _FakeBatchExportService(
+            directory: dir,
+            itemCount: 3,
+            failedItems: 1,
+            contactSheet: sheet,
+          ));
+
+      expect(find.text('3 of 4 exported'), findsOneWidget);
+      expect(find.text('Saved to: ${dir.path}'), findsOneWidget);
+      expect(find.textContaining(sheet.path), findsOneWidget);
+      expect(find.textContaining('Export failed'), findsNothing);
       await disposeAccessibilityTestWidget(tester);
     });
 

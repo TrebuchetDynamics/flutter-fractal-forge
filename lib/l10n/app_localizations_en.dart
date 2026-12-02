@@ -268,6 +268,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batchExportDone => 'Done';
 
   @override
+  String batchExportPartial(int exported, int total) {
+    return '$exported of $total exported';
+  }
+
+  @override
   String get batchExportNoPresets => 'No presets to export.';
 
   @override

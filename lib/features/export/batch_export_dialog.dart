@@ -166,7 +166,15 @@ class _BatchExportDialogState extends State<BatchExportDialog> {
       setState(() {
         _outDir = result.directory;
         _contactSheet = result.contactSheet;
-        _status = _cancelled ? l10n.batchExportCancelled : l10n.batchExportDone;
+        if (_cancelled) {
+          _status = l10n.batchExportCancelled;
+        } else if (result.failedItems > 0) {
+          final exported = result.items.length;
+          _status =
+              l10n.batchExportPartial(exported, exported + result.failedItems);
+        } else {
+          _status = l10n.batchExportDone;
+        }
         _progress = 1.0;
       });
     } on ExportCancelledException {

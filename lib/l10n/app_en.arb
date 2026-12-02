@@ -91,6 +91,8 @@
   "batchExportCancelling": "Cancelling…",
   "batchExportCancelled": "Cancelled",
   "batchExportDone": "Done",
+  "batchExportPartial": "{exported} of {total} exported",
+  "@batchExportPartial": {"placeholders": {"exported": {"type": "int"}, "total": {"type": "int"}}},
   "batchExportNoPresets": "No presets to export.",
   "batchExportSavedTo": "Saved to:",
   "batchExportContactSheet": "Contact sheet",

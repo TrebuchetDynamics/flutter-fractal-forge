@@ -84,6 +84,7 @@
   "batchExportCancelling": "Cancelando…",
   "batchExportCancelled": "Cancelado",
   "batchExportDone": "Listo",
+  "batchExportPartial": "{exported} de {total} exportados",
   "batchExportNoPresets": "No hay presets para exportar.",
   "batchExportSavedTo": "Guardado en:",
   "batchExportContactSheet": "Hoja de contacto",
