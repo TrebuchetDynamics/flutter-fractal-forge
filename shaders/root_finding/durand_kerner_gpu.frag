@@ -121,7 +121,7 @@ vec3 runDK(vec2 startPos, int n, int trackIdx, int target) {
     }
 
     if (dot(step, step) < 1e-12) { it = j; break; }
-    if (dot(trackedRoot, trackedRoot) > 1024.0) { it = j; break; }
+    if (dot(trackedRoot, trackedRoot) > 1024.0) { it = target; break; }
     it = j + 1;
   }
 
