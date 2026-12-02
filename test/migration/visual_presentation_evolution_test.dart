@@ -638,6 +638,9 @@ void main() {
             '162266b91a9510be045ed07390120b0ac8500e4f9acc550b1bab2ae8bef723ca',
         'test/migration/support/visual_presentation_evolution.dart':
             '01bfe4c6ade6d02176cf40538fd96d78444610a5e4a2d6c31a1db1fe3a2659ff',
+        // The renderer changed again in CPU-REFINE-AFTER-CHANGE-149.
+        renderer:
+            'a93a8f81a551c5174f90059fd3e63167d2c3097faf2caf376c1ecf7ffa11141e',
       };
       for (final path in changed) {
         final current = sha256.convert(File(path).readAsBytesSync()).toString();
