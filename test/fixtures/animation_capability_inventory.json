@@ -70,6 +70,106 @@
     "capability": "static"
   },
   {
+    "id": "art_doyle_spiral_packing",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_droste_spiral",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_kali_mandala",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_kaliset",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_lacunary_boundary",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_mondrian_subdivision",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_pappus_chain",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_phyllotaxis_spokes",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_polygon_whirl_pentagon",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_polygon_whirl_square",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_prouhet_ternary_quilt",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_recursive_ring_circles",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_recursive_star_rosette",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_superformula_bloom",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_t_square",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_thue_morse_quilt",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_twisted_ring_circles",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_vogel_phyllotaxis",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_xor_munching_squares",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_zone_plate_moire",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "astral_sigil_loom",
     "shaderAsset": "shaders/escape_time_family/experimental_named/procedural_motion/fractalish_motion_gpu.frag",
     "capability": "timeDriven"
@@ -4607,6 +4707,81 @@
   {
     "id": "scroll_waves",
     "shaderAsset": "shaders/strange_attractors/scroll_waves_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_branching_tree",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_cube_flake",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_dodecahedral_kifs",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_icosahedral_kifs",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_icosidodecahedral_kifs",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_inverted_menger",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_menger_geode",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_mosely_heavier",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_mosely_snowflake",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_octahedron_flake",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_recursive_pagoda",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_ridged_mountains",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_ring_of_rings",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_seashell_horn",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_sphereflake",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
   },
   {

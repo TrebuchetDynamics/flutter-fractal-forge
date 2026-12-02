@@ -249,6 +249,8 @@ void main() {
       cpuRefineAfterChangeTask,
       cpuSlowModePublishTask,
       cpuBlackFallbackTask,
+      attractorTrajectoryPanTask,
+      fractalArtGalleriesTask,
       rootFinderDivergenceTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -354,6 +356,10 @@ void main() {
         candidates.singleWhere((s) => s['task'] == cpuSlowModePublishTask);
     final cpuBlackFallback =
         candidates.singleWhere((s) => s['task'] == cpuBlackFallbackTask);
+    final attractorTrajectoryPan =
+        candidates.singleWhere((s) => s['task'] == attractorTrajectoryPanTask);
+    final fractalArtGalleries =
+        candidates.singleWhere((s) => s['task'] == fractalArtGalleriesTask);
     final rootFinderDivergence =
         candidates.singleWhere((s) => s['task'] == rootFinderDivergenceTask);
     expect(
@@ -418,6 +424,8 @@ void main() {
         cpuRefineAfterChange,
         cpuSlowModePublish,
         cpuBlackFallback,
+        attractorTrajectoryPan,
+        fractalArtGalleries,
         rootFinderDivergence,
       ]);
       for (final id in maps.keys.cast<String>()) {

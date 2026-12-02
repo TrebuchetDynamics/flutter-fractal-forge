@@ -10,6 +10,23 @@ import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_rend
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 
+// Keep startup rendering to cheap 2D modules with their default presets.
+@visibleForTesting
+const splashFractalModuleIds = {'mandelbrot', 'julia', 'tricorn'};
+
+@visibleForTesting
+FractalModule? pickSplashFractalModule(
+  ModuleRegistry registry,
+  math.Random random,
+) {
+  final modules = registry.modules
+      .where((module) =>
+          splashFractalModuleIds.contains(module.id) &&
+          module.dimension == FractalDimension.twoD)
+      .toList(growable: false);
+  return modules.isEmpty ? null : modules[random.nextInt(modules.length)];
+}
+
 /// Animated splash screen for Fractal Forge.
 class FractalSplashScreen extends StatefulWidget {
   final VoidCallback onFinished;
@@ -63,23 +80,12 @@ class _FractalSplashScreenState extends State<FractalSplashScreen>
     if (_didPickSplashFractal) return;
     _didPickSplashFractal = true;
 
-    try {
-      final registry = context.read<ModuleRegistry>();
-      final controller = FractalController(registry);
-      final modules = registry.modules
-          .where((module) => module.dimension == FractalDimension.twoD)
-          .toList(growable: false);
-      if (modules.isNotEmpty) {
-        controller.selectModule(
-          modules[math.Random().nextInt(modules.length)],
-          animate: false,
-        );
-        controller.randomizeParams();
-      }
-      _fractalController = controller;
-    } catch (_) {
-      // Standalone splash previews/tests can render the lightweight fallback.
-    }
+    final registry = context.read<ModuleRegistry?>();
+    if (registry == null) return;
+    final module = pickSplashFractalModule(registry, math.Random());
+    if (module == null) return;
+    _fractalController = FractalController(registry)
+      ..selectModule(module, animate: false);
   }
 
   void _updateDecorativeAnimation() {

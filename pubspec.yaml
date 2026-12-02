@@ -1,5 +1,5 @@
 name: flutter_fractals
-description: GPU-accelerated exploration of 1055 production fractals with deep zoom and real-time rendering.
+description: GPU-accelerated exploration of 1090 production fractals with deep zoom and real-time rendering.
 publish_to: none
 version: 1.1.0+38
 environment:
@@ -619,3 +619,5 @@ flutter:
     - shaders/number_theory/chladni_nodal_field_gpu.frag
     - shaders/cellular_and_stochastic/domain_warp_nebula_gpu.frag
     - shaders/3d_and_hypercomplex/raymarched_volumes/imordial_brot_gpu.frag
+    - shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag
+    - shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag
