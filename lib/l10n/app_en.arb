@@ -91,6 +91,12 @@
   "batchExportCancelling": "Cancelling…",
   "batchExportCancelled": "Cancelled",
   "batchExportDone": "Done",
+  "batchExportGalleryCopyFailed": "{count, plural, one{{count} image not copied to the gallery (saved in the app folder only).} other{{count} images not copied to the gallery (saved in the app folder only).}}",
+  "@batchExportGalleryCopyFailed": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "batchExportNoPresets": "No presets to export.",
   "batchExportSavedTo": "Saved to:",
   "batchExportContactSheet": "Contact sheet",
@@ -821,7 +827,7 @@
       "type": {}
     }
   },
-  "homeFractalCountBadge": "1055 fractals",
+  "homeFractalCountBadge": "1090 fractals",
 
   "catalogAllFractals": "All Fractals",
   "catalogCategoriesScrollForward": "More categories",
@@ -950,7 +956,7 @@
   "exportResolutionCustom": "Custom",
   "settingsColorTheme": "Color Theme",
   "settingsColorThemeSubtitle": "Choose a contrast and surface style.",
-  "settingsAboutBlurb": "GPU-accelerated exploration of 1055 production fractals, with deep zoom and real-time rendering.",
+  "settingsAboutBlurb": "GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.",
   "settingsSourceCode": "Source code",
   "settingsSourceCodeSubtitle": "View Fractal Forge on GitHub ↗",
   "settingsSourceCodeOpenFailed": "Unable to open source code.",
