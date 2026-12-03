@@ -40,9 +40,11 @@ void main() {
         brightness: List.generate(32 * 16, (i) {
           final x = i % 32;
           final y = i ~/ 32;
-          return y >= 4 && y < 8 && (x < 4 || (x >= 20 && x < 24))
-              ? ((x + y) % 2).toDouble()
-              : 0.5;
+          if (y < 4 || y >= 8) return 0.5;
+          // Same brightness values in a different order in each tile.
+          if (x < 4) return y < 6 ? 0.1 : 0.3;
+          if (x >= 20 && x < 24) return (x + y).isEven ? 0.1 : 0.3;
+          return 0.5;
         }),
       );
       expect(sample.detailTarget(), (x: 6 / 16, y: -2 / 16));

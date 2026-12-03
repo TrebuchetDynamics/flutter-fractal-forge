@@ -95,75 +95,49 @@ class _CpuFallbackPaneState extends State<CpuFallbackPane> {
       transparentBackground: controller.transparentBackground,
     );
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: RepaintBoundary(
-            key: widget.boundaryKey,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _DeterministicVisibleFallbackScene(
-                    transparentBackground: controller.transparentBackground,
-                  ),
-                ),
-                Positioned.fill(
-                  child: LayoutBuilder(builder: (context, constraints) {
-                    final scale =
-                        (900 / constraints.biggest.longestSide).clamp(0.0, 1.0);
-                    return CpuFractalRenderer(
-                      module: module,
-                      state: state,
-                      width: (constraints.maxWidth * scale).round().clamp(1, 900),
-                      height: (constraints.maxHeight * scale).round().clamp(1, 900),
-                      onPartial: _handlePartial,
-                    );
-                  }),
-                ),
-                if (widget.initialSnapshot != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: _showSnapshot ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 400),
-                        onEnd: () {
-                          if (!_showSnapshot) {
-                            widget.onSnapshotFadeComplete?.call();
-                          }
-                        },
-                        child: RawImage(
-                          image: widget.initialSnapshot,
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+    return RepaintBoundary(
+      key: widget.boundaryKey,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: _DeterministicVisibleFallbackScene(
+              transparentBackground: controller.transparentBackground,
             ),
           ),
-        ),
-        Positioned(
-          top: 8,
-          left: 8,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.68),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.white24),
-            ),
-            child: const Text(
-              'Stable renderer active',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+          Positioned.fill(
+            child: LayoutBuilder(builder: (context, constraints) {
+              final scale =
+                  (900 / constraints.biggest.longestSide).clamp(0.0, 1.0);
+              return CpuFractalRenderer(
+                module: module,
+                state: state,
+                width: (constraints.maxWidth * scale).round().clamp(1, 900),
+                height: (constraints.maxHeight * scale).round().clamp(1, 900),
+                onPartial: _handlePartial,
+              );
+            }),
+          ),
+          if (widget.initialSnapshot != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: _showSnapshot ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 400),
+                  onEnd: () {
+                    if (!_showSnapshot) {
+                      widget.onSnapshotFadeComplete?.call();
+                    }
+                  },
+                  child: RawImage(
+                    image: widget.initialSnapshot,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -190,6 +164,16 @@ class CpuFallbackBanner extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const Text(
+            'Stable renderer active',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
           // Bounded: unclamped this ran to 16 lines and 594px at a 3x text
           // scale, pushing both buttons below the banner's own overlay slot.
           Text(

@@ -20,6 +20,8 @@ class AutoExploreService extends ChangeNotifier {
 
   final FractalController controller;
   final AutoExploreConfig config;
+
+  /// Supplies a painted frame. A missing or failed read is treated as no frame.
   final FutureOr<AutoExploreFrameSample?> Function()? frameSampler;
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
@@ -306,7 +308,11 @@ class AutoExploreService extends ChangeNotifier {
 
   Future<AutoExploreFrameSample?> _readFrame() async {
     _sampleAge = Stopwatch()..start();
-    final read = Future<AutoExploreFrameSample?>.sync(frameSampler!);
+    final read = Future<AutoExploreFrameSample?>.sync(frameSampler!)
+        .onError<Object>((error, _) {
+      debugPrint('Auto Explore frame sample unavailable: $error');
+      return null;
+    });
     _sampleInFlight = read;
     try {
       return await read;

@@ -277,7 +277,7 @@
   "fourierRemoveDc": "Eliminar nivel promedio (DC)",
   "fourierOpenLab": "Abrir Laboratorio de Incertidumbre Fractal",
   "fourierSpatialUnitsNote": "Las frecuencias espaciales son ciclos por vista, no hercios.",
-  "fourierFiniteDisclaimer": "Finite numerical experiment—not a mathematical proof.",
+  "fourierFiniteDisclaimer": "Experimento numérico finito, no una demostración matemática.",
   "fourierUnavailable": "El análisis de Fourier no está disponible",
   "fourierUpdatingSpectrum": "Actualizando el espectro…",
   "fourierFrameUnavailable": "Espectro no disponible para este fotograma",

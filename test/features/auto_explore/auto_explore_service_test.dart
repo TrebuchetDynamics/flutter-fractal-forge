@@ -108,7 +108,7 @@ void main() {
       service.stop();
     });
 
-    for (final mode in ['no sampler', 'missing frame', '3D']) {
+    for (final mode in ['no sampler', 'missing frame', 'failed read', '3D']) {
       testWidgets('$mode keeps zoom-only behaviour', (tester) async {
         final registry = ModuleRegistry();
         final controller = FractalController(registry);
@@ -122,6 +122,7 @@ void main() {
               ? null
               : () {
                   samples++;
+                  if (mode == 'failed read') throw StateError('read failed');
                   return mode == '3D' ? detailed : null;
                 },
         );
@@ -146,7 +147,10 @@ void main() {
       var samples = 0;
       final service = AutoExploreService(
         controller: controller,
-        frameSampler: () => ++samples < 3 ? detailed : uniform,
+        frameSampler: () async {
+          if (++samples == 2) throw StateError('read failed');
+          return samples < 3 ? detailed : uniform;
+        },
       );
       addTearDown(controller.dispose);
       addTearDown(service.dispose);

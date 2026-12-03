@@ -6,6 +6,9 @@ import 'package:flutter_fractals/features/renderer/policy/precision_ladder_polic
 class AutoExploreFrameSample {
   static const double uniformVarianceThreshold = 0.0001;
   static const int _regionSize = 4;
+  // Summing the same brightness values in a different order can round the
+  // variance differently. Treat differences at that scale as ties.
+  static const double _varianceTieTolerance = 1e-14;
 
   final int width;
   final int height;
@@ -39,8 +42,10 @@ class AutoExploreFrameSample {
         final x = (left + right - width) / 2;
         final y = (top + bottom - height) / 2;
         final distance = x * x + y * y;
-        if (score > bestScore ||
-            (score == bestScore && distance < bestDistance)) {
+        final scoreDelta = score - bestScore;
+        if (scoreDelta > _varianceTieTolerance ||
+            (scoreDelta.abs() <= _varianceTieTolerance &&
+                distance < bestDistance)) {
           bestScore = score;
           bestDistance = distance;
           best = (x: x / scale, y: y / scale);
