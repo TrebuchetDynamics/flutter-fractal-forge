@@ -166,14 +166,8 @@ def test_fails_closed_when_local_rootless_runtime_or_cached_image_is_missing(san
     assert "podman" in result.stderr.lower() or "image" in result.stderr.lower()
 
 
-@pytest.mark.parametrize("required_fault,scan_summary", [
-    (fault, "0 problems found") for fault in (None, "metadata_symlink", "metadata_fifo", "support_symlink", "support_fifo",
-                                           "categories_symlink", "categories_fifo", "icon_symlink", "icon_fifo")
-] + [(None, summary) for summary in ("1 problems found", "invalid report", "0 problems found\n0 problems found")])
-@pytest.mark.parametrize("mismatch", [False, True])
-@pytest.mark.parametrize("relative_tmpdir", [False, True])
-def test_scanner_uses_explicit_fdroid_binary_and_real_source_identity(sandbox, mismatch, relative_tmpdir, required_fault, scan_summary):
-    workspace, env, log, tools = sandbox
+def prepare_scanner(sandbox, mismatch=False, required_fault=None, scan_summary="0 problems found"):
+    workspace, env, _, tools = sandbox
     artifact = workspace.parent / "artifacts" / "fdroid" / "fdroiddata" / "metadata"
     artifact.mkdir(parents=True)
     metadata = artifact / f"{APP}.yml"
@@ -235,10 +229,26 @@ else:
     env.update(FDROID_BIN=str(fdroid), RELEASE_LOCAL_STAGE="1", RELEASE_COMMIT="0" * 40 if mismatch else commit,
                RELEASE_VERSION="1.1.108", RELEASE_BUILD_NUMBER="108", CLONE_LOG=str(clone_log),
                MOUNT_LOG=str(mount_log), FAKE_SUPPORT_FAULT=required_fault or "none", FAKE_SCAN_SUMMARY=scan_summary,
-               RELEASE_ARTIFACT_DIR=str(artifact.parents[2]),
-               TMPDIR=os.path.relpath(workspace.parent, ROOT) if relative_tmpdir else str(workspace.parent))
-    result = subprocess.run(["/bin/bash", str(ROOT / "scripts/ci/fdroid-scan.sh")],
-                            cwd=ROOT, env=env, text=True, capture_output=True, timeout=15)
+               RELEASE_ARTIFACT_DIR=str(artifact.parents[2]))
+    return clone_log, mount_log
+
+
+def invoke_scanner(env):
+    return subprocess.run(["/bin/bash", str(ROOT / "scripts/ci/fdroid-scan.sh")],
+                          cwd=ROOT, env=env, text=True, capture_output=True, timeout=15)
+
+
+@pytest.mark.parametrize("required_fault,scan_summary", [
+    (fault, "0 problems found") for fault in (None, "metadata_symlink", "metadata_fifo", "support_symlink", "support_fifo",
+                                           "categories_symlink", "categories_fifo", "icon_symlink", "icon_fifo")
+] + [(None, summary) for summary in ("1 problems found", "invalid report", "0 problems found\n0 problems found")])
+@pytest.mark.parametrize("mismatch", [False, True])
+@pytest.mark.parametrize("relative_tmpdir", [False, True])
+def test_scanner_uses_explicit_fdroid_binary_and_real_source_identity(sandbox, mismatch, relative_tmpdir, required_fault, scan_summary):
+    workspace, env, log, _ = sandbox
+    clone_log, mount_log = prepare_scanner(sandbox, mismatch, required_fault, scan_summary)
+    env["TMPDIR"] = os.path.relpath(workspace.parent, ROOT) if relative_tmpdir else str(workspace.parent)
+    result = invoke_scanner(env)
     if mismatch or required_fault:
         assert result.returncode != 0
         assert calls(log) == []
@@ -271,3 +281,23 @@ else:
         ]
         assert not scan_root.exists(), "scanner must clean its temporary mount workspace"
         assert not fetch_root.exists(), "scanner must clean its upstream-definition checkout"
+
+
+def test_scanner_defaults_to_temp_directory_outside_checkout(sandbox):
+    _, env, _, _ = sandbox
+    clone_log, _ = prepare_scanner(sandbox)
+    env.pop("TMPDIR", None)
+
+    result = invoke_scanner(env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    fetch_root = Path(json.loads(clone_log.read_text()))
+    assert not fetch_root.is_relative_to(ROOT), fetch_root
+    assert not fetch_root.parent.exists(), "scanner must clean its temporary directory"
+    assert not list(ROOT.glob("fdroid-scan.*"))
+
+
+def test_ci_scripts_do_not_default_tmpdir_to_checkout():
+    for path in sorted((ROOT / "scripts/ci").rglob("*")):
+        if path.is_file():
+            assert b"${TMPDIR:-.}" not in path.read_bytes(), path.relative_to(ROOT)
