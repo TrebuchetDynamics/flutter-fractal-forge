@@ -638,24 +638,28 @@ class DeepLinkCodec {
     }
 
     final _DeepLinkQuery query;
-    final String type;
-    final Map<String, Object> extraParams;
     try {
       query = _DeepLinkQuery.fromUri(uri);
-      final requestedType = query['type'];
-      // Reject missing or unsafe type strings (defense-in-depth).
-      if (requestedType == null || !_DeepLinkModuleId.isSafe(requestedType)) {
-        return null;
-      }
-      if (validFractalTypes != null &&
-          !validFractalTypes.contains(requestedType)) {
-        return null;
-      }
-      type = requestedType;
-      extraParams = _decodeModuleParams(query);
     } on FormatException catch (e) {
       AppLogger.instance.warn('deeplink', 'Rejected malformed query',
           data: {'error': e.message});
+      return null;
+    }
+
+    final type = query['type'];
+    // Reject missing or unsafe type strings (defense-in-depth).
+    if (type == null || !_DeepLinkModuleId.isSafe(type)) {
+      return null;
+    }
+    if (validFractalTypes != null && !validFractalTypes.contains(type)) {
+      return null;
+    }
+
+    final Map<String, Object> extraParams;
+    try {
+      extraParams = _decodeModuleParams(query);
+    } on FormatException catch (e) {
+      AppLogger.instance.warn('deeplink', e.message);
       return null;
     }
 

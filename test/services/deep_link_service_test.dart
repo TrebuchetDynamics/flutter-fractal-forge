@@ -119,7 +119,7 @@ void main() {
         expect(added, hasLength(1));
         expect(added.single.level, LogLevel.warn);
         expect(added.single.category, 'deeplink');
-        expect(added.single.toLogLine(), contains(limit));
+        expect(added.single.message, contains(limit));
       }
 
       test('caps the complete incoming URL, including unknown query values',
