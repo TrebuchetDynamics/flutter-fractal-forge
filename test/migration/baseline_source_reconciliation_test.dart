@@ -261,6 +261,7 @@ void main() {
       polyhedralIfsWebIndexTask,
       uncertaintyLabIsolateTask,
       esFourierDisclaimerTask,
+      uncertaintyPowerIterationTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -389,6 +390,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == uncertaintyLabIsolateTask);
     final esFourierDisclaimer =
         candidates.singleWhere((s) => s['task'] == esFourierDisclaimerTask);
+    final uncertaintyPowerIteration = candidates
+        .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -463,6 +466,7 @@ void main() {
         polyhedralIfsWebIndex,
         uncertaintyLabIsolate,
         esFourierDisclaimer,
+        uncertaintyPowerIteration,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -488,7 +492,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            esFourierDisclaimer['binding_maps'][id]['after'] as Map,
+            uncertaintyPowerIteration['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
