@@ -1158,6 +1158,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipCollapse => 'Collapse';
 
   @override
+  String get tooltipPreviousParameter => 'Previous parameter';
+
+  @override
+  String get tooltipNextParameter => 'Next parameter';
+
+  @override
   String get errorOverlayNotReady => 'Overlay not ready';
 
   @override

@@ -56,6 +56,50 @@ void main() {
         hasLength(1));
   });
 
+  testWidgets('compact HUD tabs through the step buttons before its slider',
+      (tester) async {
+    final harness = FractalControllerWidgetHarness();
+    addTearDown(harness.dispose);
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 914);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+        harness.wrapScaffold(const FractalControlsHud(), theme: AppTheme.dark));
+    await tester.pumpAndSettle();
+    final iterations = find.text('Iterations');
+    await tester.ensureVisible(iterations);
+    await tester.tap(iterations);
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsOneWidget);
+
+    for (final (target, afterActivation) in [
+      (find.byKey(const ValueKey('controlsHudParameterChooser')), null),
+      (find.byTooltip('Close this dialog'), null),
+      (find.byTooltip('Previous parameter'), 'Bailout'),
+      (find.byTooltip('Next parameter'), 'Iterations'),
+      (find.byType(Slider), null),
+    ]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focused = FocusManager.instance.primaryFocus!.context!.widget;
+      expect(
+        find.descendant(of: target, matching: find.byWidget(focused)),
+        findsOneWidget,
+        reason: 'Tab must reach $target in reading order',
+      );
+      if (afterActivation != null) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.text(afterActivation), findsOneWidget);
+      }
+    }
+    for (final name in ['Previous parameter', 'Next parameter']) {
+      expect(find.bySemanticsLabel(name), findsOneWidget);
+    }
+  });
+
   testWidgets('live HUD preserves extra-enum option subsets', (tester) async {
     final harness = FractalControllerWidgetHarness();
     addTearDown(harness.dispose);

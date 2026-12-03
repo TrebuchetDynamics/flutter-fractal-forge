@@ -150,11 +150,21 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
         media.disableAnimations || accessibility?.reducedMotionEnabled == true;
     final bottomInset = metrics.bottomInset;
     final phoneChooser = widget.content == null && media.size.width < 768;
-    final selectedParameter = controller.module.parameters
-        .where((p) =>
-            p.id == _selectedParameterId &&
-            p.resolvedControl == FractalParamControl.slider)
-        .firstOrNull;
+    final parameters = controller.module.parameters;
+    // Keep core rows first, then module-specific rows. The phone editor steps
+    // through exactly the slider rows from this same list.
+    final hudParameters = [
+      ...parameters.where((p) => p.id == 'iterations' || p.id == 'bailout'),
+      ...parameters.where((p) =>
+          p.id != 'iterations' &&
+          p.id != 'bailout' &&
+          p.id != 'colorScheme' &&
+          p.id != 'randomSeed'),
+    ];
+    final sliderParameters = hudParameters
+        .where((p) => p.resolvedControl == FractalParamControl.slider);
+    final selectedParameter =
+        sliderParameters.where((p) => p.id == _selectedParameterId).firstOrNull;
     // Selection belongs to this viewer, never to saved parameter state. Drop
     // stale IDs immediately so returning to a previous module cannot revive one.
     if (selectedParameter == null) _selectedParameterId = null;
@@ -275,31 +285,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
                 params: controller.params,
                 collapsible: true,
               ),
-              // Core params are optional: custom modules can expose a
-              // different schema (for example Nova uses relaxation,
-              // not bailout).
-              ...controller.module.parameters
-                  .where((p) => p.id == 'iterations' || p.id == 'bailout')
-                  .map((param) {
-                final value = controller.params[param.id] ?? param.defaultValue;
-                return _buildExtraParamControl(
-                  context,
-                  controller,
-                  param,
-                  value,
-                  l10n,
-                  chooseSlider: phoneChooser,
-                );
-              }),
-
-              // Extra params (per-fractal)
-              ...controller.module.parameters
-                  .where((p) =>
-                      p.id != 'iterations' &&
-                      p.id != 'bailout' &&
-                      p.id != 'colorScheme' &&
-                      p.id != 'randomSeed')
-                  .map((param) {
+              ...hudParameters.map((param) {
                 final value = controller.params[param.id] ?? param.defaultValue;
                 return _buildExtraParamControl(
                   context,
@@ -343,6 +329,27 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
         );
 
     if (singleSlider) {
+      final sliders = sliderParameters.toList();
+      final index = sliders.indexOf(selectedParameter);
+      void step(int direction) {
+        setState(() => _selectedParameterId =
+            sliders[(index + direction) % sliders.length].id);
+      }
+
+      final stepButtons = <Widget>[
+        if (sliders.length > 1) ...[
+          AppToolButton(
+            icon: Icons.chevron_left_rounded,
+            tooltip: l10n.tooltipPreviousParameter,
+            onPressed: () => step(-1),
+          ),
+          AppToolButton(
+            icon: Icons.chevron_right_rounded,
+            tooltip: l10n.tooltipNextParameter,
+            onPressed: () => step(1),
+          ),
+        ],
+      ];
       content = Padding(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         child: _buildExtraParamControl(
@@ -352,6 +359,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
           controller.params[selectedParameter.id] ??
               selectedParameter.defaultValue,
           l10n,
+          stepButtons: stepButtons,
         ),
       );
     }
@@ -427,6 +435,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
     Object value,
     AppLocalizations l10n, {
     bool chooseSlider = false,
+    List<Widget> stepButtons = const [],
   }) {
     switch (param.resolvedControl) {
       case FractalParamControl.color:
@@ -480,6 +489,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
             divisions: plan.divisions,
             valueLabel: plan.valueLabel,
             semanticLabel: param.label(l10n),
+            stepButtons: stepButtons,
             onChanged: (v) => controller.updateParam(
                 param.id, plan.valueForSliderPosition(v)),
           ),
@@ -552,6 +562,7 @@ class _CompactHudSliderRow extends StatelessWidget {
   final int? divisions;
   final String valueLabel;
   final String semanticLabel;
+  final List<Widget> stepButtons;
   final ValueChanged<double> onChanged;
 
   const _CompactHudSliderRow({
@@ -562,6 +573,7 @@ class _CompactHudSliderRow extends StatelessWidget {
     this.divisions,
     required this.valueLabel,
     required this.semanticLabel,
+    this.stepButtons = const [],
     required this.onChanged,
   });
 
@@ -569,7 +581,59 @@ class _CompactHudSliderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
-    return Column(
+    // Without the merge the Slider's thumb is its own node, carrying the
+    // adjust actions and the percentage but none of the name — so the
+    // control announces "69%" and never says which parameter it is.
+    final slider = MergeSemantics(
+      child: Semantics(
+        label: semanticLabel,
+        value: valueLabel,
+        hint: l10n.semanticSliderAdjust(min, max),
+        slider: true,
+        child: SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTickMarkColor: Colors.transparent,
+            inactiveTickMarkColor: Colors.transparent,
+            trackHeight: 3,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+            activeTrackColor: colors.secondary,
+            inactiveTrackColor: colors.onSurface.withValues(alpha: 0.15),
+            thumbColor: colors.onSurface,
+            valueIndicatorColor: colors.secondary,
+            valueIndicatorTextStyle: TextStyle(
+              color: colors.onSecondary,
+              fontSize: 12,
+            ),
+          ),
+          // The compact theme (3px track, radius-12 overlay) sizes the
+          // Slider's box to 24, so the draggable strip was half the
+          // minimum. A tight height grows the hit area without touching
+          // the track, thumb or overlay, which stay centred in it.
+          child: SizedBox(
+            height: ControlsHudMetrics.of(context).touchTarget,
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: onChanged,
+              onChangeEnd: (v) => HapticFeedback.lightImpact(),
+            ),
+          ),
+        ),
+      ),
+    );
+    // At large text sizes, put the buttons alongside the slider track so
+    // the label and value can use the whole width. Neither adds a row.
+    final besideTrack = MediaQuery.textScalerOf(context).scale(14) > 28;
+    Widget withStepButtons(Widget child) => stepButtons.isEmpty
+        ? child
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [...stepButtons, Expanded(child: child)],
+          );
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // The Semantics below already carries this label and value, so reading
@@ -578,6 +642,7 @@ class _CompactHudSliderRow extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
+                flex: stepButtons.isNotEmpty && !besideTrack ? 3 : 1,
                 child: Text(
                   label,
                   style: TextStyle(
@@ -603,51 +668,10 @@ class _CompactHudSliderRow extends StatelessWidget {
             ],
           ),
         ),
-        // Without the merge the Slider's thumb is its own node, carrying the
-        // adjust actions and the percentage but none of the name — so the
-        // control announces "69%" and never says which parameter it is.
-        MergeSemantics(
-          child: Semantics(
-            label: semanticLabel,
-            value: valueLabel,
-            hint: l10n.semanticSliderAdjust(min, max),
-            slider: true,
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                activeTickMarkColor: Colors.transparent,
-                inactiveTickMarkColor: Colors.transparent,
-                trackHeight: 3,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                activeTrackColor: colors.secondary,
-                inactiveTrackColor: colors.onSurface.withValues(alpha: 0.15),
-                thumbColor: colors.onSurface,
-                valueIndicatorColor: colors.secondary,
-                valueIndicatorTextStyle: TextStyle(
-                  color: colors.onSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              // The compact theme (3px track, radius-12 overlay) sizes the
-              // Slider's box to 24, so the draggable strip was half the
-              // minimum. A tight height grows the hit area without touching
-              // the track, thumb or overlay, which stay centred in it.
-              child: SizedBox(
-                height: ControlsHudMetrics.of(context).touchTarget,
-                child: Slider(
-                  value: value.clamp(min, max),
-                  min: min,
-                  max: max,
-                  divisions: divisions,
-                  onChanged: onChanged,
-                  onChangeEnd: (v) => HapticFeedback.lightImpact(),
-                ),
-              ),
-            ),
-          ),
-        ),
+        besideTrack ? withStepButtons(slider) : slider,
       ],
     );
+    return besideTrack ? content : withStepButtons(content);
   }
 }
 

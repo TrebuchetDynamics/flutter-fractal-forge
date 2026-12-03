@@ -372,6 +372,8 @@
 
   "tooltipExpand": "Expandir",
   "tooltipCollapse": "Contraer",
+  "tooltipPreviousParameter": "Parámetro anterior",
+  "tooltipNextParameter": "Parámetro siguiente",
   "errorOverlayNotReady": "Superposición no lista",
   "errorCameraNotReady": "Cámara no lista",
   "shaderLoadFailed": "Error al cargar el shader",

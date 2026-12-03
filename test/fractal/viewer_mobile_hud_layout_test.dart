@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -177,6 +178,62 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Julia steps through slider rows and wraps in the compact HUD',
+      (tester) async {
+    harness.controller.selectModule(harness.registry.byId('julia'));
+    harness.controller.updateParam('bailout', 5.5);
+    await pumpSelected(tester, size: const Size(411, 914));
+    final surface = find.byKey(const ValueKey('controlsHudSurface'));
+    final top = tester.getTopLeft(surface).dy;
+    // The frozen base measures 780 with the widget harness's Ahem font.
+    // The real viewer is measured separately with its production fonts.
+    expect(top, greaterThanOrEqualTo(779));
+    final previous = find.byTooltip('Previous parameter');
+    final next = find.byTooltip('Next parameter');
+    expect(next, findsOneWidget);
+    expect(previous, findsOneWidget);
+    expect(find.text('160'), findsOneWidget);
+    for (final button in [previous, next]) {
+      expect(tester.getSize(button), const Size(48, 48));
+    }
+
+    Future<void> step(Finder button, String label, String value) async {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(value), findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
+      expect(tester.getTopLeft(surface).dy, closeTo(top, 1));
+    }
+
+    final params = Map.of(harness.controller.params);
+    await step(next, 'Bailout', '5.50');
+    expect(find.text('Iterations'), findsNothing);
+    await step(previous, 'Iterations', '160');
+    await step(previous, 'Julia C (Imag)', '0.16');
+    await step(next, 'Iterations', '160');
+    expect(harness.controller.params, params);
+  });
+
+  testWidgets('an editor with only one slider row has no step buttons',
+      (tester) async {
+    final julia = harness.registry.byId('julia');
+    harness.controller.selectModule(FractalModule(
+      id: julia.id,
+      displayName: julia.displayName,
+      dimension: julia.dimension,
+      shaderAsset: julia.shaderAsset,
+      parameters: julia.parameters.where((p) => p.id == 'iterations').toList(),
+      defaultPreset: julia.defaultPreset,
+      builtInPresets: julia.builtInPresets,
+      setUniforms: julia.setUniforms,
+    ));
+    await pumpSelected(tester);
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.byTooltip('Previous parameter'), findsNothing);
+    expect(find.byTooltip('Next parameter'), findsNothing);
+  });
+
   testWidgets('selected slider supports keyboard and semantic adjustments',
       (tester) async {
     final semantics = tester.ensureSemantics();
@@ -241,6 +298,19 @@ void main() {
         }
         expect(tester.getSize(slider).height, greaterThanOrEqualTo(56));
         expect(tester.getSize(chooser).height, greaterThanOrEqualTo(56));
+        final spanish = locale.languageCode == 'es';
+        for (final label in spanish
+            ? ['Parámetro siguiente', 'Parámetro anterior']
+            : ['Next parameter', 'Previous parameter']) {
+          final button = find.byTooltip(label);
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          expect(button.hitTestable(), findsOneWidget);
+          expect(tester.getSize(button), const Size(56, 56));
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
         expect(
             tester
                 .widget<Material>(

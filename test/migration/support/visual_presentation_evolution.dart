@@ -365,6 +365,15 @@ const viewerQuickSavePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
+const controlsNextParameterPaths = [
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -837,6 +846,7 @@ void validateVisualStage(Map stage) {
     playStartsAutoExploreTask => playStartsAutoExplorePaths,
     oneHandedZoomTask => oneHandedZoomPaths,
     viewerQuickSaveTask => viewerQuickSavePaths,
+    controlsNextParameterTask => controlsNextParameterPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1011,7 +1021,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerToolsEffectStateTask ||
       stage['task'] == playStartsAutoExploreTask ||
       stage['task'] == oneHandedZoomTask ||
-      stage['task'] == viewerQuickSaveTask;
+      stage['task'] == viewerQuickSaveTask ||
+      stage['task'] == controlsNextParameterTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
