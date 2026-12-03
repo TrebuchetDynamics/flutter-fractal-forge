@@ -8,12 +8,14 @@ import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart'
 class LooperSheet extends StatelessWidget {
   final LooperController controller;
   final bool isExporting;
+  final VoidCallback onClose;
   final VoidCallback onExportGif;
 
   const LooperSheet({
     super.key,
     required this.controller,
     required this.isExporting,
+    required this.onClose,
     required this.onExportGif,
   });
 
@@ -50,11 +52,11 @@ class LooperSheet extends StatelessWidget {
                 ? Icons.looks_two_outlined
                 : Icons.check_circle_rounded;
         return AppSheetScaffold(
-          maxHeightFactor: 0.68,
+          inline: true,
           icon: Icons.loop_rounded,
           title: l10n.looperTitle,
           subtitle: l10n.looperSubtitle,
-          onClose: () => Navigator.of(context).pop(),
+          onClose: onClose,
           bodyPadding: const EdgeInsets.all(AppSpacing.md),
           body: Column(
             mainAxisSize: MainAxisSize.min,
@@ -280,12 +282,8 @@ class LooperSheet extends StatelessWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   key: const ValueKey('looperExportGifButton'),
-                  onPressed: controller.canLoop && !isExporting
-                      ? () {
-                          Navigator.of(context).pop();
-                          onExportGif();
-                        }
-                      : null,
+                  onPressed:
+                      controller.canLoop && !isExporting ? onExportGif : null,
                   icon: const Icon(Icons.gif_box_rounded),
                   label: Text(l10n.looperExportGif),
                 ),

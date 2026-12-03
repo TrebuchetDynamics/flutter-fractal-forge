@@ -74,10 +74,8 @@ class AppOptionsSheet extends StatelessWidget {
       );
 }
 
-/// Shared modal frame: header and body scroll together; [actions] stay pinned.
-///
-/// A fixed header can consume the entire viewport in short landscape at large
-/// text sizes. Keep it in the same viewport as the body so both remain reachable.
+/// Shared sheet frame. Modal headers scroll with the body so they cannot
+/// consume the viewport at large text sizes; [actions] stay pinned.
 class AppSheetScaffold extends StatelessWidget {
   final IconData icon;
   final Gradient? iconGradient;
@@ -89,6 +87,9 @@ class AppSheetScaffold extends StatelessWidget {
   /// Content of the shared scroll viewport; do not add another scroll view.
   final Widget body;
   final Widget? actions;
+
+  /// An in-view panel has a fixed header and no modal drag handle.
+  final bool inline;
 
   /// Defaults to dismissing the sheet with a null result via maybePop.
   final VoidCallback? onClose;
@@ -103,40 +104,48 @@ class AppSheetScaffold extends StatelessWidget {
     this.bodyPadding = const EdgeInsets.all(AppSpacing.md),
     required this.body,
     this.actions,
+    this.inline = false,
     this.onClose,
   });
 
   @override
-  Widget build(BuildContext context) => AppBottomSheet(
-        maxHeightFactor: maxHeightFactor,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppBottomSheetHeader(
-                    icon: icon,
-                    iconGradient: iconGradient,
-                    title: title,
-                    subtitle: subtitle,
-                    onClose: onClose ?? () => Navigator.of(context).maybePop(),
-                  ),
-                  Divider(
-                      height: 1,
-                      color: Theme.of(context).colorScheme.outlineVariant),
-                  Padding(
-                    padding: bodyPadding,
-                    child: Material(color: Colors.transparent, child: body),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) {
+    final header = AppBottomSheetHeader(
+      icon: icon,
+      iconGradient: iconGradient,
+      title: title,
+      subtitle: subtitle,
+      onClose: onClose ?? () => Navigator.of(context).maybePop(),
+    );
+    final divider =
+        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant);
+    return AppBottomSheet(
+      maxHeightFactor: maxHeightFactor,
+      showDragHandle: !inline,
+      children: [
+        if (inline) ...[
+          Material(color: Colors.transparent, child: header),
+          divider,
+        ],
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!inline) ...[header, divider],
+                Padding(
+                  padding: bodyPadding,
+                  child: Material(color: Colors.transparent, child: body),
+                ),
+              ],
             ),
           ),
-          if (actions != null) actions!,
-        ],
-      );
+        ),
+        if (actions != null) actions!,
+      ],
+    );
+  }
 }
 
 ({double contentPadding, double keyboardPadding}) _bottomSheetInsets(
@@ -166,10 +175,12 @@ class AppBottomSheet extends StatelessWidget {
   /// Widgets placed after the drag handle (typically an [AppBottomSheetHeader],
   /// a [Divider], and a [Flexible] scrollable body).
   final List<Widget> children;
+  final bool showDragHandle;
 
   const AppBottomSheet({
     super.key,
     this.maxHeightFactor = 0.68,
+    this.showDragHandle = true,
     required this.children,
   });
 
@@ -212,7 +223,7 @@ class AppBottomSheet extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const _DragHandle(),
+                        if (showDragHandle) const _DragHandle(),
                         ...children,
                       ],
                     ),

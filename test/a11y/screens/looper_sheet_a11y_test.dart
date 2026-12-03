@@ -64,6 +64,7 @@ void main() {
             body: LooperSheet(
               controller: looper,
               isExporting: false,
+              onClose: () {},
               onExportGif: () {},
             ),
           ),
@@ -88,25 +89,73 @@ void main() {
     });
 
     testWidgets('guides the camera keyframe workflow', (tester) async {
-      await pumpSheet(tester);
-      expect(
-        find.text('Move to a starting view, then set A.'),
-        findsOneWidget,
-      );
+      final semantics = tester.ensureSemantics();
+      try {
+        await pumpSheet(tester);
+        final status = find.byKey(const ValueKey('looperWorkflowStatus'));
+        expect(tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
+        expect(
+          find.text('Move to a starting view, then set A.'),
+          findsOneWidget,
+        );
 
-      looper.setAFromCurrent();
-      await tester.pump();
-      expect(
-        find.text('Move to the next view, then set B.'),
-        findsOneWidget,
-      );
+        looper.setAFromCurrent();
+        await tester.pump();
+        expect(
+          find.text('Move to the next view, then set B.'),
+          findsOneWidget,
+        );
 
-      looper.setBFromCurrent();
-      await tester.pump();
-      expect(
-        find.text('2 keyframes ready. Preview the loop or export it.'),
-        findsOneWidget,
-      );
+        looper.setBFromCurrent();
+        await tester.pump();
+        expect(
+          find.text('2 keyframes ready. Preview the loop or export it.'),
+          findsOneWidget,
+        );
+        expect(tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('Tab reaches editor actions with a fixed Close above the body',
+        (tester) async {
+      await pumpSheet(tester,
+          points: 2, textScale: 2, size: const Size(411, 457));
+      final close = find.byTooltip('Close');
+      final closePosition = tester.getTopLeft(close);
+      final export = find.byKey(const ValueKey('looperExportGifButton'));
+      expect(export.hitTestable(), findsNothing);
+      final actions = [
+        close,
+        for (final name in [
+          'SetA',
+          'RandomizeA',
+          'SetB',
+          'RandomizeB',
+          'AddPoint',
+          'AddRandomPoint',
+          'Preview',
+          'ExportGif',
+        ])
+          find.byKey(ValueKey('looper${name}Button')),
+        find.byKey(const ValueKey('looperDurationSlider')),
+      ];
+      final reached = <Finder>[];
+      for (var i = 0; i < actions.length; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final focused = FocusManager.instance.primaryFocus!.context! as Element;
+        final ancestors = <Element>{focused};
+        focused.visitAncestorElements((ancestor) => ancestors.add(ancestor));
+        reached.add(actions.singleWhere(
+            (action) => ancestors.contains(tester.element(action))));
+        expect(tester.getTopLeft(close), closePosition);
+      }
+      expect(reached.first, close);
+      expect(reached, unorderedEquals(actions));
+      expect(export.hitTestable(), findsOneWidget);
+      expect(close.hitTestable(), findsOneWidget);
     });
 
     // The slider carried only its value, so it announced "6s" and never said
