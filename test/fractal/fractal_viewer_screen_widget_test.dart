@@ -99,7 +99,12 @@ class _LooperExportService extends ExportService {
     this.captureHeight = 2,
     this.cameraController,
     this.onCapture,
-  });
+  }) : super(
+          coordinator: ExportCoordinator(),
+          // Exercise the real encoder without racing a worker isolate against
+          // the widget test's simulated clock.
+          worker: _InlineTestExportWorker(),
+        );
 
   final Duration pickerDelay;
   final bool pickerThrows;
@@ -168,15 +173,8 @@ class _LooperExportService extends ExportService {
 }
 
 class _BlockingLooperPublicationExportService extends _LooperExportService {
-  final ExportCoordinator _coordinator = ExportCoordinator();
   final Completer<void> shareStarted = Completer<void>();
   final Completer<void> releaseShare = Completer<void>();
-
-  @override
-  ExportCoordinator get coordinator => _coordinator;
-
-  @override
-  bool cancelActiveExport() => _coordinator.cancelActive();
 
   @override
   Future<void> shareFile(File file, {String? text}) async {
@@ -186,8 +184,8 @@ class _BlockingLooperPublicationExportService extends _LooperExportService {
   }
 }
 
-class _WallpaperTestWorker implements ExportWorker {
-  _WallpaperTestWorker({this.waitForCancel = false});
+class _InlineTestExportWorker implements ExportWorker {
+  _InlineTestExportWorker({this.waitForCancel = false});
 
   final bool waitForCancel;
   ExportCancellationToken? token;
@@ -2871,7 +2869,7 @@ void main() {
 
     testWidgets('Cancel during wallpaper styling prevents copy and publication',
         (tester) async {
-      final worker = _WallpaperTestWorker(waitForCancel: true);
+      final worker = _InlineTestExportWorker(waitForCancel: true);
       final exportService = _BlockingWallpaperExportService(worker: worker);
       final wallpaperService = _BlockingWallpaperService();
       // Do not leave the platform stand-in pending if styling is bypassed.
@@ -2907,7 +2905,7 @@ void main() {
         'wallpaper persistence and publication retain the image lease and cancel',
         (tester) async {
       final exportService =
-          _BlockingWallpaperExportService(worker: _WallpaperTestWorker());
+          _BlockingWallpaperExportService(worker: _InlineTestExportWorker());
       final wallpaperService = _BlockingWallpaperService();
 
       await openWallpaperOptions(tester, exportService, wallpaperService);
@@ -3250,18 +3248,9 @@ void main() {
       }
       final zoomAtExport = controller.view.zoom;
       await tester.tap(find.byKey(const ValueKey('looperExportGifButton')));
-      if (settleAfterExport) {
-        await tester.pumpAndSettle();
-        for (var attempt = 0;
-            attempt < 100 && exportService.coordinator.isBusy;
-            attempt++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump();
-        }
-        await tester.pumpAndSettle();
-      }
+      expect(exportService.pickerCalls, 1,
+          reason: 'the GIF export must reach the directory picker');
+      if (settleAfterExport) await tester.pumpAndSettle();
       return zoomAtExport;
     }
 
@@ -3316,15 +3305,6 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.byKey(const ValueKey('looperExportGifButton')));
-      await tester.pumpAndSettle();
-      for (var attempt = 0;
-          attempt < 100 && exportService.coordinator.isBusy;
-          attempt++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
       await tester.pumpAndSettle();
 
       expect(exportService.coordinator.isBusy, isFalse);
@@ -3398,6 +3378,7 @@ void main() {
       );
       await exportLooper(tester, exportService);
 
+      expect(exportService.saveCalls, 1, reason: 'the resized GIF must be saved');
       final gif = img.decodeGif(exportService.savedBytes!)!;
       expect(gif.width, 288);
       expect(gif.height, 480);
@@ -3422,20 +3403,9 @@ void main() {
     testWidgets('looper publication retains its lease and honours cancellation',
         (tester) async {
       final exportService = _BlockingLooperPublicationExportService();
-      await exportLooper(
-        tester,
-        exportService,
-        settleAfterExport: false,
-      );
-      for (var attempt = 0;
-          attempt < 100 && !exportService.shareStarted.isCompleted;
-          attempt++) {
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-      }
-      await exportService.shareStarted.future;
+      await exportLooper(tester, exportService);
+      expect(exportService.shareStarted.isCompleted, isTrue,
+          reason: 'the GIF export must reach the blocked share step');
 
       expect(exportService.coordinator.activeKind, ExportKind.looper);
       await expectLater(
@@ -3457,20 +3427,9 @@ void main() {
         (tester) async {
       final initialZoom = controller.view.zoom;
       final exportService = _BlockingLooperPublicationExportService();
-      final zoomAtExport = await exportLooper(
-        tester,
-        exportService,
-        settleAfterExport: false,
-      );
-      for (var attempt = 0;
-          attempt < 100 && !exportService.shareStarted.isCompleted;
-          attempt++) {
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-      }
-      await exportService.shareStarted.future;
+      final zoomAtExport = await exportLooper(tester, exportService);
+      expect(exportService.shareStarted.isCompleted, isTrue,
+          reason: 'the GIF export must reach the blocked share step');
 
       void expectOnlyUserLocations() {
         expect(
@@ -3494,16 +3453,9 @@ void main() {
     testWidgets('keyboard navigation is ignored while an export is running',
         (tester) async {
       final exportService = _BlockingLooperPublicationExportService();
-      await exportLooper(tester, exportService, settleAfterExport: false);
-      for (var attempt = 0;
-          attempt < 100 && !exportService.shareStarted.isCompleted;
-          attempt++) {
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-      }
-      await exportService.shareStarted.future;
+      await exportLooper(tester, exportService);
+      expect(exportService.shareStarted.isCompleted, isTrue,
+          reason: 'the GIF export must reach the blocked share step');
 
       final panBefore = controller.view.pan.x;
       final zoomBefore = controller.view.zoom;
