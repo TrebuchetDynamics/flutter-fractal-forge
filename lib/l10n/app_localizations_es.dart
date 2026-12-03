@@ -1566,7 +1566,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autoExploreZoomOnlyDescription =>
-      'Modo de solo zoom. Auto-Explorar deja el desplazamiento bajo tu control.';
+      'Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.';
 
   @override
   String get actionResume => 'Reanudar';
