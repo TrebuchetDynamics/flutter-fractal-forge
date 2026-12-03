@@ -43,10 +43,10 @@ class ReleaseWorkerTest(unittest.TestCase):
         sha = 'a' * 40
         self.stub('bin/git', f'''case "$*" in
     'rev-parse HEAD'|'rev-parse origin/main') echo {sha} ;;
+    'log -1 --pretty=%s') echo 'Fixture release' ;;
     'rev-parse --verify refs/tags/v1.2.3') exit 1 ;;
     'tag --list '*|'status --porcelain'|'fetch --quiet origin main') ;;
     'symbolic-ref --quiet --short HEAD') echo main ;;
-    'log -1 --pretty=%s') echo fixture ;;
     *) exit 99 ;;
 esac
 ''')
@@ -163,13 +163,15 @@ echo main > "$out/main.dart.js"
         with tarfile.open(archive) as bundle:
             names = {name.removeprefix('./') for name in bundle.getnames()}
             self.assertIn('web/index.html', names)
+            self.assertIn('web/main.dart.js', names)
             self.assertIn('web/release-identity.json', names)
             self.assertNotIn('index.html', names)
             identity = json.load(bundle.extractfile('web/release-identity.json'))
+            index_sha256 = hashlib.sha256(bundle.extractfile('web/index.html').read()).hexdigest()
         self.assertEqual(identity['version'], '1.2.3')
         self.assertEqual(identity['build_number'], '3')
         self.assertEqual(identity['commit'], self.env['RELEASE_COMMIT'])
-        self.assertIn('index.html', identity['files'])
+        self.assertEqual(identity['files']['index.html'], index_sha256)
         provenance = dict(line.split('=', 1) for line in
                           Path(f'{archive}.provenance').read_text().splitlines())
         self.assertEqual(provenance['sha256'], hashlib.sha256(archive.read_bytes()).hexdigest())
@@ -183,11 +185,53 @@ echo main > "$out/main.dart.js"
         self.write(f'{archive.relative_to(self.root)}.provenance',
                    f'version=1.2.3\nbuild_number=3\ncommit={self.env["RELEASE_COMMIT"]}\n'
                    f'sha256={hashlib.sha256(archive.read_bytes()).hexdigest()}\n')
-        self.stub('scripts/generate_release_evidence.py', f'realpath {archive}\n')
-        self.stub('bin/wrangler', '[[ -f build/web/index.html && ! -e build/web/web ]]\n')
+        self.write('build/web/web/index.html', 'stale\n')
+        self.stub('scripts/generate_release_evidence.py',
+                  f'realpath "{archive.relative_to(self.root)}"\n')
+        self.stub('bin/wrangler', '''[[ "$1 $2 $3" == 'pages deploy build/web' ]]
+[[ -f build/web/index.html && ! -e build/web/web ]]
+''')
         self.env['CLOUDFLARE_API_TOKEN'] = 'fixture'
         result = self.run_worker('scripts/release.sh', 'website', '--publish=1.2.3', '--build-number=3')
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / 'build/web/index.html').read_text(), 'index\n')
+        self.assertIn('website stage complete', result.stdout)
+
+    def test_website_stage_requires_verified_manifest_to_list_archive(self):
+        self.copy('web/privacy-policy.html')
+        index = self.write('web/index.html', 'fixture')
+        self.write('release-artifacts/evidence/release-manifest.json', '{}')
+        archive = self.root / 'release-artifacts/fractal-forge-web-v1.2.3.tar.gz'
+        with tarfile.open(archive, 'w:gz') as bundle:
+            bundle.add(index, arcname='web/index.html')
+        self.write(f'{archive.relative_to(self.root)}.provenance',
+                   f'version=1.2.3\nbuild_number=3\ncommit={self.env["RELEASE_COMMIT"]}\n'
+                   f'sha256={hashlib.sha256(archive.read_bytes()).hexdigest()}\n')
+        self.stub('scripts/generate_release_evidence.py',
+                  '[[ "$1" == --list-assets ]]\nprintf "%s\\n" "$LISTED_ASSET"\nexit "$LIST_ASSETS_EXIT"\n')
+        self.stub('bin/wrangler', 'touch wrangler-called\n')
+        self.env['CLOUDFLARE_API_TOKEN'] = 'fixture'
+        marker = self.root / 'wrangler-called'
+        command = ('scripts/release.sh', 'website', '--publish=1.2.3', '--build-number=3')
+        archive_path = str(archive.resolve())
+
+        for listed_asset, status, error in (
+            (f'{archive_path}.bak', '0', f'Web archive is not listed in the release manifest: {archive_path}'),
+            (archive_path, '1', 'Could not verify release manifest for website deployment'),
+        ):
+            with self.subTest(listed_asset=listed_asset, status=status):
+                self.env.update(LISTED_ASSET=listed_asset, LIST_ASSETS_EXIT=status)
+                result = self.run_worker(*command)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(error, result.stderr)
+                self.assertFalse((self.root / 'build/web').exists())
+                self.assertFalse(marker.exists())
+
+        self.env.update(LISTED_ASSET=archive_path, LIST_ASSETS_EXIT='0')
+        result = self.run_worker(*command)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(marker.exists())
+        self.assertIn('website stage complete', result.stdout)
 
 
 if __name__ == '__main__':
