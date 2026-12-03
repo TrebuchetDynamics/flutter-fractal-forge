@@ -178,17 +178,5 @@ void main() {
       expect(catalogModuleCards(), findsWidgets,
           reason: 'catalog module cards missing — UI regression');
     });
-
-    testWidgets(
-      'Exhaustive viewer walkthrough lives in the widget-test suite',
-      (tester) async {
-        // The full every-module viewer sweep runs as a fast widget test:
-        //   test/features/viewer/every_module_viewer_walk_test.dart
-        // It opens every ModuleRegistry module (escape-time, 3D, custom,
-        // diagnostics) in the real FractalViewerScreen tree and asserts no
-        // exception + the stable Key('fractalViewerRoot').
-        expect(true, isTrue, reason: 'see every_module_viewer_walk_test.dart');
-      },
-    );
   });
 }
