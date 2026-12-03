@@ -47,6 +47,7 @@ final class ViewerChromeLayout {
     required double normalHudHeight,
     required double minimumUsableHudHeight,
     required double compactRowHeight,
+    double autoExplorePillHeight = 0,
     required bool usesCoreChrome,
     required bool showsCoreChrome,
     required bool controlsVisible,
@@ -59,11 +60,11 @@ final class ViewerChromeLayout {
         ? math.max(0.0, viewportHeight - topInset)
         : normalHudHeight;
 
-    // A fixed title plus toolbar spacers can leave less than one whole touch
-    // target. Let the title scroll away in that case; the normal phone keeps its
-    // separate header and primary card.
-    final toolsScrolled =
-        viewportHeight - overlayTop - bottomInset - 24 < compactRowHeight + 16;
+    // Let the header and tools share a scroll region when there is not enough
+    // space for fixed chrome and the status pill. The 24px gap also covers the
+    // pill row's vertical padding.
+    final toolsScrolled = viewportHeight - overlayTop - bottomInset - 24 <
+        compactRowHeight + 16 + autoExplorePillHeight;
 
     // A full-height HUD owns the viewport, and a scrolled tools column draws the
     // header itself, so neither may also place a fixed header.
@@ -125,6 +126,8 @@ final class ViewerOverlaySlots {
   final double overlayTop;
   final double bottomPadding;
 
+  static const statusPadding = 12.0;
+
   /// Full-width layer under the system status bar. Used by the header.
   Widget topFullWidth(Widget child) => Positioned(
         top: insets.top + 8,
@@ -143,6 +146,36 @@ final class ViewerOverlaySlots {
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: child,
               ),
+      );
+
+  /// Status pill on the canvas above the tools rail, away from the exit action.
+  Widget bottomLeading(
+    Widget child, {
+    required double toolsClearance,
+    double trailingButtonWidth = 0,
+  }) =>
+      Positioned(
+        bottom: insets.bottom + toolsClearance,
+        left: 0,
+        // The status row already pads by the right safe inset.
+        right: trailingButtonWidth == 0
+            ? 0
+            : math.max(0.0, AppSpacing.lg + trailingButtonWidth - insets.right),
+        child: leadingStatus(child),
+      );
+
+  /// A canvas row next to chrome that owns its own vertical space.
+  Widget leadingStatus(Widget child) => Padding(
+        padding: EdgeInsets.fromLTRB(insets.left + statusPadding, statusPadding,
+            insets.right + statusPadding, statusPadding),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: child,
+          ),
+        ),
       );
 
   /// Bottom-right floating action. Used by the fullscreen exit control.

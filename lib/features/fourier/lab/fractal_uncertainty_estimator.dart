@@ -123,10 +123,12 @@ final class FractalUncertaintyEstimator {
   final double tolerance;
   final int startCount;
 
+  /// Calls [onNormalApplied] after each normal-operator application.
   FractalUncertaintyEstimate estimate(
     DiscreteCantorMask spatialMask,
     DiscreteCantorMask spectralMask, {
     bool Function()? isCancelled,
+    void Function()? onNormalApplied,
   }) {
     if (spatialMask.sideLength != spectralMask.sideLength ||
         spatialMask.recursion != spectralMask.recursion ||
@@ -136,6 +138,12 @@ final class FractalUncertaintyEstimator {
     }
     _throwIfCancelled(isCancelled);
     final operator = RestrictedFourierOperator(spatialMask, spectralMask);
+    Float64List applyNormal(Float64List vector) {
+      final image = operator.applyNormal(vector);
+      onNormalApplied?.call();
+      return image;
+    }
+
     _IterationResult? best;
 
     for (var start = 0; start < startCount; start++) {
@@ -143,9 +151,10 @@ final class FractalUncertaintyEstimator {
       var iteration = 0;
       var residual = double.infinity;
       var eigenvalue = 0.0;
+      Float64List? image;
       for (; iteration < maximumIterations; iteration++) {
         _throwIfCancelled(isCancelled);
-        final normal = operator.applyNormal(vector);
+        final normal = image ?? applyNormal(vector);
         final norm = _norm(normal);
         if (norm == 0) {
           eigenvalue = 0;
@@ -154,7 +163,7 @@ final class FractalUncertaintyEstimator {
         }
         _scaleInPlace(normal, 1 / norm);
         vector = normal;
-        final image = operator.applyNormal(vector);
+        image = applyNormal(vector);
         eigenvalue = _innerReal(vector, image).clamp(0.0, 1.0).toDouble();
         residual = _residualNorm(image, vector, eigenvalue);
         if (residual <= tolerance) {

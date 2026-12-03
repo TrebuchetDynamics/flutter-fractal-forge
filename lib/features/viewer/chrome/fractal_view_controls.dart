@@ -20,6 +20,7 @@ class FractalViewControls extends StatelessWidget {
   final int kaleidoscopeSectors;
   final bool kaleidoscopeMirror;
   final bool looperPlaying;
+  final bool looperHasLoop;
   final bool looperAvailable;
   final bool canGoPreviousFractal;
   final bool fourierEnabled;
@@ -39,6 +40,7 @@ class FractalViewControls extends StatelessWidget {
     required this.kaleidoscopeSectors,
     required this.kaleidoscopeMirror,
     required this.looperPlaying,
+    this.looperHasLoop = false,
     this.looperAvailable = true,
     this.canGoPreviousFractal = false,
     required this.fourierEnabled,
@@ -53,6 +55,14 @@ class FractalViewControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final mq = MediaQuery.of(context);
+    final service = context.watch<AutoExploreService?>();
+    final autoExploreStatus = service == null
+        ? null
+        : AutoExploreControlStatus.fromPlayback(
+            isExploring: service.isExploring,
+            isPaused: service.isPaused,
+            pausedByUserCorrection: service.pausedByUserCorrection,
+          );
     // A single row keeps the scene visible; enlarged labels scroll horizontally.
     final horizontalMargin =
         compactViewport ? 0.0 : (mq.size.width < 480 ? 8.0 : 16.0);
@@ -107,6 +117,7 @@ class FractalViewControls extends StatelessWidget {
                       l10n,
                       tiny: false,
                       short: false,
+                      autoExploreStatus: autoExploreStatus,
                     );
                     final buttons = [
                       for (final (index, tool) in ViewerToolLayout.rail.indexed)
@@ -216,6 +227,7 @@ class FractalViewControls extends StatelessWidget {
       short: short,
       canGoPreviousFractal: canGoPreviousFractal,
       looperPlaying: looperPlaying,
+      looperHasLoop: looperHasLoop,
       looperAvailable: looperAvailable,
       kaleidoscopeEnabled: kaleidoscopeEnabled,
       fourierEnabled: fourierEnabled,
@@ -364,6 +376,8 @@ class FractalViewControls extends StatelessWidget {
               final presentation = resolveViewerTool(tool, toolContext);
               final order = rowOrder++;
               final secondary = presentation.onLongPress;
+              final effectName = presentation.effectName;
+              final toggled = effectName == null ? null : presentation.selected;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Flex(
@@ -377,10 +391,17 @@ class FractalViewControls extends StatelessWidget {
                       child: _ViewerTool(
                         toolKey: ValueKey(ViewerToolLayout.keyOf(tool)),
                         icon: presentation.icon,
-                        label:
-                            presentation.caption ?? presentation.semanticLabel,
-                        semanticLabel: presentation.semanticLabel,
+                        label: presentation.caption ??
+                            effectName ??
+                            presentation.semanticLabel,
+                        semanticLabel: effectName ?? presentation.semanticLabel,
                         semanticHint: presentation.hint,
+                        trailingIcon: switch (toggled) {
+                          true => Icons.toggle_on_outlined,
+                          false => Icons.toggle_off_outlined,
+                          null => null,
+                        },
+                        toggled: toggled,
                         row: true,
                         dense: short,
                         sortOrder: order,
@@ -492,7 +513,7 @@ class FractalViewControls extends StatelessWidget {
                               Expanded(
                                 child: Semantics(
                                   header: true,
-                                  child: Text(l10n.viewerEditTools,
+                                  child: Text(l10n.viewerMoreTools,
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleLarge),
@@ -691,6 +712,7 @@ class _ViewerTool extends StatefulWidget {
   final bool primary;
   final bool showLabel;
   final bool? selected;
+  final bool? toggled;
   final double? sortOrder;
 
   const _ViewerTool(
@@ -708,6 +730,7 @@ class _ViewerTool extends StatefulWidget {
       this.primary = false,
       this.showLabel = true,
       this.selected,
+      this.toggled,
       this.sortOrder});
 
   @override
@@ -754,7 +777,9 @@ class _ViewerToolState extends State<_ViewerTool> {
                     Icon(widget.icon, size: 22, color: foreground),
                     const SizedBox(width: 12),
                   ],
-                  if (widget.dense && widget.selected != null) ...[
+                  if (widget.dense &&
+                      widget.toggled == null &&
+                      widget.selected != null) ...[
                     Icon(
                         widget.selected!
                             ? Icons.check_box_outlined
@@ -824,6 +849,7 @@ class _ViewerToolState extends State<_ViewerTool> {
                     onPressed: widget.onPressed,
                     onLongPress: widget.onLongPress,
                     selected: widget.selected,
+                    toggled: widget.toggled,
                     sortOrder: widget.sortOrder,
                     surfaceAlignment: widget.row
                         ? AlignmentDirectional.centerStart
@@ -897,6 +923,7 @@ class FloatingActionButtonWidget extends AppToolButton {
     super.isPrimary,
     this.isCompact = false,
     super.selected,
+    super.toggled,
     super.delay,
     super.sortOrder,
     super.surfaceAlignment,

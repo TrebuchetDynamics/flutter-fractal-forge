@@ -169,17 +169,18 @@ void main() {
     expect(find.byKey(const ValueKey('viewerOverflowMenu')), findsNothing);
     expect(find.byKey(const ValueKey('viewerDismissRandomHint')), findsNothing);
     expect(find.byKey(const ValueKey('viewerFourierFab')), findsNothing);
-    // A quick press randomizes; a long press opens Controls directly.
+    // A quick press opens Controls directly; a long press randomizes.
     await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
-    expect(randomized, 1);
+    expect(opened, 1);
+    expect(randomized, 0);
     expect(find.byType(BottomSheet), findsNothing);
     await tester.longPress(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
     expect(randomized, 1);
     expect(find.byType(BottomSheet), findsNothing);
     expect(opened, 1);
-    await tester.longPress(find.byKey(const ValueKey('viewerControlsButton')));
+    await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
     expect(opened, 2);
     expect(randomized, 1);
@@ -290,7 +291,7 @@ void main() {
     for (final entry in const {
       'viewerPreviousFractalButton': 'previous',
       'viewerPlayButton': 'play',
-      'viewerControlsButton': 'randomize',
+      'viewerControlsButton': 'controls-sheet',
       'viewerPaletteButton': 'palette-random',
       'viewerRandomFractalFab': 'random',
     }.entries) {
@@ -306,7 +307,7 @@ void main() {
     calls.clear();
     await tester.longPress(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
-    expect(calls, ['controls-sheet']);
+    expect(calls, ['randomize']);
     expect(find.byType(BottomSheet), findsNothing);
   });
 
@@ -317,15 +318,15 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('viewerToolsButton')));
     await tester.tap(find.byKey(const ValueKey('viewerToolsButton')));
     await tester.pumpAndSettle();
-    expect(find.text('Fourier view off'), findsOneWidget);
-    expect(find.text('Kaleidoscope off'), findsOneWidget);
+    expect(find.text('Fourier view'), findsOneWidget);
+    expect(find.text('Kaleidoscope'), findsOneWidget);
     final fourier = find.byKey(const ValueKey('viewerFourierFab'));
     await tester.ensureVisible(fourier);
     await tester.pumpAndSettle();
     await tester.tap(fourier);
     await tester.pumpAndSettle();
     expect(toggled, 1);
-    expect(find.text('Edit fractal'), findsNothing);
+    expect(find.byKey(const ValueKey('viewerShortMoreViewport')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

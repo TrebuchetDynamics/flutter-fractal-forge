@@ -187,6 +187,7 @@ class ViewerToolPresentation {
     required this.icon,
     required this.semanticLabel,
     this.caption,
+    this.effectName,
     this.settingsLabel,
     this.settingsCaption,
     this.hint,
@@ -203,6 +204,9 @@ class ViewerToolPresentation {
 
   /// Short visible caption where the surface paints one.
   final String? caption;
+
+  /// Name of a toggle effect, shown apart from its state in the Tools sheet.
+  final String? effectName;
 
   /// Long-press (secondary) action label for the More sheet.
   final String? settingsLabel;
@@ -229,6 +233,7 @@ class ViewerToolContext {
     required this.short,
     required this.canGoPreviousFractal,
     required this.looperPlaying,
+    required this.looperHasLoop,
     required this.looperAvailable,
     required this.kaleidoscopeEnabled,
     required this.fourierEnabled,
@@ -252,6 +257,7 @@ class ViewerToolContext {
   final bool short;
   final bool canGoPreviousFractal;
   final bool looperPlaying;
+  final bool looperHasLoop;
   final bool looperAvailable;
   final bool kaleidoscopeEnabled;
   final bool fourierEnabled;
@@ -312,28 +318,37 @@ ViewerToolPresentation resolveViewerTool(
         onPressed: gated(commands.presentation.previousFractal),
       );
     case ViewerTool.play:
+      final status = context.autoExploreStatus;
+      final playing = context.looperPlaying ||
+          (!context.looperHasLoop && status?.isMotionActive == true);
+      final label = switch ((context.looperPlaying, context.looperHasLoop)) {
+        (true, _) => l10n.tooltipPauseLooper,
+        (false, true) => l10n.tooltipPlayLooper,
+        (false, false) => status?.primaryActionLabel(
+              startLabel: l10n.tooltipStartExplore,
+              pauseLabel: l10n.tooltipPauseExplore,
+              resumeLabel: l10n.actionResume,
+            ) ??
+            l10n.tooltipStartExplore,
+      };
       return ViewerToolPresentation(
-        icon: context.looperPlaying
-            ? Icons.pause_rounded
-            : Icons.play_arrow_rounded,
-        semanticLabel: context.looperPlaying
-            ? l10n.tooltipPauseLooper
-            : l10n.tooltipPlayLooper,
-        caption:
-            context.looperPlaying ? l10n.actionPause : l10n.viewerPlayCompact,
-        selected: context.looperPlaying,
+        icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        semanticLabel: label,
+        caption: playing ? l10n.actionPause : l10n.viewerPlayCompact,
+        selected: playing,
         enabled: context.looperAvailable,
         onPressed: gated(commands.motion.toggleLooper),
         onLongPress: gated(commands.motion.openLooper),
       );
-    // A quick press on Edit and Color randomizes; hold opens their controls.
+    // Edit opens Controls on a quick press and randomizes on hold. Color
+    // randomizes on a quick press and opens its picker on hold.
     case ViewerTool.controls:
       return ViewerToolPresentation(
         icon: Icons.tune_rounded,
-        semanticLabel: l10n.hudRandomizeTooltip,
+        semanticLabel: l10n.tooltipOpenControls,
         caption: l10n.viewerEditCompact,
-        onPressed: gated(commands.presentation.randomizeParams),
-        onLongPress: gated(commands.presentation.openControls),
+        onPressed: gated(commands.presentation.openControls),
+        onLongPress: gated(commands.presentation.randomizeParams),
       );
     case ViewerTool.palette:
       return ViewerToolPresentation(
@@ -417,6 +432,7 @@ ViewerToolPresentation resolveViewerTool(
             ? l10n.tooltipKaleidoscopeOn
             : l10n.tooltipKaleidoscopeOff,
         caption: short ? l10n.hudKaleidoscope : null,
+        effectName: l10n.hudKaleidoscope,
         settingsLabel: l10n.viewerActionSettingsKaleidoscope,
         settingsCaption: tiny ? l10n.kaleidoscopeSectors : null,
         selected: context.kaleidoscopeEnabled,
@@ -432,6 +448,7 @@ ViewerToolPresentation resolveViewerTool(
         caption: tiny
             ? l10n.viewerActionSettingsFourierCompactTitle
             : (short ? l10n.fourierSettingsTitle : null),
+        effectName: l10n.fourierSettingsTitle,
         settingsLabel: l10n.viewerActionSettingsFourier,
         settingsCaption: tiny ? l10n.viewerActionSettingsFourierCompact : null,
         hint:
@@ -449,6 +466,7 @@ ViewerToolPresentation resolveViewerTool(
         caption: tiny
             ? l10n.viewerActionSettingsTextCompactTitle
             : (short ? l10n.textOverlayTitle : null),
+        effectName: l10n.textOverlayTitle,
         settingsLabel: l10n.viewerActionSettingsText,
         settingsCaption: tiny ? l10n.viewerActionSettingsTextCompact : null,
         selected: context.textOverlayEnabled,

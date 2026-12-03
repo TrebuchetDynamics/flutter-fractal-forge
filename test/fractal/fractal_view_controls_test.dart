@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -254,7 +256,7 @@ void main() {
       });
     }
     testWidgets(
-        'Edit Shift+Enter and semantic hold open Controls ${locale.languageCode}',
+        'Edit Shift+Enter and semantic hold randomize ${locale.languageCode}',
         (tester) async {
       final handle = tester.ensureSemantics();
       var opened = 0;
@@ -270,17 +272,25 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
-      expect(opened, 1);
+      expect(randomized, 1);
       final l10n =
           AppLocalizations.of(tester.element(_key('viewerControlsButton')))!;
-      final node =
-          tester.getSemantics(find.bySemanticsLabel(l10n.hudRandomizeTooltip));
+      expect(
+          tester
+              .widget<FloatingActionButtonWidget>(_key('viewerControlsButton'))
+              .tooltip,
+          l10n.tooltipOpenControls);
+      final node = tester.getSemantics(find.descendant(
+          of: _key('viewerControlsButton'),
+          matching: find.bySemanticsLabel(l10n.tooltipOpenControls)));
       expect(node.getSemanticsData().hint, l10n.viewerSecondaryActionHint);
+      expect(
+          node.getSemanticsData().hasAction(SemanticsAction.longPress), isTrue);
       tester.binding.renderViews.single.owner!.semanticsOwner!
           .performAction(node.id, SemanticsAction.longPress);
       await tester.pumpAndSettle();
-      expect(opened, 2);
-      expect(randomized, 0);
+      expect(randomized, 2);
+      expect(opened, 0);
       expect(find.byType(BottomSheet), findsNothing);
       handle.dispose();
     });
@@ -519,6 +529,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Tools sheet has the same heading as its button', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pumpControls(tester, isExporting: false, onOpenWallpaper: () {});
+    await _openMore(tester);
+    final heading = find.descendant(
+      of: _key('viewerShortMoreViewport'),
+      matching: find.text('Tools'),
+    );
+    expect(heading, findsOneWidget);
+    expect(find.text('Edit fractal'), findsNothing);
+    expect(
+        tester
+            .getSemantics(heading)
+            .getSemanticsData()
+            .flagsCollection
+            .isHeader,
+        isTrue);
+    handle.dispose();
+  });
+
+  for (final (key, name) in const [
+    ('viewerKaleidoscopeFab', 'Kaleidoscope'),
+    ('viewerFourierFab', 'Fourier view'),
+    ('viewerTextOverlayFab', 'Text overlay'),
+  ]) {
+    testWidgets('$name shows its name and a separate toggle state',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      var enabled = false;
+      for (final expected in [false, true]) {
+        await _pumpControls(tester,
+            isExporting: false,
+            kaleidoscopeEnabled: key == 'viewerKaleidoscopeFab' && enabled,
+            fourierEnabled: key == 'viewerFourierFab' && enabled,
+            textOverlayEnabled: key == 'viewerTextOverlayFab' && enabled,
+            onToggleKaleidoscope: () => enabled = true,
+            onToggleFourier: () => enabled = true,
+            onToggleTextOverlay: () => enabled = true,
+            onOpenWallpaper: () {});
+        await _openMore(tester);
+        await _reveal(tester, key);
+        final row =
+            find.ancestor(of: _key(key), matching: find.byType(Stack)).first;
+        Finder rowText(String text) =>
+            find.descendant(of: row, matching: find.text(text));
+        expect(rowText(name), findsOneWidget);
+        expect(
+            find.descendant(
+                of: row,
+                matching: find.byIcon(expected
+                    ? Icons.toggle_on_outlined
+                    : Icons.toggle_off_outlined)),
+            findsOneWidget);
+        final semantics = find.bySemanticsLabel(name);
+        expect(semantics, findsOneWidget);
+        final data = tester.getSemantics(semantics).getSemanticsData();
+        expect(data.flagsCollection.isToggled,
+            expected ? Tristate.isTrue : Tristate.isFalse);
+        if (!expected) {
+          await _tapTool(tester, key);
+          expect(find.byType(BottomSheet), findsNothing);
+        }
+      }
+      handle.dispose();
+    });
+  }
+
   testWidgets('Fourier row separates toggle, long press, and explicit Options',
       (tester) async {
     var toggles = 0;
@@ -695,7 +772,7 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('es')]) {
     testWidgets(
-        'Edit opens Controls directly without the tip row ${locale.languageCode}',
+        'Edit opens Controls on tap and randomizes on hold ${locale.languageCode}',
         (tester) async {
       var opened = 0;
       var randomized = 0;
@@ -709,11 +786,12 @@ void main() {
       expect(_key('viewerDismissRandomHint'), findsNothing);
       await _tapTool(tester, 'viewerControlsButton');
       expect(find.byType(BottomSheet), findsNothing);
-      expect(randomized, 1);
+      expect(opened, 1);
+      expect(randomized, 0);
       await _tapTool(tester, 'viewerControlsButton', secondary: true);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(randomized, 1);
       expect(opened, 1);
+      expect(randomized, 1);
       expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -769,8 +847,7 @@ void main() {
     }
   });
 
-  testWidgets(
-      'toggle rows expose selected semantics and a changed neutral surface',
+  testWidgets('toggle rows and Play expose state and a changed neutral surface',
       (tester) async {
     final handle = tester.ensureSemantics();
 
@@ -808,8 +885,10 @@ void main() {
         final data = tester
             .getSemantics(find.bySemanticsLabel(button.tooltip))
             .getSemanticsData();
-        // ignore: deprecated_member_use
-        expect(data.hasFlag(SemanticsFlag.isSelected), selected);
+        final play = key == 'viewerPlayButton';
+        final state = selected ? Tristate.isTrue : Tristate.isFalse;
+        expect(data.flagsCollection.isSelected, play ? state : Tristate.none);
+        expect(data.flagsCollection.isToggled, play ? Tristate.none : state);
         if (!selected) {
           offColors[key] = surface(key);
         } else {
@@ -833,16 +912,16 @@ void main() {
       final labels = locale.languageCode == 'en'
           ? const {
               'viewerPreviousFractalButton': 'Previous fractal',
-              'viewerPlayButton': 'Play camera loop',
-              'viewerControlsButton': 'Randomize parameters',
+              'viewerPlayButton': 'Start auto-explore',
+              'viewerControlsButton': 'Controls',
               'viewerPaletteButton':
                   'Randomize palette. Long press for palette settings',
               'viewerRandomFractalFab': 'Random Fractal',
             }
           : const {
               'viewerPreviousFractalButton': 'Fractal anterior',
-              'viewerPlayButton': 'Reproducir bucle de cámara',
-              'viewerControlsButton': 'Aleatorizar parámetros',
+              'viewerPlayButton': 'Iniciar auto-exploración',
+              'viewerControlsButton': 'Controles',
               'viewerPaletteButton':
                   'Aleatorizar paleta. Mantén presionado para ajustes de paleta',
               'viewerRandomFractalFab': 'Fractal aleatorio',
@@ -891,8 +970,8 @@ void main() {
     expect(opened, 1);
     await _tapTool(tester, 'viewerControlsButton');
     expect(find.byType(BottomSheet), findsNothing);
-    expect(randomized, 2);
-    expect(opened, 1);
+    expect(randomized, 1);
+    expect(opened, 2);
     await _tapTool(tester, 'viewerControlsButton', secondary: true);
     expect(find.byType(BottomSheet), findsNothing);
     expect(randomized, 2);
