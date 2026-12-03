@@ -102,6 +102,35 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('Catalog jumps to the first result after the query changes',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(411, 914));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpCatalog(tester);
+    await showSearch(tester);
+
+    final field = find.byKey(const Key('catalogSearchField'));
+    final results = find.byType(CustomScrollView);
+    final scroll = tester.widget<CustomScrollView>(results).controller!;
+    await tester.enterText(field, 'mandel');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.drag(results, const Offset(0, -1500));
+    await tester.pump();
+    final scrolledOffset = scroll.offset;
+    expect(scrolledOffset, greaterThan(0));
+
+    await tester.enterText(field, 'Mandelbrot');
+    await tester.pump(const Duration(milliseconds: 299));
+    expect(scroll.offset, scrolledOffset);
+    await tester.pump(const Duration(milliseconds: 1));
+
+    expect(scroll.offset, 0);
+    expect(
+      find.byKey(const Key('catalogModuleCard_core.mandelbrot')).hitTestable(),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('typing five characters filters once, after the debounce',
       (tester) async {
     await pumpCatalog(tester);
@@ -137,11 +166,12 @@ void main() {
         reason: 'rebuilding with the applied query must reuse the result');
   });
 
-  testWidgets('Catalog restores persisted search and filter state',
+  testWidgets('Catalog restores persisted search, filter and scroll state',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'catalog_browse_query': 'Mandelbrot',
       'catalog_browse_category': 'Escape-Time',
+      'catalog_browse_scroll_offset': 120.0,
     });
 
     await pumpCatalog(tester);
@@ -157,6 +187,8 @@ void main() {
     );
     expect(find.text('Mandelbrot'), findsWidgets);
     expect(find.text('Barnsley Fern'), findsNothing);
+    final results = tester.widget<CustomScrollView>(find.byType(CustomScrollView));
+    expect(results.controller!.offset, 120.0);
   });
 
   testWidgets('Catalog searches dimension and name together', (tester) async {
@@ -174,18 +206,20 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Catalog persists category and scroll position', (tester) async {
+  testWidgets('Changing category preserves the catalog scroll position',
+      (tester) async {
     await pumpCatalog(tester);
+
+    final results = find.byType(CustomScrollView);
+    final scroll = tester.widget<CustomScrollView>(results).controller!;
+    scroll.jumpTo(600);
+    await tester.pump();
+    expect(scroll.offset, 600);
 
     await tester
         .tap(find.byKey(const Key('catalogCategoryChip_complex_dynamics')));
-    await tester.pump();
-    final scrollable = find.byWidgetPredicate(
-      (widget) =>
-          widget is Scrollable && widget.axisDirection == AxisDirection.down,
-    );
-    tester.state<ScrollableState>(scrollable).position.jumpTo(600);
     await tester.pump(const Duration(milliseconds: 300));
+    expect(scroll.offset, 600);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('catalog_browse_category'), 'Complex dynamics');
@@ -606,22 +640,24 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Catalog search clear icon resets the applied query immediately',
+  testWidgets('Catalog search clear icon resets query and scroll immediately',
       (tester) async {
     await pumpCatalog(tester);
     await showSearch(tester);
 
     final searchField = find.byKey(const Key('catalogSearchField'));
-
-    await tester.enterText(searchField, 'Julia');
+    final results = find.byType(CustomScrollView);
+    final scroll = tester.widget<CustomScrollView>(results).controller!;
+    await tester.enterText(searchField, 'mandel');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Julia'), findsWidgets);
-    expect(find.byKey(const Key('catalogActiveSearchChip')), findsNothing);
+    await tester.drag(results, const Offset(0, -1500));
+    await tester.pump();
+    expect(scroll.offset, greaterThan(0));
 
     await tester.tap(find.byKey(const ValueKey('clear')));
     await tester.pump();
 
-    expect(find.byKey(const Key('catalogActiveSearchChip')), findsNothing);
+    expect(scroll.offset, 0);
     expect(
       tester.widget<TextField>(searchField).controller?.text,
       isEmpty,
