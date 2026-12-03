@@ -730,6 +730,147 @@ void main() {
       return action;
     }
 
+    testWidgets('keyboard zoom button respects the export navigation lock',
+        (tester) async {
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setZoomButtons(true);
+      final exportService = _BlockingExportService();
+      await tester.pumpWidget(buildTestWidget(
+          accessibility: accessibility, exportService: exportService));
+      await tester.pumpAndSettle();
+
+      final button = find.byKey(const ValueKey('viewerZoomInButton'));
+      final gesture =
+          find.descendant(of: button, matching: find.byType(GestureDetector));
+      Focus.of(tester.element(gesture)).requestFocus();
+      await tester.pump();
+      final initial = controller.view.zoom;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      final zoomBeforeExport = controller.view.zoom;
+      expect(zoomBeforeExport, closeTo(initial * 1.2, 1e-9));
+
+      final release = Completer<void>();
+      final export = exportService.coordinator
+          .run(ExportKind.image, (_) => release.future);
+      try {
+        expect(exportService.coordinator.isBusy, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(controller.view.zoom, zoomBeforeExport);
+      } finally {
+        release.complete();
+        await export;
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('zoom buttons stay clear of the entering toolbar',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setZoomButtons(true);
+      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+
+      final toolbar = find.byKey(const ValueKey('viewerFabColumn'));
+      final zoomIn = find.byKey(const ValueKey('viewerZoomInButton'));
+      expect(toolbar, findsOneWidget);
+      expect(zoomIn, findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+            tester.getRect(zoomIn).overlaps(tester.getRect(toolbar)), isFalse,
+            reason: 'frame $i of the toolbar entrance');
+      }
+      await tester.pumpAndSettle();
+    });
+
+    for (final (size, largeTargets) in [
+      (const Size(390, 780), false),
+      (const Size(620, 180), true),
+    ]) {
+      testWidgets('optional zoom buttons fit and work at $size',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final semantics = tester.ensureSemantics();
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        await accessibility.setLargeTargets(largeTargets);
+        await tester.pumpWidget(buildTestWidget(
+          accessibility: accessibility,
+          startAtCatalog: true,
+        ));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        unawaited(navigator.push(MaterialPageRoute<void>(
+          builder: (_) => const FractalViewerScreen(),
+        )));
+        await tester.pumpAndSettle();
+        final viewer = find.byType(FractalViewerScreen);
+        final l10n = AppLocalizations.of(tester.element(viewer))!;
+        final zoomIn = find.byKey(const ValueKey('viewerZoomInButton'));
+        final zoomOut = find.byKey(const ValueKey('viewerZoomOutButton'));
+        expect(zoomIn, findsNothing);
+        expect(zoomOut, findsNothing);
+
+        await accessibility.setZoomButtons(true);
+        await tester.pumpAndSettle();
+        for (final (button, label, factor) in [
+          (zoomIn, l10n.navDockZoomInTooltip, 1.2),
+          (zoomOut, l10n.navDockZoomOutTooltip, 1 / 1.2),
+        ]) {
+          expect(button, findsOneWidget);
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          expect(button.hitTestable(), findsOneWidget);
+          final bounds = tester.getRect(button);
+          final target =
+              AccessibleSizing.touchTargetSize(largeTargets: largeTargets);
+          expect(bounds.width, greaterThanOrEqualTo(target));
+          expect(bounds.height, greaterThanOrEqualTo(target));
+          for (final key in [
+            'viewerFabColumn',
+            'viewerTitleChip',
+            'viewerBackToCatalogButton'
+          ]) {
+            final region = find.byKey(ValueKey(key));
+            expect(region, findsOneWidget);
+            expect(bounds.overlaps(tester.getRect(region)), isFalse,
+                reason: key);
+          }
+          final named = find.bySemanticsLabel(label);
+          expect(named, findsOneWidget);
+          expect(
+              tester
+                  .getSemantics(named)
+                  .getSemanticsData()
+                  .hasAction(SemanticsAction.tap),
+              isTrue);
+          expect(find.byTooltip(label), findsOneWidget);
+          final zoom = controller.view.zoom;
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(controller.view.zoom, closeTo(zoom * factor, 1e-9));
+        }
+
+        final controls = find.byKey(const ValueKey('viewerControlsButton'));
+        await tester.ensureVisible(controls);
+        await tester.pumpAndSettle();
+        await tester.tap(controls);
+        await tester.pumpAndSettle();
+        expect(find.byType(FractalControlsHud), findsOneWidget);
+        expect(zoomIn, findsNothing);
+        expect(zoomOut, findsNothing);
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      });
+    }
+
     testWidgets('Try GPU schedules a fresh GPU health probe', (tester) async {
       await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
       await tester.pumpWidget(buildTestWidget());
@@ -1846,6 +1987,38 @@ void main() {
       await tester.tap(find.byKey(exploreStop).hitTestable());
       await tester.pump();
       expect(service.isPaused, isTrue);
+    });
+
+    testWidgets('zoom out redirects auto-explore beside short scrollable chrome',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.binding.setSurfaceSize(const Size(630, 200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setZoomButtons(true);
+      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService?>()!;
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+
+      final zoomOut = find.byKey(const ValueKey('viewerZoomOutButton'));
+      await tester.ensureVisible(zoomOut);
+      await tester.pumpAndSettle();
+      final pill = find.byKey(explorePill);
+      expect(pill, findsOneWidget);
+      expect(tester.getRect(zoomOut).overlaps(tester.getRect(pill)), isFalse);
+      expect(zoomOut.hitTestable(), findsOneWidget);
+      final zoom = controller.view.zoom;
+      expect(service.debugHasPendingAnimation, isTrue);
+      await tester.tap(zoomOut);
+      expect(controller.view.zoom, closeTo(zoom / 1.2, 1e-9));
+      expect(service.debugHasPendingAnimation, isFalse,
+          reason: 'The button cancels the leg planned at the old zoom');
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(service.debugHasPendingAnimation, isTrue);
+      expect(find.byKey(exploreStop).hitTestable(), findsOneWidget);
     });
 
     testWidgets('auto-explore pill clears the CPU banner in a short window',

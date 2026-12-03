@@ -427,6 +427,8 @@
   "accessibilityReducedMotionHint": "Minimize animations and transitions",
   "accessibilityLargeTargets": "Large Touch Targets",
   "accessibilityLargeTargetsHint": "Increase size of interactive elements",
+  "accessibilityZoomButtons": "Zoom Buttons",
+  "accessibilityZoomButtonsHint": "Show zoom in and zoom out buttons in the fractal viewer",
   "accessibilityScreenReaderActive": "Screen reader is active",
   "accessibilitySystemReducedMotion": "Reduced motion is enabled at system level",
   "accessibilitySystemHighContrast": "High contrast is enabled at system level",
