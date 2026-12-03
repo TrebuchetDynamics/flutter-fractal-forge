@@ -131,6 +131,35 @@ void main() {
           locale: const Locale('en'),
         );
 
+    testWidgets('a platform link opens a renamed module by its legacy id',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      await deliverLink(tester, 'type=neta_order16&zoom=2');
+
+      final viewer = find.byType(FractalViewerScreen);
+      expect(viewer, findsOneWidget);
+      final controller = tester.element(viewer).read<FractalController>();
+      expect(controller.module.id, 'ostrowski_squared_16');
+      expect(controller.view.zoom, 2);
+    });
+
+    testWidgets('a platform link refuses an unknown module id', (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      await deliverLink(tester, 'type=no_such_module_xyz');
+
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      expect(find.text('Unknown fractal type: no_such_module_xyz'),
+          findsOneWidget);
+    });
+
     testWidgets('a second link resets all omitted visual settings',
         (tester) async {
       final links = await platformLinks();

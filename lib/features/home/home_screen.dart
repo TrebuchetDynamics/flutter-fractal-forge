@@ -7,6 +7,7 @@ import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
@@ -208,7 +209,10 @@ class _HomeScreenState extends State<HomeScreen>
 
     _applyingDeepLink = true;
     try {
-      final module = _registry.byId(data.type);
+      final alias = legacyModuleIdAliases.entries
+          .where((entry) => entry.value.contains(data.type))
+          .firstOrNull;
+      final module = _registry.byId(alias?.key ?? data.type);
       // Also invalidate a restoration route that has not built its viewer yet.
       _handledInitialLink = true;
       final committed = await _exploreController.loadState(
