@@ -610,6 +610,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     bool shouldCommit() =>
         mounted &&
         (route?.isCurrent ?? true) &&
+        !_showLooperEditor &&
         !isNavigationBlocked &&
         !ExportCoordinator.shared.isBusy;
     _viewerSessionRestorePending = true;

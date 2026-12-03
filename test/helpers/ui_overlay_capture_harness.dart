@@ -960,7 +960,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
       expect(title.hitTestable(), findsOneWidget,
           reason: 'Title not visible before capture');
       final surface = switch (state) {
-        'controls-2d' || 'controls-3d' => _key('controlsHudSurface'),
+        _ when state.startsWith('controls-') => _key('controlsHudSurface'),
         'looper-empty' || 'looper-ready' => find.byType(LooperSheet),
         'export-progress' => find.byType(SingleChildScrollView).first,
         _ when find.byType(AlertDialog).evaluate().isNotEmpty =>

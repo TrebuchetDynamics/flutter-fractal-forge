@@ -93,7 +93,8 @@ void main() {
       try {
         await pumpSheet(tester);
         final status = find.byKey(const ValueKey('looperWorkflowStatus'));
-        expect(tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
+        expect(
+            tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
         expect(
           find.text('Move to a starting view, then set A.'),
           findsOneWidget,
@@ -112,7 +113,8 @@ void main() {
           find.text('2 keyframes ready. Preview the loop or export it.'),
           findsOneWidget,
         );
-        expect(tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
+        expect(
+            tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
       } finally {
         semantics.dispose();
       }
@@ -121,7 +123,7 @@ void main() {
     testWidgets('Tab reaches editor actions with a fixed Close above the body',
         (tester) async {
       await pumpSheet(tester,
-          points: 2, textScale: 2, size: const Size(411, 457));
+          points: 4, textScale: 2, size: const Size(411, 457));
       final close = find.byTooltip('Close');
       final closePosition = tester.getTopLeft(close);
       final export = find.byKey(const ValueKey('looperExportGifButton'));
@@ -139,17 +141,30 @@ void main() {
           'ExportGif',
         ])
           find.byKey(ValueKey('looper${name}Button')),
+        for (final point in ['C', 'D']) ...[
+          find.widgetWithText(InputChip, 'Update $point'),
+          find.byTooltip('Remove keyframe $point'),
+        ],
+        for (final index in [2, 3])
+          find.byKey(ValueKey('looperRandomizePoint$index')),
         find.byKey(const ValueKey('looperDurationSlider')),
       ];
+      final actionElements = {
+        for (final action in actions) tester.element(action): action,
+      };
       final reached = <Finder>[];
       for (var i = 0; i < actions.length; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         final focused = FocusManager.instance.primaryFocus!.context! as Element;
-        final ancestors = <Element>{focused};
-        focused.visitAncestorElements((ancestor) => ancestors.add(ancestor));
-        reached.add(actions.singleWhere(
-            (action) => ancestors.contains(tester.element(action))));
+        // Use the closest match: a Remove button is inside its Update chip.
+        var action = actionElements[focused];
+        focused.visitAncestorElements((ancestor) {
+          action ??= actionElements[ancestor];
+          return action == null;
+        });
+        expect(action, isNotNull, reason: 'Tab left the editor controls');
+        reached.add(action!);
         expect(tester.getTopLeft(close), closePosition);
       }
       expect(reached.first, close);
