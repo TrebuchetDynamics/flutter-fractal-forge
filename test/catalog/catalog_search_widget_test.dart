@@ -49,7 +49,7 @@ void main() {
   });
 
   Future<void> pumpCatalog(WidgetTester tester,
-      {bool openViewer = true}) async {
+      {bool openViewer = true, Locale locale = const Locale('en')}) async {
     final registry = ModuleRegistry();
 
     await tester.pumpWidget(
@@ -61,7 +61,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -355,6 +355,23 @@ void main() {
     expect(prefs.getStringList('catalog_recent_ids'), ['core.mandelbrot']);
   });
 
+  testWidgets('Opening a module unfocuses search without clearing the query',
+      (tester) async {
+    await pumpCatalog(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    await tester.enterText(field, 'Mandelbrot');
+    await tester.pump(const Duration(milliseconds: 300));
+    final search = tester.widget<TextField>(field);
+    expect(search.focusNode!.hasFocus, isTrue);
+
+    await tester.tap(find.byKey(const Key('catalogModuleCard_core.mandelbrot')));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(Duration.zero);
+    });
+    expect(search.focusNode!.hasFocus, isFalse);
+    expect(search.controller!.text, 'Mandelbrot');
+  });
+
   testWidgets('Catalog renders category chips in a separate rail',
       (tester) async {
     await pumpCatalog(tester);
@@ -640,6 +657,26 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  for (final (language, clearTooltip, deleteTooltip) in [
+    ('en', 'Clear search', 'Delete'),
+    ('es', 'Borrar búsqueda', 'Eliminar'),
+  ]) {
+    testWidgets('Catalog search clear tooltip is localized in $language',
+        (tester) async {
+      await pumpCatalog(tester, locale: Locale(language));
+      await showSearch(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('catalogSearchField')),
+        'Julia',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byTooltip(clearTooltip), findsOneWidget);
+      expect(find.byTooltip(deleteTooltip), findsNothing);
+    });
+  }
+
   testWidgets('Catalog search clear icon resets query and scroll immediately',
       (tester) async {
     await pumpCatalog(tester);
@@ -648,8 +685,14 @@ void main() {
     final searchField = find.byKey(const Key('catalogSearchField'));
     final results = find.byType(CustomScrollView);
     final scroll = tester.widget<CustomScrollView>(results).controller!;
+    final allCategories = find.bySemanticsLabel(
+      RegExp(r'All categories filter, selected, \d+ fractals'),
+    );
+    final unfilteredLabel = tester.getSemantics(allCategories).label;
     await tester.enterText(searchField, 'mandel');
     await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.getSemantics(allCategories).label, isNot(unfilteredLabel));
+    expect(find.byKey(const Key('catalogActiveSearchChip')), findsNothing);
     await tester.drag(results, const Offset(0, -1500));
     await tester.pump();
     expect(scroll.offset, greaterThan(0));
@@ -658,6 +701,8 @@ void main() {
     await tester.pump();
 
     expect(scroll.offset, 0);
+    expect(tester.getSemantics(allCategories).label, unfilteredLabel);
+    expect(find.byKey(const Key('catalogActiveSearchChip')), findsNothing);
     expect(
       tester.widget<TextField>(searchField).controller?.text,
       isEmpty,

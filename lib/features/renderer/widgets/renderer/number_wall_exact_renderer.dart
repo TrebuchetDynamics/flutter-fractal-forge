@@ -18,11 +18,13 @@ class NumberWallExactRenderer extends StatefulWidget {
       {super.key,
       this.boundaryKey,
       this.backendMode = RendererBackendMode.auto,
-      this.showIndicator = true});
+      this.showIndicator = true,
+      this.indicatorOffset});
 
   final GlobalKey? boundaryKey;
   final RendererBackendMode backendMode;
   final bool showIndicator;
+  final Offset? indicatorOffset;
 
   @override
   State<NumberWallExactRenderer> createState() =>
@@ -205,8 +207,8 @@ class _NumberWallExactRendererState extends State<NumberWallExactRenderer> {
                         key: ready ? widget.boundaryKey : null, child: plot),
                     if (widget.showIndicator && grid != null)
                       Positioned(
-                          top: 8,
-                          left: 8,
+                          top: widget.indicatorOffset?.dy ?? 8,
+                          left: widget.indicatorOffset?.dx ?? 8,
                           right: 8,
                           child: IgnorePointer(
                               child: Text(

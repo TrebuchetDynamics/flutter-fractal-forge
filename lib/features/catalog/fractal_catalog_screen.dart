@@ -1035,8 +1035,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ? null
                   : IconButton(
                       key: const ValueKey('clear'),
-                      tooltip:
-                          MaterialLocalizations.of(context).deleteButtonTooltip,
+                      tooltip: l10n.actionClearSearch,
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: _clearSearchInput,
                     ),
@@ -1285,6 +1284,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         (MediaQuery.of(context).disableAnimations
             ? Duration.zero
             : normalDuration);
+    // Do not restore search focus (and the keyboard) on return.
+    _focusNode.unfocus();
     final onOpenViewer = widget.onOpenViewer;
     if (onOpenViewer != null) {
       onOpenViewer(duration, catalogFamily);
