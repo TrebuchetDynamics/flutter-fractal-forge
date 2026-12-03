@@ -677,7 +677,8 @@ fi
 adb_gate "offline: wifi off" shell svc wifi disable
 adb_gate "offline: mobile data off" shell svc data disable
 run_foreground_guarded_gate "offline critical journey" \
-  "$FLUTTER_BIN" test integration_test/flows/critical_journey_test.dart -d "$DEVICE"
+  "$FLUTTER_BIN" test --dart-define=FORCE_GPU_RENDER=true \
+    integration_test/flows/critical_journey_test.dart -d "$DEVICE"
 restore_network
 
 # The lifecycle and offline integration runners remove their instrumented app.
