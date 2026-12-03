@@ -20,6 +20,7 @@ enum ViewerTool {
   palette,
   randomFractal,
   saveShare,
+  saveShareOptions,
   randomOptions,
   randomParams,
   autoExplore,

@@ -41,7 +41,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
   bool _singlePanDeltaAccepted = false;
   double _startRotationZ = 0.0;
 
-  // Raw pointer tracking for two-finger-tap and wheel gestures.
+  // Raw pointer tracking for tap and wheel gestures.
   final Map<int, Offset> _activePointers = <int, Offset>{};
   final Map<int, Offset> _twoFingerTapDownPositions = <int, Offset>{};
   DateTime? _twoFingerTapStartedAt;
@@ -52,6 +52,8 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
   Offset? _doubleTapDownLocal;
   DateTime? _lastRawTapAt;
   Offset? _lastRawTapPos;
+  bool _rawTapCandidate = false;
+  bool _doubleTapDragActive = false;
   DateTime? _lastDoubleTapTriggeredAt;
   bool _deferUserInteractionEndToAnimation = false;
   bool _gestureEndPending = false;
@@ -303,9 +305,9 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         ? renderBox.globalToLocal(details.focalPoint)
         : details.focalPoint;
 
-    _dragSensitivity =
-        context.read<RendererSettingsService?>()?.dragSensitivity ??
-            RendererSettingsService.defaultDragSensitivity;
+    final settings = context.read<RendererSettingsService?>();
+    _dragSensitivity = settings?.dragSensitivity ??
+        RendererSettingsService.defaultDragSensitivity;
     _startZoom = controller.view.zoom;
     _startPan = controller.view.pan;
     _startFocalPoint = localFocal;
@@ -314,11 +316,34 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         : localFocal;
     _lastScalePointerCount = details.pointerCount;
     _singlePanDeltaAccepted = false;
+    _doubleTapDragActive = false;
     _startRotationZ = controller.view.rotation.z;
     _rotationGestureActive = false;
     _deferUserInteractionEndToAnimation = false;
 
-    if (details.pointerCount == 1) {
+    final previousTap = _lastRawTapPos;
+    final previousTapAt = _lastRawTapAt;
+    final drag = localFocal - _panStartFocalPoint;
+    // An accepted drag must start within the tap window, so its earlier
+    // pointer-down is also within the window. Plain taps keep their existing
+    // timing path; only a nearby vertical drag needs this clock read.
+    if (details.pointerCount == 1 &&
+        _rawTapCandidate &&
+        previousTap != null &&
+        previousTapAt != null &&
+        drag.dy.abs() > drag.dx.abs() &&
+        settings?.doubleTapZoomEnabled != false &&
+        (_panStartFocalPoint - previousTap).distance <=
+            _kRawDoubleTapMaxDistancePx &&
+        widget.gestureClock().difference(previousTapAt).inMilliseconds <=
+            _kRawDoubleTapMaxGapMs) {
+      _rawTapCandidate = false;
+      _doubleTapDragActive = true;
+      // Acceptance by the gesture arena can deliver start before the first
+      // scale update, so apply the already-traveled distance now.
+      _updateDoubleTapDragZoom(controller, localFocal);
+    } else if (details.pointerCount == 1) {
+      if (drag != Offset.zero) _rawTapCandidate = false;
       AppLogger.instance.debug('gesture', 'pan_start', data: {
         'x': localFocal.dx.toStringAsFixed(1),
         'y': localFocal.dy.toStringAsFixed(1),
@@ -426,6 +451,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
     required double targetZoom,
     required Offset focalPoint,
     double? explicitRotationZ,
+    ({Vector2 pan, double zoom})? origin,
   }) {
     final view = controller.view;
     final renderBox = context.findRenderObject() as RenderBox?;
@@ -440,10 +466,12 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
       final rotationZ = controller.module.dimension == FractalDimension.threeD
           ? rawRotationZ
           : _screenMappingRotationZFor2d(rawRotationZ);
-      final oldWorldDelta = _rotateInv2d(n, rotationZ) / view.zoom;
+      final oldWorldDelta =
+          _rotateInv2d(n, rotationZ) / (origin?.zoom ?? view.zoom);
       final newWorldDelta = _rotateInv2d(n, rotationZ) / zoom;
-      final worldX = view.pan.x + oldWorldDelta.x;
-      final worldY = view.pan.y + oldWorldDelta.y;
+      final originPan = origin?.pan ?? view.pan;
+      final worldX = originPan.x + oldWorldDelta.x;
+      final worldY = originPan.y + oldWorldDelta.y;
       nextPan = Vector2(
         _rubberBand(worldX - newWorldDelta.x, _kPanMin, _kPanMax),
         _rubberBand(worldY - newWorldDelta.y, _kPanMin, _kPanMax),
@@ -453,6 +481,27 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
     controller.updateView(
       view.copyWith(pan: nextPan, zoom: zoom),
       adaptIterationsForZoom: true,
+    );
+  }
+
+  void _updateDoubleTapDragZoom(
+      FractalController controller, Offset localFocal) {
+    // One zoom octave per 100 logical pixels, anchored at the second down.
+    final dy = localFocal.dy - _panStartFocalPoint.dy;
+    // Anchor using the zoom the controller will actually display, including
+    // any stricter module floor.
+    final targetZoom = FractalViewInputBounds.normalizeZoom(
+      candidate: _startZoom * math.pow(2, dy / 100),
+      currentZoom: controller.view.zoom,
+      moduleId: controller.module.id,
+    );
+    if (targetZoom == controller.view.zoom) return;
+    _applyZoomAroundFocal(
+      controller: controller,
+      targetZoom: targetZoom,
+      focalPoint: _panStartFocalPoint,
+      // Keep the original anchor even if a previous update hit a pan limit.
+      origin: (pan: _startPan, zoom: _startZoom),
     );
   }
 
@@ -475,8 +524,12 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         ? renderBox.globalToLocal(details.focalPoint)
         : details.focalPoint;
 
-    // --- 1 finger: pan (2D) or rotate (3D) ---
+    // --- 1 finger: double-tap drag, pan (2D), or rotate (3D) ---
     if (details.pointerCount == 1) {
+      if (_doubleTapDragActive) {
+        _updateDoubleTapDragZoom(controller, localFocal);
+        return;
+      }
       var panDelta = details.focalPointDelta;
       if (_lastScalePointerCount != 1) {
         // A lifted pinch finger moves the focal point discontinuously. Ignore
@@ -489,6 +542,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         // reports a zero delta, so recover the accepted distance from the raw
         // pointer-down position instead of making every drag feel sticky.
         panDelta = localFocal - _panStartFocalPoint;
+        _rawTapCandidate = false;
         _singlePanDeltaAccepted = true;
       }
 
@@ -633,6 +687,16 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
+    if (_doubleTapDragActive) {
+      _doubleTapDragActive = false;
+      // The legacy correction callback already ran at start unless an
+      // explicit start callback was supplied. No fling follows this drag.
+      if (widget.onUserInteractionEnd != null ||
+          widget.onUserInteractionStart != null) {
+        _notifyUserInteractionEnd();
+      }
+      return;
+    }
     final controller = context.read<FractalController>();
     if (_activePointers.isEmpty || _activePointers.length == 1) {
       // Pan end: log final position and delta from start
@@ -811,6 +875,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
   void _onPointerDown(PointerDownEvent event) {
     if (_activePointers.isEmpty) {
       _primaryPointerDownLocal = event.localPosition;
+      _rawTapCandidate = true;
     }
     _activePointers[event.pointer] = event.localPosition;
     _fluidPointerLocal = event.localPosition;
@@ -819,6 +884,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
     _updateFluidSecondaryPointer(event.pointer);
 
     if (_activePointers.length > 1) {
+      _rawTapCandidate = false;
       _lastRawTapAt = null;
       _lastRawTapPos = null;
     }
@@ -903,32 +969,30 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
       HapticFeedback.lightImpact();
     }
 
-    // Check single-finger double-tap (only when 1 finger remains)
+    // Preserve raw release timing. Only taps, not continuous drags or
+    // multi-touch sequences, can seed or finish the next raw double tap.
     if (_activePointers.length == 1 && event is PointerUpEvent) {
       final now = widget.gestureClock();
-      final prevAt = _lastRawTapAt;
-      final prevPos = _lastRawTapPos;
-
-      if (prevAt != null && prevPos != null) {
-        final dtMs = now.difference(prevAt).inMilliseconds;
-        final distPx = (event.localPosition - prevPos).distance;
-        if (dtMs <= _kRawDoubleTapMaxGapMs &&
-            distPx <= _kRawDoubleTapMaxDistancePx) {
-          _triggerDoubleTapAt(event.localPosition);
-          _lastRawTapAt = null;
-          _lastRawTapPos = null;
-        } else {
-          _lastRawTapAt = now;
-          _lastRawTapPos = event.localPosition;
-        }
-      } else {
-        _lastRawTapAt = now;
-        _lastRawTapPos = event.localPosition;
+      if (_rawTapCandidate) {
+        final prevAt = _lastRawTapAt;
+        final prevPos = _lastRawTapPos;
+        final doubleTapped = prevAt != null &&
+            prevPos != null &&
+            now.difference(prevAt).inMilliseconds <= _kRawDoubleTapMaxGapMs &&
+            (event.localPosition - prevPos).distance <=
+                _kRawDoubleTapMaxDistancePx;
+        if (doubleTapped) _triggerDoubleTapAt(event.localPosition);
+        _lastRawTapAt = doubleTapped ? null : now;
+        _lastRawTapPos = doubleTapped ? null : event.localPosition;
       }
     }
 
     _activePointers.remove(event.pointer);
     if (_activePointers.isEmpty) {
+      if (!_rawTapCandidate || event is PointerCancelEvent) {
+        _lastRawTapAt = null;
+        _lastRawTapPos = null;
+      }
       _primaryPointerDownLocal = null;
       _fluidSecondaryActive = false;
     } else {

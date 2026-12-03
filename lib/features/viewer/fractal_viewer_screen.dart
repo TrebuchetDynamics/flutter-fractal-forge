@@ -445,8 +445,22 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     if (!looper.canLoop) {
-      // No saved plan yet: open the editor so the loop can be built.
-      _openLooper(context);
+      final service = _autoExploreService;
+      if (service == null) return;
+      final status = AutoExploreControlStatus.fromPlayback(
+        isExploring: service.isExploring,
+        isPaused: service.isPaused,
+        pausedByUserCorrection: service.pausedByUserCorrection,
+      );
+      if (status.resumesFromTemporaryYield) {
+        service.resume();
+      } else {
+        service.toggle();
+      }
+      final l10n = AppLocalizations.of(context)!;
+      AccessibilityService.announce(status.isMotionActive
+          ? l10n.tooltipPauseExplore
+          : l10n.tooltipStartExplore);
       return;
     }
     _autoExploreService?.pause();
@@ -1137,6 +1151,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     controller.setKaleidoscopeEnabled(!controller.kaleidoscopeEnabled);
   }
 
+  @override
   Uri _shareUriFor(FractalController controller) {
     return DeepLinkService.buildWebUri(
       moduleId: controller.module.id,
@@ -1813,18 +1828,28 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               // belongs to [ViewerChromeLayout]. The screen only supplies the
               // inputs and draws the regions the layout names.
               final hudMetrics = ControlsHudMetrics.of(context);
-              final compactRowHeight = math.max(
-                  hudMetrics.touchTarget,
-                  media.textScaler.scale(Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.fontSize ??
-                              12) *
-                          (Theme.of(context).textTheme.labelMedium?.height ??
-                              1.4) *
-                          2 +
-                      // Icon, caption gap, padding, margin and border.
-                      52);
+              final showZoomButtons =
+                  context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
+                      false;
+              final zoomButtonsHeight = showZoomButtons
+                  ? hudMetrics.touchTarget + safeInsets.bottom + 8
+                  : 0.0;
+              final compactRowHeight = zoomButtonsHeight +
+                  math.max(
+                      hudMetrics.touchTarget,
+                      media.textScaler.scale(Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.fontSize ??
+                                  12) *
+                              (Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.height ??
+                                  1.4) *
+                              2 +
+                          // Icon, caption gap, padding, margin and border.
+                          52);
               final autoExplore = _autoExploreService;
               // A canvas gesture only yields camera control; the run is still active.
               final explorePill = !widget.captureMode &&
@@ -1915,6 +1940,41 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       )
                     : null,
               );
+              final zoomButtons = showZoomButtons &&
+                      viewerChrome.tools != ViewerChromeSlot.hidden
+                  ? SizedBox(
+                      height: zoomButtonsHeight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: safeInsets.left + 12,
+                          right: safeInsets.right + 12,
+                          bottom: safeInsets.bottom + 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            for (final zoomIn in [true, false])
+                              FloatingActionButtonWidget(
+                                key: ValueKey(zoomIn
+                                    ? 'viewerZoomInButton'
+                                    : 'viewerZoomOutButton'),
+                                icon: zoomIn ? Icons.add : Icons.remove,
+                                tooltip: zoomIn
+                                    ? l10n.navDockZoomInTooltip
+                                    : l10n.navDockZoomOutTooltip,
+                                onPressed: () {
+                                  if (isNavigationBlocked) return;
+                                  final zoom = activeController.view.zoom;
+                                  activeController.updateZoom(
+                                      zoomIn ? zoom * 1.2 : zoom / 1.2);
+                                  _onAutoExploreUserCorrection();
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null;
               final viewerControls = _autoExploreService == null
                   ? null
                   : ChangeNotifierProvider<AutoExploreService>.value(
@@ -1922,6 +1982,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       child: FractalViewControls(
                         compactViewport: viewerChrome.toolsScrolled,
                         fabController: _fabController,
+                        bottomRow: zoomButtons,
                         supportsAuxiliaryTools:
                             !activeController.module.hidesEffectControls,
                         isExporting: _exportFlowActive,
@@ -1931,6 +1992,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             activeController.kaleidoscopeSectors,
                         kaleidoscopeMirror: activeController.kaleidoscopeMirror,
                         looperPlaying: _looperController?.isPlaying ?? false,
+                        looperHasLoop: _looperController?.canLoop ?? false,
                         looperAvailable: _looperController != null &&
                             !activeController.module.hidesEffectControls,
                         canGoPreviousFractal:
@@ -2001,6 +2063,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 _openRandomCategories(context),
                           ),
                           share: ViewerShareCommands(
+                            quickSave: () => _saveCurrentImage(context),
                             openExport: () => _openExport(context),
                             shareLink: () => _openShareLink(context),
                             shareImage: () => _shareCurrentImage(context),
@@ -2347,7 +2410,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 child: chromeHeader,
                               ),
                               SizedBox(
-                                height: constraints.maxHeight - topInset,
+                                height: math.max(
+                                  constraints.maxHeight - topInset,
+                                  showZoomButtons ? compactRowHeight : 0,
+                                ),
                                 child: viewerControls!,
                               ),
                             ]),

@@ -37,6 +37,7 @@ abstract final class ViewerToolLayout {
     ],
     ViewerToolSection.viewReport: [
       ViewerTool.fullscreen,
+      ViewerTool.saveShareOptions,
       ViewerTool.report,
     ],
   };
@@ -49,6 +50,7 @@ abstract final class ViewerToolLayout {
         ViewerTool.palette => 'viewerPaletteButton',
         ViewerTool.randomFractal => 'viewerRandomFractalFab',
         ViewerTool.saveShare => 'viewerSaveShareButton',
+        ViewerTool.saveShareOptions => 'viewerSaveShareOptions',
         ViewerTool.randomOptions => 'viewerRandomOptionsAction',
         ViewerTool.randomParams => 'viewerRandomParamsButton',
         ViewerTool.autoExplore => 'viewerAutoExploreButton',
@@ -128,6 +130,7 @@ class ViewerShareCommands {
     required this.shareImage,
     required this.reportFractal,
     required this.openWallpaper,
+    this.quickSave,
   });
 
   final VoidCallback openExport;
@@ -135,6 +138,7 @@ class ViewerShareCommands {
   final VoidCallback shareImage;
   final VoidCallback reportFractal;
   final VoidCallback openWallpaper;
+  final VoidCallback? quickSave;
 }
 
 /// The viewer's command seam. Callers supply three groups; the HUD resolves a
@@ -203,6 +207,7 @@ class ViewerToolContext {
     required this.short,
     required this.canGoPreviousFractal,
     required this.looperPlaying,
+    required this.looperHasLoop,
     required this.looperAvailable,
     required this.kaleidoscopeEnabled,
     required this.fourierEnabled,
@@ -226,6 +231,7 @@ class ViewerToolContext {
   final bool short;
   final bool canGoPreviousFractal;
   final bool looperPlaying;
+  final bool looperHasLoop;
   final bool looperAvailable;
   final bool kaleidoscopeEnabled;
   final bool fourierEnabled;
@@ -286,16 +292,24 @@ ViewerToolPresentation resolveViewerTool(
         onPressed: gated(commands.presentation.previousFractal),
       );
     case ViewerTool.play:
+      final status = context.autoExploreStatus;
+      final playing = context.looperPlaying ||
+          (!context.looperHasLoop && status?.isMotionActive == true);
+      final label = switch ((context.looperPlaying, context.looperHasLoop)) {
+        (true, _) => l10n.tooltipPauseLooper,
+        (false, true) => l10n.tooltipPlayLooper,
+        (false, false) => status?.primaryActionLabel(
+              startLabel: l10n.tooltipStartExplore,
+              pauseLabel: l10n.tooltipPauseExplore,
+              resumeLabel: l10n.actionResume,
+            ) ??
+            l10n.tooltipStartExplore,
+      };
       return ViewerToolPresentation(
-        icon: context.looperPlaying
-            ? Icons.pause_rounded
-            : Icons.play_arrow_rounded,
-        semanticLabel: context.looperPlaying
-            ? l10n.tooltipPauseLooper
-            : l10n.tooltipPlayLooper,
-        caption:
-            context.looperPlaying ? l10n.actionPause : l10n.viewerPlayCompact,
-        selected: context.looperPlaying,
+        icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        semanticLabel: label,
+        caption: playing ? l10n.actionPause : l10n.viewerPlayCompact,
+        selected: playing,
         enabled: context.looperAvailable,
         onPressed: gated(commands.motion.toggleLooper),
         onLongPress: gated(commands.motion.openLooper),
@@ -329,10 +343,20 @@ ViewerToolPresentation resolveViewerTool(
             context.onShowRandomOptions),
       );
     case ViewerTool.saveShare:
+      final quickSave = commands.share.quickSave;
+      return ViewerToolPresentation(
+        icon: Icons.ios_share_rounded,
+        semanticLabel: quickSave == null
+            ? l10n.viewerActionSectionSaveShare
+            : l10n.tooltipQuickSaveWithOptions,
+        caption: l10n.viewerSaveCompact,
+        onPressed: gated(quickSave ?? context.onShowSaveShare),
+        onLongPress: quickSave == null ? null : gated(context.onShowSaveShare),
+      );
+    case ViewerTool.saveShareOptions:
       return ViewerToolPresentation(
         icon: Icons.ios_share_rounded,
         semanticLabel: l10n.viewerActionSectionSaveShare,
-        caption: l10n.viewerSaveCompact,
         onPressed: gated(context.onShowSaveShare),
       );
     case ViewerTool.randomOptions:
