@@ -4,6 +4,53 @@ import 'package:flutter_fractals/features/auto_explore/auto_explore_zoom_planner
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('AutoExploreFrameSample', () {
+    test('chooses a target inside an off-centre patch of detail', () {
+      final sample = AutoExploreFrameSample(
+        width: 32,
+        height: 32,
+        brightness: List.generate(32 * 32, (i) {
+          final x = i % 32;
+          final y = i ~/ 32;
+          return x >= 20 && x < 28 && y >= 4 && y < 12
+              ? ((x + y) % 2).toDouble()
+              : 0.5;
+        }),
+      );
+      expect(sample.isUniform, isFalse);
+      final target = sample.detailTarget()!;
+      expect(target.x * 32 + 16, inInclusiveRange(20, 27));
+      expect(target.y * 32 + 16, inInclusiveRange(4, 11));
+    });
+
+    test('a uniform frame has no target', () {
+      final sample = AutoExploreFrameSample(
+        width: 32,
+        height: 32,
+        brightness: List.filled(32 * 32, 0.7),
+      );
+      expect(sample.isUniform, isTrue);
+      expect(sample.detailTarget(), isNull);
+    });
+
+    test('breaks equal-variance ties by distance from the frame centre', () {
+      final sample = AutoExploreFrameSample(
+        width: 32,
+        height: 16,
+        brightness: List.generate(32 * 16, (i) {
+          final x = i % 32;
+          final y = i ~/ 32;
+          if (y < 4 || y >= 8) return 0.5;
+          // Same brightness values in a different order in each tile.
+          if (x < 4) return y < 6 ? 0.1 : 0.3;
+          if (x >= 20 && x < 24) return (x + y).isEven ? 0.1 : 0.3;
+          return 0.5;
+        }),
+      );
+      expect(sample.detailTarget(), (x: 6 / 16, y: -2 / 16));
+    });
+  });
+
   group('AutoExploreZoomAnimationPlan elapsed progress', () {
     final plan = AutoExploreZoomAnimationPlan(
       startZoom: 1e6,
