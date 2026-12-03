@@ -262,6 +262,7 @@ void main() {
       uncertaintyLabIsolateTask,
       esFourierDisclaimerTask,
       uncertaintyPowerIterationTask,
+      unusedRendererEffectsTask,
       mixRandomActionsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -393,6 +394,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == esFourierDisclaimerTask);
     final uncertaintyPowerIteration = candidates
         .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
+    final unusedRendererEffects =
+        candidates.singleWhere((s) => s['task'] == unusedRendererEffectsTask);
     final mixRandomActions =
         candidates.singleWhere((s) => s['task'] == mixRandomActionsTask);
     expect(
@@ -470,6 +473,7 @@ void main() {
         uncertaintyLabIsolate,
         esFourierDisclaimer,
         uncertaintyPowerIteration,
+        unusedRendererEffects,
         mixRandomActions,
       ]);
       for (final id in maps.keys.cast<String>()) {

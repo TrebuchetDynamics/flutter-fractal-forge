@@ -373,6 +373,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == uncertaintyLabIsolateTask ||
           s['task'] == esFourierDisclaimerTask ||
           s['task'] == uncertaintyPowerIterationTask ||
+          s['task'] == unusedRendererEffectsTask ||
           s['task'] == mixRandomActionsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
