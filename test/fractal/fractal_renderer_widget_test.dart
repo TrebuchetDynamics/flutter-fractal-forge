@@ -57,10 +57,20 @@ void main() {
         exactness: PrecisionLadderExactness.cpuPrecision,
       );
 
+      final boundaryKey = GlobalKey();
       await tester.pumpWidget(harness.wrapScaffold(
-        const FractalRenderer(renderPlan: RendererPlan.gpu(precision)),
+        FractalRenderer(
+          boundaryKey: boundaryKey,
+          renderPlan: const RendererPlan.gpu(precision),
+        ),
       ));
 
+      final capture = find.byKey(boundaryKey);
+      final status = find.text('High precision (CPU)');
+      // The label is inset by the chip's padding and border from (12, 12).
+      expect(tester.getTopLeft(status) - tester.getTopLeft(capture),
+          const Offset(23, 19));
+      expect(find.descendant(of: capture, matching: status), findsNothing);
       final renderer = tester.widget<CpuFractalRenderer>(
         find.byType(CpuFractalRenderer),
       );

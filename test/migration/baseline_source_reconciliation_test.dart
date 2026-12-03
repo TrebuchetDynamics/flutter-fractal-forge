@@ -262,6 +262,14 @@ void main() {
       uncertaintyLabIsolateTask,
       esFourierDisclaimerTask,
       uncertaintyPowerIterationTask,
+      unusedRendererEffectsTask,
+      editTapOpensControlsTask,
+      cpuFallbackStatusTask,
+      autoExploreVisibleStopTask,
+      selfAffineCarpetTask,
+      viewerStatusOffsetTask,
+      gpuHealthInteriorTask,
+      viewerToolsEffectStateTask,
       oneHandedZoomTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -393,6 +401,22 @@ void main() {
         candidates.singleWhere((s) => s['task'] == esFourierDisclaimerTask);
     final uncertaintyPowerIteration = candidates
         .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
+    final unusedRendererEffects =
+        candidates.singleWhere((s) => s['task'] == unusedRendererEffectsTask);
+    final editTapOpensControls =
+        candidates.singleWhere((s) => s['task'] == editTapOpensControlsTask);
+    final cpuFallbackStatus =
+        candidates.singleWhere((s) => s['task'] == cpuFallbackStatusTask);
+    final autoExploreVisibleStop =
+        candidates.singleWhere((s) => s['task'] == autoExploreVisibleStopTask);
+    final selfAffineCarpet =
+        candidates.singleWhere((s) => s['task'] == selfAffineCarpetTask);
+    final viewerStatusOffset =
+        candidates.singleWhere((s) => s['task'] == viewerStatusOffsetTask);
+    final gpuHealthInterior =
+        candidates.singleWhere((s) => s['task'] == gpuHealthInteriorTask);
+    final viewerToolsEffectState =
+        candidates.singleWhere((s) => s['task'] == viewerToolsEffectStateTask);
     final oneHandedZoom =
         candidates.singleWhere((s) => s['task'] == oneHandedZoomTask);
     expect(
@@ -470,6 +494,14 @@ void main() {
         uncertaintyLabIsolate,
         esFourierDisclaimer,
         uncertaintyPowerIteration,
+        unusedRendererEffects,
+        editTapOpensControls,
+        cpuFallbackStatus,
+        autoExploreVisibleStop,
+        selfAffineCarpet,
+        viewerStatusOffset,
+        gpuHealthInterior,
+        viewerToolsEffectState,
         oneHandedZoom,
       ]);
       for (final id in maps.keys.cast<String>()) {

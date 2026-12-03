@@ -38,7 +38,7 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: AppSheetScaffold(
             icon: Icons.edit_rounded,
-            title: 'Edit fractal',
+            title: 'Tools',
             body: const Column(children: [
               SizedBox(height: 400),
               TextField(autofocus: true),

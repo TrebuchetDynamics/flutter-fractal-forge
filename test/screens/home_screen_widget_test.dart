@@ -795,6 +795,16 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'Mandelbrot');
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        final catalogScrollView = find.descendant(
+          of: find.byType(FractalCatalogScreen),
+          matching: find.byType(CustomScrollView),
+        );
+        final scroll =
+            tester.widget<CustomScrollView>(catalogScrollView).controller!;
+        scroll.jumpTo(32);
+        await tester.pumpAndSettle();
+        final offset = scroll.offset;
+        expect(offset, greaterThan(0));
         final card = find.byWidgetPredicate((widget) =>
             widget.key is ValueKey<String> &&
             (widget.key! as ValueKey<String>)
@@ -815,9 +825,8 @@ void main() {
           await tester.tap(fullscreen);
           await tester.pumpAndSettle();
         } else if (mode == 'controls') {
-          // Holding Edit opens the HUD directly.
-          await tester
-              .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+          // Tapping Edit opens the HUD directly.
+          await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
           await tester.pumpAndSettle();
         }
         final back = find.byKey(const Key('viewerBackToCatalogButton'));
@@ -836,9 +845,14 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('fractalViewerRoot')), findsNothing);
+        final search = tester.widget<TextField>(find.byType(TextField));
+        expect(search.controller!.text, 'Mandelbrot');
+        expect(search.focusNode!.hasFocus, isFalse);
+        expect(tester.testTextInput.isVisible, isFalse);
         expect(
-            tester.widget<TextField>(find.byType(TextField)).controller!.text,
-            'Mandelbrot');
+          tester.widget<CustomScrollView>(catalogScrollView).controller!.offset,
+          offset,
+        );
         expect(tester.takeException(), isNull);
         semantics.dispose();
         await tester.pumpWidget(const SizedBox.shrink());
