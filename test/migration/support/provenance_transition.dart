@@ -370,6 +370,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == exportWorkerExitTask ||
           s['task'] == randomCategorySourceTask ||
           s['task'] == polyhedralIfsWebIndexTask ||
+          s['task'] == portraitViewFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();

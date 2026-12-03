@@ -205,6 +205,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   @override
   final GlobalKey _fractalKeyA = GlobalKey();
   final GlobalKey _fractalKeyB = GlobalKey();
+  final GlobalKey _fractalViewportKey = GlobalKey();
   @override
   ExportService get _exportService =>
       widget.exportService ?? const ExportService();
@@ -1128,6 +1129,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return _fractalKeyA;
   }
 
+  void _resetView(FractalController controller) {
+    // The capture boundary may not exist yet while a shader is loading.
+    final viewport = _activeBoundaryKey().currentContext?.size ??
+        _fractalViewportKey.currentContext?.size;
+    controller.resetView(viewport: viewport);
+  }
+
   void _toggleKaleidoscope(BuildContext context) {
     final controller = _activeController(context);
     controller.setKaleidoscopeEnabled(!controller.kaleidoscopeEnabled);
@@ -1959,6 +1967,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 children: [
                   // Fractal renderer (single or compare)
                   Positioned(
+                    key: _fractalViewportKey,
                     left: 0,
                     top: 0,
                     right: _fourierEnabled &&
@@ -2008,6 +2017,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 onOpenExport: _usesCoreViewerChrome
                                     ? () => _openExport(context)
                                     : null,
+                                onResetView: () => _resetView(controller),
                                 onUserInteraction: _onAutoExploreUserCorrection,
                                 onUserInteractionStart:
                                     _onAutoExploreUserInteractionStart,
@@ -2039,6 +2049,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 onOpenExport: _usesCoreViewerChrome
                                     ? () => _openExport(context)
                                     : null,
+                                onResetView: () => _resetView(controller),
                                 onUserInteraction: _onAutoExploreUserCorrection,
                                 onUserInteractionStart:
                                     _onAutoExploreUserInteractionStart,
@@ -2319,6 +2330,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                       : () => Navigator.of(context).pop())
                               : null,
                           onClose: _toggleControlsHud,
+                          onResetView: () => _resetView(controller),
                         ),
                       ),
                     ),

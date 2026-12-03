@@ -192,7 +192,10 @@ void main() {
           await reveal(tester, reset);
           await tester.tap(reset);
           await tester.pumpAndSettle();
-          expect(controller.view.zoom, 1);
+          // In this landscape viewport, the 2.5-unit height limits the fit.
+          expect(controller.view.zoom, closeTo(1 / 2.5 / 1.1, 1e-9));
+          expect(controller.view.pan.x, -0.75);
+          expect(controller.view.pan.y, 0);
           await reveal(tester, collapse);
           await tester.tap(collapse);
           await tester.pumpAndSettle();

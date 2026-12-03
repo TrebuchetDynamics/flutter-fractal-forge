@@ -763,7 +763,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final searchHeight = math.max(48.0, scaler.scale(14) * 1.5 + 22);
     final chipHeight = math.max(48.0, scaler.scale(12) * 1.4 + 18);
     // InputDecorator adds theme density on top of the search field metrics.
-    final density = math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
+    final density =
+        math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
     return searchHeight + density + chipHeight * 2 + 16;
   }
 
@@ -1264,7 +1265,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     if (heroTag != null) _recordRecentlyViewed(heroTag);
     final controller = context.read<FractalController>();
     controller.selectModule(module, animate: false);
-    controller.applyPreset(module.defaultPreset);
+    final preset = module.defaultPreset;
+    controller.applyPreset(module.dimension == FractalDimension.threeD
+        ? preset.copyWith(
+            view: preset.view.fitRayMarchedPortrait(MediaQuery.sizeOf(context)))
+        : preset);
     final viewOverride =
         heroTag == null ? null : CatalogThumbnailCache.viewOverrideFor(heroTag);
     if (viewOverride != null) {
