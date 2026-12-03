@@ -625,7 +625,7 @@
   "autoExploreTitle": "Auto-Explore",
   "autoExploreSubtitle": "Automatically discover interesting areas",
   "autoExplorePausedUserCorrection": "Auto-pilot paused while you adjust the view.",
-  "autoExploreZoomOnlyDescription": "Zoom-only mode. Auto Explore leaves panning in your control.",
+  "autoExploreZoomOnlyDescription": "Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.",
   "actionResume": "Resume",
   "tooltipStartExplore": "Start auto-explore",
   "tooltipPauseExplore": "Pause auto-explore",

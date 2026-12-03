@@ -405,7 +405,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
       // Initialize auto-explore service
       _autoExploreService?.dispose();
-      _autoExploreService = AutoExploreService(controller: controller)
+      _autoExploreService = AutoExploreService(
+        controller: controller,
+        frameSampler: _sampleAutoExploreFrame,
+      )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
       _looperController?.removeListener(_onLooperChanged);
@@ -1146,6 +1149,49 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   GlobalKey _activeBoundaryKey() {
     if (_compareMode && _activePane == 1) return _fractalKeyB;
     return _fractalKeyA;
+  }
+
+  Future<AutoExploreFrameSample?> _sampleAutoExploreFrame() async {
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+
+    final boundary = _activeBoundaryKey().currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary ||
+        !boundary.hasSize ||
+        boundary.size.isEmpty) {
+      return null;
+    }
+
+    final size = boundary.size;
+    final pixelRatio = math.min(1.0, 32 / size.longestSide);
+    // OffsetLayer rounds up. Only score fully covered cells so transparent
+    // padding along a fractional edge cannot make a flat frame look detailed.
+    final width = (size.width * pixelRatio).floor();
+    final height = (size.height * pixelRatio).floor();
+    if (width == 0 || height == 0) return null;
+
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    try {
+      if (!mounted || !_appVisible || isNavigationBlocked) return null;
+      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (rgba == null || !mounted || !_appVisible || isNavigationBlocked) {
+        return null;
+      }
+      return AutoExploreFrameSample(
+        width: width,
+        height: height,
+        brightness: List.generate(width * height, (i) {
+          final offset = ((i ~/ width) * image.width + i % width) * 4;
+          return (0.2126 * rgba.getUint8(offset) +
+                  0.7152 * rgba.getUint8(offset + 1) +
+                  0.0722 * rgba.getUint8(offset + 2)) /
+              255;
+        }),
+      );
+    } finally {
+      image.dispose();
+    }
   }
 
   void _resetView(FractalController controller) {
