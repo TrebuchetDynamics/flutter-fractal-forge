@@ -311,6 +311,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       if (nextQuery == _debouncedQuery) return;
       _browseStateRevision++;
       setState(() => _debouncedQuery = nextQuery);
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
       unawaited(_persistBrowsingState());
     });
   }
@@ -325,6 +326,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   void _clearSearchInput() {
     _browseStateRevision++;
     setState(_resetSearchInputState);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
     unawaited(_persistBrowsingState());
   }
 

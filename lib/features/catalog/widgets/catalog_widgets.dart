@@ -1828,12 +1828,15 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
       controller.updateParam('colorScheme', paletteIndex);
     }
     final viewOverride = CatalogThumbnailCache.viewOverrideFor(catalogId);
+    final legacyView =
+        CatalogThumbnailCache.legacyPresetViewForThumbnail(module.id);
     if (viewOverride != null) {
-      final pan = controller.view.pan
+      final view = legacyView ?? controller.view;
+      final pan = view.pan
         ..setValues(viewOverride.centerX, viewOverride.centerY);
-      controller.updateView(
-        controller.view.copyWith(pan: pan, zoom: viewOverride.zoom),
-      );
+      controller.updateView(view.copyWith(pan: pan, zoom: viewOverride.zoom));
+    } else if (legacyView != null) {
+      controller.updateView(legacyView);
     }
     return controller;
   }

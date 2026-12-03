@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,44 +16,52 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final registry = ModuleRegistry();
 
-  testWidgets(
-      'opening Barnsley Fern uses the viewer default, not the thumbnail',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'catalog_browse_query': 'Barnsley Fern',
-    });
-    final controller = FractalController(registry);
-    addTearDown(controller.dispose);
-    var opened = false;
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          Provider.value(value: registry),
-          ChangeNotifierProvider.value(value: controller),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: FractalCatalogScreen(
-              onOpenViewer: (_, __) => opened = true,
+  for (final (id, name, thumbnailSignature) in [
+    ('barnsley_fern', 'Barnsley Fern', 'core.barnsley_fern-957667'),
+    ('mandelbox', 'Mandelbox', 'core.mandelbox-flhv3j'),
+  ]) {
+    testWidgets('opening $name uses the viewer default, not the thumbnail',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_query': name});
+      final controller = FractalController(registry);
+      addTearDown(controller.dispose);
+      var opened = false;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider.value(value: registry),
+            ChangeNotifierProvider.value(value: controller),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: FractalCatalogScreen(
+                onOpenViewer: (_, __) => opened = true,
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester
-        .tap(find.byKey(const Key('catalogModuleCard_core.barnsley_fern')));
-    expect(opened, isTrue);
-    expect(controller.module.id, 'barnsley_fern');
-    final defaults = controller.module.defaultPreset.view;
-    expect(controller.view.pan, defaults.pan);
-    expect(controller.view.zoom, defaults.zoom);
-  });
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(Key('catalogModuleCard_core.$id')));
+      expect(opened, isTrue);
+      expect(controller.module.id, id);
+      final defaults = controller.module.defaultPreset.view;
+      expect(controller.view.pan, defaults.pan);
+      expect(controller.view.zoom, defaults.zoom);
+      expect(controller.view.rotation, defaults.rotation);
+    });
 
-  for (final id in ['barnsley_fern', 'mandelbox']) {
+    test('$name reuses its pre-framing thumbnail cache key', () {
+      expect(
+        CatalogThumbnailCache.renderSignatureForModule(
+            'core.$id', registry.byId(id)),
+        thumbnailSignature,
+      );
+    });
+
     for (final (width, height, margin) in [(512, 512, 20), (288, 640, 10)]) {
       test('$id default view fits ${width}x$height', () async {
         final module = registry.byId(id);
