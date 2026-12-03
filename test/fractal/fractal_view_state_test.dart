@@ -1,8 +1,28 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 
 void main() {
+  const bounds = Rect.fromLTRB(-2.5, -1.25, 1, 1.25);
+  for (final (viewport, limit) in [
+    (const Size(1080, 2400), 1 / 3.5),
+    (const Size(2400, 1080), 0.4),
+  ]) {
+    test('fitPlaneBounds contains the rectangle at $viewport', () {
+      final view = fitPlaneBounds(bounds, viewport);
+      expect(view.pan, Vector2(-0.75, 0));
+      expect(view.zoom, inInclusiveRange(0.8 * limit, limit));
+      final shorterSide = math.min(viewport.width, viewport.height);
+      expect(viewport.width / shorterSide / (2 * view.zoom),
+          greaterThanOrEqualTo(1.75));
+      expect(viewport.height / shorterSide / (2 * view.zoom),
+          greaterThanOrEqualTo(1.25));
+    });
+  }
+
   group('FractalViewState', () {
     group('initial', () {
       test('creates state with zoom 1.0', () {
