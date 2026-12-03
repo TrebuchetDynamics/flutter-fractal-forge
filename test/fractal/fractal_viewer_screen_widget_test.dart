@@ -28,6 +28,7 @@ import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
+import 'package:flutter_fractals/features/viewer/rendering/cpu_fallback_pane.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart';
 import 'package:flutter_fractals/features/looper/looper_sheet.dart';
@@ -1749,7 +1750,8 @@ void main() {
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
       await tester.pumpAndSettle();
-      await tester.binding.setSurfaceSize(const Size(630, 165));
+      // This height fits fixed chrome without the pill, but not with it.
+      await tester.binding.setSurfaceSize(const Size(630, 200));
       await tester.pumpAndSettle();
 
       final pill = find.byKey(explorePill);
@@ -1765,6 +1767,34 @@ void main() {
       await tester.tap(find.byKey(exploreStop).hitTestable());
       await tester.pump();
       expect(service.isPaused, isTrue);
+    });
+
+    testWidgets('auto-explore pill clears the CPU banner in a short window',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(buildTestWidget(locale: const Locale('es')));
+      await tester
+          .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
+      await tester.pumpAndSettle();
+      await tester.binding.setSurfaceSize(const Size(390, 270));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
+      controller.updateZoom(2);
+      await tester.pump();
+      historyProvider.cancelPendingRecord();
+
+      final banner = find.ancestor(
+        of: find.byType(CpuFallbackBanner),
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(banner, findsOneWidget);
+      expect(tester.getSize(banner).height, greaterThan(0));
+      expect(
+          tester
+              .getRect(find.byKey(explorePill))
+              .overlaps(tester.getRect(banner)),
+          isFalse);
+      expect(find.byKey(exploreStop).hitTestable(), findsOneWidget);
     });
 
     testWidgets('auto-explore pill stays on the canvas above the controls HUD',
@@ -1788,6 +1818,42 @@ void main() {
           isFalse);
       expect(stop.hitTestable(), findsOneWidget);
       await tester.tap(stop);
+      await tester.pump();
+      expect(service.isPaused, isTrue);
+      expect(find.byKey(explorePill), findsNothing);
+    });
+
+    testWidgets('auto-explore pill can stop a run after switching modules',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(buildTestWidget());
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService?>()!;
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+
+      // The built-in modules with hidden effect controls also stop the run
+      // by ID. Isolate the flag from that separate viewer behavior.
+      final current = controller.module;
+      controller.selectModule(
+        FractalModule(
+          id: 'test_hidden_effect_controls',
+          displayName: current.displayName,
+          dimension: current.dimension,
+          shaderAsset: current.shaderAsset,
+          parameters: current.parameters,
+          defaultPreset: current.defaultPreset,
+          builtInPresets: current.builtInPresets,
+          setUniforms: current.setUniforms,
+          hidesEffectControls: true,
+        ),
+        animate: false,
+      );
+      await tester.pumpAndSettle();
+      historyProvider.cancelPendingRecord();
+      expect(service.isExploring && !service.isPaused, isTrue);
+      expect(find.byKey(explorePill), findsOneWidget);
+      await tester.tap(find.byKey(exploreStop).hitTestable());
       await tester.pump();
       expect(service.isPaused, isTrue);
       expect(find.byKey(explorePill), findsNothing);

@@ -1824,21 +1824,6 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           2 +
                       // Icon, caption gap, padding, margin and border.
                       52);
-              final viewerChrome = ViewerChromeLayout.compute(
-                viewportHeight: constraints.maxHeight,
-                topInset: topInset,
-                bottomInset: safeInsets.bottom,
-                overlayTop: overlayTop,
-                normalHudHeight: normalHudHeight,
-                minimumUsableHudHeight: hudMetrics.minimumUsableHeight,
-                compactRowHeight: compactRowHeight,
-                usesCoreChrome: _usesCoreViewerChrome,
-                showsCoreChrome: _showCoreViewerChrome,
-                controlsVisible: _showControlsHud,
-                hasTools: _autoExploreService != null,
-                canPop: Navigator.of(context).canPop(),
-                captureMode: widget.captureMode,
-              );
               final autoExplore = _autoExploreService;
               // A canvas gesture only yields camera control; the run is still active.
               final explorePill = !widget.captureMode &&
@@ -1848,6 +1833,63 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   ? _ViewerAutoExplorePill(
                       service: autoExplore, touchTarget: hudMetrics.touchTarget)
                   : null;
+              final statusStyle = Theme.of(context).textTheme.bodyMedium;
+              final explorePillHeight = explorePill == null
+                  ? 0.0
+                  : math.max(
+                      hudMetrics.touchTarget,
+                      (media.textScaler.scale(statusStyle?.fontSize ?? 14) *
+                              (statusStyle?.height ?? 1.4))
+                          .ceilToDouble(),
+                    );
+              final viewerChrome = ViewerChromeLayout.compute(
+                viewportHeight: constraints.maxHeight,
+                topInset: topInset,
+                bottomInset: safeInsets.bottom,
+                overlayTop: overlayTop,
+                normalHudHeight: normalHudHeight,
+                minimumUsableHudHeight: hudMetrics.minimumUsableHeight,
+                compactRowHeight: compactRowHeight,
+                autoExplorePillHeight: explorePillHeight,
+                usesCoreChrome: _usesCoreViewerChrome,
+                showsCoreChrome: _showCoreViewerChrome,
+                controlsVisible: _showControlsHud,
+                hasTools: _autoExploreService != null,
+                canPop: Navigator.of(context).canPop(),
+                captureMode: widget.captureMode,
+              );
+              final toolsClearance =
+                  viewerChrome.tools == ViewerChromeSlot.fixed
+                      ? compactRowHeight + 16
+                      : 0.0;
+              final hudTop = explorePill == null
+                  ? constraints.maxHeight - viewerChrome.hudHeight
+                  : viewerChrome.header == ViewerChromeSlot.fixed
+                      ? overlayTop
+                      : topInset;
+              const statusPadding = ViewerOverlaySlots.statusPadding;
+              // Keep the scrollable CPU banner above the pill's painted row.
+              final bannerBottom = explorePill == null
+                  ? constraints.maxHeight -
+                      safeInsets.bottom -
+                      (viewerChrome.tools == ViewerChromeSlot.fixed
+                          ? compactRowHeight
+                          : 0) -
+                      12
+                  : viewerChrome.hudVisible
+                      ? math.max(
+                            hudTop,
+                            constraints.maxHeight -
+                                viewerChrome.hudHeight -
+                                explorePillHeight -
+                                2 * statusPadding,
+                          ) +
+                          statusPadding
+                      : constraints.maxHeight -
+                          safeInsets.bottom -
+                          toolsClearance -
+                          statusPadding -
+                          explorePillHeight;
               final chromeHeader = _viewerBuildChromeHeader(
                 context, controller,
                 showTitle: _showCoreViewerChrome,
@@ -2152,15 +2194,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       // the viewport but covered by the bottom toolbar.
                       ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxHeight: math.max(
-                              0,
-                              constraints.maxHeight -
-                                  overlayTop -
-                                  safeInsets.bottom -
-                                  (viewerChrome.tools == ViewerChromeSlot.fixed
-                                      ? compactRowHeight
-                                      : 0) -
-                                  12),
+                          maxHeight: math.max(0, bannerBottom - overlayTop),
                         ),
                         child: SingleChildScrollView(
                           child: CpuFallbackBanner(
@@ -2234,10 +2268,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       !viewerChrome.toolsScrolled)
                     overlaySlots.bottomLeading(
                       explorePill,
-                      toolsClearance:
-                          viewerChrome.tools == ViewerChromeSlot.hidden
-                              ? 0
-                              : compactRowHeight + 16,
+                      toolsClearance: toolsClearance,
                     ),
 
                   // Art must not determine system-icon contrast. These
@@ -2336,11 +2367,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      top: explorePill == null
-                          ? constraints.maxHeight - viewerChrome.hudHeight
-                          : viewerChrome.header == ViewerChromeSlot.fixed
-                              ? overlayTop
-                              : topInset,
+                      top: hudTop,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
