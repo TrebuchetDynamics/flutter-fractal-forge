@@ -13,7 +13,6 @@ void main() {
           fluidEffectActive: false,
           paletteTransitionActive: false,
           morphTransitionActive: false,
-          celebrationActive: false,
         ),
         isFalse,
       );
@@ -25,7 +24,6 @@ void main() {
         bool fluidEffectActive = false,
         bool paletteTransitionActive = false,
         bool morphTransitionActive = false,
-        bool celebrationActive = false,
       }) =>
           RendererTickerPolicy.shouldTick(
             animationEnabled: true,
@@ -33,14 +31,12 @@ void main() {
             fluidEffectActive: fluidEffectActive,
             paletteTransitionActive: paletteTransitionActive,
             morphTransitionActive: morphTransitionActive,
-            celebrationActive: celebrationActive,
           );
 
       expect(shouldTick(moduleUsesTime: true), isTrue);
       expect(shouldTick(fluidEffectActive: true), isTrue);
       expect(shouldTick(paletteTransitionActive: true), isTrue);
       expect(shouldTick(morphTransitionActive: true), isTrue);
-      expect(shouldTick(celebrationActive: true), isTrue);
     });
 
     test('master animation switch disables every ticker reason', () {
@@ -51,7 +47,6 @@ void main() {
           fluidEffectActive: true,
           paletteTransitionActive: true,
           morphTransitionActive: true,
-          celebrationActive: true,
         ),
         isFalse,
       );

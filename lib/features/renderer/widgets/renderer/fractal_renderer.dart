@@ -259,7 +259,6 @@ class _FractalRendererState extends State<FractalRenderer>
           fluidEffectActive: controller.fluidModeEnabled,
           paletteTransitionActive: paletteTransitionActive,
           morphTransitionActive: controller.isMorphing,
-          celebrationActive: controller.isCelebrating,
         );
     if (shouldTick) {
       if (!_animationController.isAnimating) {
@@ -789,12 +788,6 @@ class _FractalRendererState extends State<FractalRenderer>
         child: fractalContent,
       );
     }
-
-    // Wrap with celebration effect
-    fractalContent = CelebrationEffect(
-      isActive: controller.isCelebrating,
-      child: fractalContent,
-    );
 
     final content = _withRendererIndicator(
       mode: precisionDecision.statusLabel,
