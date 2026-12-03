@@ -118,7 +118,7 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
         started = time.monotonic()
         try:
             run = subprocess.run(command, cwd=ROOT, env=_lane_environment("common"),
-                                 text=True, capture_output=True, timeout=1800)
+                                 text=True, capture_output=True, timeout=SHARED_CHECK_SECONDS[check])
         except (OSError, subprocess.SubprocessError) as error:
             _write_stage_log(stage_log_dir, check, command,
                              status="timeout" if isinstance(error, subprocess.TimeoutExpired) else "unavailable",
@@ -135,6 +135,12 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
         results[check] = "passed"
     results.update(source_integrity="passed", privacy_policy="passed")
     return results
+
+
+# Limits of the shared gate. The host suite took 49 minutes on a GitHub runner at
+# 411148d5 (3972 tests) and passed; a 1800-second limit stopped two 1.1.130
+# attempts at about test 2073, inside test/migration, with no failed test.
+SHARED_CHECK_SECONDS = {"flutter_analyze": 1800, "flutter_host_tests": 5400}
 
 
 def _host_unavailable(lane: str) -> str | None:

@@ -1,4 +1,4 @@
-"""GitLab release and fdroiddata MR writers: no network, no publication."""
+"""Release asset records and fdroiddata MR writer: no network, no publication."""
 import hashlib
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ def done(args, out="", code=0, err=""):
     return subprocess.CompletedProcess(args, code, out, err)
 
 
-class GitLabTest(unittest.TestCase):
+class AssetRecordTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.asset = Path(self.tmp.name) / "fractal-forge-linux-x64-v1.1.130.tar.gz"
@@ -29,61 +29,6 @@ class GitLabTest(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
-
-    def fake(self, tag_commit=None, release=None, download=b"linux"):
-        calls = []
-
-        def run(args, **kwargs):
-            calls.append(list(args))
-            if args[:2] == ["glab", "api"]:
-                endpoint = args[2]
-                if "/repository/tags/" in endpoint:
-                    return done(args, json.dumps({"commit": {"id": tag_commit}})) if tag_commit else \
-                        done(args, "", 1, "404 Not Found")
-                if "/releases/" in endpoint:
-                    return done(args, json.dumps(release)) if release else done(args, "", 1, "404 Not Found")
-            if args[0] == "curl":
-                Path(args[args.index("-o") + 1]).write_bytes(download)
-                return done(args)
-            return done(args)
-        return dist.GitLab(run=run), calls
-
-    def test_absent_release_reads_as_not_found(self):
-        gitlab, _ = self.fake()
-        self.assertEqual(gitlab.readback(self.record, None), {"found": False})
-
-    def test_tag_on_another_commit_is_a_conflict(self):
-        gitlab, _ = self.fake(tag_commit="b" * 40)
-        self.assertTrue(gitlab.readback(self.record, None)["conflict"])
-
-    def test_found_only_when_every_asset_hash_matches(self):
-        release = {"assets": {"links": [{"name": self.asset.name, "url": "https://x/" + self.asset.name}]}}
-        gitlab, _ = self.fake(tag_commit=COMMIT, release=release)
-        self.assertTrue(gitlab.readback(self.record, None)["found"])
-        gitlab, _ = self.fake(tag_commit=COMMIT, release=release, download=b"tampered")
-        self.assertIsNone(gitlab.readback(self.record, None))
-
-    def test_write_fast_forwards_main_pushes_tag_and_creates_release(self):
-        gitlab, calls = self.fake()
-        gitlab.write(self.record)
-        pushes = [c for c in calls if "push" in c]
-        self.assertEqual([c[-1] for c in pushes], [f"{COMMIT}:refs/heads/main", f"{COMMIT}:refs/tags/v1.1.130"])
-        self.assertTrue(all("--force" not in c and "-f" not in c[c.index("push"):] for c in pushes))
-        self.assertTrue(all("credential.helper=!glab auth git-credential" in c for c in pushes))
-        create = next(c for c in calls if c[:3] == ["glab", "release", "create"])
-        self.assertIn(str(self.asset), create)
-        self.assertEqual(create[create.index("--ref") + 1], COMMIT)
-
-    def test_write_uploads_only_missing_assets_to_an_existing_release(self):
-        other = Path(self.tmp.name) / "SHA256SUMS"
-        other.write_text("x")
-        record = dist.asset_record(self.record["identity"], [self.asset, other])
-        release = {"assets": {"links": [{"name": self.asset.name, "url": "u"}]}}
-        gitlab, calls = self.fake(tag_commit=COMMIT, release=release)
-        gitlab.write(record)
-        upload = next(c for c in calls if c[:3] == ["glab", "release", "upload"])
-        self.assertIn(str(other), upload)
-        self.assertNotIn(str(self.asset), upload)
 
     def test_duplicate_asset_names_are_rejected(self):
         with self.assertRaises(ValueError):

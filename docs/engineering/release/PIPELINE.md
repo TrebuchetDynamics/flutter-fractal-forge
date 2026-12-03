@@ -7,11 +7,11 @@ qualified, published and recorded in this repository. Platform policy lives in
 Where those documents and this one disagree about a command name, this one wins
 because it describes the scripts as they exist.
 
+Owner update (2026-12-02): GitLab is no longer a release destination or a CI executor. `./release.sh` does not push the GitLab mirror and does not create a GitLab release; `.gitlab-ci.yml`, `scripts/gitlab_release.py` and the `--gitlab-ci` option are removed. The only GitLab contact that remains is F-Droid's own `fdroiddata` merge request (!46920), which F-Droid hosts on GitLab. This supersedes the GitLab part of the 2026-11-29 update.
+
 Owner update (2026-11-29): `./release.sh` with no arguments releases the next patch everywhere in one
 run (`scripts/release_next.py`): plan, prep PR, lanes prepare, lanes publish,
-F-Droid references, GitHub release, GitLab mirror and release, and the
-fdroiddata MR update. GitLab CI dispatch stays deferred (no runners exist); the
-GitLab mirror and releases are pushed locally with `glab`. Preview with
+F-Droid references, GitHub release, and the fdroiddata MR update. Preview with
 `./release.sh --dry-run`; finish a partial release with `--version X.Y.Z`.
 
 ## Entry points
@@ -27,7 +27,7 @@ GitLab mirror and releases are pushed locally with `glab`. Preview with
 
 `scripts/release-play.sh` is the Play-only path. It is *fail-closed*: no gate, no
 upload; a failed readback never triggers a second upload. The lane campaign is
-the multi-platform path and keeps its own per-lane evidence contract. Both campaign invocations require `--best-effort`; optionally set the same `--artifact-dir` and `--campaign-file` on both. The bare root `./release.sh` (even with `--target play`) dispatches `scripts/gitlab_release.py` and remains deferred. It is not a Play-only shortcut. Play defaults to production/completed; internal testing/draft requires an explicit nonproduction request and override.
+the multi-platform path and keeps its own per-lane evidence contract. Both campaign invocations require `--best-effort`; optionally set the same `--artifact-dir` and `--campaign-file` on both. The bare root `./release.sh` runs the full one-command release (`scripts/release_next.py`). It is not a Play-only shortcut. The older GitLab dispatch (deferred until 2026-12-02) is removed. Play defaults to production/completed; internal testing/draft requires an explicit nonproduction request and override.
 
 ## Play pipeline stages
 
