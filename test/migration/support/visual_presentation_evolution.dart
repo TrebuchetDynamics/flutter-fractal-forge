@@ -261,6 +261,77 @@ const uncertaintyLabIsolatePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const esFourierDisclaimerTask = 'ES-FOURIER-DISCLAIMER-167';
+const esFourierDisclaimerPaths = [
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const uncertaintyPowerIterationTask = 'UNCERTAINTY-POWER-ITERATION-169';
+const uncertaintyPowerIterationPaths = [
+  'lib/features/fourier/lab/fractal_uncertainty_estimator.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const unusedRendererEffectsTask = 'UNUSED-RENDERER-EFFECTS-180';
+const unusedRendererEffectsPaths = [
+  'lib/core/controllers/fractal_controller.dart',
+  'lib/core/widgets/animation_effects.dart',
+  'lib/features/renderer/policy/backend_policy.dart',
+  'lib/features/renderer/renderer_ticker_policy.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const editTapOpensControlsTask = 'EDIT-TAP-OPENS-CONTROLS-197';
+const editTapOpensControlsPaths = [
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const cpuFallbackStatusTask = 'CPU-FALLBACK-STATUS-204';
+const cpuFallbackStatusPaths = [
+  'lib/features/viewer/rendering/cpu_fallback_pane.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const autoExploreVisibleStopTask = 'AUTO-EXPLORE-VISIBLE-STOP-207';
+const autoExploreVisibleStopPaths = [
+  'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/overlays/viewer_hud.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const selfAffineCarpetTask = 'SELF-AFFINE-CARPET-01';
+const selfAffineCarpetPaths = [
+  'shaders/ifs_and_geometric/self_affine_finite_type_gpu.frag',
+  'lib/features/renderer/cpu/formulas/academic_expansion_formula_helpers.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerStatusOffsetTask = 'VIEWER-STATUS-OFFSET-227';
+const viewerStatusOffsetPaths = [
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/renderer/widgets/renderer/number_wall_exact_renderer.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const gpuHealthInteriorTask = 'GPU-HEALTH-INTERIOR-201';
+const gpuHealthInteriorPaths = [
+  'lib/features/viewer/diagnostics/gpu_health_probe.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerToolsEffectStateTask = 'VIEWER-TOOLS-EFFECT-STATE-226';
+const viewerToolsEffectStatePaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/shared/widgets/app_tool_button.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const shortLandscapeLayoutTask = 'SHORT-LANDSCAPE-LAYOUT-210';
 const shortLandscapeLayoutPaths = [
   'lib/features/viewer/chrome/fractal_view_controls.dart',
@@ -728,6 +799,16 @@ void validateVisualStage(Map stage) {
     randomCategorySourceTask => randomCategorySourcePaths,
     polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
+    esFourierDisclaimerTask => esFourierDisclaimerPaths,
+    uncertaintyPowerIterationTask => uncertaintyPowerIterationPaths,
+    unusedRendererEffectsTask => unusedRendererEffectsPaths,
+    editTapOpensControlsTask => editTapOpensControlsPaths,
+    cpuFallbackStatusTask => cpuFallbackStatusPaths,
+    autoExploreVisibleStopTask => autoExploreVisibleStopPaths,
+    selfAffineCarpetTask => selfAffineCarpetPaths,
+    viewerStatusOffsetTask => viewerStatusOffsetPaths,
+    gpuHealthInteriorTask => gpuHealthInteriorPaths,
+    viewerToolsEffectStateTask => viewerToolsEffectStatePaths,
     shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -891,6 +972,16 @@ void validateVisualStage(Map stage) {
       stage['task'] == randomCategorySourceTask ||
       stage['task'] == polyhedralIfsWebIndexTask ||
       stage['task'] == uncertaintyLabIsolateTask ||
+      stage['task'] == esFourierDisclaimerTask ||
+      stage['task'] == uncertaintyPowerIterationTask ||
+      stage['task'] == unusedRendererEffectsTask ||
+      stage['task'] == editTapOpensControlsTask ||
+      stage['task'] == cpuFallbackStatusTask ||
+      stage['task'] == autoExploreVisibleStopTask ||
+      stage['task'] == selfAffineCarpetTask ||
+      stage['task'] == viewerStatusOffsetTask ||
+      stage['task'] == gpuHealthInteriorTask ||
+      stage['task'] == viewerToolsEffectStateTask ||
       stage['task'] == shortLandscapeLayoutTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

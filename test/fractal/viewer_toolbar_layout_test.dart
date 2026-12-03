@@ -29,7 +29,7 @@ const _orderedTools = [
 const _tapCallbacks = {
   'viewerPreviousFractalButton': 'viewerPreviousFractalButton',
   'viewerPlayButton': 'viewerPlayButton',
-  'viewerControlsButton': 'viewerRandomParamsButton',
+  'viewerControlsButton': 'viewerControlsButton',
   'viewerPaletteButton': 'viewerPaletteRandom',
   'viewerRandomFractalFab': 'viewerRandomFractalFab',
 };
@@ -286,7 +286,7 @@ void main() {
           for (final entry in {
             'viewerPreviousFractalButton': l10n.hudPreviousFractal,
             'viewerPlayButton': l10n.tooltipPlayLooper,
-            'viewerControlsButton': l10n.hudRandomizeTooltip,
+            'viewerControlsButton': l10n.tooltipOpenControls,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,
             'viewerRandomFractalFab': l10n.tooltipRandomFractal,
           }.entries) {

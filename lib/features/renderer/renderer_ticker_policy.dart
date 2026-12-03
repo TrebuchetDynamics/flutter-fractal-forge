@@ -6,13 +6,11 @@ abstract final class RendererTickerPolicy {
     required bool fluidEffectActive,
     required bool paletteTransitionActive,
     required bool morphTransitionActive,
-    required bool celebrationActive,
   }) {
     return animationEnabled &&
         (moduleUsesTime ||
             fluidEffectActive ||
             paletteTransitionActive ||
-            morphTransitionActive ||
-            celebrationActive);
+            morphTransitionActive);
   }
 }
