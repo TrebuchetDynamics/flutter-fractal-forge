@@ -37,6 +37,7 @@ case "$platform" in
     bundle="$(find build/windows -type d -path '*/runner/Release' -print -quit)"
     [[ -n "$bundle" ]] || exit 1
     archive="$PWD/$ARTIFACT_DIR/fractal-forge-windows-x64.zip"
+    rm -f -- "$archive" "$archive.provenance"
     (cd "$bundle/.." && 7z a -tzip "$archive" Release)
     ;;
   macos|ios)
