@@ -28,6 +28,7 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 USER_AGENT = (
@@ -71,18 +72,18 @@ def netscape_cookies(path: str) -> str:
     return "; ".join(pairs)
 
 
-def fetch(url: str, cookies: str | None, timeout: float) -> tuple[int, str]:
+def fetch(url: str, cookies: str | None, timeout: float) -> tuple[int, str, str]:
     headers = {"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"}
     if cookies:
         headers["Cookie"] = cookies
     request = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, response.read().decode("utf-8", "replace")
+            return response.status, response.read().decode("utf-8", "replace"), response.geturl()
     except urllib.error.HTTPError as error:
-        return error.code, error.read().decode("utf-8", "replace")
+        return error.code, error.read().decode("utf-8", "replace"), error.geturl()
     except (urllib.error.URLError, TimeoutError, OSError) as error:
-        return 0, f"transport error: {error}"
+        return 0, f"transport error: {error}", url
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -99,13 +100,20 @@ def main(argv: list[str] | None = None) -> int:
         page = open(args.html, encoding="utf-8", errors="replace").read()
     else:
         cookies = netscape_cookies(args.cookies) if args.cookies else None
-        status, page = fetch(args.url, cookies, args.timeout)
+        status, page, final_url = fetch(args.url, cookies, args.timeout)
         if status == 0:
             print(page, file=sys.stderr)
             return 2
         if status in (401, 403, 302):
             print(
                 f"Console returned HTTP {status}; the session cookie is missing or expired",
+                file=sys.stderr,
+            )
+            return 2
+        host = urllib.parse.urlsplit(final_url).hostname
+        if host != "play.google.com":
+            print(
+                f"Console request ended at {host}; the session cookie is missing or expired",
                 file=sys.stderr,
             )
             return 2
