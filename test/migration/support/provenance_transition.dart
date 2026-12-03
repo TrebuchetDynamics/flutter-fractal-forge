@@ -371,6 +371,8 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == randomCategorySourceTask ||
           s['task'] == polyhedralIfsWebIndexTask ||
           s['task'] == uncertaintyLabIsolateTask ||
+          s['task'] == esFourierDisclaimerTask ||
+          s['task'] == uncertaintyPowerIterationTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
