@@ -373,7 +373,6 @@ ViewerToolPresentation resolveViewerTool(
       return ViewerToolPresentation(
         icon: Icons.ios_share_rounded,
         semanticLabel: l10n.viewerActionSectionSaveShare,
-        caption: tiny ? l10n.actionShare : null,
         onPressed: gated(context.onShowSaveShare),
       );
     case ViewerTool.randomOptions:

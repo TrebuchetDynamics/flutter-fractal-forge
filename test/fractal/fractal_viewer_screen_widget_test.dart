@@ -2247,14 +2247,21 @@ void main() {
     });
 
     for (final fromTools in [false, true]) {
-      testWidgets('quick save options open ${fromTools ? 'from Tools' : 'on hold'}',
+      testWidgets(
+          'quick save options open ${fromTools ? 'from Tools' : 'on hold'}',
           (tester) async {
+        if (fromTools) {
+          await tester.binding.setSurfaceSize(const Size(667, 225));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+        }
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
         final save = find.byKey(const ValueKey('viewerSaveShareButton'));
         if (fromTools) {
           final row = await revealMoreAction(tester, 'viewerSaveShareOptions');
           expect(save, findsOneWidget);
+          final l10n = AppLocalizations.of(tester.element(row))!;
+          expect(find.text(l10n.viewerActionSectionSaveShare), findsOneWidget);
           await tester.tap(row);
         } else {
           await tester.longPress(save);
