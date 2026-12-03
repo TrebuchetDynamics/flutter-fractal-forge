@@ -74,6 +74,7 @@
   "viewerRemoveFromFavorites": "Remove from favorites",
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
+  "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
   "catalogMathDetails": "Formula and limits",

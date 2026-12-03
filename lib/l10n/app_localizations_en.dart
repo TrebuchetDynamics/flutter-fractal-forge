@@ -230,6 +230,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerRemovedFromFavorites => 'Removed from favorites';
 
   @override
+  String get catalogFavoriteSaveFailed =>
+      'Couldn’t save the favorite change. Try again.';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override

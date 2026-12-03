@@ -488,6 +488,12 @@ abstract class AppLocalizations {
   /// **'Removed from favorites'**
   String get viewerRemovedFromFavorites;
 
+  /// No description provided for @catalogFavoriteSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the favorite change. Try again.'**
+  String get catalogFavoriteSaveFailed;
+
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:

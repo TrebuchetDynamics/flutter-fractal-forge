@@ -124,19 +124,21 @@ Widget? _viewerBuildFavoriteButton(
   final isFavorite = store.contains(catalogId);
   final largeTargets =
       context.watch<AccessibilityService?>()?.largeTargetsEnabled == true;
-  final label = isFavorite
-      ? l10n.viewerRemoveFromFavorites
-      : l10n.viewerAddToFavorites;
+  final label =
+      isFavorite ? l10n.viewerRemoveFromFavorites : l10n.viewerAddToFavorites;
 
   Future<void> toggleFavorite() async {
     final added = await store.toggle(catalogId);
     if (!context.mounted) return;
-    final message = added
-        ? l10n.viewerAddedToFavorites
-        : l10n.viewerRemovedFromFavorites;
+    final message = switch (added) {
+      true => l10n.viewerAddedToFavorites,
+      false => l10n.viewerRemovedFromFavorites,
+      null => l10n.catalogFavoriteSaveFailed,
+    };
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(appFeedbackSnackBar(message: message, success: true));
+      ..showSnackBar(
+          appFeedbackSnackBar(message: message, success: added != null));
     AccessibilityService.announce(message);
   }
 
@@ -155,8 +157,8 @@ Widget? _viewerBuildFavoriteButton(
             backgroundColor: colors.surface,
             shape: const CircleBorder(),
             side: BorderSide(
-              color: Theme.of(context).dividerTheme.color ??
-                  colors.outlineVariant,
+              color:
+                  Theme.of(context).dividerTheme.color ?? colors.outlineVariant,
             ),
             padding: EdgeInsets.zero,
             fixedSize: Size.square(largeTargets ? 56 : 48),

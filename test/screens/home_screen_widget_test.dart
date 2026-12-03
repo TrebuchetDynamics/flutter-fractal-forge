@@ -20,11 +20,28 @@ import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../a11y/shared/main_app_a11y_harness.dart';
 
 TestDefaultBinaryMessenger get testerMessenger =>
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+class _RejectFirstFavoriteWrite extends InMemorySharedPreferencesStore {
+  _RejectFirstFavoriteWrite() : super.empty();
+
+  bool _reject = true;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key == 'flutter.catalog_favorite_ids' && _reject) {
+      _reject = false;
+      return false;
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
 
 class _DocumentsPathProvider extends PathProviderPlatform {
   _DocumentsPathProvider(this.path);
@@ -785,8 +802,10 @@ void main() {
 
     final mandelbrotCard =
         find.byKey(const Key('catalogModuleCard_core.mandelbrot'));
-    final catalogStar = find.byKey(const Key('catalogFavorite_core.mandelbrot'));
-    final favoritesChip = find.byKey(const Key('catalogCategoryChip_favorites'));
+    final catalogStar =
+        find.byKey(const Key('catalogFavorite_core.mandelbrot'));
+    final favoritesChip =
+        find.byKey(const Key('catalogCategoryChip_favorites'));
     final viewerStar = find.byKey(const Key('viewerFavoriteButton'));
     final viewerBack = find.byKey(const Key('viewerBackToCatalogButton'));
 
@@ -854,7 +873,38 @@ void main() {
       expect(mandelbrotCard, findsNothing);
       await tapAndSettle(
           tester, find.byKey(const Key('catalogCollectionChip_explore')));
-      expect(tester.widget<IconButton>(catalogStar).tooltip, 'Add to favorites');
+      expect(
+          tester.widget<IconButton>(catalogStar).tooltip, 'Add to favorites');
+      semantics.dispose();
+    });
+
+    testWidgets(
+        'viewer keeps the star unchanged when saving fails and can retry',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      final previous = SharedPreferencesStorePlatform.instance;
+      final preferences = _RejectFirstFavoriteWrite();
+      SharedPreferencesStorePlatform.instance = preferences;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = previous);
+      await tester.pumpWidget(buildTestWidget());
+      await searchMandelbrot(tester);
+      await tapAndSettle(tester, mandelbrotCard);
+      await tapAndSettle(tester, viewerStar);
+
+      const failure = 'Couldn’t save the favorite change. Try again.';
+      expectViewerStar(tester, 'Add to favorites', false);
+      expect(find.text(failure), findsOneWidget);
+      expect(tester.takeAnnouncements(),
+          contains(isAccessibilityAnnouncement(failure)));
+      expect(find.text('Added to favorites'), findsNothing);
+      expect(await preferences.getAll(),
+          isNot(contains('flutter.catalog_favorite_ids')));
+
+      await tapAndSettle(tester, viewerStar);
+      expectViewerStar(tester, 'Remove from favorites', true);
+      expect(find.text('Added to favorites'), findsOneWidget);
+      expect((await preferences.getAll())['flutter.catalog_favorite_ids'],
+          ['core.mandelbrot']);
       semantics.dispose();
     });
 
@@ -870,7 +920,8 @@ void main() {
       final controller = tester
           .element(find.byType(FractalViewerScreen))
           .read<FractalController>();
-      controller.selectModule(controller.registry.byId('julia'), animate: false);
+      controller.selectModule(controller.registry.byId('julia'),
+          animate: false);
       await tester.pumpAndSettle();
       expectViewerStar(tester, 'Add to favorites', false);
       controller.selectModule(controller.registry.byId('mandelbrot'),
@@ -881,7 +932,7 @@ void main() {
     });
 
     for (final (size, scale, locale, label) in const [
-      (Size(390, 844), 1.0, Locale('en'), 'Add to favorites'),
+      (Size(390, 844), 2.0, Locale('en'), 'Add to favorites'),
       (Size(320, 568), 2.0, Locale('es'), 'Añadir a favoritos'),
     ]) {
       testWidgets('viewer favorite is accessible at $size and ${scale}x',
@@ -908,8 +959,10 @@ void main() {
           final button = tester.getRect(viewerStar);
           expect(button.size.shortestSide, greaterThanOrEqualTo(minimumSize));
           expect(button.overlaps(tester.getRect(viewerBack)), isFalse);
-          expect(button.overlaps(tester.getRect(
-              find.byKey(const Key('viewerTitleChip')))), isFalse);
+          expect(
+              button.overlaps(
+                  tester.getRect(find.byKey(const Key('viewerTitleChip')))),
+              isFalse);
         }
 
         checkTarget(48);

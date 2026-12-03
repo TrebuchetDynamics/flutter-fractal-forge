@@ -33,6 +33,20 @@ void main() {
     expect(prefs.getStringList(key), ['core.julia']);
   });
 
+  test('overlapping toggles persist both changes', () async {
+    const key = 'catalog_favorite_ids';
+    SharedPreferences.setMockInitialValues({});
+    final store = CatalogFavoritesStore();
+    addTearDown(store.dispose);
+    final prefs = await SharedPreferences.getInstance();
+
+    final first = store.toggle('core.julia');
+    final second = store.toggle('core.mandelbrot');
+    expect(await Future.wait([first, second]), [true, true]);
+    expect(store.ids, {'core.julia', 'core.mandelbrot'});
+    expect(prefs.getStringList(key), ['core.julia', 'core.mandelbrot']);
+  });
+
   test('a toggle before loading still removes an existing favorite', () async {
     const key = 'catalog_favorite_ids';
     SharedPreferences.setMockInitialValues({

@@ -67,6 +67,7 @@
   "viewerRemoveFromFavorites": "Quitar de favoritos",
   "viewerAddedToFavorites": "Añadido a favoritos",
   "viewerRemovedFromFavorites": "Quitado de favoritos",
+  "catalogFavoriteSaveFailed": "No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
   "catalogMathDetails": "Fórmula y límites",

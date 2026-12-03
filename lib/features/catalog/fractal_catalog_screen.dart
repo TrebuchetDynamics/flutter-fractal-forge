@@ -30,6 +30,7 @@ import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/utils/slugify.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
+import 'package:flutter_fractals/shared/widgets/app_feedback_snack_bar.dart';
 
 part 'widgets/catalog_widgets.dart';
 
@@ -508,8 +509,14 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   // without treating it as a change to the separate persisted browsing state.
   void _onFavoritesChanged() => setState(() {});
 
-  void _toggleFavorite(String catalogId) =>
-      unawaited(_favorites.toggle(catalogId));
+  Future<void> _toggleFavorite(String catalogId) async {
+    if (await _favorites.toggle(catalogId) != null || !mounted) return;
+    final message = AppLocalizations.of(context)!.catalogFavoriteSaveFailed;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(appFeedbackSnackBar(message: message, success: false));
+    AccessibilityService.announce(message);
+  }
 
   void _recordRecentlyViewed(String catalogId) {
     _browseStateRevision++;

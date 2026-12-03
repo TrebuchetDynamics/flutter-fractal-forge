@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The shared catalog favorites, keyed by catalog ID rather than saved view.
@@ -9,7 +10,8 @@ class CatalogFavoritesStore extends ChangeNotifier {
     _preferences = _load();
   }
 
-  late final Future<SharedPreferences> _preferences;
+  late Future<SharedPreferences?> _preferences;
+  Future<void> _pendingWrite = Future<void>.value();
   Set<String> _ids = const <String>{};
   bool _disposed = false;
 
@@ -20,26 +22,48 @@ class CatalogFavoritesStore extends ChangeNotifier {
 
   bool contains(String id) => _ids.contains(id);
 
-  Future<SharedPreferences> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getStringList(_prefKey);
-    if (stored != null && stored.isNotEmpty) {
-      _ids = Set.unmodifiable(stored);
-      if (!_disposed) notifyListeners();
+  Future<SharedPreferences?> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getStringList(_prefKey);
+      if (stored != null && stored.isNotEmpty) {
+        _ids = Set.unmodifiable(stored);
+        if (!_disposed) notifyListeners();
+      }
+      return prefs;
+    } catch (error) {
+      AppLogger.instance.warn('catalog', 'Could not load favorites',
+          data: {'error': error.toString()});
+      return null;
     }
-    return prefs;
   }
 
-  /// Toggles [id] and returns whether it was added.
-  Future<bool> toggle(String id) async {
-    final prefs = await _preferences;
+  /// Toggles [id] and returns whether it was added, or null on storage failure.
+  Future<bool?> toggle(String id) {
+    // Each full-list write must start from the last successfully saved set.
+    final result = _pendingWrite.then((_) => _saveToggle(id));
+    _pendingWrite = result.then<void>((_) {});
+    return result;
+  }
+
+  Future<bool?> _saveToggle(String id) async {
+    final prefs = await _preferences ?? await (_preferences = _load());
+    if (prefs == null) return null;
     final next = {..._ids};
     final added = next.add(id);
     if (!added) next.remove(id);
+    try {
+      if (!await prefs.setStringList(_prefKey, next.toList(growable: false))) {
+        AppLogger.instance.warn('catalog', 'Favorites write was rejected');
+        return null;
+      }
+    } catch (error) {
+      AppLogger.instance.warn('catalog', 'Could not save favorites',
+          data: {'error': error.toString()});
+      return null;
+    }
     _ids = Set.unmodifiable(next);
-    final write = prefs.setStringList(_prefKey, next.toList(growable: false));
     if (!_disposed) notifyListeners();
-    await write;
     return added;
   }
 
