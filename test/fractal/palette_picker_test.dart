@@ -136,11 +136,25 @@ void main() {
     }
 
     testWidgets(
-        'horizontal drag to the last palette leaves Close and title pinned',
+        'Tools palette settings keeps Close and title pinned during a drag',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(411, 914));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await openPicker(tester);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final tools = find.byKey(const ValueKey('viewerToolsButton'));
+      await tester.ensureVisible(tools);
+      await tester.pumpAndSettle();
+      expect(tools.hitTestable(), findsOneWidget);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      final settings =
+          find.byKey(const ValueKey('viewerColorCycleButtonOptions'));
+      await tester.ensureVisible(settings);
+      await tester.pumpAndSettle();
+      expect(settings.hitTestable(), findsOneWidget);
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
       final title = find.text('Color Scheme');
       final close = find.byTooltip('Close');
       final titleBounds = tester.getRect(title);
