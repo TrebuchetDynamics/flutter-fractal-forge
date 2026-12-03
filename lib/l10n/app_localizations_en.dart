@@ -838,6 +838,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Randomize palette. Long press for palette settings';
 
   @override
+  String get tooltipQuickSaveWithOptions =>
+      'Save image. Long press for save and share options';
+
+  @override
   String get tooltipKaleidoscopeOn => 'Kaleidoscope on';
 
   @override
@@ -1216,6 +1220,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accessibilityLargeTargetsHint =>
       'Increase size of interactive elements';
+
+  @override
+  String get accessibilityZoomButtons => 'Zoom Buttons';
+
+  @override
+  String get accessibilityZoomButtonsHint =>
+      'Show zoom in and zoom out buttons in the fractal viewer';
 
   @override
   String get accessibilityScreenReaderActive => 'Screen reader is active';

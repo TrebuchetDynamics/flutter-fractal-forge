@@ -14,6 +14,7 @@ enum ViewerTool {
   palette,
   randomFractal,
   saveShare,
+  saveShareOptions,
   randomOptions,
   autoExplore,
   colorCycle,
@@ -65,6 +66,7 @@ abstract final class ViewerToolLayout {
     ],
     ViewerToolSection.viewReport: [
       ViewerTool.fullscreen,
+      ViewerTool.saveShareOptions,
       ViewerTool.report,
     ],
   };
@@ -77,6 +79,7 @@ abstract final class ViewerToolLayout {
         ViewerTool.palette => 'viewerPaletteButton',
         ViewerTool.randomFractal => 'viewerRandomFractalFab',
         ViewerTool.saveShare => 'viewerSaveShareButton',
+        ViewerTool.saveShareOptions => 'viewerSaveShareOptions',
         ViewerTool.randomOptions => 'viewerRandomOptionsAction',
         ViewerTool.autoExplore => 'viewerAutoExploreButton',
         ViewerTool.colorCycle => 'viewerColorCycleButton',
@@ -155,6 +158,7 @@ class ViewerShareCommands {
     required this.shareImage,
     required this.reportFractal,
     required this.openWallpaper,
+    this.quickSave,
   });
 
   final VoidCallback openExport;
@@ -162,6 +166,7 @@ class ViewerShareCommands {
   final VoidCallback shareImage;
   final VoidCallback reportFractal;
   final VoidCallback openWallpaper;
+  final VoidCallback? quickSave;
 }
 
 /// The viewer's command seam. Callers supply three groups; the HUD resolves a
@@ -365,10 +370,20 @@ ViewerToolPresentation resolveViewerTool(
         onLongPress: gated(context.onShowRandomOptions),
       );
     case ViewerTool.saveShare:
+      final quickSave = commands.share.quickSave;
+      return ViewerToolPresentation(
+        icon: Icons.ios_share_rounded,
+        semanticLabel: quickSave == null
+            ? l10n.viewerActionSectionSaveShare
+            : l10n.tooltipQuickSaveWithOptions,
+        caption: l10n.viewerSaveCompact,
+        onPressed: gated(quickSave ?? context.onShowSaveShare),
+        onLongPress: quickSave == null ? null : gated(context.onShowSaveShare),
+      );
+    case ViewerTool.saveShareOptions:
       return ViewerToolPresentation(
         icon: Icons.ios_share_rounded,
         semanticLabel: l10n.viewerActionSectionSaveShare,
-        caption: l10n.viewerSaveCompact,
         onPressed: gated(context.onShowSaveShare),
       );
     case ViewerTool.randomOptions:

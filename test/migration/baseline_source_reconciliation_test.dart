@@ -271,6 +271,8 @@ void main() {
       gpuHealthInteriorTask,
       viewerToolsEffectStateTask,
       playStartsAutoExploreTask,
+      oneHandedZoomTask,
+      viewerQuickSaveTask,
       mixRandomActionsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -420,6 +422,10 @@ void main() {
         candidates.singleWhere((s) => s['task'] == viewerToolsEffectStateTask);
     final playStartsAutoExplore =
         candidates.singleWhere((s) => s['task'] == playStartsAutoExploreTask);
+    final oneHandedZoom =
+        candidates.singleWhere((s) => s['task'] == oneHandedZoomTask);
+    final viewerQuickSave =
+        candidates.singleWhere((s) => s['task'] == viewerQuickSaveTask);
     final mixRandomActions =
         candidates.singleWhere((s) => s['task'] == mixRandomActionsTask);
     expect(
@@ -506,6 +512,8 @@ void main() {
         gpuHealthInterior,
         viewerToolsEffectState,
         playStartsAutoExplore,
+        oneHandedZoom,
+        viewerQuickSave,
         mixRandomActions,
       ]);
       for (final id in maps.keys.cast<String>()) {

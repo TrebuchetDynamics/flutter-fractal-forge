@@ -1605,6 +1605,12 @@ abstract class AppLocalizations {
   /// **'Randomize palette. Long press for palette settings'**
   String get tooltipRandomizePaletteWithSettings;
 
+  /// No description provided for @tooltipQuickSaveWithOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Save image. Long press for save and share options'**
+  String get tooltipQuickSaveWithOptions;
+
   /// No description provided for @tooltipKaleidoscopeOn.
   ///
   /// In en, this message translates to:
@@ -2324,6 +2330,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Increase size of interactive elements'**
   String get accessibilityLargeTargetsHint;
+
+  /// No description provided for @accessibilityZoomButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom Buttons'**
+  String get accessibilityZoomButtons;
+
+  /// No description provided for @accessibilityZoomButtonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show zoom in and zoom out buttons in the fractal viewer'**
+  String get accessibilityZoomButtonsHint;
 
   /// No description provided for @accessibilityScreenReaderActive.
   ///

@@ -842,7 +842,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
       } else if (state == 'palette-top' || state == 'palette-last-selected') {
         await _activate(tester, _key('viewerPaletteButton'), long: true);
       } else if (state == 'save-share' || state == 'export-options') {
-        await _activate(tester, _key('viewerSaveShareButton'));
+        await _activate(tester, _key('viewerSaveShareButton'), long: true);
         if (state == 'export-options')
           await _activate(tester, _key('viewerOpenExportAction'));
       } else if (state == 'looper-empty' || state == 'looper-ready') {

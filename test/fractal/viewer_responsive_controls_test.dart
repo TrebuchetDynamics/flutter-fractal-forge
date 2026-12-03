@@ -350,7 +350,7 @@ void main() {
           expect(find.byType(BottomSheet), findsNothing);
           final reopen = find.byKey(const ValueKey('viewerSaveShareButton'));
           await reveal(tester, reopen);
-          await tester.tap(reopen);
+          await tester.longPress(reopen);
           await tester.pumpAndSettle();
           final export = find.byKey(const ValueKey('viewerOpenExportAction'));
           await reveal(tester, export);

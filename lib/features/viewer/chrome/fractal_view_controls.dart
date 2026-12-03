@@ -29,6 +29,9 @@ class FractalViewControls extends StatelessWidget {
   final bool supportsAuxiliaryTools;
   final ViewerCommands commands;
 
+  /// An optional row below the toolbar that shares its entrance transition.
+  final Widget? bottomRow;
+
   /// The short-screen shared scroll surface owns spacing, not OS safe insets.
   final bool compactViewport;
 
@@ -49,6 +52,7 @@ class FractalViewControls extends StatelessWidget {
     this.compactViewport = false,
     this.supportsAuxiliaryTools = true,
     required this.commands,
+    this.bottomRow,
   });
 
   @override
@@ -78,108 +82,112 @@ class FractalViewControls extends StatelessWidget {
               mq.systemGestureInsets.bottom) +
           (compactViewport ? 0 : 16),
     );
+    final toolbar = Padding(
+      padding: insets,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: SizedBox(
+            width: double.infinity,
+            child: Material(
+              key: const ValueKey('viewerFabColumn'),
+              color: Theme.of(context).colorScheme.surface,
+              elevation: 6,
+              shadowColor: Colors.black.withValues(alpha: 0.3),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                // The themes define no quiet outline role, so the fallback
+                // is pure white. The divider colour is the defined hairline.
+                side: BorderSide(
+                    color: Theme.of(context).dividerTheme.color ??
+                        Theme.of(context).colorScheme.outlineVariant),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: LayoutBuilder(builder: (context, constraints) {
+                final target = AccessibleSizing.touchTargetSize(
+                    largeTargets: context
+                            .watch<AccessibilityService?>()
+                            ?.largeTargetsEnabled ??
+                        false);
+                final toolContext = _toolContext(
+                  context,
+                  l10n,
+                  tiny: false,
+                  short: false,
+                  autoExploreStatus: autoExploreStatus,
+                );
+                final buttons = [
+                  for (final (index, tool) in ViewerToolLayout.rail.indexed)
+                    if (viewerToolVisible(tool, toolContext))
+                      _railTool(tool, toolContext, index, showLabel: true),
+                  _ViewerTool(
+                    toolKey: const ValueKey('viewerToolsButton'),
+                    icon: Icons.more_horiz_rounded,
+                    label: l10n.viewerToolsCompact,
+                    semanticLabel: l10n.viewerMoreTools,
+                    sortOrder: ViewerToolLayout.rail.length.toDouble(),
+                    onPressed: isExporting ? null : toolContext.onShowMore,
+                  ),
+                ];
+                // Measure whole captions, not individual words. Never wrap
+                // the toolbar or shrink a touch target to fit a phone.
+                final widths = [
+                  for (final button in buttons)
+                    math.min(constraints.maxWidth - 4,
+                        _captionWidth(context, button.label, target)),
+                ];
+                final availableWidth = constraints.maxWidth - 4;
+                final totalWidth =
+                    widths.fold(0.0, (sum, width) => sum + width);
+                final extra =
+                    math.max(0.0, availableWidth - totalWidth) / buttons.length;
+                return SingleChildScrollView(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('viewerToolbarScroll'),
+                    scrollDirection: Axis.horizontal,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 2, vertical: 4),
+                      child: FocusTraversalGroup(
+                        policy: OrderedTraversalPolicy(),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (index, button) in buttons.indexed)
+                                SizedBox(
+                                  key: button.toolKey ==
+                                          const ValueKey(
+                                              'viewerSaveShareButton')
+                                      ? const ValueKey('viewerExportButton')
+                                      : null,
+                                  width: widths[index] + extra,
+                                  child: button,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = bottomRow;
     return FadeTransition(
       opacity: fabController,
       child: SlideTransition(
         position: Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
             .animate(CurvedAnimation(
                 parent: fabController, curve: AppAnimations.defaultCurve)),
-        child: Padding(
-          padding: insets,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: SizedBox(
-                width: double.infinity,
-                child: Material(
-                  key: const ValueKey('viewerFabColumn'),
-                  color: Theme.of(context).colorScheme.surface,
-                  elevation: 6,
-                  shadowColor: Colors.black.withValues(alpha: 0.3),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    // The themes define no quiet outline role, so the fallback
-                    // is pure white. The divider colour is the defined hairline.
-                    side: BorderSide(
-                        color: Theme.of(context).dividerTheme.color ??
-                            Theme.of(context).colorScheme.outlineVariant),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: LayoutBuilder(builder: (context, constraints) {
-                    final target = AccessibleSizing.touchTargetSize(
-                        largeTargets: context
-                                .watch<AccessibilityService?>()
-                                ?.largeTargetsEnabled ??
-                            false);
-                    final toolContext = _toolContext(
-                      context,
-                      l10n,
-                      tiny: false,
-                      short: false,
-                      autoExploreStatus: autoExploreStatus,
-                    );
-                    final buttons = [
-                      for (final (index, tool) in ViewerToolLayout.rail.indexed)
-                        if (viewerToolVisible(tool, toolContext))
-                          _railTool(tool, toolContext, index, showLabel: true),
-                      _ViewerTool(
-                        toolKey: const ValueKey('viewerToolsButton'),
-                        icon: Icons.more_horiz_rounded,
-                        label: l10n.viewerToolsCompact,
-                        semanticLabel: l10n.viewerMoreTools,
-                        sortOrder: ViewerToolLayout.rail.length.toDouble(),
-                        onPressed: isExporting ? null : toolContext.onShowMore,
-                      ),
-                    ];
-                    // Measure whole captions, not individual words. Never wrap
-                    // the toolbar or shrink a touch target to fit a phone.
-                    final widths = [
-                      for (final button in buttons)
-                        math.min(constraints.maxWidth - 4,
-                            _captionWidth(context, button.label, target)),
-                    ];
-                    final availableWidth = constraints.maxWidth - 4;
-                    final totalWidth =
-                        widths.fold(0.0, (sum, width) => sum + width);
-                    final extra = math.max(0.0, availableWidth - totalWidth) /
-                        buttons.length;
-                    return SingleChildScrollView(
-                      child: SingleChildScrollView(
-                        key: const ValueKey('viewerToolbarScroll'),
-                        scrollDirection: Axis.horizontal,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 2, vertical: 4),
-                          child: FocusTraversalGroup(
-                            policy: OrderedTraversalPolicy(),
-                            child: IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final (index, button) in buttons.indexed)
-                                    SizedBox(
-                                      key: button.toolKey ==
-                                              const ValueKey(
-                                                  'viewerSaveShareButton')
-                                          ? const ValueKey('viewerExportButton')
-                                          : null,
-                                      width: widths[index] + extra,
-                                      child: button,
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            ),
-          ),
-        ),
+        child: row == null
+            ? toolbar
+            : Column(children: [Expanded(child: toolbar), row]),
       ),
     );
   }
@@ -214,7 +222,7 @@ class FractalViewControls extends StatelessWidget {
     return ViewerToolContext(
       l10n: l10n,
       commands: commands,
-      onShowSaveShare: () => _showSaveShare(context),
+      onShowSaveShare: () => _showSaveShare(optionsContext ?? context),
       onShowMore: () => _showMore(context),
       onShowRandomOptions: () =>
           _showRandomOptionsModal(optionsContext ?? context),
@@ -257,8 +265,7 @@ class FractalViewControls extends StatelessWidget {
     );
   }
 
-  /// Save/export actions live behind one primary button instead of a section
-  /// buried in the More sheet.
+  /// Full save and share options from the rail or Tools.
   void _showSaveShare(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final short = MediaQuery.of(context).textScaler.scale(14) > 14;
@@ -396,6 +403,13 @@ class FractalViewControls extends StatelessWidget {
                             presentation.semanticLabel,
                         semanticLabel: effectName ?? presentation.semanticLabel,
                         semanticHint: presentation.hint,
+                        // Keep the full Save & share label inside the short
+                        // viewport at large text scales, without capping scale.
+                        labelStyle: tool == ViewerTool.saveShareOptions &&
+                                tiny &&
+                                media.textScaler.scale(12) > 24
+                            ? Theme.of(context).textTheme.labelSmall
+                            : null,
                         trailingIcon: switch (toggled) {
                           true => Icons.toggle_on_outlined,
                           false => Icons.toggle_off_outlined,
@@ -718,6 +732,7 @@ class _ViewerTool extends StatefulWidget {
   final Key toolKey;
   final IconData icon;
   final String label;
+  final TextStyle? labelStyle;
   final String? semanticLabel;
   final String? semanticHint;
   final String? description;
@@ -736,6 +751,7 @@ class _ViewerTool extends StatefulWidget {
       {required this.toolKey,
       required this.icon,
       required this.label,
+      this.labelStyle,
       this.semanticLabel,
       this.semanticHint,
       this.description,
@@ -772,12 +788,12 @@ class _ViewerToolState extends State<_ViewerTool> {
         : widget.selected == true
             ? colors.onSecondaryContainer
             : colors.onSurface;
+    final labelStyle =
+        widget.labelStyle ?? Theme.of(context).textTheme.labelMedium!;
     final caption = Text(widget.label,
         textAlign: widget.row ? TextAlign.start : TextAlign.center,
-        style: Theme.of(context)
-            .textTheme
-            .labelMedium!
-            .copyWith(color: foreground, height: widget.dense ? 1.1 : null));
+        style: labelStyle.copyWith(
+            color: foreground, height: widget.dense ? 1.1 : null));
     // Row icons belong to the label, not a second floating-button surface.
     // Keep the shared input/semantics layer without painting its circle.
     final visual = Padding(

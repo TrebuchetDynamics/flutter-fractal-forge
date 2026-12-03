@@ -270,6 +270,7 @@ void main() {
     // secondary action instead of opening a sheet.
     for (final entry in const {
       'viewerFullscreenButton': true,
+      'viewerSaveShareOptions': true,
     }.entries) {
       await _pumpHarness(tester);
       if (entry.value) await _revealTool(tester, entry.key);
