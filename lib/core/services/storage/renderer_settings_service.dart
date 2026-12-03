@@ -22,7 +22,6 @@ enum ViewerTool {
   saveShare,
   saveShareOptions,
   randomOptions,
-  randomParams,
   autoExplore,
   colorCycle,
   kaleidoscope,

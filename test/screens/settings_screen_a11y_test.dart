@@ -21,6 +21,7 @@ Future<AccessibilityService> _pumpScreen(
   WidgetTester tester, {
   double textScale = 1.0,
   Locale locale = const Locale('en'),
+  ThemeData? theme,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final accessibility = await AccessibilityService.create();
@@ -36,7 +37,7 @@ Future<AccessibilityService> _pumpScreen(
         ChangeNotifierProvider<RendererSettingsService>.value(value: settings),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark,
+        theme: theme ?? AppTheme.dark,
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -131,6 +132,19 @@ void main() {
         });
       }
     }
+
+    testWidgets('desktop high-contrast reorder buttons are 48px targets',
+        (tester) async {
+      await _pumpScreen(tester, theme: AppTheme.highContrast);
+      await _openControls(tester, 'Controls');
+      for (final label in ['Move Play up', 'Move Play down']) {
+        final control = find.byTooltip(label);
+        await tester.ensureVisible(control);
+        final target = tester.getSize(control);
+        expect(target.width, greaterThanOrEqualTo(48), reason: label);
+        expect(target.height, greaterThanOrEqualTo(48), reason: label);
+      }
+    }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
     testWidgets(
         'Spanish controls change sensitivity, zoom, visibility and order',

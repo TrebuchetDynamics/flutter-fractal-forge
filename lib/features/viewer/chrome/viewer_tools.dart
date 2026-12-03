@@ -26,7 +26,6 @@ abstract final class ViewerToolLayout {
   static const moreSections = <ViewerToolSection, List<ViewerTool>>{
     ViewerToolSection.exploreAnimate: [
       ViewerTool.randomOptions,
-      ViewerTool.randomParams,
       ViewerTool.autoExplore,
     ],
     ViewerToolSection.visualEffects: [
@@ -52,7 +51,6 @@ abstract final class ViewerToolLayout {
         ViewerTool.saveShare => 'viewerSaveShareButton',
         ViewerTool.saveShareOptions => 'viewerSaveShareOptions',
         ViewerTool.randomOptions => 'viewerRandomOptionsAction',
-        ViewerTool.randomParams => 'viewerRandomParamsButton',
         ViewerTool.autoExplore => 'viewerAutoExploreButton',
         ViewerTool.colorCycle => 'viewerColorCycleButton',
         ViewerTool.kaleidoscope => 'viewerKaleidoscopeFab',
@@ -339,8 +337,7 @@ ViewerToolPresentation resolveViewerTool(
         semanticLabel: l10n.tooltipRandomFractal,
         caption: l10n.viewerMixCompact,
         onPressed: gated(commands.presentation.openRandomFractal),
-        onLongPress: gated(commands.presentation.openRandomCategories ??
-            context.onShowRandomOptions),
+        onLongPress: gated(context.onShowRandomOptions),
       );
     case ViewerTool.saveShare:
       final quickSave = commands.share.quickSave;
@@ -365,16 +362,6 @@ ViewerToolPresentation resolveViewerTool(
         semanticLabel: l10n.randomOptionsTitle,
         caption: tiny ? l10n.viewerActionSettingsRandomCompact : null,
         onPressed: gated(context.onShowRandomOptions),
-      );
-    case ViewerTool.randomParams:
-      return ViewerToolPresentation(
-        icon: Icons.tune_rounded,
-        semanticLabel: l10n.tooltipRandomizeWithControls,
-        caption: l10n.randomize,
-        settingsLabel: l10n.viewerActionSettingsControls,
-        settingsCaption: tiny ? l10n.controlsTitle : null,
-        onPressed: gated(commands.presentation.randomizeParams),
-        onLongPress: gated(commands.presentation.openControls),
       );
     case ViewerTool.autoExplore:
       final status = context.autoExploreStatus!;

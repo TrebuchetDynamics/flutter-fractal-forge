@@ -131,6 +131,9 @@ class _ViewerToolSetting extends StatelessWidget {
       ViewerTool.saveShare => l10n.viewerSaveCompact,
       _ => throw ArgumentError.value(tool, 'tool'),
     };
+    final moveButtonStyle = IconButton.styleFrom(
+      minimumSize: const Size.square(AccessibleSizing.minTouchTarget),
+    );
     return Row(
       children: [
         Expanded(
@@ -146,11 +149,13 @@ class _ViewerToolSetting extends StatelessWidget {
           tooltip: l10n.controlsMoveToolUp(label),
           onPressed: moveUp,
           icon: const Icon(Icons.arrow_upward_rounded),
+          style: moveButtonStyle,
         ),
         IconButton(
           tooltip: l10n.controlsMoveToolDown(label),
           onPressed: moveDown,
           icon: const Icon(Icons.arrow_downward_rounded),
+          style: moveButtonStyle,
         ),
       ],
     );
