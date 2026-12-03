@@ -69,7 +69,12 @@ KeyEventResult _viewerOnKeyEvent(
     return KeyEventResult.handled;
   }
   if (event.logicalKey == LogicalKeyboardKey.keyR) {
-    controller.resetView();
+    // Use the canvas framing only when this viewer owns keyboard focus.
+    if (state._keyboardFocusNode.hasFocus) {
+      state._resetView(controller);
+    } else {
+      controller.resetView();
+    }
     state._onAutoExploreUserCorrection();
     return KeyEventResult.handled;
   }
