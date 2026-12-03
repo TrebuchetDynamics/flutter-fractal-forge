@@ -326,14 +326,15 @@ ViewerToolPresentation resolveViewerTool(
         onPressed: gated(commands.motion.toggleLooper),
         onLongPress: gated(commands.motion.openLooper),
       );
-    // A quick press on Edit and Color randomizes; hold opens their controls.
+    // Edit opens Controls on a quick press and randomizes on hold. Color
+    // randomizes on a quick press and opens its picker on hold.
     case ViewerTool.controls:
       return ViewerToolPresentation(
         icon: Icons.tune_rounded,
-        semanticLabel: l10n.hudRandomizeTooltip,
+        semanticLabel: l10n.tooltipOpenControls,
         caption: l10n.viewerEditCompact,
-        onPressed: gated(commands.presentation.randomizeParams),
-        onLongPress: gated(commands.presentation.openControls),
+        onPressed: gated(commands.presentation.openControls),
+        onLongPress: gated(commands.presentation.randomizeParams),
       );
     case ViewerTool.palette:
       return ViewerToolPresentation(

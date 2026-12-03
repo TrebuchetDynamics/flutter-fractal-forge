@@ -1056,8 +1056,7 @@ void main() {
               ),
             );
         await tester.pumpAndSettle();
-        await tester
-            .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+        await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
         await tester.pumpAndSettle();
         expect(find.byType(FractalControlsHud), findsOneWidget);
 
@@ -2679,6 +2678,25 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
+    testWidgets('Edit tap opens Controls and keeps the parameters',
+        (tester) async {
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final before = Map<String, dynamic>.of(controller.params);
+
+      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FractalControlsHud), findsOneWidget);
+      expect(controller.params, before);
+
+      // A failing run randomizes, which queues a history-record debounce.
+      await tester.pump(const Duration(milliseconds: 400));
+      historyProvider.cancelPendingRecord();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
+
     testWidgets('More randomize tap keeps HUD closed and long press opens it',
         (tester) async {
       await tester.pumpWidget(buildTestWidget());
@@ -2712,8 +2730,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      await tester
-          .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -3292,8 +3309,8 @@ void main() {
       final tiles = tester
           .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
           .toList();
-      expect(find.byKey(const ValueKey('randomCategory:$target')),
-          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('randomCategory:$target')), findsOneWidget);
       // Keep even Unclassified when the core catalog has eligible entries in it.
       final expectedKeys = {
         for (final category in categoriesById.values)

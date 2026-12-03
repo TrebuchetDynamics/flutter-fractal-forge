@@ -96,7 +96,7 @@ void main() {
       const toolbarNames = {
         'viewerPreviousFractalButton': 'Previous fractal',
         'viewerPlayButton': 'Play camera loop',
-        'viewerControlsButton': 'Randomize parameters',
+        'viewerControlsButton': 'Controls',
         'viewerPaletteButton':
             'Randomize palette. Long press for palette settings',
         'viewerRandomFractalFab': 'Random Fractal',
@@ -132,9 +132,8 @@ void main() {
       await tester.pumpWidget(buildApp());
       await pumpAccessibilityTestFrames(tester);
 
-      // A long press opens Controls directly.
-      await tester
-          .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+      // A tap opens Controls directly.
+      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
       await pumpAccessibilityTestFrames(tester);
 
       expect(find.byType(FractalControlsHud), findsOneWidget);
