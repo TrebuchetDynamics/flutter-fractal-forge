@@ -1033,8 +1033,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ? null
                   : IconButton(
                       key: const ValueKey('clear'),
-                      tooltip:
-                          MaterialLocalizations.of(context).deleteButtonTooltip,
+                      tooltip: l10n.actionClearSearch,
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: _clearSearchInput,
                     ),
