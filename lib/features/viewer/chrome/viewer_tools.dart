@@ -233,6 +233,7 @@ class ViewerToolContext {
     required this.short,
     required this.canGoPreviousFractal,
     required this.looperPlaying,
+    required this.looperHasLoop,
     required this.looperAvailable,
     required this.kaleidoscopeEnabled,
     required this.fourierEnabled,
@@ -256,6 +257,7 @@ class ViewerToolContext {
   final bool short;
   final bool canGoPreviousFractal;
   final bool looperPlaying;
+  final bool looperHasLoop;
   final bool looperAvailable;
   final bool kaleidoscopeEnabled;
   final bool fourierEnabled;
@@ -316,16 +318,24 @@ ViewerToolPresentation resolveViewerTool(
         onPressed: gated(commands.presentation.previousFractal),
       );
     case ViewerTool.play:
+      final status = context.autoExploreStatus;
+      final playing = context.looperPlaying ||
+          (!context.looperHasLoop && status?.isMotionActive == true);
+      final label = switch ((context.looperPlaying, context.looperHasLoop)) {
+        (true, _) => l10n.tooltipPauseLooper,
+        (false, true) => l10n.tooltipPlayLooper,
+        (false, false) => status?.primaryActionLabel(
+              startLabel: l10n.tooltipStartExplore,
+              pauseLabel: l10n.tooltipPauseExplore,
+              resumeLabel: l10n.actionResume,
+            ) ??
+            l10n.tooltipStartExplore,
+      };
       return ViewerToolPresentation(
-        icon: context.looperPlaying
-            ? Icons.pause_rounded
-            : Icons.play_arrow_rounded,
-        semanticLabel: context.looperPlaying
-            ? l10n.tooltipPauseLooper
-            : l10n.tooltipPlayLooper,
-        caption:
-            context.looperPlaying ? l10n.actionPause : l10n.viewerPlayCompact,
-        selected: context.looperPlaying,
+        icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        semanticLabel: label,
+        caption: playing ? l10n.actionPause : l10n.viewerPlayCompact,
+        selected: playing,
         enabled: context.looperAvailable,
         onPressed: gated(commands.motion.toggleLooper),
         onLongPress: gated(commands.motion.openLooper),

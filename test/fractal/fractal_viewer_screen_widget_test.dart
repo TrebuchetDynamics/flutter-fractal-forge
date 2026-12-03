@@ -99,7 +99,12 @@ class _LooperExportService extends ExportService {
     this.captureHeight = 2,
     this.cameraController,
     this.onCapture,
-  });
+  }) : super(
+          coordinator: ExportCoordinator(),
+          // Exercise the real encoder without racing a worker isolate against
+          // the widget test's simulated clock.
+          worker: _InlineTestExportWorker(),
+        );
 
   final Duration pickerDelay;
   final bool pickerThrows;
@@ -168,15 +173,8 @@ class _LooperExportService extends ExportService {
 }
 
 class _BlockingLooperPublicationExportService extends _LooperExportService {
-  final ExportCoordinator _coordinator = ExportCoordinator();
   final Completer<void> shareStarted = Completer<void>();
   final Completer<void> releaseShare = Completer<void>();
-
-  @override
-  ExportCoordinator get coordinator => _coordinator;
-
-  @override
-  bool cancelActiveExport() => _coordinator.cancelActive();
 
   @override
   Future<void> shareFile(File file, {String? text}) async {
@@ -186,8 +184,8 @@ class _BlockingLooperPublicationExportService extends _LooperExportService {
   }
 }
 
-class _WallpaperTestWorker implements ExportWorker {
-  _WallpaperTestWorker({this.waitForCancel = false});
+class _InlineTestExportWorker implements ExportWorker {
+  _InlineTestExportWorker({this.waitForCancel = false});
 
   final bool waitForCancel;
   ExportCancellationToken? token;
@@ -1682,7 +1680,8 @@ void main() {
       final autoExplore =
           await revealMoreAction(tester, 'viewerAutoExploreButton');
       expect(autoExplore, findsOneWidget);
-      expect(find.byTooltip('Start auto-explore'), findsOneWidget);
+      expect(tester.widget<FloatingActionButtonWidget>(autoExplore).tooltip,
+          'Start auto-explore');
       expect(
         tester.getRect(autoExplore).overlaps(
               tester.getRect(find.text('Mandelbrot')),
@@ -1732,15 +1731,16 @@ void main() {
                 .flagsCollection
                 .isLiveRegion,
             isTrue);
-        final pauseLabel = find.bySemanticsLabel(l10n.tooltipPauseExplore);
-        expect(pauseLabel, findsOneWidget);
+        final pauseSemantics = tester.getSemantics(stop).getSemanticsData();
+        expect(pauseSemantics.label, l10n.tooltipPauseExplore);
+        expect(pauseSemantics.hasAction(SemanticsAction.tap), isTrue);
         expect(
-            tester
-                .getSemantics(pauseLabel)
-                .getSemanticsData()
-                .hasAction(SemanticsAction.tap),
-            isTrue);
-        expect(find.byTooltip(l10n.tooltipPauseExplore), findsOneWidget);
+          find.descendant(
+            of: pill,
+            matching: find.byTooltip(l10n.tooltipPauseExplore),
+          ),
+          findsOneWidget,
+        );
         expect(stop.hitTestable(), findsOneWidget);
         final target = largeTargets ? 56.0 : 48.0;
         expect(tester.getSize(stop).width, greaterThanOrEqualTo(target));
@@ -2273,9 +2273,9 @@ void main() {
     });
 
     Future<void> buildLoop(WidgetTester tester) async {
-      // Play opens the editor when no plan exists; capture two poses.
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
+      expect(find.byType(LooperSheet), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
       controller.updateZoom(3);
       await tester.pump();
@@ -2869,7 +2869,7 @@ void main() {
 
     testWidgets('Cancel during wallpaper styling prevents copy and publication',
         (tester) async {
-      final worker = _WallpaperTestWorker(waitForCancel: true);
+      final worker = _InlineTestExportWorker(waitForCancel: true);
       final exportService = _BlockingWallpaperExportService(worker: worker);
       final wallpaperService = _BlockingWallpaperService();
       // Do not leave the platform stand-in pending if styling is bypassed.
@@ -2905,7 +2905,7 @@ void main() {
         'wallpaper persistence and publication retain the image lease and cancel',
         (tester) async {
       final exportService =
-          _BlockingWallpaperExportService(worker: _WallpaperTestWorker());
+          _BlockingWallpaperExportService(worker: _InlineTestExportWorker());
       final wallpaperService = _BlockingWallpaperService();
 
       await openWallpaperOptions(tester, exportService, wallpaperService);
@@ -3192,9 +3192,8 @@ void main() {
       expect(service.isExploring, isTrue);
       expect(service.isPaused, isFalse);
 
-      // With no plan yet, Play opens the looper sheet; auto-explore keeps
-      // running behind it.
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      // Auto-explore keeps running behind the editor until preview begins.
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       final looper =
@@ -3232,7 +3231,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
       controller.updateZoom(2);
@@ -3249,18 +3248,9 @@ void main() {
       }
       final zoomAtExport = controller.view.zoom;
       await tester.tap(find.byKey(const ValueKey('looperExportGifButton')));
-      if (settleAfterExport) {
-        await tester.pumpAndSettle();
-        for (var attempt = 0;
-            attempt < 100 && exportService.coordinator.isBusy;
-            attempt++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump();
-        }
-        await tester.pumpAndSettle();
-      }
+      expect(exportService.pickerCalls, 1,
+          reason: 'the GIF export must reach the directory picker');
+      if (settleAfterExport) await tester.pumpAndSettle();
       return zoomAtExport;
     }
 
@@ -3278,7 +3268,7 @@ void main() {
       );
       await tester.pumpWidget(buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
 
       looper = tester.widget<LooperSheet>(find.byType(LooperSheet)).controller;
@@ -3315,15 +3305,6 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.byKey(const ValueKey('looperExportGifButton')));
-      await tester.pumpAndSettle();
-      for (var attempt = 0;
-          attempt < 100 && exportService.coordinator.isBusy;
-          attempt++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
       await tester.pumpAndSettle();
 
       expect(exportService.coordinator.isBusy, isFalse);
@@ -3397,6 +3378,7 @@ void main() {
       );
       await exportLooper(tester, exportService);
 
+      expect(exportService.saveCalls, 1, reason: 'the resized GIF must be saved');
       final gif = img.decodeGif(exportService.savedBytes!)!;
       expect(gif.width, 288);
       expect(gif.height, 480);
@@ -3421,20 +3403,9 @@ void main() {
     testWidgets('looper publication retains its lease and honours cancellation',
         (tester) async {
       final exportService = _BlockingLooperPublicationExportService();
-      await exportLooper(
-        tester,
-        exportService,
-        settleAfterExport: false,
-      );
-      for (var attempt = 0;
-          attempt < 100 && !exportService.shareStarted.isCompleted;
-          attempt++) {
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-      }
-      await exportService.shareStarted.future;
+      await exportLooper(tester, exportService);
+      expect(exportService.shareStarted.isCompleted, isTrue,
+          reason: 'the GIF export must reach the blocked share step');
 
       expect(exportService.coordinator.activeKind, ExportKind.looper);
       await expectLater(
@@ -3456,20 +3427,9 @@ void main() {
         (tester) async {
       final initialZoom = controller.view.zoom;
       final exportService = _BlockingLooperPublicationExportService();
-      final zoomAtExport = await exportLooper(
-        tester,
-        exportService,
-        settleAfterExport: false,
-      );
-      for (var attempt = 0;
-          attempt < 100 && !exportService.shareStarted.isCompleted;
-          attempt++) {
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-      }
-      await exportService.shareStarted.future;
+      final zoomAtExport = await exportLooper(tester, exportService);
+      expect(exportService.shareStarted.isCompleted, isTrue,
+          reason: 'the GIF export must reach the blocked share step');
 
       void expectOnlyUserLocations() {
         expect(
@@ -3493,16 +3453,9 @@ void main() {
     testWidgets('keyboard navigation is ignored while an export is running',
         (tester) async {
       final exportService = _BlockingLooperPublicationExportService();
-      await exportLooper(tester, exportService, settleAfterExport: false);
-      for (var attempt = 0;
-          attempt < 100 && !exportService.shareStarted.isCompleted;
-          attempt++) {
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-      }
-      await exportService.shareStarted.future;
+      await exportLooper(tester, exportService);
+      expect(exportService.shareStarted.isCompleted, isTrue,
+          reason: 'the GIF export must reach the blocked share step');
 
       final panBefore = controller.view.pan.x;
       final zoomBefore = controller.view.zoom;
@@ -3586,37 +3539,86 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
+    testWidgets('Play starts and pauses auto-explore when no loop is saved',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final play = find.byKey(const ValueKey('viewerPlayButton'));
+      final service = tester.element(play).read<AutoExploreService>();
+      final initialZoom = controller.view.zoom;
+
+      await tester.tap(play);
+      await tester.pump();
+      expect(find.byType(LooperSheet), findsNothing);
+      expect(service.isExploring, isTrue);
+      expect(service.isPaused, isFalse);
+      var button = tester.widget<FloatingActionButtonWidget>(play);
+      expect(button.icon, Icons.pause_rounded);
+      expect(button.tooltip, 'Pause auto-explore');
+      expect(button.selected, isTrue);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.view.zoom, greaterThan(initialZoom));
+
+      await tester.tap(play);
+      await tester.pump();
+      expect(service.isPaused, isTrue);
+      button = tester.widget<FloatingActionButtonWidget>(play);
+      expect(button.icon, Icons.play_arrow_rounded);
+      expect(button.tooltip, 'Start auto-explore');
+      expect(button.selected, isFalse);
+      final pausedZoom = controller.view.zoom;
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.view.zoom, pausedZoom);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('Play resumes auto-explore from a temporary yield',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final play = find.byKey(const ValueKey('viewerPlayButton'));
+      final service = tester.element(play).read<AutoExploreService>();
+      service.start();
+      service.onUserInteractionStart();
+      await tester.pump();
+      expect(tester.widget<FloatingActionButtonWidget>(play).tooltip, 'Resume');
+
+      await tester.tap(play);
+      await tester.pump();
+      expect(service.pausedByUserCorrection, isFalse);
+      expect(service.isPaused, isFalse);
+      expect(tester.widget<FloatingActionButtonWidget>(play).tooltip,
+          'Pause auto-explore');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('Play runs the camera looper and long press edits it',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
       final play = find.byKey(const ValueKey('viewerPlayButton'));
+      final service = tester.element(play).read<AutoExploreService>();
       final module = controller.module.id;
-      expect(
-          tester.widget<FloatingActionButtonWidget>(play).onPressed, isNotNull);
-
-      // Without a saved plan, Play opens the editor instead of doing nothing.
-      await tester.tap(play);
-      await tester.pumpAndSettle();
-      expect(find.byType(LooperSheet), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
-      controller.updateZoom(3);
+      await buildLoop(tester);
+      service.start();
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('looperSetBButton')));
-      await tester.pump();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      expect(service.isPaused, isFalse);
+      expect(tester.widget<FloatingActionButtonWidget>(play).tooltip,
+          'Play camera loop');
 
       final before = controller.view.zoom;
       await tester.tap(play);
       await tester.pump();
+      expect(service.isPaused, isTrue);
+      final active = tester.widget<FloatingActionButtonWidget>(play);
+      expect(active.icon, Icons.pause_rounded);
+      expect(active.tooltip, 'Pause camera loop');
       await tester.pump(const Duration(seconds: 1));
       expect(controller.module.id, module);
       expect(controller.view.zoom, isNot(closeTo(before, 1e-6)));
-      expect(tester.widget<FloatingActionButtonWidget>(play).icon,
-          Icons.pause_rounded);
 
       await tester.tap(play);
       await tester.pump();
