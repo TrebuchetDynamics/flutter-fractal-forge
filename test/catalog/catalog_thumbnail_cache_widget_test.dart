@@ -111,9 +111,9 @@ void main() {
   testWidgets('every visible tile serves cached pixels on a warm cache',
       (tester) async {
     final registry = ModuleRegistry();
-    final module = registry.byId('alternated_iteration');
+    final module = registry.byId('mandelbrot');
     final signature = CatalogThumbnailCache.renderSignatureForModule(
-      'core.alternated_iteration',
+      'core.mandelbrot',
       module,
       layout: CatalogThumbnailLayout.gridPortrait,
     );
@@ -137,9 +137,9 @@ void main() {
   testWidgets('corrupt cached bytes fall back without a decode exception',
       (tester) async {
     final registry = ModuleRegistry();
-    final module = registry.byId('alternated_iteration');
+    final module = registry.byId('mandelbrot');
     final signature = CatalogThumbnailCache.renderSignatureForModule(
-      'core.alternated_iteration',
+      'core.mandelbrot',
       module,
       layout: CatalogThumbnailLayout.gridPortrait,
     );
@@ -154,7 +154,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       find.byKey(
-        const Key('catalogCachedThumbnail_core.alternated_iteration'),
+        const Key('catalogCachedThumbnail_core.mandelbrot'),
       ),
       findsNothing,
     );

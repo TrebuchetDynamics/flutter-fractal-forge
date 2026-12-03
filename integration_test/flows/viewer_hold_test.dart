@@ -9,6 +9,8 @@ import 'package:flutter_fractals/core/services/storage/renderer_settings_service
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/main.dart';
 
+import '../helpers/ui_test_helpers.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -37,22 +39,11 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     }
 
-    Finder moduleCards() {
-      return find.byWidgetPredicate((w) {
-        final k = w.key;
-        if (k is! ValueKey) return false;
-        final v = k.value;
-        if (v is! String) return false;
-        return v.startsWith('catalogModuleCard_') ||
-            v.startsWith('catalogGridTile_');
-      });
-    }
-
     testWidgets('open first module and hold on viewer for screenshot capture',
         (tester) async {
       await pumpApp(tester);
 
-      final cards = moduleCards();
+      final cards = catalogModuleCards();
       expect(cards, findsWidgets);
 
       await tester.tap(cards.first);

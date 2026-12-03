@@ -22,6 +22,7 @@ import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.d
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_render_gate.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_telemetry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_plan.dart';
+import 'package:flutter_fractals/features/catalog/data/featured_launch_set.dart';
 import 'package:flutter_fractals/core/widgets/animated_widgets.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
@@ -655,10 +656,24 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ],
             }
           : _groupAndSort(entries, l10n, query: query);
+      var startHere = const <CatalogEntry>[];
+      if (_selectedCollection == null &&
+          query.isEmpty &&
+          criteria.selectedCategory == null &&
+          criteria.dimensionFilter == CatalogDimensionFilter.all) {
+        final byId = {for (final entry in entries) entry.catalogId: entry};
+        startHere = [
+          for (final id in kCatalogStartHereIds)
+            if (byId[id] case final entry?) entry,
+        ];
+      }
       _filteredCatalog = filteredCatalog = (
         key: filterKey,
         result: result,
-        groups: groups,
+        groups: {
+          if (startHere.isNotEmpty) l10n.catalogStartHere: startHere,
+          ...groups,
+        },
       );
     }
     final filterResult = filteredCatalog.result;
@@ -1086,7 +1101,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       flatItems.add(_ListItem.header(section.key, section.value.length));
       if (!collapsed) {
         for (final entry in section.value) {
-          flatItems.add(_ListItem.card(entry));
+          flatItems.add(_ListItem.card(
+            entry,
+            startHere: section.key == l10n.catalogStartHere,
+          ));
         }
       }
       flatItems.add(_ListItem.spacing());
@@ -1121,6 +1139,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               child: RepaintBoundary(
                 child: _ModuleCard(
                   entry: entry,
+                  startHere: item.startHere,
                   isFavorite: _favoriteCatalogIds.contains(entry.catalogId),
                   onFavoriteToggle: () => _toggleFavorite(entry.catalogId),
                   onTap: () => _openViewer(
@@ -1173,9 +1192,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       var sectionIndex = 0;
 
       for (final section in groupedEntries.entries) {
-        final sectionSlug = slugify(section.key);
-        final sectionKey = '${sectionSlug}_$sectionIndex';
-        sectionIndex += 1;
+        final startHere = section.key == l10n.catalogStartHere;
+        final sectionKey = startHere
+            ? 'start_here'
+            : '${slugify(section.key)}_${sectionIndex++}';
         children.add(
           SliverToBoxAdapter(
             child: Padding(
@@ -1212,6 +1232,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   return RepaintBoundary(
                     child: _ModuleGridTile(
                       entry: entry,
+                      startHere: startHere,
                       l10n: l10n,
                       isFavorite: _favoriteCatalogIds.contains(entry.catalogId),
                       onFavoriteToggle: () => _toggleFavorite(entry.catalogId),
@@ -1336,14 +1357,21 @@ class _ListItem {
   final CatalogEntry? entry;
   final String? title;
   final int? count;
+  final bool startHere;
 
-  const _ListItem._({required this.type, this.entry, this.title, this.count});
+  const _ListItem._({
+    required this.type,
+    this.entry,
+    this.title,
+    this.count,
+    this.startHere = false,
+  });
 
   factory _ListItem.header(String title, int count) =>
       _ListItem._(type: _ListItemType.header, title: title, count: count);
 
-  factory _ListItem.card(CatalogEntry entry) =>
-      _ListItem._(type: _ListItemType.card, entry: entry);
+  factory _ListItem.card(CatalogEntry entry, {required bool startHere}) =>
+      _ListItem._(type: _ListItemType.card, entry: entry, startHere: startHere);
 
   factory _ListItem.spacing() => _ListItem._(type: _ListItemType.spacing);
 

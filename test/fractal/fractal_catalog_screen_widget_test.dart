@@ -38,7 +38,8 @@ void main() {
     Finder visibleModuleCards() => find.byWidgetPredicate((widget) {
           final key = widget.key;
           return key is ValueKey<String> &&
-              key.value.startsWith('catalogModuleCard_');
+              (key.value.startsWith('catalogModuleCard_') ||
+                  key.value.startsWith('catalogStartHereCard_'));
         });
 
     Finder moduleCard(String moduleId) =>
@@ -73,6 +74,126 @@ void main() {
         ),
       );
     }
+
+    Finder startHereCard(String id) =>
+        find.byKey(Key('catalogStartHereCard_core.$id'));
+
+    for (final (language, title) in [
+      ('en', 'Start here'),
+      ('es', 'Empieza aquí')
+    ]) {
+      testWidgets('Start here comes first in $language reading order',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 780));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(buildTestWidget(locale: Locale(language)));
+        await tester.pumpAndSettle();
+
+        final header = find.byWidgetPredicate((widget) =>
+            widget is Semantics &&
+            widget.properties.header == true &&
+            (widget.properties.label ?? '').contains(title));
+        expect(header.hitTestable(), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
+        final sectionHeaders = find.byWidgetPredicate((widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>)
+                .value
+                .startsWith('catalogSectionHeader_'));
+        expect(
+            find.descendant(
+                of: sectionHeaders.first, matching: find.text(title)),
+            findsOneWidget);
+        final positions = [
+          for (final id in [
+            'mandelbrot',
+            'julia',
+            'burning_ship',
+            'mandelbulb',
+            'mandelbox',
+            'sierpinski_triangle',
+          ])
+            tester.getTopLeft(startHereCard(id)),
+        ];
+        expect(positions.first.dy, greaterThan(tester.getTopLeft(header).dy));
+        for (var row = 0; row < 3; row++) {
+          final left = positions[2 * row];
+          final right = positions[2 * row + 1];
+          expect(left.dy, right.dy);
+          expect(left.dx, lessThan(right.dx));
+          if (row > 0) expect(left.dy, greaterThan(positions[2 * row - 1].dy));
+        }
+      });
+    }
+
+    for (final mode in [CatalogViewMode.list, CatalogViewMode.miniatures]) {
+      testWidgets('Start here is visible in ${mode.name}', (tester) async {
+        await tester
+            .pumpWidget(buildTestWidget(viewModeLoader: () async => mode));
+        await tester.pumpAndSettle();
+        expect(find.text('Start here').hitTestable(), findsOneWidget);
+        expect(startHereCard('mandelbrot').hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets('Start here only appears on unfiltered Explore',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'catalog_favorite_ids': ['core.mandelbrot'],
+        'catalog_recent_ids': ['core.mandelbrot'],
+      });
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final header = find.text('Start here');
+      expect(header, findsOneWidget);
+
+      await showSearch(tester);
+      await tester.enterText(
+          find.byKey(const Key('catalogSearchField')), 'Julia');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(header, findsNothing);
+      await tester.tap(find.byKey(const Key('clear')));
+      await tester.pumpAndSettle();
+      expect(header, findsOneWidget);
+
+      Future<void> tapKey(String key) async {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+      }
+
+      await tapKey('catalogCategoryChip_complex_dynamics');
+      expect(header, findsNothing);
+      await tapKey('catalogCategoryChip_all');
+      expect(header, findsOneWidget);
+
+      await tapKey('catalogDimensionMenu');
+      await tapKey('catalogDimensionChip_3d');
+      expect(header, findsNothing);
+      await tapKey('catalogDimensionMenu');
+      await tapKey('catalogDimensionChip_all');
+      expect(header, findsOneWidget);
+
+      for (final collection in ['favorites', 'recent']) {
+        await tapKey('catalogCategoryChip_$collection');
+        expect(header, findsNothing);
+        expect(moduleCard('mandelbrot'), findsOneWidget);
+        await tapKey('catalogCollectionChip_explore');
+        expect(header, findsOneWidget);
+      }
+    });
+
+    testWidgets('Julia in Start here opens its viewer', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      expect(moduleCard('mandelbrot').evaluate().length, lessThanOrEqualTo(1));
+      await tester.tap(startHereCard('julia'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FractalViewerScreen), findsOneWidget);
+      expect(controller.module.id, 'julia');
+    });
 
     testWidgets('displays catalog modules in default grid view',
         (tester) async {
@@ -111,6 +232,10 @@ void main() {
     testWidgets('category section headers collapse their cards',
         (tester) async {
       await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+
+      await tester
+          .tap(find.byKey(const Key('catalogSectionHeader_start_here')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('catalogSectionGrid_complex_dynamics_0')),
@@ -444,16 +569,10 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
-      final favorites = find.byWidgetPredicate((widget) =>
-          widget.key is ValueKey<String> &&
-          (widget.key as ValueKey<String>)
-              .value
-              .startsWith('catalogFavorite_'));
-      final button = favorites.first;
-      final id = (tester.widget(button).key as ValueKey<String>)
-          .value
-          .replaceFirst('catalogFavorite_', '');
-      final visual = find.byKey(Key('catalogFavoriteVisual_$id'));
+      final button =
+          find.byKey(const Key('catalogStartHereFavorite_core.mandelbrot'));
+      final visual = find
+          .byKey(const Key('catalogStartHereFavoriteVisual_core.mandelbrot'));
       expect(tester.getSize(button), const Size(48, 48));
       expect(tester.getSize(visual), const Size(32, 32));
       // Tap the transparent padding, outside the visible 32px button.

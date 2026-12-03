@@ -19,6 +19,19 @@ void main() {
           repo.allIds(), registry.modules.map((m) => 'core.${m.id}').toSet());
     });
 
+    test('hides only the legacy Anti-Buddhabrot copy from Explore', () {
+      final repo = CatalogRepository.fromRegistry(ModuleRegistry());
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final matching = repo.exploreEntries.where((entry) =>
+          entry.module.shaderAsset.endsWith('anti_buddhabrot_gpu.frag') &&
+          entry.module.displayName(l10n) == 'Anti-Buddhabrot');
+
+      expect(
+          matching.map((entry) => entry.catalogId), ['core.anti_buddhabrot']);
+      expect(repo.byCatalogId('core.f1143_anti_buddhabrot').module.id,
+          'f1143_anti_buddhabrot');
+    });
+
     test('catalog IDs are unique', () {
       final registry = ModuleRegistry();
       final repo = CatalogRepository.fromRegistry(registry);

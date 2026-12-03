@@ -62,7 +62,8 @@ void main() {
     for (final element in catalogModuleCards().evaluate()) {
       final catalogId = (element.widget.key! as ValueKey<String>)
           .value
-          .substring('catalogModuleCard_'.length);
+          .replaceFirst(
+              RegExp(r'^catalog(?:StartHereCard|ModuleCard|GridTile)_'), '');
       final preview = find.byWidgetPredicate((widget) =>
           widget.key == Key('catalogRuntimeThumbnail_$catalogId') ||
           widget.key == Key('catalogCachedThumbnail_$catalogId'));

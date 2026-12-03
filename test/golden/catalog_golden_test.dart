@@ -122,18 +122,14 @@ void main() {
         viewportSize: const Size(375, 667),
         theme: AppTheme.dark,
       );
-      expect(
-        tester
-            .getTopLeft(
-                find.byKey(const Key('catalogCaption_core.anti_buddhabrot')))
-            .dx,
-        lessThan(tester
-            .getTopLeft(find
-                .byKey(const Key('catalogCaption_core.f1143_anti_buddhabrot')))
-            .dx),
-        reason:
-            'Equal display names retain stable catalog-ID order as the catalog grows',
-      );
+      // Collapse the showcase after the snapshot to inspect the family grid.
+      await tester
+          .tap(find.byKey(const Key('catalogSectionHeader_start_here')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('catalogCaption_core.anti_buddhabrot')),
+          findsOneWidget);
+      expect(find.byKey(const Key('catalogCaption_core.f1143_anti_buddhabrot')),
+          findsNothing);
     });
 
     testWidgets('catalog screen — tablet (dark theme)', (tester) async {

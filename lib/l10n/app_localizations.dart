@@ -464,6 +464,12 @@ abstract class AppLocalizations {
   /// **'Back to catalog'**
   String get viewerBackToCatalog;
 
+  /// No description provided for @catalogStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get catalogStartHere;
+
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:

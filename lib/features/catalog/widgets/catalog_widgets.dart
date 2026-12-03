@@ -492,12 +492,21 @@ class _DimChip extends StatelessWidget {
 // Artwork-first grid tile with a readable caption and compact favorite action
 // ---------------------------------------------------------------------------
 
+// Only the widget keys are scoped; favorites, thumbnails and navigation still
+// use the shared catalog ID in both copies of an entry.
+Key _catalogEntryKey(String part, String catalogId, bool startHere) {
+  if (startHere) return Key('catalogStartHere${part}_$catalogId');
+  final familyPart = part == 'Card' ? 'ModuleCard' : part;
+  return Key('catalog${familyPart}_$catalogId');
+}
+
 class _ModuleGridTile extends StatefulWidget {
   final CatalogEntry entry;
   final AppLocalizations l10n;
   final VoidCallback onTap;
   final VoidCallback onFavoriteToggle;
   final bool isFavorite;
+  final bool startHere;
   final bool miniatures;
   final _GlobalShimmerController? shimmerController;
 
@@ -507,6 +516,7 @@ class _ModuleGridTile extends StatefulWidget {
     required this.onTap,
     required this.onFavoriteToggle,
     required this.isFavorite,
+    required this.startHere,
     this.miniatures = false,
     this.shimmerController,
   });
@@ -538,7 +548,8 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
       label: widget.l10n.semanticFractalCard(name, dimensionLabel),
       button: true,
       child: _FocusableTapRegion(
-        regionKey: Key('catalogModuleCard_${widget.entry.catalogId}'),
+        regionKey:
+            _catalogEntryKey('Card', widget.entry.catalogId, widget.startHere),
         onActivate: widget.onTap,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         child: MouseRegion(
@@ -605,14 +616,17 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                           PositionedDirectional(
                             top: 0,
                             start: 0,
-                            child:
-                                _CatalogMathDetailsButton(entry: widget.entry),
+                            child: _CatalogMathDetailsButton(
+                              entry: widget.entry,
+                              startHere: widget.startHere,
+                            ),
                           ),
                         PositionedDirectional(
                           top: 0,
                           end: 0,
                           child: _CatalogFavoriteButton(
                             catalogId: widget.entry.catalogId,
+                            startHere: widget.startHere,
                             isFavorite: widget.isFavorite,
                             onPressed: widget.onFavoriteToggle,
                           ),
@@ -622,7 +636,8 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                   ),
                   if (!widget.miniatures)
                     SizedBox(
-                      key: Key('catalogCaption_${widget.entry.catalogId}'),
+                      key: _catalogEntryKey(
+                          'Caption', widget.entry.catalogId, widget.startHere),
                       height: _catalogCaptionHeight(context),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
@@ -642,7 +657,7 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '$dimensionLabel · ${mathematicalLabel(context, widget.entry.mathematics.qualification)}',
+                              dimensionLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.labelSmall.copyWith(
@@ -677,15 +692,17 @@ double _catalogCaptionHeight(BuildContext context) {
 }
 
 class _CatalogMathDetailsButton extends StatelessWidget {
-  const _CatalogMathDetailsButton({required this.entry});
+  const _CatalogMathDetailsButton(
+      {required this.entry, required this.startHere});
 
   final CatalogEntry entry;
+  final bool startHere;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return IconButton(
-      key: Key('catalogMathDetails_${entry.catalogId}'),
+      key: _catalogEntryKey('MathDetails', entry.catalogId, startHere),
       tooltip: l10n.catalogMathDetails,
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       padding: const EdgeInsets.all(8),
@@ -732,11 +749,13 @@ class _CatalogMathDetailsButton extends StatelessWidget {
 
 class _CatalogFavoriteButton extends StatelessWidget {
   final String catalogId;
+  final bool startHere;
   final bool isFavorite;
   final VoidCallback onPressed;
 
   const _CatalogFavoriteButton({
     required this.catalogId,
+    required this.startHere,
     required this.isFavorite,
     required this.onPressed,
   });
@@ -750,7 +769,7 @@ class _CatalogFavoriteButton extends StatelessWidget {
     return Semantics(
       toggled: isFavorite,
       child: IconButton(
-        key: Key('catalogFavorite_$catalogId'),
+        key: _catalogEntryKey('Favorite', catalogId, startHere),
         tooltip: label,
         onPressed: onPressed,
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -764,7 +783,7 @@ class _CatalogFavoriteButton extends StatelessWidget {
           visualDensity: VisualDensity.standard,
         ),
         icon: Container(
-          key: Key('catalogFavoriteVisual_$catalogId'),
+          key: _catalogEntryKey('FavoriteVisual', catalogId, startHere),
           width: 32,
           height: 32,
           decoration: BoxDecoration(
@@ -857,6 +876,7 @@ class _ModuleCard extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback onFavoriteToggle;
   final bool isFavorite;
+  final bool startHere;
   final AppLocalizations l10n;
   final _GlobalShimmerController? shimmerController;
 
@@ -865,6 +885,7 @@ class _ModuleCard extends StatefulWidget {
     required this.onTap,
     required this.onFavoriteToggle,
     required this.isFavorite,
+    required this.startHere,
     required this.l10n,
     this.shimmerController,
   });
@@ -916,7 +937,8 @@ class _ModuleCardState extends State<_ModuleCard>
         label: semanticLabel,
         button: true,
         child: _FocusableTapRegion(
-          regionKey: Key('catalogModuleCard_${widget.entry.catalogId}'),
+          regionKey: _catalogEntryKey(
+              'Card', widget.entry.catalogId, widget.startHere),
           onActivate: widget.onTap,
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
           child: GestureDetector(
@@ -1030,6 +1052,7 @@ class _ModuleCardState extends State<_ModuleCard>
                 ),
                 _CatalogFavoriteButton(
                   catalogId: widget.entry.catalogId,
+                  startHere: widget.startHere,
                   isFavorite: widget.isFavorite,
                   onPressed: widget.onFavoriteToggle,
                 ),

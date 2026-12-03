@@ -738,13 +738,8 @@ void main() {
         await harness.accessibilityService.setReducedMotion(source == 'app');
         await tester.pumpWidget(linkedApp(links, store));
         await tester.pumpAndSettle();
-        await tester.tap(find
-            .byWidgetPredicate((widget) =>
-                widget.key is ValueKey<String> &&
-                (widget.key! as ValueKey<String>)
-                    .value
-                    .startsWith('catalogModuleCard_'))
-            .first);
+        await tester.tap(find.byKey(
+            const Key('catalogStartHereCard_core.mandelbrot')));
         await tester.pumpAndSettle();
         final route = ModalRoute.of(
           tester.element(find.byType(FractalViewerScreen)),
@@ -854,7 +849,7 @@ void main() {
         find.byWidgetPredicate((widget) {
           final key = widget.key;
           return key is ValueKey<String> &&
-              key.value.startsWith('catalogModuleCard_');
+              key.value.startsWith('catalogStartHereCard_');
         }),
         findsWidgets,
       );

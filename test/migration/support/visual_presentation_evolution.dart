@@ -249,6 +249,15 @@ const randomCategorySourcePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const catalogStartHereTask = 'CATALOG-START-HERE-203';
+const catalogStartHerePaths = [
+  'lib/features/catalog/data/catalog_repository.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const polyhedralIfsWebIndexTask = 'POLYHEDRAL-IFS-WEB-INDEX-156';
 const polyhedralIfsWebIndexPaths = [
   'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
@@ -713,6 +722,7 @@ void validateVisualStage(Map stage) {
     exportWorkerExitTask => exportWorkerExitPaths,
     randomCategorySourceTask => randomCategorySourcePaths,
     polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
+    catalogStartHereTask => catalogStartHerePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -874,6 +884,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == exportWorkerExitTask ||
       stage['task'] == randomCategorySourceTask ||
       stage['task'] == polyhedralIfsWebIndexTask;
+  final catalogVisibility = stage['task'] == catalogStartHereTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
@@ -973,6 +984,7 @@ void validateVisualStage(Map stage) {
       _ => const <String>{},
     };
     if (maintenance ||
+        catalogVisibility ||
         offsetDefaultViews ||
         antPlayback ||
         precisionChange ||
@@ -1031,6 +1043,10 @@ void validateVisualStage(Map stage) {
   } else if (offsetDefaultViews) {
     visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
         'unapproved offset default view semantic deltas');
+  } else if (catalogVisibility) {
+    final changes = deltas['modules'];
+    visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
+        'catalog visibility must change only one module field');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -1405,6 +1421,20 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
   final index = int.tryParse(path[2]);
   if (index == null || index < 0 || index >= records.length) return false;
   final record = records[index] as Map;
+  if (task == catalogStartHereTask) {
+    final catalog = record['catalog'];
+    return name == 'modules' &&
+        record['id'] == 'f1143_anti_buddhabrot' &&
+        path.length == 6 &&
+        path[3] == 'catalog' &&
+        path[4] == '0' &&
+        path[5] == 'hidden_from_explore' &&
+        catalog is List &&
+        catalog.isNotEmpty &&
+        catalog.first['id'] == 'core.f1143_anti_buddhabrot' &&
+        delta['before'] == false &&
+        delta['after'] == true;
+  }
   final id = record['module_id'];
   if (task == mandelbrotDf2Task) {
     if (name != 'capabilities' ||

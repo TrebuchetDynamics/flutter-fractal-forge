@@ -63,6 +63,7 @@
   "settingsTitle": "Ajustes",
   "catalogTitle": "Catálogo de fractales",
   "viewerBackToCatalog": "Volver al catálogo",
+  "catalogStartHere": "Empieza aquí",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
   "catalogMathDetails": "Fórmula y límites",

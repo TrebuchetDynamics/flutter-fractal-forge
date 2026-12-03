@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
@@ -14,17 +13,6 @@ import '../helpers/ui_test_helpers.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  Finder moduleCards() {
-    return find.byWidgetPredicate((w) {
-      final k = w.key;
-      if (k is! ValueKey) return false;
-      final v = k.value;
-      if (v is! String) return false;
-      return v.startsWith('catalogModuleCard_') ||
-          v.startsWith('catalogGridTile_');
-    });
-  }
-
   testWidgets('double-tap anchor + pan stability on emulator', (tester) async {
     SharedPreferences.setMockInitialValues({
       'renderer_backend_mode': 'auto',
@@ -33,9 +21,9 @@ void main() {
     await app.main();
     await pumpForAppBoot(tester);
 
-    expect(moduleCards(), findsWidgets);
+    expect(catalogModuleCards(), findsWidgets);
 
-    final firstCard = moduleCards().first;
+    final firstCard = catalogModuleCards().first;
     await tester.ensureVisible(firstCard);
     await tester.tap(firstCard);
     await tester.pump();

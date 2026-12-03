@@ -220,6 +220,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerBackToCatalog => 'Volver al catálogo';
 
   @override
+  String get catalogStartHere => 'Empieza aquí';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override

@@ -18,9 +18,10 @@ class CatalogRepository {
 
   const CatalogRepository({required this.entries});
 
-  /// Degree-only legacy cards remain resolvable in Favorites and Recent.
-  Iterable<CatalogEntry> get exploreEntries => entries
-      .where((entry) => !burningShipDegrees.containsKey(entry.module.id));
+  /// Hide legacy copies from Explore without removing their saved identities.
+  Iterable<CatalogEntry> get exploreEntries => entries.where((entry) =>
+      !burningShipDegrees.containsKey(entry.module.id) &&
+      entry.catalogId != 'core.f1143_anti_buddhabrot');
 
   factory CatalogRepository.fromRegistry(ModuleRegistry registry) {
     return CatalogRepository.fromFamilies(
