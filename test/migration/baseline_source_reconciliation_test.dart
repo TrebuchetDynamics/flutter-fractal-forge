@@ -273,6 +273,7 @@ void main() {
       playStartsAutoExploreTask,
       oneHandedZoomTask,
       viewerQuickSaveTask,
+      mixRandomActionsTask,
       autoExploreDetailTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -426,6 +427,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == oneHandedZoomTask);
     final viewerQuickSave =
         candidates.singleWhere((s) => s['task'] == viewerQuickSaveTask);
+    final mixRandomActions =
+        candidates.singleWhere((s) => s['task'] == mixRandomActionsTask);
     final autoExploreDetail =
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
     expect(
@@ -514,6 +517,7 @@ void main() {
         playStartsAutoExplore,
         oneHandedZoom,
         viewerQuickSave,
+        mixRandomActions,
         autoExploreDetail,
       ]);
       for (final id in maps.keys.cast<String>()) {
