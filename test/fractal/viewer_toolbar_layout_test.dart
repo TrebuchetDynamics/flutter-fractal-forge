@@ -162,34 +162,41 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('rail uses stored order and visibility; Tools stays last',
+  void expectRail(WidgetTester tester, Iterable<String> keys) {
+    var left = double.negativeInfinity;
+    for (final key in [...keys, 'viewerToolsButton']) {
+      final tool = _tool(key);
+      expect(tool, findsOneWidget);
+      final dx = tester.getTopLeft(tool).dx;
+      expect(dx, greaterThan(left), reason: key);
+      left = dx;
+    }
+  }
+
+  testWidgets('rail skips a hidden palette and leaves Tools last',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final settings = await RendererSettingsService.create();
     addTearDown(settings.dispose);
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800), settings: settings);
     await settings.setViewerToolVisible(ViewerTool.palette, false);
+    await tester.pumpAndSettle();
+    expect(_tool('viewerPaletteButton'), findsNothing);
+    expectRail(tester, _orderedTools.where((key) => key != 'viewerPaletteButton'));
+  });
+
+  testWidgets('rail restores the order of all six tools and leaves Tools last',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await settings.setViewerToolOrder(ViewerToolLayout.rail.reversed.toList());
     final restored = await RendererSettingsService.create();
     addTearDown(restored.dispose);
     await _pumpToolbar(tester,
         viewport: const Size(1200, 800), settings: restored);
-
-    void expectRail(List<String> keys) {
-      expect(_tool('viewerPaletteButton'), findsNothing);
-      var left = double.negativeInfinity;
-      for (final key in [...keys, 'viewerToolsButton']) {
-        final tool = _tool(key);
-        expect(tool, findsOneWidget);
-        final dx = tester.getTopLeft(tool).dx;
-        expect(dx, greaterThan(left), reason: key);
-        left = dx;
-      }
-    }
-
-    final visible = _orderedTools.where((key) => key != 'viewerPaletteButton');
-    expectRail(visible.toList());
-    await restored.setViewerToolOrder(ViewerToolLayout.rail.reversed.toList());
-    await tester.pumpAndSettle();
-    expectRail(visible.toList().reversed.toList());
+    expectRail(tester, _orderedTools.reversed);
   });
 
   testWidgets('custom rail still respects tool availability', (tester) async {
