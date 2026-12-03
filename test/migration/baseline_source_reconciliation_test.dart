@@ -263,6 +263,13 @@ void main() {
       esFourierDisclaimerTask,
       uncertaintyPowerIterationTask,
       unusedRendererEffectsTask,
+      editTapOpensControlsTask,
+      cpuFallbackStatusTask,
+      autoExploreVisibleStopTask,
+      selfAffineCarpetTask,
+      viewerStatusOffsetTask,
+      gpuHealthInteriorTask,
+      viewerToolsEffectStateTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -395,6 +402,20 @@ void main() {
         .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
     final unusedRendererEffects =
         candidates.singleWhere((s) => s['task'] == unusedRendererEffectsTask);
+    final editTapOpensControls =
+        candidates.singleWhere((s) => s['task'] == editTapOpensControlsTask);
+    final cpuFallbackStatus =
+        candidates.singleWhere((s) => s['task'] == cpuFallbackStatusTask);
+    final autoExploreVisibleStop =
+        candidates.singleWhere((s) => s['task'] == autoExploreVisibleStopTask);
+    final selfAffineCarpet =
+        candidates.singleWhere((s) => s['task'] == selfAffineCarpetTask);
+    final viewerStatusOffset =
+        candidates.singleWhere((s) => s['task'] == viewerStatusOffsetTask);
+    final gpuHealthInterior =
+        candidates.singleWhere((s) => s['task'] == gpuHealthInteriorTask);
+    final viewerToolsEffectState =
+        candidates.singleWhere((s) => s['task'] == viewerToolsEffectStateTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -471,6 +492,13 @@ void main() {
         esFourierDisclaimer,
         uncertaintyPowerIteration,
         unusedRendererEffects,
+        editTapOpensControls,
+        cpuFallbackStatus,
+        autoExploreVisibleStop,
+        selfAffineCarpet,
+        viewerStatusOffset,
+        gpuHealthInterior,
+        viewerToolsEffectState,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -496,7 +524,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            unusedRendererEffects['binding_maps'][id]['after'] as Map,
+            viewerToolsEffectState['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
