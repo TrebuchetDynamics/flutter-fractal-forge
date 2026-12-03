@@ -108,6 +108,40 @@ void main() {
       expect(result.residual, lessThan(1e-9));
     });
 
+    test('preserves the product dust power-iteration estimate', () {
+      final dust = DiscreteCantorAlphabet.product(
+        base: 3,
+        xDigits: const {0, 2},
+        yDigits: const {0, 2},
+      );
+      final mask = DiscreteCantorMask.generate(dust, recursion: 2);
+
+      final result = FractalUncertaintyEstimator().estimate(mask, mask);
+
+      expect(result.sigma, closeTo(0.7861397691596258, 1e-12));
+      expect(result.residual, closeTo(9.159741559959495e-12, 1e-12));
+      expect(result.iterations, 177);
+    });
+
+    test('reuses the normal image on subsequent passes', () {
+      final dust = DiscreteCantorAlphabet.product(
+        base: 3,
+        xDigits: const {0, 2},
+        yDigits: const {0, 2},
+      );
+      final mask = DiscreteCantorMask.generate(dust, recursion: 2);
+      var normalApplications = 0;
+
+      final result = FractalUncertaintyEstimator(startCount: 1).estimate(
+        mask,
+        mask,
+        onNormalApplied: () => normalApplications++,
+      );
+
+      expect(result.iterations, greaterThan(1));
+      expect(normalApplications, result.iterations + 1);
+    });
+
     test('retained energy and leakage are exact complements', () {
       final dust = DiscreteCantorAlphabet.product(
         base: 3,
