@@ -593,17 +593,19 @@ class FractalViewControls extends StatelessWidget {
 
   void _showRandomOptionsModal(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final presentation = commands.presentation;
+    final openCategories = presentation.openRandomCategories;
     _overlayFlow(context).presentOptions<void>(
       icon: Icons.shuffle_rounded,
       title: l10n.randomOptionsTitle,
       subtitle: l10n.randomOptionsSubtitle,
       child: Builder(builder: (sheetContext) {
-        Widget option(IconData icon, String label, String description,
-                VoidCallback command) =>
+        Widget option(String id, IconData icon, String label,
+                String description, VoidCallback command) =>
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: _ViewerTool(
-                toolKey: ValueKey('randomOption_$label'),
+                toolKey: ValueKey('randomOption_$id'),
                 icon: icon,
                 label: label,
                 description: description,
@@ -617,15 +619,30 @@ class FractalViewControls extends StatelessWidget {
             );
         return Column(children: [
           option(
+              'fractal',
               Icons.shuffle_rounded,
               l10n.tooltipRandomFractal,
               l10n.randomOptionsCatalogDescription,
-              commands.presentation.openRandomFractal),
+              presentation.openRandomFractal),
           option(
-              Icons.tune_rounded,
-              l10n.randomize,
+              'params',
+              Icons.casino_outlined,
+              l10n.hudRandomizeTooltip,
               l10n.randomOptionsParamsDescription,
-              commands.presentation.randomizeParams),
+              presentation.randomizeParams),
+          option(
+              'colors',
+              Icons.palette_outlined,
+              l10n.randomOptionsColors,
+              l10n.randomOptionsColorsDescription,
+              presentation.randomizePalette ?? presentation.cycleColorScheme),
+          if (openCategories != null)
+            option(
+                'categories',
+                Icons.category_outlined,
+                l10n.randomCategoriesTitle,
+                l10n.randomCategoriesSubtitle,
+                openCategories),
         ]);
       }),
     );
