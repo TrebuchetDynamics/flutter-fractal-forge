@@ -19,6 +19,7 @@ import 'package:flutter_fractals/core/services/export/wallpaper_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
+import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/services/storage/history_store.dart';
@@ -750,6 +751,45 @@ void main() {
       await tester.ensureVisible(action);
       await tester.pumpAndSettle();
       return action;
+    }
+
+    for (final action in ['HUD', 'keyboard', 'context menu']) {
+      testWidgets('$action Reset View frames Mandelbrot on a portrait phone',
+          (tester) async {
+        tester.view.devicePixelRatio = 2.625;
+        tester.view.physicalSize = const Size(1080, 2400);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        controller.applyPreset(registry.byId('mandelbrot').defaultPreset);
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, 8.0);
+        expect(controller.view.pan, Vector2(-0.747, 0.1));
+
+        final renderer = find.byType(FractalRenderer);
+        controller.updateZoom(16);
+        await tester.pump();
+        if (action == 'keyboard') {
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+        } else {
+          await tester.longPress(renderer);
+          await tester.pumpAndSettle();
+          if (action == 'HUD') {
+            await tester.tap(find.text('Open Controls'));
+            await tester.pumpAndSettle();
+          }
+          final reset =
+              find.text(action == 'HUD' ? 'Reset view' : 'Reset View');
+          await tester.ensureVisible(reset);
+          await tester.tap(reset);
+        }
+        await tester.pumpAndSettle();
+        final fitted = fitPlaneBounds(const Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
+            tester.getSize(renderer));
+        expect(controller.view.pan, fitted.pan);
+        expect(controller.view.zoom, closeTo(fitted.zoom, 1e-9));
+        await tester.pump(const Duration(milliseconds: 400));
+      });
     }
 
     testWidgets('keyboard zoom button respects the export navigation lock',
@@ -2539,6 +2579,31 @@ void main() {
       expect(sheet, findsNothing);
     });
 
+    testWidgets('the looper stays below the canvas midpoint at large text',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(411, 914);
+      tester.platformDispatcher.textScaleFactorTestValue = 4;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      controller.selectModule(registry.byId('julia'), animate: false);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(LooperSheet);
+      expect(tester.getTopLeft(sheet).dy, greaterThanOrEqualTo(457));
+      final close = find.descendant(of: sheet, matching: find.byTooltip('Close'));
+      final closePosition = tester.getTopLeft(close);
+      await tapVisibleAction(tester, 'looperSetAButton');
+      await tester.pumpAndSettle();
+      expect(find.text('Move to the next view, then set B.'), findsOneWidget);
+      expect(close.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(close), closePosition);
+    });
+
     testWidgets('Back and Escape close the looper without leaving the viewer',
         (tester) async {
       await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
@@ -2571,6 +2636,10 @@ void main() {
         expect(viewer.isCurrent, isTrue);
         expect(find.byType(LooperSheet), findsNothing);
         expect(play, findsOneWidget);
+        final pan = controller.view.pan.clone();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(controller.view.pan, isNot(pan));
       }
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -3600,7 +3669,9 @@ void main() {
       expect(controller.view.zoom, lessThan(zoomedIn));
     });
 
-    testWidgets('keyboard R resets view state', (tester) async {
+    testWidgets('keyboard R keeps the neutral reset for unlisted 2D modules',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
