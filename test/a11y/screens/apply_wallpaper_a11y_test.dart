@@ -166,7 +166,7 @@ void main() {
       // The user's route: open Save, choose Wallpaper, then Apply.
       await tester.ensureVisible(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
       final es = locale.languageCode == 'es';
       final wallpaper = find.byKey(const ValueKey('viewerWallpaperAction'));

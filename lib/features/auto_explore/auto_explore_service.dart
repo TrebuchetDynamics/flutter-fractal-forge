@@ -5,6 +5,7 @@ import 'package:flutter_fractals/features/auto_explore/auto_explore_runtime_stat
 import 'package:flutter_fractals/features/auto_explore/auto_explore_zoom_planner.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 export 'auto_explore_zoom_planner.dart'
@@ -307,21 +308,24 @@ class AutoExploreService extends ChangeNotifier {
   }
 
   Future<AutoExploreFrameSample?> _readFrame() async {
-    _sampleAge = Stopwatch()..start();
     final read = Future<AutoExploreFrameSample?>.sync(frameSampler!)
         .onError<Object>((error, _) {
-      debugPrint('Auto Explore frame sample unavailable: $error');
+      AppLogger.instance.debug('auto_explore', 'Frame sample unavailable',
+          data: {'error': error.toString()});
       return null;
     });
     _sampleInFlight = read;
     try {
       return await read;
     } finally {
+      // Measure from completion: the callback can defer the GPU read until
+      // the next painted frame. A new leg still has to respect the cooldown.
+      _sampleAge = Stopwatch()..start();
       _sampleInFlight = null;
     }
   }
 
-  void _scheduleNext() {
+  void _scheduleNext({bool retrySample = false}) {
     _timer?.cancel();
     _timer = null;
     if (!_runtimeState.canScheduleZoomLeg) return;
@@ -333,7 +337,10 @@ class AutoExploreService extends ChangeNotifier {
     bool ownsMotion() =>
         generation == _motionGeneration && _runtimeState.canScheduleZoomLeg;
 
-    _timer = Timer(seekDetail ? _sampleDelay : Duration.zero, () async {
+    final delay = seekDetail
+        ? (retrySample ? _sampleInterval : _sampleDelay)
+        : Duration.zero;
+    _timer = Timer(delay, () async {
       if (!ownsMotion()) return;
 
       ({double x, double y})? target;
@@ -359,7 +366,7 @@ class AutoExploreService extends ChangeNotifier {
         // Already at or below the floor. Stay still and sample again instead
         // of pulling a flat view inward to the planner's minimum zoom.
         _zoomingIn = true;
-        _scheduleNext();
+        _scheduleNext(retrySample: true);
         return;
       }
       final reachedTarget = await _animateZoomTo(
@@ -452,7 +459,7 @@ class AutoExploreService extends ChangeNotifier {
     bool ownsLeg() =>
         generation == _motionGeneration && identical(_animCompleter, completer);
     void scheduleDetailCheck() {
-      detailCheck = Timer(_sampleDelay, () async {
+      detailCheck = Timer(_sampleInterval, () async {
         if (!ownsLeg()) return;
         final sample = await _readFrame();
         if (!ownsLeg()) return;

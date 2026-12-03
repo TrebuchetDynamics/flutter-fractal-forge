@@ -1161,35 +1161,34 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return null;
     }
 
-    // OffsetLayer rounds image dimensions up. Leave a fraction of a pixel so
-    // rounding still gives at most 32 cells on the long side.
-    final pixelRatio = math.min(1.0, 31.99 / boundary.size.longestSide);
+    final size = boundary.size;
+    final pixelRatio = math.min(1.0, 32 / size.longestSide);
+    // OffsetLayer rounds up. Only score fully covered cells so transparent
+    // padding along a fractional edge cannot make a flat frame look detailed.
+    final width = (size.width * pixelRatio).floor();
+    final height = (size.height * pixelRatio).floor();
+    if (width == 0 || height == 0) return null;
+
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
     try {
-      final image = await boundary.toImage(pixelRatio: pixelRatio);
-      try {
-        if (!mounted || !_appVisible || isNavigationBlocked) return null;
-        final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-        if (rgba == null || !mounted || !_appVisible || isNavigationBlocked) {
-          return null;
-        }
-        return AutoExploreFrameSample(
-          width: image.width,
-          height: image.height,
-          brightness: List.generate(image.width * image.height, (i) {
-            final offset = i * 4;
-            return (0.2126 * rgba.getUint8(offset) +
-                    0.7152 * rgba.getUint8(offset + 1) +
-                    0.0722 * rgba.getUint8(offset + 2)) /
-                255;
-          }),
-        );
-      } finally {
-        image.dispose();
+      if (!mounted || !_appVisible || isNavigationBlocked) return null;
+      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (rgba == null || !mounted || !_appVisible || isNavigationBlocked) {
+        return null;
       }
-    } catch (error) {
-      _log.debug('auto_explore', 'Frame sample unavailable',
-          data: {'error': error.toString()});
-      return null;
+      return AutoExploreFrameSample(
+        width: width,
+        height: height,
+        brightness: List.generate(width * height, (i) {
+          final offset = ((i ~/ width) * image.width + i % width) * 4;
+          return (0.2126 * rgba.getUint8(offset) +
+                  0.7152 * rgba.getUint8(offset + 1) +
+                  0.0722 * rgba.getUint8(offset + 2)) /
+              255;
+        }),
+      );
+    } finally {
+      image.dispose();
     }
   }
 
@@ -1198,6 +1197,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     controller.setKaleidoscopeEnabled(!controller.kaleidoscopeEnabled);
   }
 
+  @override
   Uri _shareUriFor(FractalController controller) {
     return DeepLinkService.buildWebUri(
       moduleId: controller.module.id,
@@ -1874,18 +1874,28 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               // belongs to [ViewerChromeLayout]. The screen only supplies the
               // inputs and draws the regions the layout names.
               final hudMetrics = ControlsHudMetrics.of(context);
-              final compactRowHeight = math.max(
-                  hudMetrics.touchTarget,
-                  media.textScaler.scale(Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.fontSize ??
-                              12) *
-                          (Theme.of(context).textTheme.labelMedium?.height ??
-                              1.4) *
-                          2 +
-                      // Icon, caption gap, padding, margin and border.
-                      52);
+              final showZoomButtons =
+                  context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
+                      false;
+              final zoomButtonsHeight = showZoomButtons
+                  ? hudMetrics.touchTarget + safeInsets.bottom + 8
+                  : 0.0;
+              final compactRowHeight = zoomButtonsHeight +
+                  math.max(
+                      hudMetrics.touchTarget,
+                      media.textScaler.scale(Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.fontSize ??
+                                  12) *
+                              (Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.height ??
+                                  1.4) *
+                              2 +
+                          // Icon, caption gap, padding, margin and border.
+                          52);
               final autoExplore = _autoExploreService;
               // A canvas gesture only yields camera control; the run is still active.
               final explorePill = !widget.captureMode &&
@@ -1976,6 +1986,41 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       )
                     : null,
               );
+              final zoomButtons = showZoomButtons &&
+                      viewerChrome.tools != ViewerChromeSlot.hidden
+                  ? SizedBox(
+                      height: zoomButtonsHeight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: safeInsets.left + 12,
+                          right: safeInsets.right + 12,
+                          bottom: safeInsets.bottom + 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            for (final zoomIn in [true, false])
+                              FloatingActionButtonWidget(
+                                key: ValueKey(zoomIn
+                                    ? 'viewerZoomInButton'
+                                    : 'viewerZoomOutButton'),
+                                icon: zoomIn ? Icons.add : Icons.remove,
+                                tooltip: zoomIn
+                                    ? l10n.navDockZoomInTooltip
+                                    : l10n.navDockZoomOutTooltip,
+                                onPressed: () {
+                                  if (isNavigationBlocked) return;
+                                  final zoom = activeController.view.zoom;
+                                  activeController.updateZoom(
+                                      zoomIn ? zoom * 1.2 : zoom / 1.2);
+                                  _onAutoExploreUserCorrection();
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null;
               final viewerControls = _autoExploreService == null
                   ? null
                   : ChangeNotifierProvider<AutoExploreService>.value(
@@ -1983,6 +2028,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       child: FractalViewControls(
                         compactViewport: viewerChrome.toolsScrolled,
                         fabController: _fabController,
+                        bottomRow: zoomButtons,
                         supportsAuxiliaryTools:
                             !activeController.module.hidesEffectControls,
                         isExporting: _exportFlowActive,
@@ -2063,6 +2109,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 _openRandomCategories(context),
                           ),
                           share: ViewerShareCommands(
+                            quickSave: () => _saveCurrentImage(context),
                             openExport: () => _openExport(context),
                             shareLink: () => _openShareLink(context),
                             shareImage: () => _shareCurrentImage(context),
@@ -2409,7 +2456,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 child: chromeHeader,
                               ),
                               SizedBox(
-                                height: constraints.maxHeight - topInset,
+                                height: math.max(
+                                  constraints.maxHeight - topInset,
+                                  showZoomButtons ? compactRowHeight : 0,
+                                ),
                                 child: viewerControls!,
                               ),
                             ]),
