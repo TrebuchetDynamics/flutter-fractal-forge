@@ -731,6 +731,89 @@ void main() {
       return action;
     }
 
+    for (final (size, largeTargets) in [
+      (const Size(390, 780), false),
+      (const Size(620, 180), true),
+    ]) {
+      testWidgets('optional zoom buttons fit and work at $size',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final semantics = tester.ensureSemantics();
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        await accessibility.setLargeTargets(largeTargets);
+        await tester.pumpWidget(buildTestWidget(
+          accessibility: accessibility,
+          startAtCatalog: true,
+        ));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        unawaited(navigator.push(MaterialPageRoute<void>(
+          builder: (_) => const FractalViewerScreen(),
+        )));
+        await tester.pumpAndSettle();
+        final viewer = find.byType(FractalViewerScreen);
+        final l10n = AppLocalizations.of(tester.element(viewer))!;
+        final zoomIn = find.byKey(const ValueKey('viewerZoomInButton'));
+        final zoomOut = find.byKey(const ValueKey('viewerZoomOutButton'));
+        expect(zoomIn, findsNothing);
+        expect(zoomOut, findsNothing);
+
+        await accessibility.setZoomButtons(true);
+        await tester.pumpAndSettle();
+        for (final (button, label, factor) in [
+          (zoomIn, l10n.navDockZoomInTooltip, 1.2),
+          (zoomOut, l10n.navDockZoomOutTooltip, 1 / 1.2),
+        ]) {
+          expect(button, findsOneWidget);
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          expect(button.hitTestable(), findsOneWidget);
+          final bounds = tester.getRect(button);
+          final target =
+              AccessibleSizing.touchTargetSize(largeTargets: largeTargets);
+          expect(bounds.width, greaterThanOrEqualTo(target));
+          expect(bounds.height, greaterThanOrEqualTo(target));
+          for (final key in [
+            'viewerFabColumn',
+            'viewerTitleChip',
+            'viewerBackToCatalogButton'
+          ]) {
+            final region = find.byKey(ValueKey(key));
+            expect(region, findsOneWidget);
+            expect(bounds.overlaps(tester.getRect(region)), isFalse,
+                reason: key);
+          }
+          final named = find.bySemanticsLabel(label);
+          expect(named, findsOneWidget);
+          expect(
+              tester
+                  .getSemantics(named)
+                  .getSemanticsData()
+                  .hasAction(SemanticsAction.tap),
+              isTrue);
+          expect(find.byTooltip(label), findsOneWidget);
+          final zoom = controller.view.zoom;
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(controller.view.zoom, closeTo(zoom * factor, 1e-9));
+        }
+
+        final controls = find.byKey(const ValueKey('viewerControlsButton'));
+        await tester.ensureVisible(controls);
+        await tester.pumpAndSettle();
+        await tester.longPress(controls);
+        await tester.pumpAndSettle();
+        expect(find.byType(FractalControlsHud), findsOneWidget);
+        expect(zoomIn, findsNothing);
+        expect(zoomOut, findsNothing);
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      });
+    }
+
     testWidgets('Try GPU schedules a fresh GPU health probe', (tester) async {
       await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
       await tester.pumpWidget(buildTestWidget());

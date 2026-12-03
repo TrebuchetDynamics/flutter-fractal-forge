@@ -400,6 +400,8 @@
   "accessibilityReducedMotionHint": "Minimizar animaciones y transiciones",
   "accessibilityLargeTargets": "Objetivos Táctiles Grandes",
   "accessibilityLargeTargetsHint": "Aumentar el tamaño de los elementos interactivos",
+  "accessibilityZoomButtons": "Botones de zoom",
+  "accessibilityZoomButtonsHint": "Mostrar botones para acercar y alejar en el visor de fractales",
   "accessibilityScreenReaderActive": "El lector de pantalla está activo",
   "accessibilitySystemReducedMotion": "El movimiento reducido está activado en el sistema",
   "accessibilitySystemHighContrast": "El alto contraste está activado en el sistema",

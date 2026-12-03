@@ -1236,6 +1236,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Aumentar el tamaño de los elementos interactivos';
 
   @override
+  String get accessibilityZoomButtons => 'Botones de zoom';
+
+  @override
+  String get accessibilityZoomButtonsHint =>
+      'Mostrar botones para acercar y alejar en el visor de fractales';
+
+  @override
   String get accessibilityScreenReaderActive =>
       'El lector de pantalla está activo';
 

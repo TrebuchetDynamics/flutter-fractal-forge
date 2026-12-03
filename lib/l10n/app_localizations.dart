@@ -2331,6 +2331,18 @@ abstract class AppLocalizations {
   /// **'Increase size of interactive elements'**
   String get accessibilityLargeTargetsHint;
 
+  /// No description provided for @accessibilityZoomButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom Buttons'**
+  String get accessibilityZoomButtons;
+
+  /// No description provided for @accessibilityZoomButtonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show zoom in and zoom out buttons in the fractal viewer'**
+  String get accessibilityZoomButtonsHint;
+
   /// No description provided for @accessibilityScreenReaderActive.
   ///
   /// In en, this message translates to:

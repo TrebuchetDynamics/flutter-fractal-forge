@@ -1808,18 +1808,28 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               // belongs to [ViewerChromeLayout]. The screen only supplies the
               // inputs and draws the regions the layout names.
               final hudMetrics = ControlsHudMetrics.of(context);
-              final compactRowHeight = math.max(
-                  hudMetrics.touchTarget,
-                  media.textScaler.scale(Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.fontSize ??
-                              12) *
-                          (Theme.of(context).textTheme.labelMedium?.height ??
-                              1.4) *
-                          2 +
-                      // Icon, caption gap, padding, margin and border.
-                      52);
+              final showZoomButtons =
+                  context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
+                      false;
+              final zoomButtonsHeight = showZoomButtons
+                  ? hudMetrics.touchTarget + safeInsets.bottom + 8
+                  : 0.0;
+              final compactRowHeight = zoomButtonsHeight +
+                  math.max(
+                      hudMetrics.touchTarget,
+                      media.textScaler.scale(Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.fontSize ??
+                                  12) *
+                              (Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.height ??
+                                  1.4) *
+                              2 +
+                          // Icon, caption gap, padding, margin and border.
+                          52);
               final viewerChrome = ViewerChromeLayout.compute(
                 viewportHeight: constraints.maxHeight,
                 topInset: topInset,
@@ -1954,6 +1964,48 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         ),
                       ),
                     );
+
+              // Reserve a row below the toolbar instead of overlaying its
+              // touch targets. Both rows scroll with the header when needed.
+              final tools = showZoomButtons &&
+                      viewerChrome.tools != ViewerChromeSlot.hidden
+                  ? Column(
+                      children: [
+                        Expanded(child: viewerControls!),
+                        SizedBox(
+                          height: zoomButtonsHeight,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              left: safeInsets.left + 12,
+                              right: safeInsets.right + 12,
+                              bottom: safeInsets.bottom + 8,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                for (final zoomIn in [true, false])
+                                  FloatingActionButtonWidget(
+                                    key: ValueKey(zoomIn
+                                        ? 'viewerZoomInButton'
+                                        : 'viewerZoomOutButton'),
+                                    icon: zoomIn ? Icons.add : Icons.remove,
+                                    tooltip: zoomIn
+                                        ? l10n.navDockZoomInTooltip
+                                        : l10n.navDockZoomOutTooltip,
+                                    onPressed: () {
+                                      final zoom = activeController.view.zoom;
+                                      activeController.updateZoom(
+                                          zoomIn ? zoom * 1.2 : zoom / 1.2);
+                                      _onAutoExploreUserCorrection();
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : viewerControls;
 
               return Stack(
                 children: [
@@ -2285,8 +2337,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             child: chromeHeader,
                           ),
                           SizedBox(
-                            height: constraints.maxHeight - topInset,
-                            child: viewerControls!,
+                            height: math.max(
+                              constraints.maxHeight - topInset,
+                              showZoomButtons ? compactRowHeight : 0,
+                            ),
+                            child: tools!,
                           ),
                         ]),
                       ),
@@ -2297,7 +2352,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      child: viewerControls!,
+                      child: tools!,
                     ),
 
                   // Controls HUD overlay (replaces bottom sheet modal)

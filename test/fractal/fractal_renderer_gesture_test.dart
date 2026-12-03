@@ -19,6 +19,8 @@ void main() {
     VoidCallback? onOpenControls,
     VoidCallback? onOpenPresets,
     VoidCallback? onOpenExport,
+    DateTime Function()? gestureClock,
+    VoidCallback? onUserInteraction,
     VoidCallback? onUserInteractionStart,
     VoidCallback? onUserInteractionEnd,
   }) {
@@ -39,6 +41,8 @@ void main() {
               onOpenControls: onOpenControls,
               onOpenPresets: onOpenPresets,
               onOpenExport: onOpenExport,
+              gestureClock: gestureClock ?? DateTime.now,
+              onUserInteraction: onUserInteraction,
               onUserInteractionStart: onUserInteractionStart,
               onUserInteractionEnd: onUserInteractionEnd,
             ),
@@ -454,6 +458,133 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.view.zoom, greaterThan(initialZoom));
+  });
+
+  group('double-tap-and-drag', () {
+    for (final (module, dy) in [
+      ('mandelbrot', 100.0),
+      ('mandelbrot', -100.0),
+      ('mandelbulb', 100.0)
+    ]) {
+      testWidgets('$module drag by $dy zooms without panning or rotating',
+          (tester) async {
+        final registry = ModuleRegistry();
+        final controller = FractalController(registry);
+        addTearDown(controller.dispose);
+        controller.selectModule(registry.byId(module), animate: false);
+        var now = DateTime(2026);
+        var starts = 0;
+        var ends = 0;
+        await tester.pumpWidget(buildTestWidget(controller,
+            gestureClock: () => now,
+            onUserInteractionStart: () => starts++,
+            onUserInteractionEnd: () => ends++));
+        await tester.pumpAndSettle();
+
+        final initial = controller.view;
+        final center = tester.getCenter(find.byType(FractalRenderer));
+        await tester.tapAt(center);
+        now = now.add(const Duration(milliseconds: 80));
+        await tester.pump(const Duration(milliseconds: 80));
+        final drag = await tester.startGesture(center);
+        for (var i = 0; i < 4; i++) {
+          final zoom = controller.view.zoom;
+          now = now.add(const Duration(milliseconds: 16));
+          await drag.moveBy(Offset(0, dy / 4));
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(controller.view.zoom,
+              dy > 0 ? greaterThan(zoom) : lessThan(zoom));
+          expect((controller.view.pan - initial.pan).length, lessThan(1e-9));
+          expect(controller.view.rotation, initial.rotation);
+        }
+        expect(starts, 1);
+        expect(ends, 0);
+        final releasedZoom = controller.view.zoom;
+        await drag.up();
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, releasedZoom);
+        expect((controller.view.pan - initial.pan).length, lessThan(1e-9));
+        expect(controller.view.rotation, initial.rotation);
+        expect(starts, 1);
+        expect(ends, 1);
+      });
+    }
+
+    testWidgets('anchors off-center zoom at the second tap', (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      addTearDown(controller.dispose);
+      var now = DateTime(2026);
+      var corrections = 0;
+      await tester.pumpWidget(buildTestWidget(controller,
+          gestureClock: () => now, onUserInteraction: () => corrections++));
+      await tester.pumpAndSettle();
+      final surface = find.byType(FractalRenderer);
+      final center = tester.getCenter(surface);
+      final second = center + const Offset(90, -45);
+      final n = Vector2(90, -45) / tester.getSize(surface).shortestSide;
+      final before = controller.view;
+      final world = before.pan + n / before.zoom;
+      await tester.tapAt(second + const Offset(-12, 4));
+      now = now.add(const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 80));
+      final drag = await tester.startGesture(second);
+      await drag.moveBy(const Offset(12, 80));
+      expect(controller.view.zoom, greaterThan(before.zoom));
+      expect((controller.view.pan + n / controller.view.zoom - world).length,
+          lessThan(1e-9));
+      await drag.cancel();
+      await tester.pumpAndSettle();
+      expect(corrections, 1);
+    });
+
+    for (final delayBeforeDown in [true, false]) {
+      testWidgets(
+          'a late drag pans (delay before second down: $delayBeforeDown)',
+          (tester) async {
+        final controller = FractalController(ModuleRegistry());
+        addTearDown(controller.dispose);
+        var now = DateTime(2026);
+        await tester
+            .pumpWidget(buildTestWidget(controller, gestureClock: () => now));
+        await tester.pumpAndSettle();
+        final center = tester.getCenter(find.byType(FractalRenderer));
+        final before = controller.view;
+        await tester.tapAt(center);
+        final gap = Duration(milliseconds: delayBeforeDown ? 300 : 80);
+        now = now.add(gap);
+        await tester.pump(gap);
+        final drag = await tester.startGesture(center);
+        if (!delayBeforeDown) {
+          now = now.add(const Duration(milliseconds: 230));
+          await tester.pump(const Duration(milliseconds: 230));
+        }
+        await drag.moveBy(const Offset(0, 100));
+        await drag.up();
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, before.zoom);
+        expect(controller.view.pan, isNot(before.pan));
+      });
+    }
+
+    testWidgets('two-finger tap still halves the zoom', (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      addTearDown(controller.dispose);
+      var now = DateTime(2026);
+      await tester
+          .pumpWidget(buildTestWidget(controller, gestureClock: () => now));
+      await tester.pumpAndSettle();
+      final center = tester.getCenter(find.byType(FractalRenderer));
+      final target = controller.view.zoom * 0.5;
+      final first = await tester.startGesture(center - const Offset(40, 0));
+      final second = await tester.startGesture(center + const Offset(40, 0));
+      now = now.add(const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 80));
+      await second.up();
+      await tester.pump(const Duration(milliseconds: 10));
+      await first.up();
+      await tester.pumpAndSettle();
+      expect(controller.view.zoom, closeTo(target, target * 1e-6));
+    });
   });
 
   testWidgets('3D drag clamps pitch before rotation feels off-axis',
