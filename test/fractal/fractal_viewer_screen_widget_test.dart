@@ -2684,17 +2684,18 @@ void main() {
       await tester.pumpAndSettle();
       final before = Map<String, dynamic>.of(controller.params);
 
-      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
-      await tester.pumpAndSettle();
+      try {
+        await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(FractalControlsHud), findsOneWidget);
-      expect(controller.params, before);
-
-      // A failing run randomizes, which queues a history-record debounce.
-      await tester.pump(const Duration(milliseconds: 400));
-      historyProvider.cancelPendingRecord();
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(FractalControlsHud), findsOneWidget);
+        expect(controller.params, before);
+      } finally {
+        // The old tap action queues a history-record timer before failing.
+        historyProvider.cancelPendingRecord();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      }
     });
 
     testWidgets('More randomize tap keeps HUD closed and long press opens it',
@@ -3309,8 +3310,8 @@ void main() {
       final tiles = tester
           .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
           .toList();
-      expect(
-          find.byKey(const ValueKey('randomCategory:$target')), findsOneWidget);
+      expect(find.byKey(const ValueKey('randomCategory:$target')),
+          findsOneWidget);
       // Keep even Unclassified when the core catalog has eligible entries in it.
       final expectedKeys = {
         for (final category in categoriesById.values)
