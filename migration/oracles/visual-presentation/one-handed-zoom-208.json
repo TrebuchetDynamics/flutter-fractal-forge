@@ -2937,7 +2937,7 @@
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
         "test/migration/support/provenance_transition.dart": "963baca226a664f14184d2bc948237ee0c4bd42bbaa38ee31f20fa86b32a885d",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "64b6e11676486b3455edc536b296a514e2b60bb041c4099aa3c6cefbe67cce5b"
+        "test/migration/support/visual_presentation_evolution.dart": "0194d328b0d1e9190d9c96d4057e44f962ea9481f1f43d1fa4c19006ea8c591b"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -4747,8 +4747,8 @@
         "lib/features/renderer/widgets/canvas/fractal_canvas.dart": "ac94a81c9462dd51d1cadc8f08889585b425488a3addffbf37a1b9937d17b47e",
         "lib/features/renderer/widgets/effects/fluid_warp_effect.dart": "64dd5223f551fcb7cb2e9f96e82652cb02285e76d299a81b093296c080eeaa2b",
         "lib/features/renderer/widgets/renderer/errors/shader_error_display.dart": "b315a3de40a19a50fabf72b817de6fa51795ec6e24b1328516e37ea111eb5cf1",
-        "lib/features/renderer/widgets/renderer/fractal_renderer.dart": "1e17373e22f1b13f7b897e86ec59df91686323a12ec7f33339be0a6dea9bc911",
-        "lib/features/renderer/widgets/renderer/input/gesture_handler.dart": "b264efae287f56c6ea183972915634be694f6f19030baca0e4435d02d0bda52f",
+        "lib/features/renderer/widgets/renderer/fractal_renderer.dart": "c6ab3d5205eb522568177cbaa307a670ded249b323ff04092698274f2592ed1a",
+        "lib/features/renderer/widgets/renderer/input/gesture_handler.dart": "7bd4ca23bed1424de479c4b436fd02247a50ff369d326e4d26bf452ca41415fe",
         "lib/features/renderer/widgets/renderer/input/gesture_tap_classification.dart": "2b88389276657995cd488f990c40d93db2c6aa14d1a9a91869c5d870ac0391d5",
         "lib/features/renderer/widgets/renderer/input/gesture_view_bounds.dart": "dda2d478249f324bc25e3d35a64b89eaf5cd5fd168ba471f8665311d779c8d42",
         "lib/features/renderer/widgets/renderer/input/pan_momentum.dart": "063f61b3df6e472a0987e4ba07f7a3d18c87921ca1a22807669af7d11f9df52c",
@@ -4803,7 +4803,7 @@
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
         "test/migration/support/provenance_transition.dart": "963baca226a664f14184d2bc948237ee0c4bd42bbaa38ee31f20fa86b32a885d",
-        "test/migration/support/visual_presentation_evolution.dart": "64b6e11676486b3455edc536b296a514e2b60bb041c4099aa3c6cefbe67cce5b"
+        "test/migration/support/visual_presentation_evolution.dart": "0194d328b0d1e9190d9c96d4057e44f962ea9481f1f43d1fa4c19006ea8c591b"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -5278,7 +5278,7 @@
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
         "test/migration/support/provenance_transition.dart": "963baca226a664f14184d2bc948237ee0c4bd42bbaa38ee31f20fa86b32a885d",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "64b6e11676486b3455edc536b296a514e2b60bb041c4099aa3c6cefbe67cce5b"
+        "test/migration/support/visual_presentation_evolution.dart": "0194d328b0d1e9190d9c96d4057e44f962ea9481f1f43d1fa4c19006ea8c591b"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -6988,7 +6988,7 @@
         "test/migration/support/provenance_transition.dart": "963baca226a664f14184d2bc948237ee0c4bd42bbaa38ee31f20fa86b32a885d",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "64b6e11676486b3455edc536b296a514e2b60bb041c4099aa3c6cefbe67cce5b"
+        "test/migration/support/visual_presentation_evolution.dart": "0194d328b0d1e9190d9c96d4057e44f962ea9481f1f43d1fa4c19006ea8c591b"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -7326,8 +7326,8 @@
         "lib/features/renderer/widgets/canvas/fractal_canvas.dart": "ac94a81c9462dd51d1cadc8f08889585b425488a3addffbf37a1b9937d17b47e",
         "lib/features/renderer/widgets/effects/fluid_warp_effect.dart": "64dd5223f551fcb7cb2e9f96e82652cb02285e76d299a81b093296c080eeaa2b",
         "lib/features/renderer/widgets/renderer/errors/shader_error_display.dart": "b315a3de40a19a50fabf72b817de6fa51795ec6e24b1328516e37ea111eb5cf1",
-        "lib/features/renderer/widgets/renderer/fractal_renderer.dart": "1e17373e22f1b13f7b897e86ec59df91686323a12ec7f33339be0a6dea9bc911",
-        "lib/features/renderer/widgets/renderer/input/gesture_handler.dart": "b264efae287f56c6ea183972915634be694f6f19030baca0e4435d02d0bda52f",
+        "lib/features/renderer/widgets/renderer/fractal_renderer.dart": "c6ab3d5205eb522568177cbaa307a670ded249b323ff04092698274f2592ed1a",
+        "lib/features/renderer/widgets/renderer/input/gesture_handler.dart": "7bd4ca23bed1424de479c4b436fd02247a50ff369d326e4d26bf452ca41415fe",
         "lib/features/renderer/widgets/renderer/input/gesture_tap_classification.dart": "2b88389276657995cd488f990c40d93db2c6aa14d1a9a91869c5d870ac0391d5",
         "lib/features/renderer/widgets/renderer/input/gesture_view_bounds.dart": "dda2d478249f324bc25e3d35a64b89eaf5cd5fd168ba471f8665311d779c8d42",
         "lib/features/renderer/widgets/renderer/input/pan_momentum.dart": "063f61b3df6e472a0987e4ba07f7a3d18c87921ca1a22807669af7d11f9df52c",
@@ -7897,7 +7897,7 @@
         "test/migration/support/provenance_transition.dart": "963baca226a664f14184d2bc948237ee0c4bd42bbaa38ee31f20fa86b32a885d",
         "test/migration/support/reference_capture.dart": "cd579c6889460a366b8b530d4119ecde09144823637289ac03c2054ed233a6c4",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "64b6e11676486b3455edc536b296a514e2b60bb041c4099aa3c6cefbe67cce5b",
+        "test/migration/support/visual_presentation_evolution.dart": "0194d328b0d1e9190d9c96d4057e44f962ea9481f1f43d1fa4c19006ea8c591b",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       },
@@ -10194,7 +10194,7 @@
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
         "test/migration/support/provenance_transition.dart": "963baca226a664f14184d2bc948237ee0c4bd42bbaa38ee31f20fa86b32a885d",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "64b6e11676486b3455edc536b296a514e2b60bb041c4099aa3c6cefbe67cce5b"
+        "test/migration/support/visual_presentation_evolution.dart": "0194d328b0d1e9190d9c96d4057e44f962ea9481f1f43d1fa4c19006ea8c591b"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -10356,7 +10356,7 @@
       }
     }
   },
-  "candidate_identity": "e69720d65111adcabd1c02b19c89b8b5a1904633686784727155176d207d6c7c",
+  "candidate_identity": "0f7344aa255b67f4767527b5dd57ef0cec2b10b886194adc48052ab3cdee8929",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},

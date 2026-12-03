@@ -443,6 +443,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
     required double targetZoom,
     required Offset focalPoint,
     double? explicitRotationZ,
+    ({Vector2 pan, double zoom})? origin,
   }) {
     final view = controller.view;
     final renderBox = context.findRenderObject() as RenderBox?;
@@ -457,10 +458,12 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
       final rotationZ = controller.module.dimension == FractalDimension.threeD
           ? rawRotationZ
           : _screenMappingRotationZFor2d(rawRotationZ);
-      final oldWorldDelta = _rotateInv2d(n, rotationZ) / view.zoom;
+      final oldWorldDelta =
+          _rotateInv2d(n, rotationZ) / (origin?.zoom ?? view.zoom);
       final newWorldDelta = _rotateInv2d(n, rotationZ) / zoom;
-      final worldX = view.pan.x + oldWorldDelta.x;
-      final worldY = view.pan.y + oldWorldDelta.y;
+      final originPan = origin?.pan ?? view.pan;
+      final worldX = originPan.x + oldWorldDelta.x;
+      final worldY = originPan.y + oldWorldDelta.y;
       nextPan = Vector2(
         _rubberBand(worldX - newWorldDelta.x, _kPanMin, _kPanMax),
         _rubberBand(worldY - newWorldDelta.y, _kPanMin, _kPanMax),
@@ -477,14 +480,20 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
       FractalController controller, Offset localFocal) {
     // One zoom octave per 100 logical pixels, anchored at the second down.
     final dy = localFocal.dy - _panStartFocalPoint.dy;
-    final targetZoom = (_startZoom * math.pow(2, dy / 100))
-        .clamp(_kMinZoom, _kMaxZoom)
-        .toDouble();
+    // Anchor using the zoom the controller will actually display, including
+    // any stricter module floor.
+    final targetZoom = FractalViewInputBounds.normalizeZoom(
+      candidate: _startZoom * math.pow(2, dy / 100),
+      currentZoom: controller.view.zoom,
+      moduleId: controller.module.id,
+    );
     if (targetZoom == controller.view.zoom) return;
     _applyZoomAroundFocal(
       controller: controller,
       targetZoom: targetZoom,
       focalPoint: _panStartFocalPoint,
+      // Keep the original anchor even if a previous update hit a pan limit.
+      origin: (pan: _startPan, zoom: _startZoom),
     );
   }
 

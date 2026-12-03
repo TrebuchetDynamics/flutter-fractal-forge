@@ -537,6 +537,63 @@ void main() {
       expect(corrections, 1);
     });
 
+    testWidgets('keeps the anchor at the module zoom floor', (tester) async {
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry);
+      addTearDown(controller.dispose);
+      controller.selectModule(registry.byId('cantor_set'), animate: false);
+      controller
+          .updateView(controller.view.copyWith(zoom: .25, pan: Vector2.zero()));
+      var now = DateTime(2026);
+      await tester
+          .pumpWidget(buildTestWidget(controller, gestureClock: () => now));
+      await tester.pumpAndSettle();
+      final surface = find.byType(FractalRenderer);
+      final second = tester.getCenter(surface) + const Offset(60, 0);
+      final n = Vector2(60, 0) / tester.getSize(surface).shortestSide;
+      final world = controller.view.pan + n / controller.view.zoom;
+      await tester.tapAt(second);
+      const gap = Duration(milliseconds: 80);
+      now = now.add(gap);
+      await tester.pump(gap);
+      final drag = await tester.startGesture(second);
+      for (final distance in [-100.0, -125.0]) {
+        await drag.moveTo(second + Offset(0, distance));
+        expect(controller.view.zoom, .2);
+        expect((controller.view.pan + n / controller.view.zoom - world).length,
+            lessThan(1e-9));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('restores the anchor after reversing away from a pan limit',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      addTearDown(controller.dispose);
+      controller
+          .updateView(controller.view.copyWith(zoom: .1, pan: Vector2.zero()));
+      var now = DateTime(2026);
+      await tester
+          .pumpWidget(buildTestWidget(controller, gestureClock: () => now));
+      await tester.pumpAndSettle();
+      final second =
+          tester.getCenter(find.byType(FractalRenderer)) + const Offset(60, 0);
+      final before = controller.view;
+      await tester.tapAt(second);
+      const gap = Duration(milliseconds: 80);
+      now = now.add(gap);
+      await tester.pump(gap);
+      final drag = await tester.startGesture(second);
+      await drag.moveBy(const Offset(0, -150));
+      expect(controller.view.pan.x, -3);
+      await drag.moveTo(second);
+      expect(controller.view.zoom, before.zoom);
+      expect((controller.view.pan - before.pan).length, lessThan(1e-9));
+      await drag.up();
+      await tester.pumpAndSettle();
+    });
+
     for (final delayBeforeDown in [true, false]) {
       testWidgets(
           'a late drag pans (delay before second down: $delayBeforeDown)',

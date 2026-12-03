@@ -264,6 +264,7 @@ const uncertaintyLabIsolatePaths = [
 const oneHandedZoomTask = 'ONE-HANDED-ZOOM-208';
 const oneHandedZoomPaths = [
   'lib/core/services/platform/accessibility_service.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
   'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
   'lib/features/viewer/fractal_viewer_screen.dart',
   'lib/l10n/app_localizations.dart',
