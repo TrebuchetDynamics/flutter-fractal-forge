@@ -95,7 +95,7 @@ void main() {
               'guidelines above would pass vacuously');
       const toolbarNames = {
         'viewerPreviousFractalButton': 'Previous fractal',
-        'viewerPlayButton': 'Play camera loop',
+        'viewerPlayButton': 'Start auto-explore',
         'viewerControlsButton': 'Controls',
         'viewerPaletteButton':
             'Randomize palette. Long press for palette settings',
