@@ -267,6 +267,12 @@ const esFourierDisclaimerPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const uncertaintyPowerIterationTask = 'UNCERTAINTY-POWER-ITERATION-169';
+const uncertaintyPowerIterationPaths = [
+  'lib/features/fourier/lab/fractal_uncertainty_estimator.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const mixRandomActionsTask = 'MIX-RANDOM-ACTIONS-200';
 const mixRandomActionsPaths = [
   'lib/features/viewer/chrome/fractal_view_controls.dart',
@@ -737,6 +743,7 @@ void validateVisualStage(Map stage) {
     polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
     esFourierDisclaimerTask => esFourierDisclaimerPaths,
+    uncertaintyPowerIterationTask => uncertaintyPowerIterationPaths,
     mixRandomActionsTask => mixRandomActionsPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -901,6 +908,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == polyhedralIfsWebIndexTask ||
       stage['task'] == uncertaintyLabIsolateTask ||
       stage['task'] == esFourierDisclaimerTask ||
+      stage['task'] == uncertaintyPowerIterationTask ||
       stage['task'] == mixRandomActionsTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
