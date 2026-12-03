@@ -751,6 +751,51 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    for (final (name, physicalSize, topInset) in const [
+      ('portrait', Size(1080, 2400), 0.0),
+      ('portrait with status bar', Size(1080, 2400), 24.0),
+      ('landscape', Size(2400, 1080), 0.0),
+    ]) {
+      testWidgets('CPU fallback status clears viewer header in $name',
+          (tester) async {
+        const dpr = 2.625;
+        tester.view.devicePixelRatio = dpr;
+        tester.view.physicalSize = physicalSize;
+        tester.view.padding = FakeViewPadding(top: topInset * dpr);
+        tester.view.viewPadding = tester.view.padding;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetPadding);
+        addTearDown(tester.view.resetViewPadding);
+
+        await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
+        await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+        tester.state<NavigatorState>(find.byType(Navigator)).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    const FractalViewerScreen(restoreViewerSession: false),
+              ),
+            );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+
+        final status = find.text('Stable renderer active');
+        expect(status, findsOneWidget);
+        final rect = tester.getRect(status);
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(physicalSize.width / dpr));
+        expect(rect.top, greaterThanOrEqualTo(topInset));
+        expect(rect.bottom, lessThanOrEqualTo(physicalSize.height / dpr));
+        for (final key in ['viewerTitleChip', 'viewerBackToCatalogButton']) {
+          final header = find.byKey(Key(key));
+          expect(header, findsOneWidget);
+          expect(rect.overlaps(tester.getRect(header)), isFalse,
+              reason: 'the renderer status must not overlap $key');
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
     testWidgets('viewer protects system bars with opaque readable surfaces',
         (tester) async {
       tester.view.devicePixelRatio = 1;
