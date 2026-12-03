@@ -1886,7 +1886,7 @@ void main() {
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
       await tester.pumpAndSettle();
-      await tester.longPress(find.byKey(const Key('viewerControlsButton')));
+      await tester.tap(find.byKey(const Key('viewerControlsButton')));
       await tester.pumpAndSettle();
 
       final hud = find.byType(FractalControlsHud);
