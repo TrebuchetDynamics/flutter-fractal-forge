@@ -379,6 +379,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == autoExploreVisibleStopTask ||
           s['task'] == selfAffineCarpetTask ||
           s['task'] == viewerStatusOffsetTask ||
+          s['task'] == gpuHealthInteriorTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
