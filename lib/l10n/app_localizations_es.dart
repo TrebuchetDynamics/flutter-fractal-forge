@@ -905,7 +905,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fourierFiniteDisclaimer =>
-      'Finite numerical experiment—not a mathematical proof.';
+      'Experimento numérico finito, no una demostración matemática.';
 
   @override
   String get fourierUnavailable => 'El análisis de Fourier no está disponible';
