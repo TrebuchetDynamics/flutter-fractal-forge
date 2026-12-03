@@ -249,6 +249,12 @@ const randomCategorySourcePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const polyhedralIfsWebIndexTask = 'POLYHEDRAL-IFS-WEB-INDEX-156';
+const polyhedralIfsWebIndexPaths = [
+  'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const uncertaintyPowerIterationTask = 'UNCERTAINTY-POWER-ITERATION-169';
 const uncertaintyPowerIterationPaths = [
   'lib/features/fourier/lab/fractal_uncertainty_estimator.dart',
@@ -712,6 +718,7 @@ void validateVisualStage(Map stage) {
     contactSheetMemoryTask => contactSheetMemoryPaths,
     exportWorkerExitTask => exportWorkerExitPaths,
     randomCategorySourceTask => randomCategorySourcePaths,
+    polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     uncertaintyPowerIterationTask => uncertaintyPowerIterationPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -873,6 +880,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == contactSheetMemoryTask ||
       stage['task'] == exportWorkerExitTask ||
       stage['task'] == randomCategorySourceTask ||
+      stage['task'] == polyhedralIfsWebIndexTask ||
       stage['task'] == uncertaintyPowerIterationTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

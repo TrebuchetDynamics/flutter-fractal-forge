@@ -274,13 +274,15 @@ SH
   grep -Fq 'repro_root=/tmp/fractal-forge-reproducible' "$REPO_ROOT/scripts/release.sh"
 }
 
-@test "GitLab performs reproducible source builds and official scans" {
+@test "release scripts perform reproducible source builds and official scans" {
   [ "$(cat "$REPO_ROOT/fdroid/flutter.version")" = 3.47.9 ]
   grep -Fq 'scripts/build-fdroid.sh' "$REPO_ROOT/scripts/ci/build.sh"
   grep -Fq -- '--reproducible' "$REPO_ROOT/scripts/ci/build.sh"
   grep -Fq 'scanner --exit-code' "$REPO_ROOT/scripts/ci/fdroid-scan.sh"
   grep -Fq 'base_code * 10 + 3' "$REPO_ROOT/scripts/ci/fdroid-scan.sh"
-  grep -Fq 'release-artifacts/fdroid' "$REPO_ROOT/.gitlab-ci.yml"
-  # Only the isolated, nonpublishing Rust check is authorized on GitHub.
-  [ "$(ls -A "$REPO_ROOT/.github/workflows")" = rust.yml ]
+  # Only nonpublishing checks are authorized on GitHub: the pull request
+  # check and the isolated Rust check. Neither may read a secret.
+  [ "$(ls -A "$REPO_ROOT/.github/workflows" | tr '\n' ' ')" = "flutter.yml rust.yml " ]
+  ! grep -q 'secrets\.' "$REPO_ROOT"/.github/workflows/*.yml
+  grep -Fq 'contents: read' "$REPO_ROOT/.github/workflows/flutter.yml"
 }

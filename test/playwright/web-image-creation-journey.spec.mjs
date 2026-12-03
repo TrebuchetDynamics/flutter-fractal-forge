@@ -337,9 +337,13 @@ test(
     // gesture that used to expose it is gone from the rail.
     const colorScheme = page.getByRole('button', { name: /^Next palette$/i });
     await colorScheme.click();
+    // Session writes are debounced, so an earlier pending write can land
+    // after the click. Wait for the palette edit itself, not for any change.
+    const savedScheme = (state) => JSON.parse(JSON.parse(state)).params.colorScheme;
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem('flutter.viewer_session_v1')))
-      .not.toBe(originalState);
+      .poll(async () => savedScheme(
+        await page.evaluate(() => localStorage.getItem('flutter.viewer_session_v1'))))
+      .not.toBe(savedScheme(originalState));
     const stateBeforeExport = await page.evaluate(() => localStorage.getItem('flutter.viewer_session_v1'));
     const savedViewerState = JSON.parse(JSON.parse(stateBeforeExport));
     expect(savedViewerState.moduleId).toBe(example.moduleId);
