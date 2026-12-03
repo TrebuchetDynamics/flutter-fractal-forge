@@ -12,7 +12,7 @@ void main() {
     double? normalHudHeight,
     double minimumUsableHudHeight = 177,
     double compactRowHeight = 60,
-    double? railTouchTarget,
+    double? railMinimumHeight,
     bool usesCoreChrome = true,
     bool showsCoreChrome = true,
     bool controlsVisible = false,
@@ -28,7 +28,7 @@ void main() {
       normalHudHeight: normalHudHeight ?? viewportHeight * 0.55,
       minimumUsableHudHeight: minimumUsableHudHeight,
       compactRowHeight: compactRowHeight,
-      railTouchTarget: railTouchTarget,
+      railMinimumHeight: railMinimumHeight,
       usesCoreChrome: usesCoreChrome,
       showsCoreChrome: showsCoreChrome,
       controlsVisible: controlsVisible,
@@ -76,11 +76,11 @@ void main() {
   });
 
   test('keeps the rail below a fixed header when one target fits', () {
-    final chrome = layout(viewportHeight: 236, railTouchTarget: 56);
+    final chrome = layout(viewportHeight: 236, railMinimumHeight: 88);
     expect(chrome.header, ViewerChromeSlot.fixed);
     expect(chrome.tools, ViewerChromeSlot.fixed);
-    expect(
-        layout(viewportHeight: 235, railTouchTarget: 56).toolsScrolled, isTrue);
+    expect(layout(viewportHeight: 235, railMinimumHeight: 88).toolsScrolled,
+        isTrue);
   });
 
   group('gates that are not about height', () {
@@ -109,7 +109,8 @@ void main() {
       );
       expect(chrome.tools, ViewerChromeSlot.hidden);
       expect(chrome.hudVisible, isTrue,
-          reason: 'the HUD gate is the catalog family, not the fullscreen flag');
+          reason:
+              'the HUD gate is the catalog family, not the fullscreen flag');
       expect(chrome.header, ViewerChromeSlot.hidden);
     });
 

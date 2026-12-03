@@ -51,7 +51,7 @@ final class ViewerChromeLayout {
     required double normalHudHeight,
     required double minimumUsableHudHeight,
     required double compactRowHeight,
-    double? railTouchTarget,
+    double? railMinimumHeight,
     double autoExplorePillHeight = 0,
     required bool usesCoreChrome,
     required bool showsCoreChrome,
@@ -65,13 +65,11 @@ final class ViewerChromeLayout {
         ? math.max(0.0, viewportHeight - topInset)
         : normalHudHeight;
 
-    // A fixed rail needs one target plus its 32px of padding and, when
-    // exploring, room for the pill row below it. The horizontal toolbar
-    // retains its existing clearance for the status pill.
-    final minimumToolsHeight = railTouchTarget == null
+    // The rail only needs to fit one target and the controls below it;
+    // additional tools scroll. Keep the bottom row's existing clearance.
+    final minimumToolsHeight = railMinimumHeight == null
         ? compactRowHeight + 40 + autoExplorePillHeight
-        : railTouchTarget +
-            32 +
+        : railMinimumHeight +
             (autoExplorePillHeight == 0
                 ? 0
                 : autoExplorePillHeight + 2 * ViewerOverlaySlots.statusPadding);

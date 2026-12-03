@@ -176,9 +176,16 @@ async function expandMathDetails(page) {
 }
 
 async function exportHdPng(page, testInfo, moduleName, { transparent = false, observe } = {}) {
-  // Export lives in the Save & share sheet, not in the Tools menu.
-  await page.getByRole('button', { name: /^(Save & share|Guardar y compartir)$/i })
-    .evaluate((node) => node.click());
+  // Tools provides keyboard access to the full Save & share sheet.
+  await openViewerMore(page);
+  const saveAndShare = page.getByRole('button', { name: /^(Save & share|Guardar y compartir)$/i });
+  const viewport = page.viewportSize();
+  for (let i = 0; i < 10 && !(await saveAndShare.isVisible()); i++) {
+    await page.mouse.move(viewport.width / 2, viewport.height - 130);
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(200);
+  }
+  await saveAndShare.evaluate((node) => node.click());
   await page.getByRole('button', { name: /^(Export|Exportar)$/i }).click();
 
   const dialog = page.getByLabel(/^(Dialog|Cuadro de diálogo)$/);
@@ -186,7 +193,6 @@ async function exportHdPng(page, testInfo, moduleName, { transparent = false, ob
   await page.getByRole('button', { name: /customize|personalizar/i }).click();
   const hd = page.getByRole('checkbox', { name: /^HD \(1280[×x]720\)/ });
   // On a narrow, large-text viewport the size options start below the fold.
-  const viewport = page.viewportSize();
   for (let i = 0; i < 10 && (await hd.count()) === 0; i++) {
     await page.mouse.move(viewport.width / 2, viewport.height / 2);
     await page.mouse.wheel(0, 300);

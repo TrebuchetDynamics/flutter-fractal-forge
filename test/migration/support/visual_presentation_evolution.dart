@@ -332,6 +332,39 @@ const viewerToolsEffectStatePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const playStartsAutoExploreTask = 'PLAY-STARTS-AUTO-EXPLORE-199';
+const playStartsAutoExplorePaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const oneHandedZoomTask = 'ONE-HANDED-ZOOM-208';
+const oneHandedZoomPaths = [
+  'lib/core/services/platform/accessibility_service.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerQuickSaveTask = 'VIEWER-QUICK-SAVE-206';
+const viewerQuickSavePaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/features/viewer/export/viewer_export_actions.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const shortLandscapeLayoutTask = 'SHORT-LANDSCAPE-LAYOUT-210';
 const shortLandscapeLayoutPaths = [
   'lib/features/viewer/chrome/fractal_view_controls.dart',
@@ -809,6 +842,9 @@ void validateVisualStage(Map stage) {
     viewerStatusOffsetTask => viewerStatusOffsetPaths,
     gpuHealthInteriorTask => gpuHealthInteriorPaths,
     viewerToolsEffectStateTask => viewerToolsEffectStatePaths,
+    playStartsAutoExploreTask => playStartsAutoExplorePaths,
+    oneHandedZoomTask => oneHandedZoomPaths,
+    viewerQuickSaveTask => viewerQuickSavePaths,
     shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -982,6 +1018,9 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerStatusOffsetTask ||
       stage['task'] == gpuHealthInteriorTask ||
       stage['task'] == viewerToolsEffectStateTask ||
+      stage['task'] == playStartsAutoExploreTask ||
+      stage['task'] == oneHandedZoomTask ||
+      stage['task'] == viewerQuickSaveTask ||
       stage['task'] == shortLandscapeLayoutTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

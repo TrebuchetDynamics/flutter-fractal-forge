@@ -160,6 +160,7 @@ const _secondaryKeys = [
   'viewerFourierFab',
   'viewerTextOverlayFab',
   'viewerFullscreenButton',
+  'viewerSaveShareOptions',
 ];
 
 Finder _key(String key) => find.byKey(ValueKey(key));
@@ -924,7 +925,7 @@ void main() {
       final labels = locale.languageCode == 'en'
           ? const {
               'viewerPreviousFractalButton': 'Previous fractal',
-              'viewerPlayButton': 'Play camera loop',
+              'viewerPlayButton': 'Start auto-explore',
               'viewerControlsButton': 'Controls',
               'viewerPaletteButton':
                   'Randomize palette. Long press for palette settings',
@@ -932,7 +933,7 @@ void main() {
             }
           : const {
               'viewerPreviousFractalButton': 'Fractal anterior',
-              'viewerPlayButton': 'Reproducir bucle de cámara',
+              'viewerPlayButton': 'Iniciar auto-exploración',
               'viewerControlsButton': 'Controles',
               'viewerPaletteButton':
                   'Aleatorizar paleta. Mantén presionado para ajustes de paleta',
