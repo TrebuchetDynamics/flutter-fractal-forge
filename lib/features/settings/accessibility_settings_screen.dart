@@ -11,6 +11,7 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 /// - High contrast mode
 /// - Reduced motion
 /// - Large touch targets
+/// - On-screen zoom buttons
 ///
 /// Settings are persisted and take effect immediately.
 class AccessibilitySettingsScreen extends StatelessWidget {
@@ -74,6 +75,16 @@ class AccessibilitySettingsScreen extends StatelessWidget {
               subtitle: l10n.accessibilityLargeTargetsHint,
               value: accessibility.largeTargetsEnabled,
               onChanged: (value) => accessibility.setLargeTargets(value),
+            ),
+
+            const SizedBox(height: AppSpacing.md),
+
+            _SettingTile(
+              icon: Icons.zoom_in,
+              title: l10n.accessibilityZoomButtons,
+              subtitle: l10n.accessibilityZoomButtonsHint,
+              value: accessibility.zoomButtonsEnabled,
+              onChanged: accessibility.setZoomButtons,
             ),
 
             const SizedBox(height: AppSpacing.xxl),

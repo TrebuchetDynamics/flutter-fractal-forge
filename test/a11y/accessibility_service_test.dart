@@ -534,6 +534,32 @@ void main() {
       expect(service.reducedMotionEnabled, isTrue);
     });
 
+    test('zoom buttons default off and persist when toggled', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final service = AccessibilityService(prefs);
+      addTearDown(service.dispose);
+      expect(service.zoomButtonsEnabled, isFalse);
+      await service.setZoomButtons(true);
+      final restored = await AccessibilityService.create();
+      addTearDown(restored.dispose);
+      expect(restored.zoomButtonsEnabled, isTrue);
+      expect(prefs.getBool('accessibility_zoom_buttons'), isTrue);
+      await restored.setZoomButtons(false);
+      expect(prefs.getBool('accessibility_zoom_buttons'), isFalse);
+    });
+
+    test('malformed zoom buttons preference is off and can be repaired',
+        () async {
+      SharedPreferences.setMockInitialValues(
+          {'accessibility_zoom_buttons': 'true'});
+      final prefs = await SharedPreferences.getInstance();
+      final service = AccessibilityService(prefs);
+      addTearDown(service.dispose);
+      expect(service.zoomButtonsEnabled, isFalse);
+      await service.setZoomButtons(true);
+      expect(prefs.getBool('accessibility_zoom_buttons'), isTrue);
+    });
+
     test('constructor restores persisted large targets value', () async {
       SharedPreferences.setMockInitialValues({
         'accessibility_large_targets': true,
