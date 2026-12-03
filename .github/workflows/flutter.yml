@@ -40,7 +40,10 @@ jobs:
         shell: bash
         # The physical events oracle test refuses a shared TMPDIR: it wants
         # a private one (mode 0700).
+        # dart_test.yaml keeps one test file at a time for local runs. The
+        # runner has four cores, so this step runs four files at a time.
         run: |
           export TMPDIR="$RUNNER_TEMP/private-tmp"
           mkdir -m 700 -p "$TMPDIR"
-          flutter test --no-pub
+          nproc
+          flutter test --no-pub --concurrency=4
