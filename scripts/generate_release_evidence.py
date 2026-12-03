@@ -213,6 +213,8 @@ def generate(args: argparse.Namespace) -> None:
             raise ValueError("--evidence must use NAME=PATH") from error
         if not name or not name.replace("-", "").replace("_", "").isalnum():
             raise ValueError(f"invalid evidence name: {name!r}")
+        if name in extra_evidence:
+            raise ValueError(f"duplicate evidence name: {name!r}")
         source_input = Path(source_value)
         if source_input.is_symlink():
             raise ValueError(

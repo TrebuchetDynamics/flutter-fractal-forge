@@ -925,10 +925,15 @@ stage_website() {
   need wrangler
 
   if [[ "${GITLAB_CI:-}" == true ]]; then
-    local archive="$ARTIFACT_DIR/fractal-forge-web-v$(release_version).tar.gz"
-    "$SCRIPT_DIR/generate_release_evidence.py" --list-assets \
-      "$ARTIFACT_DIR/evidence/release-manifest.json" --version "$(release_version)" \
-      --build-number "$(release_build_number)" --commit "$(git rev-parse HEAD)" >/dev/null
+    local archive="$ARTIFACT_DIR/fractal-forge-web-v$(release_version).tar.gz" assets_output archive_path
+    assets_output="$(
+      "$SCRIPT_DIR/generate_release_evidence.py" --list-assets \
+        "$ARTIFACT_DIR/evidence/release-manifest.json" --version "$(release_version)" \
+        --build-number "$(release_build_number)" --commit "$(git rev-parse HEAD)"
+    )" || die "Could not verify release manifest for website deployment"
+    archive_path="$(realpath "$archive")" || die "Could not resolve web archive path: $archive"
+    grep -Fxq -- "$archive_path" <<< "$assets_output" ||
+      die "Web archive is not listed in the release manifest: $archive"
     verify_artifact_provenance "$archive" "$(release_version)" "$(release_build_number)" "$(git rev-parse HEAD)"
     mkdir -p build/web
     tar -xzf "$archive" -C build/web
