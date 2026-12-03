@@ -574,6 +574,7 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                           module: widget.entry.module,
                           category: widget.entry.category,
                           layout: thumbnailLayout,
+                          showApproximateLabel: !widget.miniatures,
                           shimmerController: widget.shimmerController,
                         ),
                         if (widget.miniatures)
@@ -1115,6 +1116,7 @@ class _PreviewThumbnail extends StatefulWidget {
   final FractalModule module;
   final String category;
   final CatalogThumbnailLayout layout;
+  final bool showApproximateLabel;
   final _GlobalShimmerController? shimmerController;
 
   const _PreviewThumbnail({
@@ -1122,6 +1124,7 @@ class _PreviewThumbnail extends StatefulWidget {
     required this.module,
     required this.category,
     required this.layout,
+    this.showApproximateLabel = true,
     this.shimmerController,
   });
 
@@ -1442,7 +1445,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                   ),
 
                 // "Preview approximate" label
-                if (isApproximate)
+                if (isApproximate && widget.showApproximateLabel)
                   Positioned(
                     bottom: 4,
                     left: 4,
