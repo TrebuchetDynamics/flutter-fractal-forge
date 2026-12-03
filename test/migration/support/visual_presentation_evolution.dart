@@ -375,6 +375,18 @@ const mixRandomActionsPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const portraitViewFramingTask = 'PORTRAIT-VIEW-FRAMING-202';
+const portraitViewFramingPaths = [
+  'lib/core/controllers/fractal_controller.dart',
+  'lib/core/models/fractal_view_state.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/navigation/viewer_interactions.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
 const controlsNextParameterPaths = [
   'lib/features/viewer/chrome/fractal_controls_hud.dart',
@@ -857,6 +869,7 @@ void validateVisualStage(Map stage) {
     oneHandedZoomTask => oneHandedZoomPaths,
     viewerQuickSaveTask => viewerQuickSavePaths,
     mixRandomActionsTask => mixRandomActionsPaths,
+    portraitViewFramingTask => portraitViewFramingPaths,
     controlsNextParameterTask => controlsNextParameterPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1034,6 +1047,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == oneHandedZoomTask ||
       stage['task'] == viewerQuickSaveTask ||
       stage['task'] == mixRandomActionsTask ||
+      stage['task'] == portraitViewFramingTask ||
       stage['task'] == controlsNextParameterTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

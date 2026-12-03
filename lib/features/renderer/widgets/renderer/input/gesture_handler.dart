@@ -1220,11 +1220,11 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         ),
       ],
     ).then((value) {
-      if (value == null) return;
+      if (!mounted || value == null) return;
 
       switch (value) {
         case 'reset':
-          controller.resetView();
+          (widget.onResetView ?? controller.resetView)();
           HapticFeedback.mediumImpact();
           break;
         case 'controls':

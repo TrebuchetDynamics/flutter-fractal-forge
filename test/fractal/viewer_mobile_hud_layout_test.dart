@@ -215,6 +215,27 @@ void main() {
     expect(harness.controller.params, params);
   });
 
+  testWidgets('stepping while dragging leaves the next parameter unchanged',
+      (tester) async {
+    harness.controller.selectModule(harness.registry.byId('julia'));
+    await pumpSelected(tester, size: const Size(411, 914));
+    final iterations = harness.controller.params['iterations'];
+    final bailout = harness.controller.params['bailout'];
+    final drag = await tester
+        .startGesture(tester.getCenter(find.byType(Slider)), pointer: 11);
+    await drag.moveBy(const Offset(40, 0));
+    await tester.pumpAndSettle();
+    expect(harness.controller.params['iterations'], isNot(iterations));
+
+    await tester.tap(find.byTooltip('Next parameter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bailout'), findsOneWidget);
+    await drag.moveBy(const Offset(40, 0));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(harness.controller.params['bailout'], bailout);
+  });
+
   testWidgets('an editor with only one slider row has no step buttons',
       (tester) async {
     final julia = harness.registry.byId('julia');

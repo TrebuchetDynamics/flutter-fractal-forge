@@ -94,11 +94,17 @@ class ControlsHudMetrics {
 /// - Animated slide-in/out
 class FractalControlsHud extends StatefulWidget {
   final VoidCallback? onClose;
+  final VoidCallback? onResetView;
   final Widget? content;
   final Widget? leading;
 
-  const FractalControlsHud(
-      {super.key, this.onClose, this.content, this.leading});
+  const FractalControlsHud({
+    super.key,
+    this.onClose,
+    this.onResetView,
+    this.content,
+    this.leading,
+  });
 
   @override
   State<FractalControlsHud> createState() => _FractalControlsHudState();
@@ -317,7 +323,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
                 Builder(builder: build),
               // Quick action buttons row
               _ActionButtonsRow(
-                onResetView: controller.resetView,
+                onResetView: widget.onResetView ?? controller.resetView,
                 onResetParams: controller.resetParams,
                 onRandomize: () {
                   HapticFeedback.mediumImpact();
@@ -482,6 +488,9 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: _CompactHudSliderRow(
+            // End an in-flight drag when stepping; keep the buttons mounted
+            // so their keyboard focus survives the selection change.
+            sliderKey: stepButtons.isEmpty ? null : ValueKey(param.id),
             label: param.label(l10n),
             value: plan.value,
             min: plan.min,
@@ -555,6 +564,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
 
 /// A compact HUD slider row with label on left, value on right.
 class _CompactHudSliderRow extends StatelessWidget {
+  final Key? sliderKey;
   final String label;
   final double value;
   final double min;
@@ -566,6 +576,7 @@ class _CompactHudSliderRow extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   const _CompactHudSliderRow({
+    this.sliderKey,
     required this.label,
     required this.value,
     required this.min,
@@ -613,6 +624,7 @@ class _CompactHudSliderRow extends StatelessWidget {
           child: SizedBox(
             height: ControlsHudMetrics.of(context).touchTarget,
             child: Slider(
+              key: sliderKey,
               value: value.clamp(min, max),
               min: min,
               max: max,
