@@ -98,6 +98,46 @@ void main() {
       expect(find.byKey(const Key('catalogPinnedFilterBar')), findsOneWidget);
     });
 
+    for (final portrait in [true, false]) {
+      testWidgets(
+          'Apollonian catalog open and reset in '
+          '${portrait ? 'portrait' : 'landscape'}', (tester) async {
+        tester.view.devicePixelRatio = 2.625;
+        tester.view.physicalSize =
+            portrait ? const Size(1080, 2400) : const Size(2400, 1080);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+        await showSearch(tester);
+        await tester.enterText(
+            find.byKey(const Key('catalogSearchField')), 'Apollonian Sphere');
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
+        final card = moduleCard('apollonian_sphere_packing_3d');
+        expect(card.hitTestable(), findsOneWidget);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+        expect(find.byType(FractalViewerScreen), findsOneWidget);
+        expect(controller.module.id, 'apollonian_sphere_packing_3d');
+
+        final defaultView = controller.module.defaultPreset.view;
+        final expectedZoom = portrait ? 0.55 * 1080 / 2400 : 0.55;
+        expect(controller.view.zoom, closeTo(expectedZoom, 1e-6));
+        expect(controller.view.pan, defaultView.pan);
+        expect(controller.view.rotation, defaultView.rotation);
+
+        controller.updateZoom(1.5);
+        controller.updateRotation(defaultView.rotation * 2);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, closeTo(expectedZoom, 1e-6));
+        expect(controller.view.pan, defaultView.pan);
+        expect(controller.view.rotation, defaultView.rotation);
+      });
+    }
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
