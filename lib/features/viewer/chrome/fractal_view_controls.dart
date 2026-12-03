@@ -22,6 +22,7 @@ class FractalViewControls extends StatelessWidget {
   final bool looperPlaying;
   final bool looperAvailable;
   final bool canGoPreviousFractal;
+  final bool canGoNextFractal;
   final bool fourierEnabled;
   final bool textOverlayEnabled;
   final bool showFractalReport;
@@ -41,6 +42,7 @@ class FractalViewControls extends StatelessWidget {
     required this.looperPlaying,
     this.looperAvailable = true,
     this.canGoPreviousFractal = false,
+    this.canGoNextFractal = false,
     required this.fourierEnabled,
     required this.textOverlayEnabled,
     this.showFractalReport = false,
@@ -215,6 +217,7 @@ class FractalViewControls extends StatelessWidget {
       tiny: tiny,
       short: short,
       canGoPreviousFractal: canGoPreviousFractal,
+      canGoNextFractal: canGoNextFractal,
       looperPlaying: looperPlaying,
       looperAvailable: looperAvailable,
       kaleidoscopeEnabled: kaleidoscopeEnabled,

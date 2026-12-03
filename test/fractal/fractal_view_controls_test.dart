@@ -48,6 +48,8 @@ Future<bool> _pumpControls(
   VoidCallback? onOpenPalettePicker,
   VoidCallback? onRandomizePalette,
   VoidCallback? onPreviousFractal,
+  VoidCallback? onNextFractal,
+  bool canGoNextFractal = false,
   VoidCallback? onOpenRandomFractal,
   VoidCallback? onOpenControls,
   VoidCallback? onRandomizeParams,
@@ -88,6 +90,7 @@ Future<bool> _pumpControls(
           (controller) => FractalViewControls(
             fabController: controller,
             canGoPreviousFractal: true,
+            canGoNextFractal: canGoNextFractal,
             isExporting: isExporting,
             kaleidoscopeEnabled: kaleidoscopeEnabled,
             kaleidoscopeSectors: kaleidoscopeSectors,
@@ -118,6 +121,7 @@ Future<bool> _pumpControls(
                 editTextOverlay: onEditTextOverlay ?? () {},
                 randomizePalette: onRandomizePalette ?? () {},
                 previousFractal: onPreviousFractal ?? () {},
+                nextFractal: onNextFractal,
               ),
               share: ViewerShareCommands(
                 openExport: onOpenExport ?? () {},
@@ -157,6 +161,7 @@ const _secondaryKeys = [
   'viewerKaleidoscopeFab',
   'viewerFourierFab',
   'viewerTextOverlayFab',
+  'viewerRedoButton',
   'viewerFullscreenButton',
 ];
 
@@ -647,7 +652,7 @@ void main() {
         final l10n =
             AppLocalizations.of(tester.element(_key('viewerFabColumn')))!;
         for (final label in [
-          l10n.viewerBackCompact,
+          l10n.viewerUndo,
           l10n.viewerPlayCompact,
           l10n.viewerEditCompact,
           l10n.viewerColorCompact,
@@ -735,7 +740,11 @@ void main() {
   testWidgets(
       'More tab order retains secondary shortcuts and scrolls to fullscreen',
       (tester) async {
-    await _pumpControls(tester, isExporting: false, onOpenWallpaper: () {});
+    await _pumpControls(tester,
+        isExporting: false,
+        canGoNextFractal: true,
+        onNextFractal: () {},
+        onOpenWallpaper: () {});
     await _focus(tester, 'viewerEditParametersAction');
     final menuTools = tester
         .widgetList<FloatingActionButtonWidget>(find.descendant(
@@ -757,6 +766,7 @@ void main() {
           'viewerFourierFabOptions',
           'viewerTextOverlayFab',
           'viewerTextOverlayFabOptions',
+          'viewerRedoButton',
           'viewerFullscreenButton'
         ]));
     for (final key in menuTools.skip(1)) {
@@ -823,6 +833,42 @@ void main() {
   });
 
   for (final locale in const [Locale('en'), Locale('es')]) {
+    testWidgets('Redo requires forward history ${locale.languageCode}',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      const key = 'viewerRedoButton';
+      final label = locale.languageCode == 'en' ? 'Redo' : 'Rehacer';
+      var calls = 0;
+      for (final canGoNext in [false, true]) {
+        await _pumpControls(tester,
+            locale: locale,
+            isExporting: false,
+            canGoNextFractal: canGoNext,
+            onNextFractal: () => calls++,
+            onOpenWallpaper: () {});
+        expect(_key(key), findsNothing);
+        final redo = await _reveal(tester, key);
+        final button = tester.widget<FloatingActionButtonWidget>(redo);
+        expect(button.icon, Icons.redo_rounded);
+        expect(button.tooltip, label);
+        expect(
+            find.descendant(of: redo, matching: find.bySemanticsLabel(label)),
+            findsOneWidget);
+        if (canGoNext) {
+          expect(button.onPressed, isNotNull);
+          await tester.tap(redo);
+          await tester.pumpAndSettle();
+          expect(calls, 1);
+        } else {
+          expect(button.onPressed, isNull);
+          expect(calls, 0);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+        }
+      }
+      semantics.dispose();
+    });
+
     testWidgets(
         'primary and secondary screen-reader labels ${locale.languageCode}',
         (tester) async {
@@ -832,7 +878,7 @@ void main() {
           locale: locale, isExporting: false, onOpenWallpaper: () {});
       final labels = locale.languageCode == 'en'
           ? const {
-              'viewerPreviousFractalButton': 'Previous fractal',
+              'viewerPreviousFractalButton': 'Undo',
               'viewerPlayButton': 'Play camera loop',
               'viewerControlsButton': 'Randomize parameters',
               'viewerPaletteButton':
@@ -840,7 +886,7 @@ void main() {
               'viewerRandomFractalFab': 'Random Fractal',
             }
           : const {
-              'viewerPreviousFractalButton': 'Fractal anterior',
+              'viewerPreviousFractalButton': 'Deshacer',
               'viewerPlayButton': 'Reproducir bucle de cámara',
               'viewerControlsButton': 'Aleatorizar parámetros',
               'viewerPaletteButton':

@@ -3408,5 +3408,47 @@ void main() {
       historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
     });
+
+    testWidgets('Redo in Tools restores the view left by Undo', (tester) async {
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+      historyProvider.cancelPendingRecord();
+      final first = controller.module.id;
+
+      controller.selectModule(registry.byId('julia'), animate: false);
+      controller.updateParam('iterations', 444);
+      controller.updateView(controller.view.copyWith(
+        pan: Vector2(0.125, -0.75),
+        zoom: 12,
+        rotation: Vector3(0.1, 0.2, 0.3),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 600));
+      historyProvider.cancelPendingRecord();
+      final second = controller.module.id;
+      final params = Map.of(controller.params);
+      final view = controller.view;
+      expect(second, isNot(first));
+
+      await tester
+          .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(controller.module.id, first);
+
+      final redo = await revealMoreAction(tester, 'viewerRedoButton');
+      await tester.tap(redo);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(controller.module.id, second);
+      expect(controller.params, params);
+      expect(controller.view.pan, view.pan);
+      expect(controller.view.zoom, view.zoom);
+      expect(controller.view.rotation, view.rotation);
+      historyProvider.cancelPendingRecord();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 }

@@ -4017,12 +4017,6 @@ abstract class AppLocalizations {
   /// **'Palette'**
   String get hudPalette;
 
-  /// No description provided for @hudPreviousFractal.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous fractal'**
-  String get hudPreviousFractal;
-
   /// No description provided for @hudKaleidoscope.
   ///
   /// In en, this message translates to:
@@ -4689,11 +4683,17 @@ abstract class AppLocalizations {
   /// **'Formula details'**
   String get viewerFormulaDetails;
 
-  /// No description provided for @viewerBackCompact.
+  /// No description provided for @viewerUndo.
   ///
   /// In en, this message translates to:
-  /// **'Back'**
-  String get viewerBackCompact;
+  /// **'Undo'**
+  String get viewerUndo;
+
+  /// No description provided for @viewerRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get viewerRedo;
 
   /// No description provided for @viewerPlayCompact.
   ///

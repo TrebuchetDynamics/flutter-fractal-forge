@@ -1453,6 +1453,20 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     HapticService.light();
   }
 
+  void _goToNextFractal(BuildContext context) {
+    final history = context.read<HistoryProvider?>();
+    if (history == null || !history.canGoForward) return;
+    _looperController?.stop();
+    _autoExploreService?.stop();
+    final controller = _activeController(context);
+    history.replayForward(controller,
+        shouldCommit: () =>
+            mounted &&
+            (ModalRoute.of(this.context)?.isCurrent ?? true) &&
+            identical(_activeController(this.context), controller));
+    HapticService.light();
+  }
+
   void _openRandomCategories(BuildContext context) {
     _looperController?.stop();
     final l10n = AppLocalizations.of(context)!;
@@ -1880,6 +1894,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         canGoPreviousFractal:
                             context.watch<HistoryProvider?>()?.canGoBack ??
                                 false,
+                        canGoNextFractal:
+                            context.watch<HistoryProvider?>()?.canGoForward ??
+                                false,
                         fourierEnabled: _fourierEnabled,
                         textOverlayEnabled: _textOverlay.enabled,
                         showFractalReport: !kIsWeb &&
@@ -1941,6 +1958,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             randomizePalette: () => _randomizePalette(context),
                             previousFractal: () =>
                                 _goToPreviousFractal(context),
+                            nextFractal: () => _goToNextFractal(context),
                             openRandomCategories: () =>
                                 _openRandomCategories(context),
                           ),
