@@ -2,6 +2,75 @@ import 'dart:math';
 
 import 'package:flutter_fractals/features/renderer/policy/precision_ladder_policy.dart';
 
+/// A row-major frame sample with one brightness value in [0, 1] per cell.
+class AutoExploreFrameSample {
+  static const double uniformVarianceThreshold = 0.0001;
+  static const int _regionSize = 4;
+  // Summing the same brightness values in a different order can round the
+  // variance differently. Treat differences at that scale as ties.
+  static const double _varianceTieTolerance = 1e-14;
+
+  final int width;
+  final int height;
+  final List<double> brightness;
+
+  AutoExploreFrameSample({
+    required this.width,
+    required this.height,
+    required List<double> brightness,
+  })  : assert(width > 0 && height > 0),
+        assert(brightness.length == width * height),
+        brightness = List.unmodifiable(brightness);
+
+  bool get isUniform =>
+      _variance(0, 0, width, height) < uniformVarianceThreshold;
+
+  /// The most detailed region's centre, in shorter-side units from frame centre.
+  /// Positive y points down, as in the renderer's 2D gesture mapping.
+  ({double x, double y})? detailTarget() {
+    if (isUniform) return null;
+
+    var bestScore = -1.0;
+    var bestDistance = double.infinity;
+    ({double x, double y})? best;
+    final scale = min(width, height);
+    for (var top = 0; top < height; top += _regionSize) {
+      final bottom = min(top + _regionSize, height);
+      for (var left = 0; left < width; left += _regionSize) {
+        final right = min(left + _regionSize, width);
+        final score = _variance(left, top, right, bottom);
+        final x = (left + right - width) / 2;
+        final y = (top + bottom - height) / 2;
+        final distance = x * x + y * y;
+        final scoreDelta = score - bestScore;
+        if (scoreDelta > _varianceTieTolerance ||
+            (scoreDelta.abs() <= _varianceTieTolerance &&
+                distance < bestDistance)) {
+          bestScore = score;
+          bestDistance = distance;
+          best = (x: x / scale, y: y / scale);
+        }
+      }
+    }
+    return best;
+  }
+
+  double _variance(int left, int top, int right, int bottom) {
+    var sum = 0.0;
+    var sumSquares = 0.0;
+    final count = (right - left) * (bottom - top);
+    for (var y = top; y < bottom; y++) {
+      for (var x = left; x < right; x++) {
+        final value = brightness[y * width + x];
+        sum += value;
+        sumSquares += value * value;
+      }
+    }
+    final mean = sum / count;
+    return max(0.0, sumSquares / count - mean * mean);
+  }
+}
+
 /// Auto-zoom configuration.
 class AutoExploreConfig {
   static const double defaultMinZoom = 0.2;
