@@ -1,33 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_control_status.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 
-/// One viewer tool identity. Placement lives in [ViewerToolLayout]; behaviour
-/// comes from [ViewerCommands]; presentation is resolved by [resolveViewerTool].
-///
-/// A tool is declared once here and rendered by both the rail and the More
-/// sheet, so the same action cannot drift between surfaces.
-enum ViewerTool {
-  previous,
-  play,
-  controls,
-  palette,
-  randomFractal,
-  saveShare,
-  randomOptions,
-  randomParams,
-  autoExplore,
-  colorCycle,
-  kaleidoscope,
-  fourier,
-  textOverlay,
-  fullscreen,
-  report,
-  export,
-  shareLink,
-  shareImage,
-  wallpaper,
-}
+export 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart'
+    show ViewerTool;
 
 /// Where a tool appears.
 enum ViewerToolSurface { rail, saveShare, more }
@@ -37,14 +14,7 @@ enum ViewerToolSection { exploreAnimate, visualEffects, viewReport }
 
 /// Placement: the single declaration of which tool appears where, in what order.
 abstract final class ViewerToolLayout {
-  static const rail = <ViewerTool>[
-    ViewerTool.previous,
-    ViewerTool.play,
-    ViewerTool.controls,
-    ViewerTool.palette,
-    ViewerTool.randomFractal,
-    ViewerTool.saveShare,
-  ];
+  static const rail = RendererSettingsService.defaultViewerToolOrder;
 
   static const saveShare = <ViewerTool>[
     ViewerTool.export,

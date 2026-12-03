@@ -31,6 +31,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
   double _lastRotation = 0.0;
 
   // Gesture anchors so interactions feel 1:1 with fingers.
+  double _dragSensitivity = RendererSettingsService.defaultDragSensitivity;
   double _startZoom = 1.0;
   Vector2 _startPan = Vector2.zero();
   Offset _startFocalPoint = Offset.zero;
@@ -219,6 +220,9 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
       return;
     }
 
+    // Scale fling travel without changing the physical velocity threshold or
+    // decay, using the same sensitivity captured for the drag.
+    final displacement = step.displacement * _dragSensitivity;
     if (module.dimension == FractalDimension.threeD) {
       final renderBox = context.findRenderObject() as RenderBox?;
       final size = renderBox?.size;
@@ -232,9 +236,9 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
           rotation: _bounded3DRotation(
             view.rotation +
                 Vector3(
-                    -step.displacement.dy * radiansPerPixelY,
+                    -displacement.dy * radiansPerPixelY,
                     module.horizontalOrbitSign *
-                        step.displacement.dx *
+                        displacement.dx *
                         radiansPerPixelX,
                     0),
           ),
@@ -250,7 +254,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
           ? 1.0
           : math.max(1.0, math.min(size.width, size.height));
       final worldDelta = _screenDeltaToWorldDelta(
-        deltaPx: step.displacement,
+        deltaPx: displacement,
         scalePx: scalePx,
         rotationZ: _screenMappingRotationZFor2d(view.rotation.z),
         zoom: view.zoom,
@@ -299,6 +303,9 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         ? renderBox.globalToLocal(details.focalPoint)
         : details.focalPoint;
 
+    _dragSensitivity =
+        context.read<RendererSettingsService?>()?.dragSensitivity ??
+            RendererSettingsService.defaultDragSensitivity;
     _startZoom = controller.view.zoom;
     _startPan = controller.view.pan;
     _startFocalPoint = localFocal;
@@ -485,6 +492,7 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         _singlePanDeltaAccepted = true;
       }
 
+      panDelta *= _dragSensitivity;
       if (module.dimension == FractalDimension.threeD) {
         if (!rotationLocked) {
           final radiansPerPixelX =
@@ -764,6 +772,10 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
   }
 
   void _triggerDoubleTapAt(Offset? localPosition) {
+    if (context.read<RendererSettingsService?>()?.doubleTapZoomEnabled ==
+        false) {
+      return;
+    }
     final now = widget.gestureClock();
     final last = _lastDoubleTapTriggeredAt;
     if (last != null && now.difference(last).inMilliseconds < 120) {

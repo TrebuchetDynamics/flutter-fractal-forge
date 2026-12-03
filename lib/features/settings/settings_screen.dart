@@ -9,6 +9,7 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_fractals/shared/widgets/app_feedback_snack_bar.dart';
 import 'package:flutter_fractals/features/settings/accessibility_settings_screen.dart';
+import 'package:flutter_fractals/features/settings/controls_settings_screen.dart';
 import 'package:flutter_fractals/features/formulas/frm_formula_screen.dart';
 
 /// Main settings screen with navigation to accessibility and other options.
@@ -60,6 +61,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const AccessibilitySettingsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _SettingsTile(
+                      icon: Icons.tune_rounded,
+                      title: l10n.controlsTitle,
+                      subtitle: l10n.settingsControlsSubtitle,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ControlsSettingsScreen(),
                           ),
                         );
                       },

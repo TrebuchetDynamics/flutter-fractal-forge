@@ -489,6 +489,9 @@ void main() {
             '9c5e65894fd164774228fe278b37007a7cc604e3e8eed6d2e05a6a3c7882db1e',
         'test/migration/support/visual_presentation_evolution.dart':
             '0cdbb662905521af1ca7b7190e097a74e24e72bb2154e51f74fddad229ddc974',
+        // The live rail is now bound by CONTROLS-SETTINGS-205.
+        'lib/features/viewer/chrome/fractal_view_controls.dart':
+            '0125434af85691248780a4949d72a11596c72255b5eafb48730365b022974a78',
         // #96 hides the camera loop for the exact ant; keep the #31 hash.
         'lib/features/viewer/chrome/viewer_tools.dart':
             '590b91a22ba371147ecbd7d1f596c5692d10febfae067d1378743dc9e68b6c37',
@@ -699,6 +702,9 @@ void main() {
             '130d18a56639d9e1f65eb25a6cbdf5593ee4df8126a4df0b6992f3aadb6f1242',
         'lib/features/renderer/widgets/renderer/fractal_renderer.dart':
             '3a70c4b712befe36f08181d5dbc2ecf80a9ca7557b8564bf227f52c4adc1cb7a',
+        // The live gesture handler is now bound by CONTROLS-SETTINGS-205.
+        'lib/features/renderer/widgets/renderer/input/gesture_handler.dart':
+            'd90916fb6e16c51572680f960e971e1283b3621047362f3522981ae9b69dd240',
         'lib/features/viewer/diagnostics/viewer_gpu_health.dart':
             '42e7e59ed45c3a3da26aecdbc3be1117bfc7a81e7157023459762cef3088303f',
         'lib/core/controllers/fractal_controller.dart':

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
@@ -53,6 +54,9 @@ class FractalViewControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final mq = MediaQuery.of(context);
+    final settings = context.watch<RendererSettingsService?>();
+    final rail = settings?.viewerToolOrder ?? ViewerToolLayout.rail;
+    final hidden = settings?.hiddenViewerTools ?? const <ViewerTool>{};
     // A single row keeps the scene visible; enlarged labels scroll horizontally.
     final horizontalMargin =
         compactViewport ? 0.0 : (mq.size.width < 480 ? 8.0 : 16.0);
@@ -109,8 +113,9 @@ class FractalViewControls extends StatelessWidget {
                       short: false,
                     );
                     final buttons = [
-                      for (final (index, tool) in ViewerToolLayout.rail.indexed)
-                        if (viewerToolVisible(tool, toolContext))
+                      for (final (index, tool) in rail.indexed)
+                        if (!hidden.contains(tool) &&
+                            viewerToolVisible(tool, toolContext))
                           _railTool(tool, toolContext, index, showLabel: true),
                       _ViewerTool(
                         toolKey: const ValueKey('viewerToolsButton'),

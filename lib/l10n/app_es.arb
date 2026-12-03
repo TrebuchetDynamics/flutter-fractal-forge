@@ -893,6 +893,13 @@
   "palettePickerSubtitle": "Elige una paleta para este render.",
 
   "settingsAccessibilitySubtitle": "Alto contraste, movimiento reducido, objetivos grandes",
+  "settingsControlsSubtitle": "Ajusta los gestos táctiles y las herramientas del visor",
+  "controlsDragSensitivity": "Sensibilidad de arrastre",
+  "controlsDragSensitivityValue": "{factor}×",
+  "controlsDoubleTapZoom": "Zoom con doble toque",
+  "controlsViewerToolbar": "Herramientas del visor",
+  "controlsMoveToolUp": "Subir {tool}",
+  "controlsMoveToolDown": "Bajar {tool}",
   "settingsPaletteSubtitle": "Personaliza las paletas de color",
   "settingsFormulaLab": "Laboratorio de fórmulas",
   "settingsFormulaLabSubtitle": "Escribe y previsualiza fórmulas FRM personalizadas",
