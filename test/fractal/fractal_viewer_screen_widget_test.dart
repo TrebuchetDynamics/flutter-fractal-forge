@@ -1823,7 +1823,8 @@ void main() {
       final autoExplore =
           await revealMoreAction(tester, 'viewerAutoExploreButton');
       expect(autoExplore, findsOneWidget);
-      expect(find.byTooltip('Start auto-explore'), findsOneWidget);
+      expect(tester.widget<FloatingActionButtonWidget>(autoExplore).tooltip,
+          'Start auto-explore');
       expect(
         tester.getRect(autoExplore).overlaps(
               tester.getRect(find.text('Mandelbrot')),
@@ -1873,15 +1874,16 @@ void main() {
                 .flagsCollection
                 .isLiveRegion,
             isTrue);
-        final pauseLabel = find.bySemanticsLabel(l10n.tooltipPauseExplore);
-        expect(pauseLabel, findsOneWidget);
+        final pauseSemantics = tester.getSemantics(stop).getSemanticsData();
+        expect(pauseSemantics.label, l10n.tooltipPauseExplore);
+        expect(pauseSemantics.hasAction(SemanticsAction.tap), isTrue);
         expect(
-            tester
-                .getSemantics(pauseLabel)
-                .getSemanticsData()
-                .hasAction(SemanticsAction.tap),
-            isTrue);
-        expect(find.byTooltip(l10n.tooltipPauseExplore), findsOneWidget);
+          find.descendant(
+            of: pill,
+            matching: find.byTooltip(l10n.tooltipPauseExplore),
+          ),
+          findsOneWidget,
+        );
         expect(stop.hitTestable(), findsOneWidget);
         final target = largeTargets ? 56.0 : 48.0;
         expect(tester.getSize(stop).width, greaterThanOrEqualTo(target));
@@ -2446,9 +2448,9 @@ void main() {
     });
 
     Future<void> buildLoop(WidgetTester tester) async {
-      // Play opens the editor when no plan exists; capture two poses.
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
+      expect(find.byType(LooperSheet), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
       controller.updateZoom(3);
       await tester.pump();
@@ -3365,9 +3367,8 @@ void main() {
       expect(service.isExploring, isTrue);
       expect(service.isPaused, isFalse);
 
-      // With no plan yet, Play opens the looper sheet; auto-explore keeps
-      // running behind it.
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      // Auto-explore keeps running behind the editor until preview begins.
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       final looper =
@@ -3405,7 +3406,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
       controller.updateZoom(2);
@@ -3451,7 +3452,7 @@ void main() {
       );
       await tester.pumpWidget(buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
 
       looper = tester.widget<LooperSheet>(find.byType(LooperSheet)).controller;
@@ -3759,37 +3760,86 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
+    testWidgets('Play starts and pauses auto-explore when no loop is saved',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final play = find.byKey(const ValueKey('viewerPlayButton'));
+      final service = tester.element(play).read<AutoExploreService>();
+      final initialZoom = controller.view.zoom;
+
+      await tester.tap(play);
+      await tester.pump();
+      expect(find.byType(LooperSheet), findsNothing);
+      expect(service.isExploring, isTrue);
+      expect(service.isPaused, isFalse);
+      var button = tester.widget<FloatingActionButtonWidget>(play);
+      expect(button.icon, Icons.pause_rounded);
+      expect(button.tooltip, 'Pause auto-explore');
+      expect(button.selected, isTrue);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.view.zoom, greaterThan(initialZoom));
+
+      await tester.tap(play);
+      await tester.pump();
+      expect(service.isPaused, isTrue);
+      button = tester.widget<FloatingActionButtonWidget>(play);
+      expect(button.icon, Icons.play_arrow_rounded);
+      expect(button.tooltip, 'Start auto-explore');
+      expect(button.selected, isFalse);
+      final pausedZoom = controller.view.zoom;
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.view.zoom, pausedZoom);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('Play resumes auto-explore from a temporary yield',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final play = find.byKey(const ValueKey('viewerPlayButton'));
+      final service = tester.element(play).read<AutoExploreService>();
+      service.start();
+      service.onUserInteractionStart();
+      await tester.pump();
+      expect(tester.widget<FloatingActionButtonWidget>(play).tooltip, 'Resume');
+
+      await tester.tap(play);
+      await tester.pump();
+      expect(service.pausedByUserCorrection, isFalse);
+      expect(service.isPaused, isFalse);
+      expect(tester.widget<FloatingActionButtonWidget>(play).tooltip,
+          'Pause auto-explore');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('Play runs the camera looper and long press edits it',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
       final play = find.byKey(const ValueKey('viewerPlayButton'));
+      final service = tester.element(play).read<AutoExploreService>();
       final module = controller.module.id;
-      expect(
-          tester.widget<FloatingActionButtonWidget>(play).onPressed, isNotNull);
-
-      // Without a saved plan, Play opens the editor instead of doing nothing.
-      await tester.tap(play);
-      await tester.pumpAndSettle();
-      expect(find.byType(LooperSheet), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
-      controller.updateZoom(3);
+      await buildLoop(tester);
+      service.start();
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('looperSetBButton')));
-      await tester.pump();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      expect(service.isPaused, isFalse);
+      expect(tester.widget<FloatingActionButtonWidget>(play).tooltip,
+          'Play camera loop');
 
       final before = controller.view.zoom;
       await tester.tap(play);
       await tester.pump();
+      expect(service.isPaused, isTrue);
+      final active = tester.widget<FloatingActionButtonWidget>(play);
+      expect(active.icon, Icons.pause_rounded);
+      expect(active.tooltip, 'Pause camera loop');
       await tester.pump(const Duration(seconds: 1));
       expect(controller.module.id, module);
       expect(controller.view.zoom, isNot(closeTo(before, 1e-6)));
-      expect(tester.widget<FloatingActionButtonWidget>(play).icon,
-          Icons.pause_rounded);
 
       await tester.tap(play);
       await tester.pump();
