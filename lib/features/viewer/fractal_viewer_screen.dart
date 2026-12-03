@@ -20,7 +20,6 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
-import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
@@ -1153,24 +1152,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   Uri _shareUriFor(FractalController controller) {
-    return DeepLinkService.buildWebUri(
+    return buildViewerShareUri(
       moduleId: controller.module.id,
       params: controller.params,
       view: controller.view,
-      transparentBackground: controller.transparentBackground,
-      rotationLocked: controller.rotationLocked,
-      glowEnabled: controller.glowEnabled,
-      glowSigma: controller.glowSigma,
-      glowIntensity: controller.glowIntensity,
-      fluidModeEnabled: controller.fluidModeEnabled,
-      fluidStrength: controller.fluidStrength,
-      kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-      kaleidoscopeSectors: controller.kaleidoscopeSectors,
-      kaleidoscopeMirror: controller.kaleidoscopeMirror,
-      kaleidoscopeRotation: controller.kaleidoscopeRotation,
-      kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
-      includeDefaults: true,
-      readable: kIsWeb,
+      controller: controller,
     );
   }
 

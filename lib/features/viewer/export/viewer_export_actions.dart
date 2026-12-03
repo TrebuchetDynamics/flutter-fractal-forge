@@ -142,6 +142,13 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     });
 
     try {
+      final shareUri = buildViewerShareUri(
+        moduleId: controller.module.id,
+        params: originalParams,
+        view: originalView,
+        controller: controller,
+        transparentBackground: originalTransparency,
+      );
       final (galleryCopyFailed, shareFailed) =
           await _exportService.coordinator.run<(bool, bool)>(
         ExportKind.looper,
@@ -190,21 +197,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
               saved.file,
               text: ViewerShareCaption.build(
                 fractalName: controller.module.displayName(l10n),
-                shareUrl: DeepLinkService.buildWebUri(
-                  moduleId: controller.module.id,
-                  params: originalParams,
-                  view: originalView,
-                  transparentBackground: originalTransparency,
-                  rotationLocked: controller.rotationLocked,
-                  glowEnabled: controller.glowEnabled,
-                  glowSigma: controller.glowSigma,
-                  glowIntensity: controller.glowIntensity,
-                  kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-                  kaleidoscopeSectors: controller.kaleidoscopeSectors,
-                  kaleidoscopeMirror: controller.kaleidoscopeMirror,
-                  kaleidoscopeRotation: controller.kaleidoscopeRotation,
-                  kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
-                ).toString(),
+                shareUrl: shareUri.toString(),
               ),
             );
             token.throwIfCancelled();
@@ -461,20 +454,12 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     final exportModule = numberWallCapture?.module ?? controller.module;
     final exportParams = numberWallCapture?.params ?? controller.params;
     final exportView = numberWallCapture?.view ?? controller.view;
-    final exportShareUrl = DeepLinkService.buildWebUri(
+    final exportShareUrl = buildViewerShareUri(
       moduleId: exportModule.id,
       params: exportParams,
       view: exportView,
+      controller: controller,
       transparentBackground: options.transparentBackground,
-      rotationLocked: controller.rotationLocked,
-      glowEnabled: controller.glowEnabled,
-      glowSigma: controller.glowSigma,
-      glowIntensity: controller.glowIntensity,
-      kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-      kaleidoscopeSectors: controller.kaleidoscopeSectors,
-      kaleidoscopeMirror: controller.kaleidoscopeMirror,
-      kaleidoscopeRotation: controller.kaleidoscopeRotation,
-      kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
     ).toString();
     String shareCaption() => ViewerShareCaption.build(
           fractalName: exportModule.displayName(l10n),

@@ -131,6 +131,53 @@ void main() {
           locale: const Locale('en'),
         );
 
+    testWidgets('a second link resets all omitted visual settings',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(
+        tester,
+        'type=mandelbrot&transparent=true&rotationLocked=true'
+        '&glowEnabled=true&glowSigma=1.5&glowIntensity=0.5'
+        '&fluidModeEnabled=true&fluidStrength=1.4'
+        '&kaleidoscopeEnabled=true&kaleidoscopeSectors=12'
+        '&kaleidoscopeMirror=false&kaleidoscopeRotation=0.25'
+        '&kaleidoscopeMirrorMode=2',
+      );
+      final viewer = find.byType(FractalViewerScreen);
+      final controller = tester.element(viewer).read<FractalController>();
+      expect(controller.transparentBackground, isTrue);
+      expect(controller.rotationLocked, isTrue);
+      expect(controller.glowEnabled, isTrue);
+      expect(controller.glowSigma, 1.5);
+      expect(controller.glowIntensity, 0.5);
+      expect(controller.fluidModeEnabled, isTrue);
+      expect(controller.fluidStrength, 1.4);
+      expect(controller.kaleidoscopeEnabled, isTrue);
+      expect(controller.kaleidoscopeSectors, 12);
+      expect(controller.kaleidoscopeMirror, isFalse);
+      expect(controller.kaleidoscopeRotation, 0.25);
+      expect(controller.kaleidoscopeMirrorMode, 2);
+
+      await deliverLink(tester, 't=mandelbrot');
+      expect(
+          tester.element(viewer).read<FractalController>(), same(controller));
+      expect(controller.glowEnabled, isFalse);
+      expect(controller.transparentBackground, isFalse);
+      expect(controller.rotationLocked, isFalse);
+      expect(controller.glowSigma, 1.0);
+      expect(controller.glowIntensity, 0.35);
+      expect(controller.fluidModeEnabled, isFalse);
+      expect(controller.fluidStrength, 1.0);
+      expect(controller.kaleidoscopeEnabled, isFalse);
+      expect(controller.kaleidoscopeSectors, 8);
+      expect(controller.kaleidoscopeMirror, isTrue);
+      expect(controller.kaleidoscopeRotation, 0.0);
+      expect(controller.kaleidoscopeMirrorMode, 0);
+    });
+
     testWidgets('repeated platform links reuse the Home-owned viewer',
         (tester) async {
       final links = await platformLinks();
