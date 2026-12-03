@@ -340,6 +340,16 @@ const playStartsAutoExplorePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const catalogDefaultFramingTask = 'CATALOG-DEFAULT-FRAMING-232';
+const catalogDefaultFramingPaths = [
+  'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
+  'lib/core/modules/fractals/mandelbox_module.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only Barnsley Fern and Mandelbox default view fields; no named presets.
+const _catalogDefaultFramingDeltaHash =
+    'a2e304aa5db1d7086c902a36dac38777c162d9507fee8e0cdea043655b66cc5f';
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -810,6 +820,7 @@ void validateVisualStage(Map stage) {
     gpuHealthInteriorTask => gpuHealthInteriorPaths,
     viewerToolsEffectStateTask => viewerToolsEffectStatePaths,
     playStartsAutoExploreTask => playStartsAutoExplorePaths,
+    catalogDefaultFramingTask => catalogDefaultFramingPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -984,6 +995,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerToolsEffectStateTask ||
       stage['task'] == playStartsAutoExploreTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
+  final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -1083,6 +1095,7 @@ void validateVisualStage(Map stage) {
     };
     if (maintenance ||
         offsetDefaultViews ||
+        catalogDefaultFraming ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -1140,6 +1153,9 @@ void validateVisualStage(Map stage) {
   } else if (offsetDefaultViews) {
     visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
         'unapproved offset default view semantic deltas');
+  } else if (catalogDefaultFraming) {
+    visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
+        'unapproved catalog default framing semantic deltas');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -1779,6 +1795,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
           stage['task'] == langtonAntTask ||
               stage['task'] == langtonAntPlaybackTask ||
               stage['task'] == offsetDefaultViewsTask ||
+              stage['task'] == catalogDefaultFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),

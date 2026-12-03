@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
-import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -1264,16 +1263,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final controller = context.read<FractalController>();
     controller.selectModule(module, animate: false);
     controller.applyPreset(module.defaultPreset);
-    final viewOverride =
-        heroTag == null ? null : CatalogThumbnailCache.viewOverrideFor(heroTag);
-    if (viewOverride != null) {
-      final pan = controller.view.pan
-        ..setValues(viewOverride.centerX, viewOverride.centerY);
-      controller.updateView(burningShipDegreeView(
-        module.id,
-        controller.view.copyWith(pan: pan, zoom: viewOverride.zoom),
-      ));
-    }
     final normalDuration =
         heroTag != null ? AppAnimations.slow : AppAnimations.normal;
     final duration = context

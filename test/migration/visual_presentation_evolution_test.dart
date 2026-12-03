@@ -295,6 +295,30 @@ void main() {
     expect(() => validateVisualStage(tampered), throwsStateError);
   });
 
+  test('catalog framing binds only its sources and exact default views', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage =
+        stages.singleWhere((s) => s['task'] == catalogDefaultFramingTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], playStartsAutoExploreTask);
+    expect(stage['compiled_artifacts'], isEmpty);
+    final changed = <String>{};
+    for (final record in (stage['binding_maps'] as Map).values) {
+      final before = record['before'] as Map;
+      final after = record['after'] as Map;
+      expect(after.keys.toSet(), before.keys.toSet());
+      changed.addAll(
+          before.keys.cast<String>().where((p) => before[p] != after[p]));
+    }
+    expect(changed, catalogDefaultFramingPaths.toSet());
+
+    final tampered = copy(stage);
+    final delta = (tampered['semantic_deltas']['presets'] as List).first;
+    delta['path'] =
+        (delta['path'] as String).replaceFirst('/default/', '/built_in/0/');
+    seal(tampered);
+    expect(() => validateVisualStage(tampered), throwsStateError);
+  });
+
   test('fold budget is a source-only successor to the Apollonian fix', () {
     final stages = orderedVisualStages(readVisualStages());
     final stage =
