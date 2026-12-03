@@ -3410,11 +3410,14 @@ void main() {
     });
 
     testWidgets('Redo in Tools restores the view left by Undo', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      // An unrelated export lease must not suppress new history entries here.
+      await tester.pumpWidget(buildTestWidget(
+        exportService: ExportService(coordinator: ExportCoordinator()),
+      ));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 600));
-      historyProvider.cancelPendingRecord();
       final first = controller.module.id;
+      expect(historyProvider.historyCount, 1);
 
       controller.selectModule(registry.byId('julia'), animate: false);
       controller.updateParam('iterations', 444);
@@ -3426,27 +3429,34 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump(const Duration(milliseconds: 600));
-      historyProvider.cancelPendingRecord();
       final second = controller.module.id;
       final params = Map.of(controller.params);
-      final view = controller.view;
-      expect(second, isNot(first));
+      final pan = Vector2.copy(controller.view.pan);
+      final zoom = controller.view.zoom;
+      final rotation = Vector3.copy(controller.view.rotation);
+      expect(second, 'julia');
+      expect(historyProvider.historyCount, 2);
+      expect(historyProvider.canGoForward, isFalse);
 
       await tester
           .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       expect(controller.module.id, first);
+      expect(historyProvider.canGoForward, isTrue);
 
       final redo = await revealMoreAction(tester, 'viewerRedoButton');
+      expect(tester.widget<FloatingActionButtonWidget>(redo).onPressed,
+          isNotNull);
       await tester.tap(redo);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       expect(controller.module.id, second);
       expect(controller.params, params);
-      expect(controller.view.pan, view.pan);
-      expect(controller.view.zoom, view.zoom);
-      expect(controller.view.rotation, view.rotation);
+      expect(controller.view.pan, pan);
+      expect(controller.view.zoom, zoom);
+      expect(controller.view.rotation, rotation);
+      expect(historyProvider.canGoForward, isFalse);
       historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
     });
