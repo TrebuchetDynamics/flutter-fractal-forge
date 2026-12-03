@@ -664,6 +664,21 @@ class _ControlledReplayController extends FractalController {
   }
 }
 
+Future<void> pumpAutoExploreMotion(
+    WidgetTester tester, AutoExploreService service) async {
+  // A real viewer samples the painted boundary before starting a leg.
+  // Let the raster read and byte conversion finish outside fake time.
+  for (var attempt = 0;
+      attempt < 50 && !service.debugHasPendingAnimation;
+      attempt++) {
+    await tester.pump(const Duration(milliseconds: 32));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+  await tester.pump(const Duration(milliseconds: 32));
+}
+
 void main() {
   group('FractalViewerScreen', () {
     late ModuleRegistry registry;
@@ -2091,13 +2106,14 @@ void main() {
       expect(pill, findsOneWidget);
       expect(tester.getRect(zoomOut).overlaps(tester.getRect(pill)), isFalse);
       expect(zoomOut.hitTestable(), findsOneWidget);
+      await pumpAutoExploreMotion(tester, service);
       final zoom = controller.view.zoom;
       expect(service.debugHasPendingAnimation, isTrue);
       await tester.tap(zoomOut);
       expect(controller.view.zoom, closeTo(zoom / 1.2, 1e-9));
       expect(service.debugHasPendingAnimation, isFalse,
           reason: 'The button cancels the leg planned at the old zoom');
-      await tester.pump(const Duration(milliseconds: 1));
+      await pumpAutoExploreMotion(tester, service);
       expect(service.debugHasPendingAnimation, isTrue);
       expect(find.byKey(exploreStop).hitTestable(), findsOneWidget);
     });
@@ -2379,7 +2395,7 @@ void main() {
       service.speed = 2;
       await tester
           .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
-      await tester.pump(const Duration(milliseconds: 32));
+      await pumpAutoExploreMotion(tester, service);
       expect(service.debugHasPendingAnimation, isTrue);
 
       var writes = 0;
@@ -2405,7 +2421,7 @@ void main() {
 
       await tester
           .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
-      await tester.pump(const Duration(milliseconds: 32));
+      await pumpAutoExploreMotion(tester, service);
       expect(writes, greaterThan(0));
       expect(service.isPaused, isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -2434,7 +2450,7 @@ void main() {
             await revealMoreAction(tester, 'viewerAutoExploreButton');
         final service = tester.element(button).read<AutoExploreService?>()!;
         await tester.tap(button);
-        await tester.pump(const Duration(milliseconds: 32));
+        await pumpAutoExploreMotion(tester, service);
         await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -2462,6 +2478,7 @@ void main() {
         }
         expect(exportService.coordinator.isBusy, isFalse);
         if (visibility == 'visible') {
+          await pumpAutoExploreMotion(tester, service);
           expect(writes, greaterThan(0));
           expect(service.isPaused, isFalse);
         } else {
@@ -2478,7 +2495,7 @@ void main() {
           expect(writes, 0);
           await tester
               .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
-          await tester.pump(const Duration(milliseconds: 32));
+          await pumpAutoExploreMotion(tester, service);
           expect(writes, greaterThan(0));
         }
         controller.removeListener(recordWrite);
@@ -4082,8 +4099,9 @@ void main() {
       expect(button.icon, Icons.pause_rounded);
       expect(button.tooltip, 'Pause auto-explore');
       expect(button.selected, isTrue);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(controller.view.zoom, greaterThan(initialZoom));
+      await pumpAutoExploreMotion(tester, service);
+      // Flat frames can start with a zoom-out leg instead.
+      expect(controller.view.zoom, isNot(initialZoom));
 
       await tester.tap(play);
       await tester.pump();
