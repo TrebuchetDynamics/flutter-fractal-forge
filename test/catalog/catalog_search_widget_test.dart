@@ -321,6 +321,23 @@ void main() {
     expect(prefs.getStringList('catalog_recent_ids'), ['core.mandelbrot']);
   });
 
+  testWidgets('Opening a module unfocuses search without clearing the query',
+      (tester) async {
+    await pumpCatalog(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    await tester.enterText(field, 'Mandelbrot');
+    await tester.pump(const Duration(milliseconds: 300));
+    final search = tester.widget<TextField>(field);
+    expect(search.focusNode!.hasFocus, isTrue);
+
+    await tester.tap(find.byKey(const Key('catalogModuleCard_core.mandelbrot')));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(Duration.zero);
+    });
+    expect(search.focusNode!.hasFocus, isFalse);
+    expect(search.controller!.text, 'Mandelbrot');
+  });
+
   testWidgets('Catalog renders category chips in a separate rail',
       (tester) async {
     await pumpCatalog(tester);
