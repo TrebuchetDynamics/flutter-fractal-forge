@@ -441,7 +441,7 @@
         "path": "lib/features/viewer/fractal_viewer_screen.dart",
         "symbol": "_FractalViewerScreenState._openRandomCategories"
       },
-      "setup": "viewer long-press viewerRandomFractalFab",
+      "setup": "viewer long-press viewerRandomFractalFab \u2192 randomOption_categories",
       "component_setup_mode": "shipping-action-or-public-seam",
       "browser": {
         "available": true,

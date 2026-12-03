@@ -706,6 +706,8 @@ void main() {
             '130d18a56639d9e1f65eb25a6cbdf5593ee4df8126a4df0b6992f3aadb6f1242',
         'lib/features/renderer/widgets/renderer/fractal_renderer.dart':
             '3a70c4b712befe36f08181d5dbc2ecf80a9ca7557b8564bf227f52c4adc1cb7a',
+        'lib/features/renderer/widgets/renderer/input/gesture_handler.dart':
+            'd90916fb6e16c51572680f960e971e1283b3621047362f3522981ae9b69dd240',
         'lib/features/viewer/diagnostics/gpu_health_probe.dart':
             '083dbc1a21ef53276d0986f6a0c5e886e425b84c0787ec6cab822d59ba3f208f',
         'lib/features/viewer/diagnostics/viewer_gpu_health.dart':

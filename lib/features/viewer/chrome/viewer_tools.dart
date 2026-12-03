@@ -14,8 +14,8 @@ enum ViewerTool {
   palette,
   randomFractal,
   saveShare,
+  saveShareOptions,
   randomOptions,
-  randomParams,
   autoExplore,
   colorCycle,
   kaleidoscope,
@@ -56,7 +56,6 @@ abstract final class ViewerToolLayout {
   static const moreSections = <ViewerToolSection, List<ViewerTool>>{
     ViewerToolSection.exploreAnimate: [
       ViewerTool.randomOptions,
-      ViewerTool.randomParams,
       ViewerTool.autoExplore,
     ],
     ViewerToolSection.visualEffects: [
@@ -67,6 +66,7 @@ abstract final class ViewerToolLayout {
     ],
     ViewerToolSection.viewReport: [
       ViewerTool.fullscreen,
+      ViewerTool.saveShareOptions,
       ViewerTool.report,
     ],
   };
@@ -79,8 +79,8 @@ abstract final class ViewerToolLayout {
         ViewerTool.palette => 'viewerPaletteButton',
         ViewerTool.randomFractal => 'viewerRandomFractalFab',
         ViewerTool.saveShare => 'viewerSaveShareButton',
+        ViewerTool.saveShareOptions => 'viewerSaveShareOptions',
         ViewerTool.randomOptions => 'viewerRandomOptionsAction',
-        ViewerTool.randomParams => 'viewerRandomParamsButton',
         ViewerTool.autoExplore => 'viewerAutoExploreButton',
         ViewerTool.colorCycle => 'viewerColorCycleButton',
         ViewerTool.kaleidoscope => 'viewerKaleidoscopeFab',
@@ -158,6 +158,7 @@ class ViewerShareCommands {
     required this.shareImage,
     required this.reportFractal,
     required this.openWallpaper,
+    this.quickSave,
   });
 
   final VoidCallback openExport;
@@ -165,6 +166,7 @@ class ViewerShareCommands {
   final VoidCallback shareImage;
   final VoidCallback reportFractal;
   final VoidCallback openWallpaper;
+  final VoidCallback? quickSave;
 }
 
 /// The viewer's command seam. Callers supply three groups; the HUD resolves a
@@ -365,14 +367,23 @@ ViewerToolPresentation resolveViewerTool(
         semanticLabel: l10n.tooltipRandomFractal,
         caption: l10n.viewerMixCompact,
         onPressed: gated(commands.presentation.openRandomFractal),
-        onLongPress: gated(commands.presentation.openRandomCategories ??
-            context.onShowRandomOptions),
+        onLongPress: gated(context.onShowRandomOptions),
       );
     case ViewerTool.saveShare:
+      final quickSave = commands.share.quickSave;
+      return ViewerToolPresentation(
+        icon: Icons.ios_share_rounded,
+        semanticLabel: quickSave == null
+            ? l10n.viewerActionSectionSaveShare
+            : l10n.tooltipQuickSaveWithOptions,
+        caption: l10n.viewerSaveCompact,
+        onPressed: gated(quickSave ?? context.onShowSaveShare),
+        onLongPress: quickSave == null ? null : gated(context.onShowSaveShare),
+      );
+    case ViewerTool.saveShareOptions:
       return ViewerToolPresentation(
         icon: Icons.ios_share_rounded,
         semanticLabel: l10n.viewerActionSectionSaveShare,
-        caption: l10n.viewerSaveCompact,
         onPressed: gated(context.onShowSaveShare),
       );
     case ViewerTool.randomOptions:
@@ -381,16 +392,6 @@ ViewerToolPresentation resolveViewerTool(
         semanticLabel: l10n.randomOptionsTitle,
         caption: tiny ? l10n.viewerActionSettingsRandomCompact : null,
         onPressed: gated(context.onShowRandomOptions),
-      );
-    case ViewerTool.randomParams:
-      return ViewerToolPresentation(
-        icon: Icons.tune_rounded,
-        semanticLabel: l10n.tooltipRandomizeWithControls,
-        caption: l10n.randomize,
-        settingsLabel: l10n.viewerActionSettingsControls,
-        settingsCaption: tiny ? l10n.controlsTitle : null,
-        onPressed: gated(commands.presentation.randomizeParams),
-        onLongPress: gated(commands.presentation.openControls),
       );
     case ViewerTool.autoExplore:
       final status = context.autoExploreStatus!;
