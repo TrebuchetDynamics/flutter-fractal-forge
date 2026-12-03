@@ -404,7 +404,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
       // Initialize auto-explore service
       _autoExploreService?.dispose();
-      _autoExploreService = AutoExploreService(controller: controller)
+      _autoExploreService = AutoExploreService(
+        controller: controller,
+        frameSampler: _sampleAutoExploreFrame,
+      )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
       _looperController?.removeListener(_onLooperChanged);
@@ -1147,6 +1150,49 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return _fractalKeyA;
   }
 
+  Future<AutoExploreFrameSample?> _sampleAutoExploreFrame() async {
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+
+    final boundary = _activeBoundaryKey().currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary ||
+        !boundary.hasSize ||
+        boundary.size.isEmpty) {
+      return null;
+    }
+
+    final size = boundary.size;
+    final pixelRatio = math.min(1.0, 32 / size.longestSide);
+    // OffsetLayer rounds up. Only score fully covered cells so transparent
+    // padding along a fractional edge cannot make a flat frame look detailed.
+    final width = (size.width * pixelRatio).floor();
+    final height = (size.height * pixelRatio).floor();
+    if (width == 0 || height == 0) return null;
+
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    try {
+      if (!mounted || !_appVisible || isNavigationBlocked) return null;
+      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (rgba == null || !mounted || !_appVisible || isNavigationBlocked) {
+        return null;
+      }
+      return AutoExploreFrameSample(
+        width: width,
+        height: height,
+        brightness: List.generate(width * height, (i) {
+          final offset = ((i ~/ width) * image.width + i % width) * 4;
+          return (0.2126 * rgba.getUint8(offset) +
+                  0.7152 * rgba.getUint8(offset + 1) +
+                  0.0722 * rgba.getUint8(offset + 2)) /
+              255;
+        }),
+      );
+    } finally {
+      image.dispose();
+    }
+  }
+
   void _resetView(FractalController controller) {
     // The capture boundary may not exist yet while a shader is loading.
     final viewport = _activeBoundaryKey().currentContext?.size ??
@@ -1585,15 +1631,28 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             // space for wider tiles rather than shrinking the palette names.
             final bottomInset = math.max(
                 media.viewPadding.bottom, media.systemGestureInsets.bottom);
-            final compactPortrait = isPortrait &&
-                maxSheetHeight - math.max(AppSpacing.xl, bottomInset) < 196;
-            final compactHeader = compactPortrait ||
+            final contentHeight =
+                math.min(maxSheetHeight, constraints.maxHeight) -
+                    math.max(AppSpacing.xl, bottomInset);
+            // Keep the title and Close at their normal size; in the tightest
+            // sheets, let the subtitle ellipsize and give the names more width.
+            final tightHeight = contentHeight <
+                (isPortrait ? 20 + 130 * labelScale : 160 + 50 * labelScale);
+            final compactPortrait = isPortrait && contentHeight < 196;
+            final compactHeader = tightHeight ||
+                compactPortrait ||
                 (!isPortrait && constraints.maxHeight <= 360 && labelScale > 1);
             final rowTopPadding = compactHeader ? 0.0 : AppSpacing.sm;
-            final tileWidth = math.min(
-              (compactPortrait ? 192 : 140) * math.max(1.0, labelScale),
-              constraints.maxWidth - AppSpacing.md * 2 - AppSpacing.sm,
-            );
+            final maxTileWidth =
+                constraints.maxWidth - AppSpacing.md * 2 - AppSpacing.sm;
+            final tileWidth = tightHeight
+                ? maxTileWidth
+                : math.min(
+                    (compactPortrait ? 192 : 140) * math.max(1.0, labelScale),
+                    maxTileWidth,
+                  );
+            final tileVerticalPadding = tightHeight ? AppSpacing.xs : 8.0;
+            final labelGap = tightHeight ? AppSpacing.xs : AppSpacing.sm;
             final labelStyle = AppTypography.labelSmall.copyWith(
               fontSize: 12,
               height: compactHeader ? 1.0 : 1.2,
@@ -1609,7 +1668,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               labelHeight = math.max(labelHeight, painter.height);
               painter.dispose();
             }
-            final tileHeight = 16 + 56 + 8 + labelHeight.ceilToDouble();
+            final tileHeight = 2 * tileVerticalPadding +
+                56 +
+                labelGap +
+                labelHeight.ceilToDouble();
             final itemExtent = tileWidth + AppSpacing.sm;
             // Move the strip only as far as needed to reveal the selected tile.
             // Count both side insets and the trailing gap, just like the list.
@@ -1628,6 +1690,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   title: l10n.paramColorScheme,
                   subtitle: l10n.palettePickerSubtitle,
                   onClose: () => Navigator.of(context).pop(),
+                  compact: tightHeight,
                 );
                 final theme = Theme.of(context);
                 return ConstrainedBox(
@@ -1636,6 +1699,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   ),
                   child: AppBottomSheet(
                     maxHeightFactor: 1.0,
+                    showHandle: !tightHeight,
                     children: [
                       if (compactHeader)
                         Theme(
@@ -1685,6 +1749,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                         'paletteChoice${option.value}'),
                                     label: option.label(l10n),
                                     labelStyle: labelStyle,
+                                    compact: tightHeight,
                                     value: option.value,
                                     showPreview: moduleId != 'mandelbox' &&
                                         !(moduleId == 'mandelbulb' &&
@@ -2583,6 +2648,7 @@ class _TextOverlayEditorSheetState extends State<_TextOverlayEditorSheet> {
 class _PaletteChoiceTile extends StatelessWidget {
   final String label;
   final TextStyle labelStyle;
+  final bool compact;
   final Object value;
   final bool showPreview;
   final bool selected;
@@ -2592,6 +2658,7 @@ class _PaletteChoiceTile extends StatelessWidget {
     super.key,
     required this.label,
     required this.labelStyle,
+    required this.compact,
     required this.value,
     required this.showPreview,
     required this.selected,
@@ -2618,7 +2685,8 @@ class _PaletteChoiceTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: AnimatedContainer(
               duration: AppAnimations.fast,
-              padding: const EdgeInsets.all(6),
+              padding: EdgeInsets.symmetric(
+                  horizontal: 6, vertical: compact ? 2 : 6),
               decoration: BoxDecoration(
                 color: selected
                     ? colorScheme.primaryContainer
@@ -2656,7 +2724,8 @@ class _PaletteChoiceTile extends StatelessWidget {
                           // A capped sheet lets the swatch yield height to text.
                           Positioned.fill(
                             child: Padding(
-                              padding: const EdgeInsets.only(top: 4, right: 4),
+                              padding: EdgeInsets.only(
+                                  top: compact ? 0 : 4, right: 4),
                               child: Align(
                                 alignment: Alignment.topRight,
                                 child: FittedBox(
@@ -2679,7 +2748,7 @@ class _PaletteChoiceTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? AppSpacing.xs : AppSpacing.sm),
                   Text(
                     label,
                     textAlign: TextAlign.center,

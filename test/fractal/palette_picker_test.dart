@@ -312,24 +312,35 @@ void main() {
 
     for (final locale in const [Locale('en'), Locale('es')]) {
       for (final size in const [
+        Size(320, 480),
         Size(320, 568),
         Size(411, 914),
+        Size(568, 320),
         Size(1280, 720)
       ]) {
         for (final scale in [1.0, 2.0, 3.0]) {
           testWidgets(
-              'full palette labels fit ${size.width}px ${scale}x $locale',
+              'full palette labels fit ${size.width}x${size.height} ${scale}x $locale',
               (tester) async {
             tester.view.devicePixelRatio = 1;
             tester.view.physicalSize = size;
-            if (size.width == 320) {
-              tester.view.viewPadding = const FakeViewPadding(bottom: 34);
-              tester.view.padding = tester.view.viewPadding;
-            }
+            tester.view.viewPadding = switch (size) {
+              const Size(320, 480) =>
+                const FakeViewPadding(top: 24, bottom: 48),
+              const Size(320, 568) => const FakeViewPadding(bottom: 34),
+              const Size(568, 320) =>
+                const FakeViewPadding(left: 30, top: 24, right: 30, bottom: 48),
+              _ => const FakeViewPadding(),
+            };
+            tester.view.padding = tester.view.viewPadding;
             addTearDown(tester.view.reset);
             controller.updateParam('colorScheme', 13);
             await openPicker(tester,
                 textScale: scale, locale: locale, theme: AppTheme.highContrast);
+            if (scale == 1 && size.width < size.height) {
+              final top = tester.getTopLeft(find.byType(AppBottomSheet)).dy;
+              expect(top, greaterThanOrEqualTo(size.height * 0.64 - 0.01));
+            }
             final position = tester.state<ScrollableState>(scrollable).position;
             expect(position.axis, Axis.horizontal);
             expectInside(tester.getRect(choice(13)), tester.getRect(row));
@@ -453,7 +464,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(568, 320);
         tester.view.viewPadding =
-            const FakeViewPadding(left: 30, bottom: 21, right: 30);
+            const FakeViewPadding(left: 30, top: 24, bottom: 48, right: 30);
         tester.view.padding = tester.view.viewPadding;
         addTearDown(tester.view.reset);
         controller.updateParam('colorScheme', 63);
