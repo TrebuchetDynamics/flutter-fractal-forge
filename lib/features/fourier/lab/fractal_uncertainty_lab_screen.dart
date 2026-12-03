@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 
@@ -17,9 +18,15 @@ class FractalUncertaintyLabScreen extends StatefulWidget {
   const FractalUncertaintyLabScreen({
     super.key,
     this.initialPreset = FractalUncertaintyPreset.productDust,
+    @visibleForTesting this.runInline = kIsWeb,
+    @visibleForTesting this.estimateEntryPoint = _estimateLabIsolate,
+    @visibleForTesting this.onEstimateIsolateSpawned,
   });
 
   final FractalUncertaintyPreset initialPreset;
+  final bool runInline;
+  final void Function((SendPort, int, int)) estimateEntryPoint;
+  final void Function(Isolate)? onEstimateIsolateSpawned;
 
   @override
   State<FractalUncertaintyLabScreen> createState() =>
@@ -44,22 +51,34 @@ class _FractalUncertaintyLabScreenState
       _error = null;
     });
     final generation = ++_runGeneration;
-    final port = ReceivePort();
-    _estimatePort = port;
     try {
-      final isolate = await Isolate.spawn(
-        _estimateLabIsolate,
-        (port.sendPort, _preset.index, _recursion),
-      );
-      if (!mounted || generation != _runGeneration) {
-        isolate.kill(priority: Isolate.immediate);
-        return;
+      final Object? message;
+      if (widget.runInline) {
+        final masks = _buildMasks(_preset, _recursion);
+        message = FractalUncertaintyEstimator().estimate(
+          masks.spatial,
+          masks.spectral,
+        );
+      } else {
+        final port = ReceivePort();
+        _estimatePort = port;
+        final isolate = await Isolate.spawn(
+          widget.estimateEntryPoint,
+          (port.sendPort, _preset.index, _recursion),
+          onExit: port.sendPort,
+          onError: port.sendPort,
+        );
+        if (!mounted || generation != _runGeneration) {
+          isolate.kill(priority: Isolate.immediate);
+          return;
+        }
+        _estimateIsolate = isolate;
+        widget.onEstimateIsolateSpawned?.call(isolate);
+        message = await port.first;
+        if (!mounted || generation != _runGeneration) return;
       }
-      _estimateIsolate = isolate;
-      final message = await port.first;
-      if (!mounted || generation != _runGeneration) return;
-      if (message is FractalUncertaintyEstimate) {
-        setState(() => _estimate = message);
+      if (message case final FractalUncertaintyEstimate estimate) {
+        setState(() => _estimate = estimate);
       } else {
         throw StateError('$message');
       }
