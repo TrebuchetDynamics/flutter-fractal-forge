@@ -94,20 +94,55 @@ void main() {
         findsOneWidget,
       );
 
-      looper.setAFromCurrent();
+      await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
       await tester.pump();
       expect(
         find.text('Move to the next view, then set B.'),
         findsOneWidget,
       );
-
-      looper.setBFromCurrent();
-      await tester.pump();
-      expect(
-        find.text('2 keyframes ready. Preview the loop or export it.'),
-        findsOneWidget,
-      );
     });
+
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      testWidgets('announces identical keyframes and recovers in $locale',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpSheet(tester, locale: locale, size: const Size(411, 914));
+        final setB = find.byKey(const ValueKey('looperSetBButton'));
+        final status = find.byKey(const ValueKey('looperWorkflowStatus'));
+        final preview = find.byKey(const ValueKey('looperPreviewButton'));
+        final exportGif = find.byKey(const ValueKey('looperExportGifButton'));
+        final isEnglish = locale.languageCode == 'en';
+        final identicalHint = isEnglish
+            ? 'All keyframes are the same. Move the view or change a parameter, then set B again.'
+            : 'Todos los fotogramas clave son iguales. Mueve la vista o cambia un parámetro y vuelve a fijar B.';
+        final readyHint = isEnglish
+            ? '2 keyframes ready. Preview the loop or export it.'
+            : '2 fotogramas clave listos. Previsualiza el bucle o expórtalo.';
+
+        await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+        await tester.pump();
+        await tester.tap(setB);
+        await tester.pump();
+
+        expect(tester.widget<Semantics>(status).properties.liveRegion, isTrue);
+        expect(tester.getSemantics(status).label, identicalHint);
+        expect(tester.widget<FilledButton>(preview).onPressed, isNull);
+        expect(tester.widget<OutlinedButton>(exportGif).onPressed, isNull);
+
+        fractal.updateZoom(1.5);
+        await tester.pump();
+        expect(tester.getSemantics(status).label, identicalHint);
+        await tester.tap(setB);
+        await tester.pump();
+
+        expect(tester.getSemantics(status).label, readyHint);
+        expect(tester.widget<FilledButton>(preview).onPressed, isNotNull);
+        expect(tester.widget<OutlinedButton>(exportGif).onPressed, isNotNull);
+
+        handle.dispose();
+        await disposeAccessibilityTestWidget(tester);
+      });
+    }
 
     // The slider carried only its value, so it announced "6s" and never said
     // what the six seconds were. findUnnamedSliders does not catch this: the
@@ -367,6 +402,9 @@ void main() {
 
     testWidgets('its copy localizes', (tester) async {
       await pumpSheet(tester, locale: const Locale('es'), points: 4);
+      fractal.updateZoom(1.5);
+      looper.setBFromCurrent();
+      await tester.pump();
 
       expect(find.text('Bucle de cámara'), findsOneWidget);
       expect(find.text('Fijar A'), findsOneWidget);

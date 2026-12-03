@@ -232,6 +232,34 @@ class LooperController extends ChangeNotifier {
   bool get isPlaying => _timer != null;
   bool get canLoop => _points.length >= 2;
 
+  /// Whether all saved keyframes have the same camera and parameters.
+  bool get hasIdenticalKeyframes {
+    if (!canLoop) return false;
+    final first = _points.first;
+    final pose = first.pose;
+    return _points.skip(1).every((point) {
+      final other = point.pose;
+      return _sameValue(pose.x, other.x) &&
+          _sameValue(pose.y, other.y) &&
+          _sameValue(pose.z, other.z) &&
+          _sameValue(pose.rotationX, other.rotationX) &&
+          _sameValue(pose.rotationY, other.rotationY) &&
+          _sameValue(pose.rotationZ, other.rotationZ) &&
+          first.params.length == point.params.length &&
+          first.params.entries.every(
+              (entry) => _sameValue(entry.value, point.params[entry.key]));
+    });
+  }
+
+  static bool _sameValue(Object a, Object? b) {
+    if (a == b) return true;
+    return a is num &&
+        b is num &&
+        a.isFinite &&
+        b.isFinite &&
+        (a - b).abs() <= 1e-9 * math.max(a.abs(), b.abs());
+  }
+
   LooperPlan? get plan {
     if (!canLoop) return null;
     return LooperPlan(
