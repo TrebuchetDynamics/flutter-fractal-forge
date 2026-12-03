@@ -374,6 +374,14 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == esFourierDisclaimerTask ||
           s['task'] == uncertaintyPowerIterationTask ||
           s['task'] == unusedRendererEffectsTask ||
+          s['task'] == editTapOpensControlsTask ||
+          s['task'] == cpuFallbackStatusTask ||
+          s['task'] == autoExploreVisibleStopTask ||
+          s['task'] == selfAffineCarpetTask ||
+          s['task'] == viewerStatusOffsetTask ||
+          s['task'] == gpuHealthInteriorTask ||
+          s['task'] == viewerToolsEffectStateTask ||
+          s['task'] == playStartsAutoExploreTask ||
           s['task'] == portraitViewFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

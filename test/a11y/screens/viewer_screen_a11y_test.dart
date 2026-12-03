@@ -95,8 +95,8 @@ void main() {
               'guidelines above would pass vacuously');
       const toolbarNames = {
         'viewerPreviousFractalButton': 'Previous fractal',
-        'viewerPlayButton': 'Play camera loop',
-        'viewerControlsButton': 'Randomize parameters',
+        'viewerPlayButton': 'Start auto-explore',
+        'viewerControlsButton': 'Controls',
         'viewerPaletteButton':
             'Randomize palette. Long press for palette settings',
         'viewerRandomFractalFab': 'Random Fractal',
@@ -132,16 +132,15 @@ void main() {
       await tester.pumpWidget(buildApp());
       await pumpAccessibilityTestFrames(tester);
 
-      // A long press opens Controls directly.
-      await tester
-          .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+      // A tap opens Controls directly.
+      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
       await pumpAccessibilityTestFrames(tester);
 
       expect(find.byType(FractalControlsHud), findsOneWidget);
       expect(find.byKey(const ValueKey('viewerControlsButton')), findsNothing);
       expect(find.bySemanticsLabel('More'), findsNothing);
       expect(find.byKey(const ValueKey('viewerFourierFab')), findsNothing);
-      expect(find.bySemanticsLabel('Fourier view off'), findsNothing);
+      expect(find.bySemanticsLabel('Fourier view'), findsNothing);
 
       handle.dispose();
       await disposeAccessibilityTestWidget(tester);
@@ -215,11 +214,11 @@ void main() {
           'viewerColorCycleButtonOptions': 'Palette settings',
           'viewerAutoExploreButton': 'Start auto-explore',
           'viewerAutoExploreButtonOptions': 'Exploration settings',
-          'viewerKaleidoscopeFab': 'Kaleidoscope off',
+          'viewerKaleidoscopeFab': 'Kaleidoscope',
           'viewerKaleidoscopeFabOptions': 'Kaleidoscope settings',
-          'viewerFourierFab': 'Fourier view off',
+          'viewerFourierFab': 'Fourier view',
           'viewerFourierFabOptions': 'Fourier settings',
-          'viewerTextOverlayFab': 'Text overlay off. Tap to add text.',
+          'viewerTextOverlayFab': 'Text overlay',
           'viewerTextOverlayFabOptions': 'Edit text overlay',
           'viewerFullscreenButton': 'Fullscreen view',
         };
