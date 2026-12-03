@@ -1882,9 +1882,8 @@ void main() {
         await tester.pumpAndSettle();
 
         await revealMoreAction(tester, 'viewerFourierFab');
-        final expectedLabel = locale.languageCode == 'es'
-            ? 'Vista de Fourier desactivada'
-            : 'Fourier view off';
+        final expectedLabel =
+            locale.languageCode == 'es' ? 'Vista de Fourier' : 'Fourier view';
         final expectedHint = locale.languageCode == 'es'
             ? 'Muestra el fractal actual en los dominios espacial y de frecuencia. '
                 'Mantén pulsado o usa Mayús+Intro para abrir la acción secundaria.'
