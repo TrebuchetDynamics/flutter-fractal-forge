@@ -259,6 +259,7 @@ void main() {
       exportWorkerExitTask,
       randomCategorySourceTask,
       polyhedralIfsWebIndexTask,
+      uncertaintyLabIsolateTask,
       playStartsAutoExploreTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -384,6 +385,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == randomCategorySourceTask);
     final polyhedralIfsWebIndex =
         candidates.singleWhere((s) => s['task'] == polyhedralIfsWebIndexTask);
+    final uncertaintyLabIsolate =
+        candidates.singleWhere((s) => s['task'] == uncertaintyLabIsolateTask);
     final playStartsAutoExplore =
         candidates.singleWhere((s) => s['task'] == playStartsAutoExploreTask);
     expect(
@@ -458,6 +461,7 @@ void main() {
         exportWorkerExit,
         randomCategorySource,
         polyhedralIfsWebIndex,
+        uncertaintyLabIsolate,
         playStartsAutoExplore,
       ]);
       for (final id in maps.keys.cast<String>()) {
