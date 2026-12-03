@@ -5,9 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
-import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 
@@ -61,23 +59,6 @@ class CatalogThumbnailCache {
       catalogId == 'core.barnsley_fern'
           ? (centerX: 0.0, centerY: 0.5, zoom: 1.0)
           : null;
-
-  /// Keep the original thumbnail inputs and cache keys when only the viewer's
-  /// opening view is reframed. The Fern's existing override is applied on top.
-  static FractalViewState? legacyPresetViewForThumbnail(String moduleId) =>
-      switch (moduleId) {
-        'barnsley_fern' => FractalViewState(
-            pan: Vector2(0.0, 0.2),
-            zoom: 0.7241176470588235,
-            rotation: Vector3.zero(),
-          ),
-        'mandelbox' => FractalViewState(
-            pan: Vector2.zero(),
-            zoom: 0.55,
-            rotation: Vector3(0.3, -0.4, 0.0),
-          ),
-        _ => null,
-      };
 
   /// Bump when thumbnail rendering changes (resolution, caps, palette logic)
   /// so existing on-disk artifacts are keyed apart instead of served stale.
@@ -159,8 +140,13 @@ class CatalogThumbnailCache {
     CatalogThumbnailLayout layout = CatalogThumbnailLayout.square,
   }) {
     final paletteIndex = paletteIndexForModule(module);
-    final view =
-        legacyPresetViewForThumbnail(module.id) ?? module.defaultPreset.view;
+    // The Fern keeps its thumbnail override. Use its original view (retained
+    // by Classic) for the recipe so its unchanged thumbnails stay cached.
+    final view = module.id == 'barnsley_fern'
+        ? module.builtInPresets
+            .firstWhere((preset) => preset.id == 'barnsley_fern-classic')
+            .view
+        : module.defaultPreset.view;
     return renderSignature(
       catalogId: catalogId,
       maxIterations: maxIterationsFor(catalogId),

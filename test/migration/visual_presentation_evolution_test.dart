@@ -299,7 +299,7 @@ void main() {
     final stages = orderedVisualStages(readVisualStages());
     final stage =
         stages.singleWhere((s) => s['task'] == catalogDefaultFramingTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], mixRandomActionsTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], portraitViewFramingTask);
     expect(stage['compiled_artifacts'], isEmpty);
     final changed = <String>{};
     for (final record in (stage['binding_maps'] as Map).values) {

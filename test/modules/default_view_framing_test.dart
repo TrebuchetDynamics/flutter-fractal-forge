@@ -16,72 +16,69 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final registry = ModuleRegistry();
 
-  for (final (id, name, thumbnailSignature) in [
-    ('barnsley_fern', 'Barnsley Fern', 'core.barnsley_fern-957667'),
-    ('mandelbox', 'Mandelbox', 'core.mandelbox-flhv3j'),
-  ]) {
-    testWidgets('opening $name uses the viewer default, not the thumbnail',
-        (tester) async {
-      SharedPreferences.setMockInitialValues({'catalog_browse_query': name});
-      final controller = FractalController(registry);
-      addTearDown(controller.dispose);
-      var opened = false;
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider.value(value: registry),
-            ChangeNotifierProvider.value(value: controller),
-          ],
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: FractalCatalogScreen(
-                onOpenViewer: (_, __) => opened = true,
-              ),
+  const id = 'barnsley_fern';
+  const name = 'Barnsley Fern';
+
+  testWidgets('opening $name uses the viewer default, not the thumbnail',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'catalog_browse_query': name});
+    final controller = FractalController(registry);
+    addTearDown(controller.dispose);
+    var opened = false;
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider.value(value: registry),
+          ChangeNotifierProvider.value(value: controller),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: FractalCatalogScreen(
+              onOpenViewer: (_, __) => opened = true,
             ),
           ),
         ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.byKey(Key('catalogModuleCard_core.$id')));
-      expect(opened, isTrue);
-      expect(controller.module.id, id);
-      final defaults = controller.module.defaultPreset.view;
-      expect(controller.view.pan, defaults.pan);
-      expect(controller.view.zoom, defaults.zoom);
-      expect(controller.view.rotation, defaults.rotation);
-    });
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(Key('catalogModuleCard_core.$id')));
+    expect(opened, isTrue);
+    expect(controller.module.id, id);
+    final defaults = controller.module.defaultPreset.view;
+    expect(controller.view.pan, defaults.pan);
+    expect(controller.view.zoom, defaults.zoom);
+    expect(controller.view.rotation, defaults.rotation);
+  });
 
-    test('$name reuses its pre-framing thumbnail cache key', () {
+  test('$name reuses its pre-framing thumbnail cache key', () {
+    expect(
+      CatalogThumbnailCache.renderSignatureForModule(
+          'core.$id', registry.byId(id)),
+      'core.barnsley_fern-957667',
+    );
+  });
+
+  for (final (width, height, margin) in [(512, 512, 20), (288, 640, 10)]) {
+    test('$id default view fits ${width}x$height', () async {
+      final module = registry.byId(id);
+      final box = await _foregroundBounds(module, width, height);
+      expect(box, isNotNull, reason: 'The default must show a shape');
       expect(
-        CatalogThumbnailCache.renderSignatureForModule(
-            'core.$id', registry.byId(id)),
-        thumbnailSignature,
+        [box!.left, box.top, width - box.right, height - box.bottom],
+        everyElement(greaterThanOrEqualTo(margin)),
+        reason: 'Foreground bounds: $box',
       );
+      expect(math.max(box.width, box.height), greaterThanOrEqualTo(256),
+          reason: 'Foreground bounds: $box');
     });
-
-    for (final (width, height, margin) in [(512, 512, 20), (288, 640, 10)]) {
-      test('$id default view fits ${width}x$height', () async {
-        final module = registry.byId(id);
-        final box = await _foregroundBounds(module, width, height);
-        expect(box, isNotNull, reason: 'The default must show a shape');
-        expect(
-          [box!.left, box.top, width - box.right, height - box.bottom],
-          everyElement(greaterThanOrEqualTo(margin)),
-          reason: 'Foreground bounds: $box',
-        );
-        expect(math.max(box.width, box.height), greaterThanOrEqualTo(256),
-            reason: 'Foreground bounds: $box');
-      });
-    }
   }
 }
 
 Future<ui.Rect?> _foregroundBounds(
     FractalModule module, int width, int height) async {
-  final transparent = module.id == 'mandelbox';
   final program = await ui.FragmentProgram.fromAsset(module.shaderAsset);
   final shader = program.fragmentShader();
   final size = ui.Size(width.toDouble(), height.toDouble());
@@ -90,7 +87,7 @@ Future<ui.Rect?> _foregroundBounds(
     FractalRenderState(
       params: module.defaultPreset.params,
       view: module.defaultPreset.view,
-      transparentBackground: transparent,
+      transparentBackground: false,
     ),
     size,
     0,
@@ -108,12 +105,10 @@ Future<ui.Rect?> _foregroundBounds(
       for (var y = 0; y < height; y++) {
         for (var x = 0; x < width; x++) {
           final i = (y * width + x) * 4;
-          final foreground = transparent
-              ? bytes.getUint8(i + 3) > 0
-              : bytes.getUint8(i) +
-                      bytes.getUint8(i + 1) +
-                      bytes.getUint8(i + 2) >
-                  30;
+          final foreground = bytes.getUint8(i) +
+                  bytes.getUint8(i + 1) +
+                  bytes.getUint8(i + 2) >
+              30;
           if (!foreground) continue;
           left = math.min(left, x);
           top = math.min(top, y);

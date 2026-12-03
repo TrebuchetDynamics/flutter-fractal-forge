@@ -375,16 +375,27 @@ const mixRandomActionsPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
-const catalogDefaultFramingTask = 'CATALOG-DEFAULT-FRAMING-232';
-const catalogDefaultFramingPaths = [
-  'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
-  'lib/core/modules/fractals/mandelbox_module.dart',
+const portraitViewFramingTask = 'PORTRAIT-VIEW-FRAMING-202';
+const portraitViewFramingPaths = [
+  'lib/core/controllers/fractal_controller.dart',
+  'lib/core/models/fractal_view_state.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/navigation/viewer_interactions.dart',
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
-// Only Barnsley Fern and Mandelbox default view fields; no named presets.
+const catalogDefaultFramingTask = 'CATALOG-DEFAULT-FRAMING-232';
+const catalogDefaultFramingPaths = [
+  'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only Barnsley Fern default view fields; no named presets.
 const _catalogDefaultFramingDeltaHash =
-    'a2e304aa5db1d7086c902a36dac38777c162d9507fee8e0cdea043655b66cc5f';
+    'e902eaf37e92b7d6ebc91ee31c3f6bf5bd05d70b3917f2b81d2f7a73bcf9fd75';
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -858,6 +869,7 @@ void validateVisualStage(Map stage) {
     oneHandedZoomTask => oneHandedZoomPaths,
     viewerQuickSaveTask => viewerQuickSavePaths,
     mixRandomActionsTask => mixRandomActionsPaths,
+    portraitViewFramingTask => portraitViewFramingPaths,
     catalogDefaultFramingTask => catalogDefaultFramingPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1034,7 +1046,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == playStartsAutoExploreTask ||
       stage['task'] == oneHandedZoomTask ||
       stage['task'] == viewerQuickSaveTask ||
-      stage['task'] == mixRandomActionsTask;
+      stage['task'] == mixRandomActionsTask ||
+      stage['task'] == portraitViewFramingTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

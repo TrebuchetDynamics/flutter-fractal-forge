@@ -1264,7 +1264,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     if (heroTag != null) _recordRecentlyViewed(heroTag);
     final controller = context.read<FractalController>();
     controller.selectModule(module, animate: false);
-    controller.applyPreset(module.defaultPreset);
+    final preset = module.defaultPreset;
+    controller.applyPreset(module.dimension == FractalDimension.threeD
+        ? preset.copyWith(
+            view: preset.view.fitRayMarchedPortrait(MediaQuery.sizeOf(context)))
+        : preset);
     final normalDuration =
         heroTag != null ? AppAnimations.slow : AppAnimations.normal;
     final duration = context
