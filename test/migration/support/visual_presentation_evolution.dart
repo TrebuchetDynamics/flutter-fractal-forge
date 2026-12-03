@@ -273,6 +273,16 @@ const uncertaintyPowerIterationPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const unusedRendererEffectsTask = 'UNUSED-RENDERER-EFFECTS-180';
+const unusedRendererEffectsPaths = [
+  'lib/core/controllers/fractal_controller.dart',
+  'lib/core/widgets/animation_effects.dart',
+  'lib/features/renderer/policy/backend_policy.dart',
+  'lib/features/renderer/renderer_ticker_policy.dart',
+  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const playStartsAutoExploreTask = 'PLAY-STARTS-AUTO-EXPLORE-199';
 const playStartsAutoExplorePaths = [
   'lib/features/viewer/chrome/fractal_view_controls.dart',
@@ -742,6 +752,7 @@ void validateVisualStage(Map stage) {
     uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
     esFourierDisclaimerTask => esFourierDisclaimerPaths,
     uncertaintyPowerIterationTask => uncertaintyPowerIterationPaths,
+    unusedRendererEffectsTask => unusedRendererEffectsPaths,
     playStartsAutoExploreTask => playStartsAutoExplorePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -907,6 +918,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == uncertaintyLabIsolateTask ||
       stage['task'] == esFourierDisclaimerTask ||
       stage['task'] == uncertaintyPowerIterationTask ||
+      stage['task'] == unusedRendererEffectsTask ||
       stage['task'] == playStartsAutoExploreTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
