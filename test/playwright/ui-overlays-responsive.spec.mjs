@@ -175,7 +175,12 @@ async function openSurface(page, row, c) {
     if (row.inputs.height < 500) await reveal(page, action, b('controlsTitle'));
     await action.click();
   };
-  const save = () => b('viewerActionSectionSaveShare').click();
+  const save = async () => {
+    await tools();
+    const action = b('viewerActionSectionSaveShare');
+    await reveal(page, action, b('controlsTitle'));
+    await action.click();
+  };
   const long = (key) => b(key).click({ delay: 650 });
   switch (row.state) {
     case 'edit-menu':
