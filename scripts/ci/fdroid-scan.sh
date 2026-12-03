@@ -15,7 +15,7 @@ metadata_source="$artifact_dir/fdroid/fdroiddata/metadata/com.trebuchetdynamics.
 [[ -f "$metadata_source" && ! -L "$metadata_source" ]] || {
   echo 'F-Droid app metadata must be a regular file' >&2; exit 1;
 }
-work_root="$(mktemp -d "${TMPDIR:-.}/fdroid-scan.XXXXXX")"
+work_root="$(mktemp -d "${TMPDIR:-/tmp}/fdroid-scan.XXXXXX")"
 work_root="$(cd "$work_root" && pwd -P)"
 trap 'rm -rf "$work_root"' EXIT
 fetch_root="$work_root/upstream"
