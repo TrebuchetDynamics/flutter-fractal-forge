@@ -20,6 +20,7 @@ class FractalViewControls extends StatelessWidget {
   final int kaleidoscopeSectors;
   final bool kaleidoscopeMirror;
   final bool looperPlaying;
+  final bool looperHasLoop;
   final bool looperAvailable;
   final bool canGoPreviousFractal;
   final bool fourierEnabled;
@@ -39,6 +40,7 @@ class FractalViewControls extends StatelessWidget {
     required this.kaleidoscopeSectors,
     required this.kaleidoscopeMirror,
     required this.looperPlaying,
+    this.looperHasLoop = false,
     this.looperAvailable = true,
     this.canGoPreviousFractal = false,
     required this.fourierEnabled,
@@ -53,6 +55,14 @@ class FractalViewControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final mq = MediaQuery.of(context);
+    final service = context.watch<AutoExploreService?>();
+    final autoExploreStatus = service == null
+        ? null
+        : AutoExploreControlStatus.fromPlayback(
+            isExploring: service.isExploring,
+            isPaused: service.isPaused,
+            pausedByUserCorrection: service.pausedByUserCorrection,
+          );
     // A single row keeps the scene visible; enlarged labels scroll horizontally.
     final horizontalMargin =
         compactViewport ? 0.0 : (mq.size.width < 480 ? 8.0 : 16.0);
@@ -107,6 +117,7 @@ class FractalViewControls extends StatelessWidget {
                       l10n,
                       tiny: false,
                       short: false,
+                      autoExploreStatus: autoExploreStatus,
                     );
                     final buttons = [
                       for (final (index, tool) in ViewerToolLayout.rail.indexed)
@@ -216,6 +227,7 @@ class FractalViewControls extends StatelessWidget {
       short: short,
       canGoPreviousFractal: canGoPreviousFractal,
       looperPlaying: looperPlaying,
+      looperHasLoop: looperHasLoop,
       looperAvailable: looperAvailable,
       kaleidoscopeEnabled: kaleidoscopeEnabled,
       fourierEnabled: fourierEnabled,
