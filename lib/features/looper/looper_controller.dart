@@ -357,6 +357,7 @@ class LooperController extends ChangeNotifier {
   void removePoint(int index) {
     if (index < 0 || index >= _points.length) return;
     _points.removeAt(index);
+    if (isPlaying && hasIdenticalKeyframes) _stopPreviewForEdit();
     notifyListeners();
   }
 

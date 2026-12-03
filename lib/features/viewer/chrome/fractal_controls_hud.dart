@@ -94,11 +94,17 @@ class ControlsHudMetrics {
 /// - Animated slide-in/out
 class FractalControlsHud extends StatefulWidget {
   final VoidCallback? onClose;
+  final VoidCallback? onResetView;
   final Widget? content;
   final Widget? leading;
 
-  const FractalControlsHud(
-      {super.key, this.onClose, this.content, this.leading});
+  const FractalControlsHud({
+    super.key,
+    this.onClose,
+    this.onResetView,
+    this.content,
+    this.leading,
+  });
 
   @override
   State<FractalControlsHud> createState() => _FractalControlsHudState();
@@ -331,7 +337,7 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
                 Builder(builder: build),
               // Quick action buttons row
               _ActionButtonsRow(
-                onResetView: controller.resetView,
+                onResetView: widget.onResetView ?? controller.resetView,
                 onResetParams: controller.resetParams,
                 onRandomize: () {
                   HapticFeedback.mediumImpact();

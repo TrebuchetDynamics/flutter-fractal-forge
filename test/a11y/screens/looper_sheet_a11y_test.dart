@@ -157,6 +157,31 @@ void main() {
       });
     }
 
+    testWidgets('removing the only different keyframe stops preview',
+        (tester) async {
+      looper.setAFromCurrent();
+      looper.setBFromCurrent();
+      fractal.updateZoom(1.5);
+      looper.addPointFromCurrent();
+      await pumpSheet(tester);
+
+      final preview = find.byKey(const ValueKey('looperPreviewButton'));
+      await tester.ensureVisible(preview);
+      await tester.tap(preview);
+      await tester.pump();
+      expect(looper.isPlaying, isTrue);
+
+      final remove = find.byTooltip('Remove keyframe C');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pump();
+      expect(looper.hasIdenticalKeyframes, isTrue);
+      expect(looper.isPlaying, isFalse);
+      expect(tester.widget<FilledButton>(preview).onPressed, isNull);
+
+      await disposeAccessibilityTestWidget(tester);
+    });
+
     // The slider carried only its value, so it announced "6s" and never said
     // what the six seconds were. findUnnamedSliders does not catch this: the
     // value string counts as a label, so the check has to name the label.
