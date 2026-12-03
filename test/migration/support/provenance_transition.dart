@@ -385,6 +385,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == oneHandedZoomTask ||
           s['task'] == viewerQuickSaveTask ||
           s['task'] == mixRandomActionsTask ||
+          s['task'] == portraitViewFramingTask ||
           s['task'] == viewerFavoriteTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
