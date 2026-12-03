@@ -464,6 +464,30 @@ abstract class AppLocalizations {
   /// **'Back to catalog'**
   String get viewerBackToCatalog;
 
+  /// No description provided for @viewerAddToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get viewerAddToFavorites;
+
+  /// No description provided for @viewerRemoveFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get viewerRemoveFromFavorites;
+
+  /// No description provided for @viewerAddedToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to favorites'**
+  String get viewerAddedToFavorites;
+
+  /// No description provided for @viewerRemovedFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from favorites'**
+  String get viewerRemovedFromFavorites;
+
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:

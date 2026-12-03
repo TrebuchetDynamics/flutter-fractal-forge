@@ -218,6 +218,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerBackToCatalog => 'Back to catalog';
 
   @override
+  String get viewerAddToFavorites => 'Add to favorites';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Remove from favorites';
+
+  @override
+  String get viewerAddedToFavorites => 'Added to favorites';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Removed from favorites';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override

@@ -220,6 +220,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerBackToCatalog => 'Volver al catálogo';
 
   @override
+  String get viewerAddToFavorites => 'Añadir a favoritos';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Quitar de favoritos';
+
+  @override
+  String get viewerAddedToFavorites => 'Añadido a favoritos';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Quitado de favoritos';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override

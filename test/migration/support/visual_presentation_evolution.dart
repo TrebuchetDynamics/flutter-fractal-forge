@@ -261,6 +261,19 @@ const uncertaintyLabIsolatePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const viewerFavoriteTask = 'VIEWER-FAVORITE-211';
+const _catalogFavoritesStorePath =
+    'lib/features/catalog/data/catalog_favorites_store.dart';
+const viewerFavoritePaths = [
+  _catalogFavoritesStorePath,
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/overlays/viewer_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -720,6 +733,7 @@ void validateVisualStage(Map stage) {
     randomCategorySourceTask => randomCategorySourcePaths,
     polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
+    viewerFavoriteTask => viewerFavoritePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -881,7 +895,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == exportWorkerExitTask ||
       stage['task'] == randomCategorySourceTask ||
       stage['task'] == polyhedralIfsWebIndexTask ||
-      stage['task'] == uncertaintyLabIsolateTask;
+      stage['task'] == uncertaintyLabIsolateTask ||
+      stage['task'] == viewerFavoriteTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
@@ -977,6 +992,9 @@ void validateVisualStage(Map stage) {
         const {
           'lib/core/services/storage/preset_store.dart',
           'lib/core/services/storage/preset_storage_slot.dart',
+        },
+      viewerFavoriteTask when entry.key == 'physical-events' => const {
+          _catalogFavoritesStorePath,
         },
       _ => const <String>{},
     };
