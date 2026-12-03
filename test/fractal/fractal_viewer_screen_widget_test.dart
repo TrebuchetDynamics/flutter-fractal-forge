@@ -1056,8 +1056,7 @@ void main() {
               ),
             );
         await tester.pumpAndSettle();
-        await tester
-            .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+        await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
         await tester.pumpAndSettle();
         expect(find.byType(FractalControlsHud), findsOneWidget);
 
@@ -2679,6 +2678,26 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
+    testWidgets('Edit tap opens Controls and keeps the parameters',
+        (tester) async {
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final before = Map<String, dynamic>.of(controller.params);
+
+      try {
+        await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FractalControlsHud), findsOneWidget);
+        expect(controller.params, before);
+      } finally {
+        // The old tap action queues a history-record timer before failing.
+        historyProvider.cancelPendingRecord();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    });
+
     testWidgets('More randomize tap keeps HUD closed and long press opens it',
         (tester) async {
       await tester.pumpWidget(buildTestWidget());
@@ -2712,8 +2731,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      await tester
-          .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

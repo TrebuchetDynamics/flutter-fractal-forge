@@ -254,7 +254,7 @@ void main() {
       });
     }
     testWidgets(
-        'Edit Shift+Enter and semantic hold open Controls ${locale.languageCode}',
+        'Edit Shift+Enter and semantic hold randomize ${locale.languageCode}',
         (tester) async {
       final handle = tester.ensureSemantics();
       var opened = 0;
@@ -270,17 +270,25 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
-      expect(opened, 1);
+      expect(randomized, 1);
       final l10n =
           AppLocalizations.of(tester.element(_key('viewerControlsButton')))!;
-      final node =
-          tester.getSemantics(find.bySemanticsLabel(l10n.hudRandomizeTooltip));
+      expect(
+          tester
+              .widget<FloatingActionButtonWidget>(_key('viewerControlsButton'))
+              .tooltip,
+          l10n.tooltipOpenControls);
+      final node = tester.getSemantics(find.descendant(
+          of: _key('viewerControlsButton'),
+          matching: find.bySemanticsLabel(l10n.tooltipOpenControls)));
       expect(node.getSemanticsData().hint, l10n.viewerSecondaryActionHint);
+      expect(
+          node.getSemanticsData().hasAction(SemanticsAction.longPress), isTrue);
       tester.binding.renderViews.single.owner!.semanticsOwner!
           .performAction(node.id, SemanticsAction.longPress);
       await tester.pumpAndSettle();
-      expect(opened, 2);
-      expect(randomized, 0);
+      expect(randomized, 2);
+      expect(opened, 0);
       expect(find.byType(BottomSheet), findsNothing);
       handle.dispose();
     });
@@ -695,7 +703,7 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('es')]) {
     testWidgets(
-        'Edit opens Controls directly without the tip row ${locale.languageCode}',
+        'Edit opens Controls on tap and randomizes on hold ${locale.languageCode}',
         (tester) async {
       var opened = 0;
       var randomized = 0;
@@ -709,11 +717,12 @@ void main() {
       expect(_key('viewerDismissRandomHint'), findsNothing);
       await _tapTool(tester, 'viewerControlsButton');
       expect(find.byType(BottomSheet), findsNothing);
-      expect(randomized, 1);
+      expect(opened, 1);
+      expect(randomized, 0);
       await _tapTool(tester, 'viewerControlsButton', secondary: true);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(randomized, 1);
       expect(opened, 1);
+      expect(randomized, 1);
       expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -834,7 +843,7 @@ void main() {
           ? const {
               'viewerPreviousFractalButton': 'Previous fractal',
               'viewerPlayButton': 'Play camera loop',
-              'viewerControlsButton': 'Randomize parameters',
+              'viewerControlsButton': 'Controls',
               'viewerPaletteButton':
                   'Randomize palette. Long press for palette settings',
               'viewerRandomFractalFab': 'Random Fractal',
@@ -842,7 +851,7 @@ void main() {
           : const {
               'viewerPreviousFractalButton': 'Fractal anterior',
               'viewerPlayButton': 'Reproducir bucle de cámara',
-              'viewerControlsButton': 'Aleatorizar parámetros',
+              'viewerControlsButton': 'Controles',
               'viewerPaletteButton':
                   'Aleatorizar paleta. Mantén presionado para ajustes de paleta',
               'viewerRandomFractalFab': 'Fractal aleatorio',
@@ -891,8 +900,8 @@ void main() {
     expect(opened, 1);
     await _tapTool(tester, 'viewerControlsButton');
     expect(find.byType(BottomSheet), findsNothing);
-    expect(randomized, 2);
-    expect(opened, 1);
+    expect(randomized, 1);
+    expect(opened, 2);
     await _tapTool(tester, 'viewerControlsButton', secondary: true);
     expect(find.byType(BottomSheet), findsNothing);
     expect(randomized, 2);

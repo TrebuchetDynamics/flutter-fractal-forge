@@ -114,7 +114,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tools);
     } else {
-      await tester.longPress(controls);
+      await tester.tap(controls);
     }
     await tester.pumpAndSettle();
     return toolbar;
@@ -122,7 +122,7 @@ void main() {
 
   for (final size in [const Size(360, 780), const Size(1200, 800)]) {
     for (final locale in const [Locale('en'), Locale('es')]) {
-      testWidgets('Edit hold preserves parameters and stays open $size $locale',
+      testWidgets('Edit tap preserves parameters and stays open $size $locale',
           (tester) async {
         final before = Map<String, dynamic>.of(controller.params);
         final controls = await open(tester, size: size, locale: locale);
@@ -224,7 +224,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           await reveal(tester, controls);
-          await tester.longPress(controls);
+          await tester.tap(controls);
           await tester.pumpAndSettle();
           expect(find.byType(FractalControlsHud), findsOneWidget);
           await tester.binding.handlePopRoute();
