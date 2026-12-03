@@ -169,6 +169,9 @@ class FractalRenderer extends StatefulWidget {
   /// Whether to show backend/high-precision badges over the rendered image.
   final bool showRendererIndicator;
 
+  /// Top-left position of the status indicator, outside the capture boundary.
+  final Offset? indicatorOffset;
+
   /// Stable sink for the effective base-field state used by visible GPU frames.
   final FractalRenderSnapshotSink? renderSnapshotSink;
 
@@ -197,6 +200,7 @@ class FractalRenderer extends StatefulWidget {
     this.onPlotTap,
     this.renderPlan,
     this.showRendererIndicator = true,
+    this.indicatorOffset,
     this.renderSnapshotSink,
     this.gestureClock = DateTime.now,
     this.onShaderFrame,
@@ -368,22 +372,27 @@ class _FractalRendererState extends State<FractalRenderer>
       children: [
         Positioned.fill(child: child),
         Positioned(
-          left: 12,
-          top: 12,
+          left: widget.indicatorOffset?.dx ?? 12,
+          top: widget.indicatorOffset?.dy ?? 12,
+          right: widget.indicatorOffset == null ? null : 12,
           child: IgnorePointer(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Text(
-                highPrecisionLabel,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  highPrecisionLabel,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -418,6 +427,7 @@ class _FractalRendererState extends State<FractalRenderer>
           NumberWallExactRenderer(
             boundaryKey: widget.boundaryKey,
             showIndicator: widget.showRendererIndicator,
+            indicatorOffset: widget.indicatorOffset,
             backendMode: mode == RendererBackendMode.auto &&
                     widget.renderPlan?.usesCpuRenderer == true
                 ? RendererBackendMode.cpuOnly
@@ -432,11 +442,11 @@ class _FractalRendererState extends State<FractalRenderer>
           onTapUp: widget.onPlotTap);
     }
 
-    // Widget tests run on a stripped-down engine that doesn't support GPU shaders.
-    // Provide a lightweight placeholder surface so gesture + UI behavior can be
-    // exercised in CI without a device/emulator. Explicit CPU precision plans
-    // can use the real CPU renderer without loading a shader.
+    final trajectory = controller.view.trajectory;
+    // Let shader-free trajectories and explicit CPU precision plans render in
+    // widget tests; use a lightweight surface in place of GPU shaders.
     if (_usePlaceholderSurface &&
+        trajectory == null &&
         widget.renderPlan?.precision.usesCpuRenderer != true) {
       _stopAnimationTicker(reset: !widget.animationEnabled);
       final content = RepaintBoundary(
@@ -451,7 +461,6 @@ class _FractalRendererState extends State<FractalRenderer>
       return _wrapWithGestures(content);
     }
 
-    final trajectory = controller.view.trajectory;
     if (trajectory != null) {
       _stopAnimationTicker(reset: !widget.animationEnabled);
       final snapshotSink = widget.renderSnapshotSink;

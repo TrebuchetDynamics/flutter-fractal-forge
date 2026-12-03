@@ -1793,6 +1793,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   (compactHeader
                       ? titleHeight + gaussianHeight + 8
                       : math.max(80.0, titleHeight + gaussianHeight + 20));
+              final indicatorOffset = Offset(safeInsets.left + 12, overlayTop);
               // Overlay layers name a slot; the anchors live in one value type.
               final overlaySlots = ViewerOverlaySlots(
                 insets: safeInsets,
@@ -1997,6 +1998,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         : (_backendDecision.backend == RendererBackend.cpu &&
                                 controller.module.shaderAsset.isNotEmpty
                             ? FractalRenderer(
+                                indicatorOffset: indicatorOffset,
                                 renderPlan: _currentRendererPlan(controller),
                                 animationEnabled: _liveRenderingEnabled,
                                 onOpenControls: _usesCoreViewerChrome
@@ -2027,6 +2029,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               )
                             : FractalRenderer(
                                 boundaryKey: _fractalKeyA,
+                                indicatorOffset: indicatorOffset,
                                 renderPlan: _currentRendererPlan(controller),
                                 animationEnabled: _liveRenderingEnabled,
                                 renderSnapshotSink: _fourierRenderSnapshotSink,
