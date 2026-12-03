@@ -19,7 +19,7 @@ import '../helpers/ui_test_helpers.dart';
 ///
 /// Exercises the most important end-to-end user flow:
 ///   App launch -> catalog screen -> tap fractal card -> viewer loads ->
-///   verify controls -> tap export -> verify export sheet -> go back.
+///   verify controls -> hold Save -> verify export sheet -> go back.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -161,7 +161,7 @@ void main() {
           reason: 'Viewer Controls button must be present',
         );
 
-        // Save is the primary entry point for export and sharing.
+        // Save exports on tap and opens sharing options on hold.
         expect(
           find.byKey(const Key('viewerSaveShareButton')),
           findsOneWidget,
@@ -181,7 +181,7 @@ void main() {
             find.byKey(const ValueKey('viewerPaletteButton')), findsOneWidget);
 
         // ------------------------------------------------------------------
-        // Step 6: Open More, then choose Export
+        // Step 6: Hold Save to open Save & share, then choose Export
         // ------------------------------------------------------------------
         await openSaveShareTools(tester);
 

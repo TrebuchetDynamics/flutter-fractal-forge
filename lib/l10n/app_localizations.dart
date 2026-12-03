@@ -1611,6 +1611,12 @@ abstract class AppLocalizations {
   /// **'Randomize palette. Long press for palette settings'**
   String get tooltipRandomizePaletteWithSettings;
 
+  /// No description provided for @tooltipQuickSaveWithOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Save image. Long press for save and share options'**
+  String get tooltipQuickSaveWithOptions;
+
   /// No description provided for @tooltipKaleidoscopeOn.
   ///
   /// In en, this message translates to:

@@ -222,7 +222,7 @@ class FractalViewControls extends StatelessWidget {
     return ViewerToolContext(
       l10n: l10n,
       commands: commands,
-      onShowSaveShare: () => _showSaveShare(context),
+      onShowSaveShare: () => _showSaveShare(optionsContext ?? context),
       onShowMore: () => _showMore(context),
       onShowRandomOptions: () =>
           _showRandomOptionsModal(optionsContext ?? context),
@@ -265,8 +265,7 @@ class FractalViewControls extends StatelessWidget {
     );
   }
 
-  /// Save/export actions live behind one primary button instead of a section
-  /// buried in the More sheet.
+  /// Full save and share options from the rail or Tools.
   void _showSaveShare(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final short = MediaQuery.of(context).textScaler.scale(14) > 14;
@@ -404,6 +403,13 @@ class FractalViewControls extends StatelessWidget {
                             presentation.semanticLabel,
                         semanticLabel: effectName ?? presentation.semanticLabel,
                         semanticHint: presentation.hint,
+                        // Keep the full Save & share label inside the short
+                        // viewport at large text scales, without capping scale.
+                        labelStyle: tool == ViewerTool.saveShareOptions &&
+                                tiny &&
+                                media.textScaler.scale(12) > 24
+                            ? Theme.of(context).textTheme.labelSmall
+                            : null,
                         trailingIcon: switch (toggled) {
                           true => Icons.toggle_on_outlined,
                           false => Icons.toggle_off_outlined,
@@ -709,6 +715,7 @@ class _ViewerTool extends StatefulWidget {
   final Key toolKey;
   final IconData icon;
   final String label;
+  final TextStyle? labelStyle;
   final String? semanticLabel;
   final String? semanticHint;
   final String? description;
@@ -727,6 +734,7 @@ class _ViewerTool extends StatefulWidget {
       {required this.toolKey,
       required this.icon,
       required this.label,
+      this.labelStyle,
       this.semanticLabel,
       this.semanticHint,
       this.description,
@@ -763,12 +771,12 @@ class _ViewerToolState extends State<_ViewerTool> {
         : widget.selected == true
             ? colors.onSecondaryContainer
             : colors.onSurface;
+    final labelStyle =
+        widget.labelStyle ?? Theme.of(context).textTheme.labelMedium!;
     final caption = Text(widget.label,
         textAlign: widget.row ? TextAlign.start : TextAlign.center,
-        style: Theme.of(context)
-            .textTheme
-            .labelMedium!
-            .copyWith(color: foreground, height: widget.dense ? 1.1 : null));
+        style: labelStyle.copyWith(
+            color: foreground, height: widget.dense ? 1.1 : null));
     // Row icons belong to the label, not a second floating-button surface.
     // Keep the shared input/semantics layer without painting its circle.
     final visual = Padding(

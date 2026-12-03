@@ -272,6 +272,7 @@ void main() {
       viewerToolsEffectStateTask,
       playStartsAutoExploreTask,
       oneHandedZoomTask,
+      viewerQuickSaveTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -422,6 +423,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == playStartsAutoExploreTask);
     final oneHandedZoom =
         candidates.singleWhere((s) => s['task'] == oneHandedZoomTask);
+    final viewerQuickSave =
+        candidates.singleWhere((s) => s['task'] == viewerQuickSaveTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -507,6 +510,7 @@ void main() {
         viewerToolsEffectState,
         playStartsAutoExplore,
         oneHandedZoom,
+        viewerQuickSave,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -532,7 +536,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            oneHandedZoom['binding_maps'][id]['after'] as Map,
+            viewerQuickSave['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }

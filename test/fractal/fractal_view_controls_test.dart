@@ -160,6 +160,7 @@ const _secondaryKeys = [
   'viewerFourierFab',
   'viewerTextOverlayFab',
   'viewerFullscreenButton',
+  'viewerSaveShareOptions',
 ];
 
 Finder _key(String key) => find.byKey(ValueKey(key));
