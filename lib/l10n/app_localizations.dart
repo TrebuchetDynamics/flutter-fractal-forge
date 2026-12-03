@@ -1599,17 +1599,17 @@ abstract class AppLocalizations {
   /// **'Color Scheme. Long press for palette'**
   String get tooltipColorSchemeWithPalette;
 
-  /// No description provided for @tooltipRandomizeWithControls.
-  ///
-  /// In en, this message translates to:
-  /// **'Randomize. Long press for Controls'**
-  String get tooltipRandomizeWithControls;
-
   /// No description provided for @tooltipRandomizePaletteWithSettings.
   ///
   /// In en, this message translates to:
   /// **'Randomize palette. Long press for palette settings'**
   String get tooltipRandomizePaletteWithSettings;
+
+  /// No description provided for @tooltipQuickSaveWithOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Save image. Long press for save and share options'**
+  String get tooltipQuickSaveWithOptions;
 
   /// No description provided for @tooltipKaleidoscopeOn.
   ///
@@ -2330,6 +2330,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Increase size of interactive elements'**
   String get accessibilityLargeTargetsHint;
+
+  /// No description provided for @accessibilityZoomButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom Buttons'**
+  String get accessibilityZoomButtons;
+
+  /// No description provided for @accessibilityZoomButtonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show zoom in and zoom out buttons in the fractal viewer'**
+  String get accessibilityZoomButtonsHint;
 
   /// No description provided for @accessibilityScreenReaderActive.
   ///
@@ -3912,7 +3924,7 @@ abstract class AppLocalizations {
   /// No description provided for @randomOptionsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Jump to a new fractal or keep this one and reshape its parameters.'**
+  /// **'Shuffle fractals, parameters, or colors. Pick categories.'**
   String get randomOptionsSubtitle;
 
   /// No description provided for @randomCategoriesTitle.
@@ -3950,6 +3962,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stay on this fractal and randomize its controls.'**
   String get randomOptionsParamsDescription;
+
+  /// No description provided for @randomOptionsColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Random colors'**
+  String get randomOptionsColors;
+
+  /// No description provided for @randomOptionsColorsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay on this fractal and pick another palette.'**
+  String get randomOptionsColorsDescription;
 
   /// No description provided for @exportOptionsSubtitleWithWallpaper.
   ///
@@ -4790,12 +4814,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View & report'**
   String get viewerActionSectionViewReport;
-
-  /// No description provided for @viewerActionSettingsControls.
-  ///
-  /// In en, this message translates to:
-  /// **'Parameter controls'**
-  String get viewerActionSettingsControls;
 
   /// No description provided for @viewerActionSettingsPalette.
   ///

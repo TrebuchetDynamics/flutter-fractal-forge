@@ -844,12 +844,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esquema de color. Mantén presionado para paleta';
 
   @override
-  String get tooltipRandomizeWithControls =>
-      'Aleatorizar. Mantén presionado para Controles';
-
-  @override
   String get tooltipRandomizePaletteWithSettings =>
       'Aleatorizar paleta. Mantén presionado para ajustes de paleta';
+
+  @override
+  String get tooltipQuickSaveWithOptions =>
+      'Guardar imagen. Mantén presionado para ver las opciones de guardado y uso compartido';
 
   @override
   String get tooltipKaleidoscopeOn => 'Kaleidoscopio activado';
@@ -1234,6 +1234,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accessibilityLargeTargetsHint =>
       'Aumentar el tamaño de los elementos interactivos';
+
+  @override
+  String get accessibilityZoomButtons => 'Botones de zoom';
+
+  @override
+  String get accessibilityZoomButtonsHint =>
+      'Mostrar botones para acercar y alejar en el visor de fractales';
 
   @override
   String get accessibilityScreenReaderActive =>
@@ -2130,7 +2137,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get randomOptionsSubtitle =>
-      'Salta a otro fractal o quédate en este y transforma sus parámetros.';
+      'Cambia el fractal, sus parámetros o colores. Elige categorías.';
 
   @override
   String get randomCategoriesTitle => 'Categorías aleatorias';
@@ -2153,6 +2160,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get randomOptionsParamsDescription =>
       'Quédate en este fractal y aleatoriza sus controles.';
+
+  @override
+  String get randomOptionsColors => 'Colores aleatorios';
+
+  @override
+  String get randomOptionsColorsDescription =>
+      'Quédate en este fractal y elige otra paleta.';
 
   @override
   String get exportOptionsSubtitleWithWallpaper =>
@@ -2609,9 +2623,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewerActionSectionViewReport => 'Vista e informes';
-
-  @override
-  String get viewerActionSettingsControls => 'Controles de parámetros';
 
   @override
   String get viewerActionSettingsPalette => 'Ajustes de paleta';

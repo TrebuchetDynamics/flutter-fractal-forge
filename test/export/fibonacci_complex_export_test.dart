@@ -264,7 +264,7 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               home: const FractalViewerScreen(restoreViewerSession: false))));
       await settleUi();
-      await tester.tap(find.byKey(const ValueKey('viewerExportButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await settleUi();
       await tester
           .tap(find.text(locale.languageCode == 'es' ? 'Exportar' : 'Export'));

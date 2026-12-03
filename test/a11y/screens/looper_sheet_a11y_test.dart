@@ -45,6 +45,13 @@ void main() {
       for (var i = 0; i < points; i++) {
         looper.addPointFromCurrent();
       }
+      // Keep pre-seeded sheets in the ready state so audits cover both actions.
+      if (points >= 2) {
+        final view = fractal.view;
+        fractal.updateZoom(view.zoom * 1.5);
+        looper.setBFromCurrent();
+        fractal.updateView(view);
+      }
       await tester.pumpWidget(MultiProvider(
         providers: [
           ChangeNotifierProvider<FractalController>.value(value: fractal),
@@ -77,8 +84,10 @@ void main() {
       await pumpSheet(tester, points: 4);
       final root = semanticsRoot(tester);
 
-      expect(operableControlNames(root), contains('Set A'),
-          reason: 'the sheet never rendered, so the rest would pass vacuously');
+      expect(operableControlNames(root),
+          containsAll(['Set A', 'Preview', 'Export GIF']),
+          reason:
+              'the audit must cover the sheet and its enabled loop actions');
       expect(findUnnamedControls(root).map((c) => '$c').toList(), isEmpty);
       expect(findStackedStops(root), isEmpty);
       expect(findUnnamedSliders(root), isEmpty);
@@ -124,6 +133,8 @@ void main() {
         await tester.tap(setB);
         await tester.pump();
 
+        expect(find.descendant(of: status, matching: find.text(identicalHint)),
+            findsOneWidget);
         expect(tester.widget<Semantics>(status).properties.liveRegion, isTrue);
         expect(tester.getSemantics(status).label, identicalHint);
         expect(tester.widget<FilledButton>(preview).onPressed, isNull);
@@ -135,6 +146,8 @@ void main() {
         await tester.tap(setB);
         await tester.pump();
 
+        expect(find.descendant(of: status, matching: find.text(readyHint)),
+            findsOneWidget);
         expect(tester.getSemantics(status).label, readyHint);
         expect(tester.widget<FilledButton>(preview).onPressed, isNotNull);
         expect(tester.widget<OutlinedButton>(exportGif).onPressed, isNotNull);
@@ -402,9 +415,6 @@ void main() {
 
     testWidgets('its copy localizes', (tester) async {
       await pumpSheet(tester, locale: const Locale('es'), points: 4);
-      fractal.updateZoom(1.5);
-      looper.setBFromCurrent();
-      await tester.pump();
 
       expect(find.text('Bucle de cámara'), findsOneWidget);
       expect(find.text('Fijar A'), findsOneWidget);
