@@ -1560,30 +1560,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final selectedIndex =
         options.indexWhere((option) => option.value == current);
     ScrollController? paletteScrollController;
-    final headerKey = GlobalKey();
-    var initialRevealScheduled = false;
 
     _overlayFlow
         .present<void>(
           builder: (sheetContext) =>
               LayoutBuilder(builder: (context, constraints) {
-            final textScaler = MediaQuery.textScalerOf(context);
-            // Width and scaled text both constrain the grid. At phone widths even
-            // 2x text needs one column; fixed scale-only breakpoints made four
-            // cramped columns at normal scale and clipped enlarged palette names.
-            final availableWidth = constraints.maxWidth - AppSpacing.md * 2;
-            final minTileWidth =
-                math.max(140.0, textScaler.scale(12) / 12 * 140);
-            final columnCount = ((availableWidth + AppSpacing.sm) /
-                    (minTileWidth + AppSpacing.sm))
-                .floor()
-                .clamp(1, 4);
-            final tileWidth =
-                (availableWidth - AppSpacing.sm * (columnCount - 1)) /
-                    columnCount;
+            final media = MediaQuery.of(context);
+            final textScaler = media.textScaler;
+            final labelScale = textScaler.scale(12) / 12;
+            final compactHeader = media.orientation == Orientation.landscape &&
+                constraints.maxHeight <= 360 &&
+                labelScale > 1;
+            final rowTopPadding = compactHeader ? 0.0 : AppSpacing.sm;
+            final tileWidth = math.min(
+              140 * math.max(1.0, labelScale),
+              constraints.maxWidth - AppSpacing.md * 2 - AppSpacing.sm,
+            );
             final labelStyle = AppTypography.labelSmall.copyWith(
               fontSize: 12,
-              height: 1.2,
+              height: compactHeader ? 1.0 : 1.2,
               fontWeight: FontWeight.w700,
             );
             var labelHeight = 0.0;
@@ -1597,99 +1592,103 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               painter.dispose();
             }
             final tileHeight = 16 + 56 + 8 + labelHeight.ceilToDouble();
-            final selectedRow = math.max(0, selectedIndex ~/ columnCount);
+            final itemExtent = tileWidth + AppSpacing.sm;
+            // Move the strip only as far as needed to reveal the selected tile.
+            // Count both side insets and the trailing gap, just like the list.
+            final selectedEnd =
+                (selectedIndex + 1) * itemExtent + AppSpacing.md * 2;
             paletteScrollController ??= ScrollController(
-                initialScrollOffset:
-                    selectedRow * (tileHeight + AppSpacing.sm));
-            if (!initialRevealScheduled) {
-              initialRevealScheduled = true;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                final scroll = paletteScrollController;
-                final header = headerKey.currentContext?.findRenderObject();
-                if (scroll == null ||
-                    !scroll.hasClients ||
-                    header is! RenderBox) {
-                  return;
-                }
-                // Header height depends on localization and text scaling. Reveal
-                // the selected row using its actual laid-out height, retaining the
-                // header on screen when both it and the selection fit together.
-                final position = scroll.position;
-                final selectedTop = header.size.height +
-                    AppSpacing.sm +
-                    selectedRow * (tileHeight + AppSpacing.sm);
-                final offset = tileHeight > position.viewportDimension
-                    ? selectedTop
-                    : math.max(0.0,
-                        selectedTop + tileHeight - position.viewportDimension);
-                scroll.jumpTo(offset.clamp(0.0, position.maxScrollExtent));
-              });
-            }
+              initialScrollOffset:
+                  math.max(0.0, selectedEnd - constraints.maxWidth),
+            );
+            final scrollBehavior = ScrollConfiguration.of(context);
             return StatefulBuilder(
               builder: (context, setSheetState) {
                 final current = controller.params['colorScheme'];
-                return AppBottomSheet(
-                  maxHeightFactor: 0.68,
-                  children: [
-                    Flexible(
-                      // Header and grid share one viewport: a large translated
-                      // header must never consume the entire palette scroll area.
-                      child: CustomScrollView(
-                        key: const ValueKey('palettePickerScroll'),
-                        controller: paletteScrollController,
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: AppBottomSheetHeader(
-                              key: headerKey,
-                              icon: Icons.palette_rounded,
-                              title: l10n.paramColorScheme,
-                              subtitle: l10n.palettePickerSubtitle,
-                              onClose: () => Navigator.of(context).pop(),
+                final header = AppBottomSheetHeader(
+                  icon: Icons.palette_rounded,
+                  title: l10n.paramColorScheme,
+                  subtitle: l10n.palettePickerSubtitle,
+                  onClose: () => Navigator.of(context).pop(),
+                );
+                final theme = Theme.of(context);
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: media.orientation == Orientation.portrait &&
+                            labelScale <= 1.0
+                        ? media.size.height * 0.36
+                        : constraints.maxHeight,
+                  ),
+                  child: AppBottomSheet(
+                    maxHeightFactor: 1.0,
+                    children: [
+                      if (compactHeader)
+                        Theme(
+                          // Keep the enlarged text, but use tighter line spacing
+                          // to leave room for swatches on short landscape screens.
+                          data: theme.copyWith(
+                            textTheme: theme.textTheme.copyWith(
+                              titleMedium: theme.textTheme.titleMedium!
+                                  .copyWith(height: 1),
+                              bodySmall: theme.textTheme.bodySmall!
+                                  .copyWith(height: 1),
                             ),
                           ),
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.md,
-                              AppSpacing.sm,
-                              AppSpacing.md,
-                              AppSpacing.lg,
+                          child: header,
+                        )
+                      else
+                        header,
+                      Flexible(
+                        child: SizedBox(
+                          height: tileHeight + rowTopPadding,
+                          child: ScrollConfiguration(
+                            behavior: scrollBehavior.copyWith(
+                              dragDevices: {
+                                ...scrollBehavior.dragDevices,
+                                PointerDeviceKind.mouse,
+                              },
                             ),
-                            sliver: SliverGrid(
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columnCount,
-                                mainAxisSpacing: AppSpacing.sm,
-                                crossAxisSpacing: AppSpacing.sm,
-                                mainAxisExtent: tileHeight,
+                            child: ListView.builder(
+                              key: const ValueKey('palettePickerScroll'),
+                              controller: paletteScrollController,
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.fromLTRB(
+                                AppSpacing.md,
+                                rowTopPadding,
+                                AppSpacing.md,
+                                0,
                               ),
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final option = options[index];
-                                  final selected = option.value == current;
-                                  return _PaletteChoiceTile(
+                              itemExtent: itemExtent,
+                              itemCount: options.length,
+                              itemBuilder: (context, index) {
+                                final option = options[index];
+                                return Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      end: AppSpacing.sm),
+                                  child: _PaletteChoiceTile(
                                     key: ValueKey(
                                         'paletteChoice${option.value}'),
                                     label: option.label(l10n),
+                                    labelStyle: labelStyle,
                                     value: option.value,
                                     showPreview: moduleId != 'mandelbox' &&
                                         !(moduleId == 'mandelbulb' &&
                                             option.value == 4),
-                                    selected: selected,
+                                    selected: option.value == current,
                                     onTap: () {
                                       controller.updateParam(
                                           'colorScheme', option.value);
                                       setSheetState(() {});
                                     },
-                                  );
-                                },
-                                childCount: options.length,
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             );
@@ -2514,6 +2513,7 @@ class _TextOverlayEditorSheetState extends State<_TextOverlayEditorSheet> {
 
 class _PaletteChoiceTile extends StatelessWidget {
   final String label;
+  final TextStyle labelStyle;
   final Object value;
   final bool showPreview;
   final bool selected;
@@ -2522,6 +2522,7 @@ class _PaletteChoiceTile extends StatelessWidget {
   const _PaletteChoiceTile({
     super.key,
     required this.label,
+    required this.labelStyle,
     required this.value,
     required this.showPreview,
     required this.selected,
@@ -2601,12 +2602,10 @@ class _PaletteChoiceTile extends StatelessWidget {
                   Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AppTypography.labelSmall.copyWith(
+                    style: labelStyle.copyWith(
                       color: selected
                           ? colorScheme.onPrimaryContainer
                           : colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                      height: 1.2,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
