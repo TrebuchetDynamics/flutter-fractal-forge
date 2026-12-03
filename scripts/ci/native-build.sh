@@ -17,7 +17,13 @@ if [[ ! -d .ci-flutter ]]; then
   git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git .ci-flutter
 fi
 export PATH="$PWD/.ci-flutter/bin:$PATH"
-flutter --version
+actual_version="$(flutter --version --machine |
+  sed -n 's/.*"frameworkVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+if [[ "$actual_version" != "$version" ]]; then
+  printf 'Flutter SDK in .ci-flutter reports %s, but %s is pinned; delete .ci-flutter and retry.\n' \
+    "${actual_version:-unknown}" "$version" >&2
+  exit 1
+fi
 flutter pub get --enforce-lockfile
 args=("$platform" --release --build-name="$RELEASE_VERSION" --build-number="$RELEASE_BUILD_NUMBER"
   --dart-define="RELEASE_VERSION=$RELEASE_VERSION" --dart-define="RELEASE_BUILD_NUMBER=$RELEASE_BUILD_NUMBER"
