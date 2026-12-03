@@ -4,8 +4,9 @@
 
 The release dispatcher, shell publisher and CI configuration default to Play
 `production`/`completed`; GitHub creation defaults to a published release.
-`test/scripts/test_gitlab_release.py` covers both release targets, unset/empty
-values, explicit internal/draft overrides and consistent shell/CI defaults.
+`test/scripts/test_release_worker.py` covers the production defaults of the shell
+publisher and the release worker's device and Play stages. (The GitLab dispatch
+tests were removed with the dispatcher on 2026-12-02.)
 `test/scripts/test_generate_release_evidence.py` retains the artifact/device gates.
 Run `python3 -m unittest discover -s test/scripts -p 'test_*.py'` and
 `env -u GITLAB_CI bats test/scripts/*.bats` for offline verification.
@@ -151,7 +152,7 @@ the render job before cancelling the worker in `CpuFractalRenderer.dispose`.
 Focused candidate verification passed all 28 tests and five repeated contrast
 cases on Flutter 3.44.6; full host qualification is recorded separately.
 
-The release-dispatch regressions in `test/scripts/test_gitlab_release.py` cover
+Historical (the file was reduced to `test/scripts/test_release_worker.py` on 2026-12-02, when the GitLab dispatcher was removed): the release-dispatch regressions in `test/scripts/test_gitlab_release.py` covered
 Play-only target/track/commit binding and the retained protected-ref, build and
 evidence barriers. The focused 16-test suite passed locally during preparation;
 this verifies dispatch/configuration fixtures, not a completed CI or store release.
@@ -167,7 +168,7 @@ Run from the repository root with the Flutter SDK and dependencies available:
 | Real GPU rendering | `flutter test integration_test/rendering/` on a supported desktop/device GPU | The selected rendering assertions and image checks pass on the named backend. Preserve screenshots/reports when the target test emits them. |
 | Full catalog visual audit | `python3 scripts/audit-linux-fractals.py` on Linux with its documented display/GPU setup | Audit report records each selected module's render result and visual metrics. A timeout or omitted module is incomplete evidence. |
 
-CI's current validation and device integration job definitions are in `.gitlab-ci.yml`. The optional Linux catalog audit runs separately from the standard validation job. A test's presence is not evidence that it passed; record the exact command, environment, and result for each acceptance claim.
+The check for a pull request is `.github/workflows/flutter.yml`: `flutter pub get --enforce-lockfile`, `flutter analyze` and `flutter test` on the Flutter version in `fdroid/flutter.version`. There is no GitLab pipeline: `.gitlab-ci.yml` was removed on 2026-12-02. The optional Linux catalog audit runs separately from the standard validation job. A test's presence is not evidence that it passed; record the exact command, environment, and result for each acceptance claim.
 
 ## Risk-based scenarios
 

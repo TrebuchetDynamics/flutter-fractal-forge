@@ -369,6 +369,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == contactSheetMemoryTask ||
           s['task'] == exportWorkerExitTask ||
           s['task'] == randomCategorySourceTask ||
+          s['task'] == polyhedralIfsWebIndexTask ||
           s['task'] == esFourierDisclaimerTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
