@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/services/rendering/animation_controller_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +18,6 @@ void main() {
       expect(controller.morphDuration, const Duration(milliseconds: 600));
       expect(controller.curve, Curves.easeOutCubic);
       expect(controller.isTransitioning, isFalse);
-      expect(controller.isCelebrating, isFalse);
       expect(controller.morphProgress, 1.0);
       expect(controller.previousModuleId, isNull);
       expect(controller.currentModuleId, isNull);
@@ -40,11 +37,8 @@ void main() {
       expect(() => controller.animateRotation(Vector3.zero(), Vector3.all(1)),
           returnsNormally);
       expect(() => controller.startMorph('a', 'b'), returnsNormally);
-      expect(() => controller.recordInterestingSpot(), returnsNormally);
-      expect(() => controller.celebrate(), returnsNormally);
       expect(() => controller.tick(), returnsNormally);
       expect(controller.isTransitioning, isFalse);
-      expect(controller.isCelebrating, isFalse);
     });
 
     test('creates with custom durations and curve', () {
@@ -590,78 +584,6 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // celebrate / recordInterestingSpot
-  // ---------------------------------------------------------------------------
-
-  group('AnimatedFractalController – celebrate', () {
-    test('celebrate sets isCelebrating to true', () {
-      final controller = AnimatedFractalController();
-
-      controller.celebrate();
-
-      expect(controller.isCelebrating, isTrue);
-
-      controller.dispose();
-    });
-
-    test('celebrate notifies listeners', () {
-      final controller = AnimatedFractalController();
-      int notifyCount = 0;
-      controller.addListener(() => notifyCount++);
-
-      controller.celebrate();
-
-      expect(notifyCount, greaterThan(0));
-
-      controller.dispose();
-    });
-  });
-
-  group('AnimatedFractalController – recordInterestingSpot', () {
-    test('emits onInterestingSpot stream event', () async {
-      final controller = AnimatedFractalController();
-      final Completer<void> completer = Completer<void>();
-      final sub = controller.onInterestingSpot.listen((_) {
-        if (!completer.isCompleted) completer.complete();
-      });
-
-      controller.recordInterestingSpot();
-
-      await completer.future.timeout(const Duration(seconds: 1));
-      expect(completer.isCompleted, isTrue);
-
-      await sub.cancel();
-      controller.dispose();
-    });
-
-    test('triggers celebration after 3 quick interesting spots', () {
-      final controller = AnimatedFractalController();
-
-      controller.recordInterestingSpot();
-      controller.recordInterestingSpot();
-      controller.recordInterestingSpot();
-
-      // Third call in quick succession triggers celebration
-      expect(controller.isCelebrating, isTrue);
-
-      controller.dispose();
-    });
-
-    test('does not trigger celebration when spots are spaced out', () async {
-      // We cannot actually wait 30 s in a unit test, so we verify that two
-      // quick spots do NOT yet trigger celebration (threshold is 3).
-      final controller = AnimatedFractalController();
-
-      controller.recordInterestingSpot();
-      controller.recordInterestingSpot();
-
-      expect(controller.isCelebrating, isFalse);
-
-      controller.dispose();
-    });
-  });
-
-  // ---------------------------------------------------------------------------
   // dispose
   // ---------------------------------------------------------------------------
 
@@ -686,17 +608,6 @@ void main() {
       controller.animateZoom(1.0, 100.0);
 
       expect(() => controller.dispose(), returnsNormally);
-    });
-
-    testWidgets('dispose cancels pending celebration reset callbacks',
-        (tester) async {
-      final controller = AnimatedFractalController();
-
-      controller.celebrate();
-      controller.dispose();
-      await tester.pump(const Duration(milliseconds: 2500));
-
-      expect(tester.takeException(), isNull);
     });
   });
 
@@ -745,24 +656,12 @@ void main() {
       host.dispose();
     });
 
-    test('dispose of host also disposes the animation controller', () async {
+    test('dispose of host also disposes the animation controller', () {
       final host = _MixinHost();
-      // Trigger lazy creation.
       final ctrl = host.animationController;
 
-      // Should not throw.
       expect(() => host.dispose(), returnsNormally);
-
-      // After the underlying StreamController is closed, listening to the
-      // broadcast stream returns a subscription that immediately completes
-      // (done) — it does NOT throw. Verify the stream is done by checking
-      // that no further events can be emitted (the controller is closed).
-      final events = <void>[];
-      final sub = ctrl.onInterestingSpot.listen(events.add);
-      await Future<void>.delayed(Duration.zero);
-      await sub.cancel();
-      // No events should arrive because the stream is already closed.
-      expect(events, isEmpty);
+      expect(() => ctrl.addListener(() {}), throwsFlutterError);
     });
   });
 }
