@@ -10,19 +10,19 @@ changed.
 
 ## Row counts
 
-**22 before / 125 after**. The issue describes the original five-row registry;
+**22 before / 156 after**. The issue describes the original five-row registry;
 the frozen audit revision already had 22 rows. All 22 IDs are retained. A row
 is counted once, in the area where its new evidence is recorded; a row can
 cover multiple files.
 
 | Area | Rows added |
 | --- | ---: |
-| Shader and formula credits (including Dart descriptions and CPU implementations) | 54 |
+| Shader and formula credits (including Dart descriptions and CPU implementations) | 58 |
 | Palette data | 3 |
-| Assets and platform templates | 6 |
-| Harvest and research, including retained source excerpts | 37 |
+| Assets and platform templates | 8 |
+| Harvest and research, including retained source excerpts | 62 |
 | `packages/` and `rust/` vendoring/ports | 3 |
-| **Total added** | **103** |
+| **Total added** | **134** |
 
 Existing credit rows were also extended: e.g. Quílez’s cosine formula recurs
 in shader templates, Burning Ship credits the same bas-relief technique as the
@@ -130,6 +130,48 @@ MandlebrotSetSFML-repo.json https://api.github.com/repos/NeKon69/MandlebrotSetSF
 URLS
 ```
 
+### Follow-up checks on explicit source anchors and templates
+
+Names and IDs in the research implementation notes were checked against the
+catalog and the shader formulas. These checks credit independently implemented
+mathematics separately from copied material. Earlier waves identify references
+for the Möbius Julia, fixed-point iteration, parabolic petal and Baker-domain
+modules. The tenth-wave notes link the shipped modular fields, circle map,
+Talbot carpet and paperfolding atlas to specific references. The Perron-tree
+feasibility note records the actual implementation after the initial design. A related
+reference is not evidence of code reuse (e.g. the layered IFS paper does not
+establish authorship of the exact six-map octahedral construction).
+
+```sh
+git grep -inE 'Klein j-invariant|Paperfolding|Talbot|Perron|Matouk|Fractional-order complex cosine|Quaternion Mandelbrot' \
+  -- 'research/*report.md' research/besicovitch-shader.md 'shaders/*.frag' 'lib/core/modules/*.dart'
+git grep -inE 'Inspired by Íñigo|Borwein accelerated|OEIS A005132' -- lib/core/modules/fractal_mathematics.dart
+git grep -inE 'fixed.point.iteration|Möbius Transformation Julia|Parabolic Petal|Fractal Interpolation Relief|Baker / Wandering' \
+  -- lib/core/modules/builders/escape_time_catalog/research_batches 'research/fractal-types-*/report.md'
+git grep -inE 'Representative review themes|third-party copyright' -- research/fraksl-app-analysis/report.md
+rev=3b62efc2a3da49882f43c372e0bc53daef7295a6
+for path in build.gradle.kts app/build.gradle.kts; do
+  git -C "$FLUTTER_ROOT" show "$rev:packages/flutter_tools/templates/app/android-kotlin.tmpl/$path.tmpl" | diff - "android/$path"
+done
+for name in LaunchImage.png LaunchImage@2x.png LaunchImage@3x.png; do
+  git -C "$FLUTTER_ROOT" show "$rev:packages/flutter_tools/templates/module/ios/host_app_ephemeral/Runner.tmpl/Assets.xcassets/LaunchImage.imageset/$name" | \
+    cmp - "ios/Runner/Assets.xcassets/LaunchImage.imageset/$name"
+done
+for doi in 10.1017/s0305004100072789 10.1016/j.physa.2014.01.051 10.1016/j.tcs.2011.09.025 10.1103/PhysRevLett.65.3076; do
+  timeout 6 curl -fLsS --max-time 5 -H 'Accept: application/vnd.citationstyles.csl+json' "https://doi.org/$doi"
+done
+timeout 8 curl -fLsS --max-time 6 https://api.crossref.org/works/10.3934/jmd.2014.8.1
+timeout 8 curl -fLsS --max-time 6 https://arxiv.org/abs/1301.3917
+```
+
+The DOI associated with the complex Hénon reference in the repository's
+research notes resolves to Yakov Pesin's *On the work of Sarig on countable
+Markov chains and thermodynamic formalism*, not the named Hénon paper. The
+registry links Dinh and Sibony's matching arXiv record instead. The
+Bedford–McMullen DOI is a paper by Yuval Peres about the carpets, not the
+original source by Bedford or McMullen. The paperfolding DOI lists Michel
+Dekking as its author.
+
 ### Palette data
 
 The upstream BIDS table carries its own CC0 dedication. The rounded 8-bit
@@ -201,8 +243,12 @@ read. Local documentation links were checked separately.
   `launch_background.xml`, and both iOS storyboards compare byte-for-byte),
   and local runner/build modifications. [Project metadata](../../.metadata)
   records the Flutter creation revision used for the registry links.
-  Generated plugin registrants and
-  bridge bindings are excluded; the retained app runner templates are not.
+  Android's root build file retains the Kotlin template's project layout
+  and clean task around local compatibility changes. All three iOS launch
+  PNGs match the corresponding files in Flutter's pinned iOS host template
+  byte for byte; the app template itself has empty `.img.tmpl` markers.
+  Generated plugin registrants and bridge bindings are excluded; the retained
+  app runner templates and their stock media are not.
 - `packages/fractal_engine_bridge/LICENSE` and the local bridge integration
   do not establish outside vendoring. The Rust workspace manifests and
   sources show local engine crates, an internal Dart-to-Rust camera port and
@@ -257,10 +303,11 @@ visual references just because a reference project’s code has such terms.
 | `fractalexplorer-extracts` | [Tools survey](../../opensource/docs/opensource-tools-fractals.md) §4 and [refactor plan](../../opensource/docs/refactor-plan.md) §9 give the complex-number and Newton GLSL; Harvest A reports no root licence. | Establish the exact files/terms or replace copied blocks. |
 | `fractals-explorer-extracts` | [Tools survey](../../opensource/docs/opensource-tools-fractals.md) §5 shows non-identical **Fractals-Explorer** project’s GLSL and C++ examples. The [visual-fidelity notes](../../opensource/docs/visual-fidelity-extraction.md) report no local licence. | Resolve separately from FractalExplorer; establish rights for the retained code examples. |
 | `giulia-extracts` | [Tools survey](../../opensource/docs/opensource-tools-fractals.md) §7 gives shader and colour-preset examples; the [learning catalog](../../opensource/docs/CATALOG.md) reports no declared licence. | Verify whether each block is copied and establish permission or replace it. |
+| `fraksl-review-quotations` | The [Fraksl analysis](../../research/fraksl-app-analysis/report.md#fraksl-evidence-from-play-listing) says the listing and screenshot copies were removed, but retains short quoted fragments under “Representative review themes.” Reviewer names, original review links and reuse terms are not recorded. | Verify the source and terms of the retained quotes, or summarize without quoting if the owner elects to change the report later. |
 
 ### Media without adequate provenance
 
-- All 13 JPEGs in [`assets/ss/`](../../assets/ss/) first appeared together in
+- `uncredited-screenshot-jpegs`: All 13 JPEGs in [`assets/ss/`](../../assets/ss/) first appeared together in
   `6e35d769` (`update`). Image metadata did not establish a creator or licence.
   Confirm origin and permission for each file; image content and filename
   conventions are not proof of ownership.
@@ -281,16 +328,12 @@ visual references just because a reference project’s code has such terms.
   assets/ss/photo_4949617705048804322_y.jpg
   ```
 
-- [`assets/generated_1024x500.png`](../../assets/generated_1024x500.png),
+- `legacy-launch-artwork`: [`assets/generated_1024x500.png`](../../assets/generated_1024x500.png),
   [`assets/generated_1024x512.png`](../../assets/generated_1024x512.png), and
   [`assets/generated_512.png`](../../assets/generated_512.png) — `e9b3777e`
   added the legacy launch assets; the current icon and feature-graphic records
   do not describe these files. Confirm the original inputs and rights. The
   filenames alone are not evidence of how the artwork was produced.
-- The [iOS launch images](../../ios/Runner/Assets.xcassets/LaunchImage.imageset/)
-  `LaunchImage.png`, `LaunchImage@2x.png` and `LaunchImage@3x.png` are 1×1 placeholders from the initial platform import (`cc67bfda`). The
-  SDK template paths contain empty `.img.tmpl` marker files, not images to
-  compare. Confirm the creator or actual template asset source.
 
 ### Unconfirmed formula origins and uncopied references
 
@@ -361,9 +404,6 @@ suspected copies are listed separately above.
 - `jarratt-method` — Jarratt’s two-point fourth-order root-finding method (1966).
 - `ostrowski-root-method` — Squared Ostrowski correction; not Neta’s published order-16 scheme.
 - `king-root-method` — King’s fourth-order method for roots, not King’s Dream.
-- `leboeuf-kicked-harper` — Kicked Harper torus map (1990).
-- `henon-heiles` — Hénon–Heiles Hamiltonian and Hénon map (separate mathematical models).
-- `complex-henon-slices` — Rigidity of Julia sets for Hénon type maps (complex Hénon recurrence reference).
 - `harper-hofstadter` — Harper equation and Hofstadter butterfly.
 - `pickover-biomorph` — Biomorphs (1986) and Pickover cross orbit trap.
 - `barnsley-piecewise` — Barnsley piecewise Julia maps and fern-type IFS.
@@ -371,10 +411,6 @@ suspected copies are listed separately above.
 - `gray-scott-pattern` — Gray–Scott reaction–diffusion model (visual approximation, not a solver).
 - `perlin-like-value-noise` — Perlin-like perturbation field; uses compact value noise, not the Perlin implementation.
 - `wolfram-rule-30` — Rule 30 elementary cellular automaton.
-- `truchet-smith-tiles` — Truchet diagonal tiles and Smith arc variation.
-- `flow-lenia` — Flow-Lenia: Emergent evolutionary dynamics in mass conservative continuous cellular automata (single-pass approximation).
-- `coupled-logistic-lattice` — Spatiotemporal chaos in mixed linear–nonlinear coupled logistic map lattice (mathematical reference).
-- `chladni-plate-nodes` — Numerical Chladni figures (reference for the plate-node visualisation).
 - `clifford` — Clifford attractor.
 - `peter-de-jong` — Peter de Jong attractor.
 - `gumowski-mira` — Gumowski–Mira map.
@@ -396,7 +432,9 @@ suspected copies are listed separately above.
 - `zhou-chen` — Zhou–Chen four-wing system (2004).
 - `douady-hubbard-estimator` — Hubbard–Douady-style escape-time distance estimator.
 - `klausmeier-vegetation` — Banded vegetation model (static iteration).
-- `de-rham-curve` — De Rham-type self-affine binary address map.
+- `de-rham-curve` — the named functional-equation paper is credited; the Numdam link in the [source inventory](../../research/fractal-types-tenth-wave/source-inventory.md) returned HTTP 404.
+- `jerusalem-cube-construction` — the [3D expansion study](../../research/3d-fractal-expansion-2026-07-29/report.md) points to the construction in a secondary source; it does not establish the original author.
+- `sierpinski_octahedron_3d` — the [3D expansion study](../../research/3d-fractal-expansion-2026-07-29/report.md) does not establish the historical origin of the exact six-map transform in [the shared shader](../../shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag). The `tsuiki-layered-ifs` row is a comparator, not an origin claim.
 - `bryceguy-log-polar` — “I wrote some code that made these”: angle/log-radius tile mapping; procedural app motifs replace source imagery.
 - `tortoise-symbol-composer` — TORTOISE — Symbol Composer in “The Mother of all Symbols...”.
 - `milkdrop-carpathian` — MilkDrop3 scene grammar in “The kind of raw, pure, majestic…”; no preset or feedback implementation used.
