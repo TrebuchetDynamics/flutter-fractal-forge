@@ -259,6 +259,7 @@
   "tooltipColorSchemeWithPalette": "Esquema de color. Mantén presionado para paleta",
   "tooltipRandomizeWithControls": "Aleatorizar. Mantén presionado para Controles",
   "tooltipRandomizePaletteWithSettings": "Aleatorizar paleta. Mantén presionado para ajustes de paleta",
+  "tooltipQuickSaveWithOptions": "Guardar imagen. Mantén presionado para ver las opciones de guardado y uso compartido",
   "tooltipKaleidoscopeOn": "Kaleidoscopio activado",
   "tooltipKaleidoscopeOff": "Kaleidoscopio desactivado",
   "tooltipCameraLooper": "Bucle de cámara",

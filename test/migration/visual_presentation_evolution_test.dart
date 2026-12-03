@@ -489,6 +489,9 @@ void main() {
             '9c5e65894fd164774228fe278b37007a7cc604e3e8eed6d2e05a6a3c7882db1e',
         'test/migration/support/visual_presentation_evolution.dart':
             '0cdbb662905521af1ca7b7190e097a74e24e72bb2154e51f74fddad229ddc974',
+        // #206 adds the one-tap Save action; keep the #31 hash.
+        'lib/features/viewer/chrome/fractal_view_controls.dart':
+            '0125434af85691248780a4949d72a11596c72255b5eafb48730365b022974a78',
         // #96 hides the camera loop for the exact ant; keep the #31 hash.
         'lib/features/viewer/chrome/viewer_tools.dart':
             '590b91a22ba371147ecbd7d1f596c5692d10febfae067d1378743dc9e68b6c37',

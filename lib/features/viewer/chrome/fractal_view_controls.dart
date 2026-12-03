@@ -203,7 +203,7 @@ class FractalViewControls extends StatelessWidget {
     return ViewerToolContext(
       l10n: l10n,
       commands: commands,
-      onShowSaveShare: () => _showSaveShare(context),
+      onShowSaveShare: () => _showSaveShare(optionsContext ?? context),
       onShowMore: () => _showMore(context),
       onShowRandomOptions: () =>
           _showRandomOptionsModal(optionsContext ?? context),
@@ -245,8 +245,7 @@ class FractalViewControls extends StatelessWidget {
     );
   }
 
-  /// Save/export actions live behind one primary button instead of a section
-  /// buried in the More sheet.
+  /// Full save and share options from the rail or Tools.
   void _showSaveShare(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final short = MediaQuery.of(context).textScaler.scale(14) > 14;

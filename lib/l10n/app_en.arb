@@ -287,6 +287,7 @@
   "tooltipColorSchemeWithPalette": "Color Scheme. Long press for palette",
   "tooltipRandomizeWithControls": "Randomize. Long press for Controls",
   "tooltipRandomizePaletteWithSettings": "Randomize palette. Long press for palette settings",
+  "tooltipQuickSaveWithOptions": "Save image. Long press for save and share options",
   "tooltipKaleidoscopeOn": "Kaleidoscope on",
   "tooltipKaleidoscopeOff": "Kaleidoscope off",
   "tooltipCameraLooper": "Camera looper",

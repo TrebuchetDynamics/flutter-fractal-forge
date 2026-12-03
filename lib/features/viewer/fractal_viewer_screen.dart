@@ -1133,6 +1133,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     controller.setKaleidoscopeEnabled(!controller.kaleidoscopeEnabled);
   }
 
+  @override
   Uri _shareUriFor(FractalController controller) {
     return DeepLinkService.buildWebUri(
       moduleId: controller.module.id,
@@ -1945,6 +1946,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 _openRandomCategories(context),
                           ),
                           share: ViewerShareCommands(
+                            quickSave: () => _saveCurrentImage(context),
                             openExport: () => _openExport(context),
                             shareLink: () => _openShareLink(context),
                             shareImage: () => _shareCurrentImage(context),

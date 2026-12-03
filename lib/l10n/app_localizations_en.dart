@@ -842,6 +842,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Randomize palette. Long press for palette settings';
 
   @override
+  String get tooltipQuickSaveWithOptions =>
+      'Save image. Long press for save and share options';
+
+  @override
   String get tooltipKaleidoscopeOn => 'Kaleidoscope on';
 
   @override

@@ -852,6 +852,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Aleatorizar paleta. Mantén presionado para ajustes de paleta';
 
   @override
+  String get tooltipQuickSaveWithOptions =>
+      'Guardar imagen. Mantén presionado para ver las opciones de guardado y uso compartido';
+
+  @override
   String get tooltipKaleidoscopeOn => 'Kaleidoscopio activado';
 
   @override

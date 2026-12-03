@@ -63,7 +63,7 @@ Future<void> openSaveShareTools(WidgetTester tester) async {
   await tester.ensureVisible(saveShare);
   await pumpForUiTransition(tester);
   expect(saveShare.hitTestable(), findsOneWidget);
-  await tester.tap(saveShare);
+  await tester.longPress(saveShare);
   await pumpForUiTransition(tester);
   expect(find.byKey(const ValueKey('viewerOpenExportAction')), findsOneWidget);
 }
