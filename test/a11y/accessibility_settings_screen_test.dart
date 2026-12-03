@@ -113,17 +113,30 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
     });
 
-    testWidgets('all three Switch widgets render with initial off state',
+    testWidgets('all four Switch widgets render with initial off state',
         (tester) async {
       final service = await _makeService();
       await tester.pumpWidget(_buildScreen(service));
       await tester.pumpAndSettle();
 
       final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
-      expect(switches.length, 3);
+      expect(switches.length, 4);
       for (final sw in switches) {
         expect(sw.value, isFalse);
       }
+    });
+
+    testWidgets('the Spanish Zoom Buttons tile can be enabled', (tester) async {
+      final service = await _makeService();
+      addTearDown(service.dispose);
+      await tester.pumpWidget(_buildScreen(service, language: 'es'));
+      await tester.pumpAndSettle();
+      final title = find.text('Botones de zoom');
+      expect(title, findsOneWidget);
+      await tester.ensureVisible(title);
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(tester.widgetList<Switch>(find.byType(Switch)).last.value, isTrue);
     });
 
     testWidgets('tapping High Contrast tile enables highContrastEnabled',
