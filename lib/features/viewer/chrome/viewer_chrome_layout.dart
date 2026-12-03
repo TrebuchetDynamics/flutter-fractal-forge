@@ -149,11 +149,18 @@ final class ViewerOverlaySlots {
       );
 
   /// Status pill on the canvas above the tools rail, away from the exit action.
-  Widget bottomLeading(Widget child, {required double toolsClearance}) =>
+  Widget bottomLeading(
+    Widget child, {
+    required double toolsClearance,
+    double trailingButtonWidth = 0,
+  }) =>
       Positioned(
         bottom: insets.bottom + toolsClearance,
         left: 0,
-        right: 0,
+        // The status row already pads by the right safe inset.
+        right: trailingButtonWidth == 0
+            ? 0
+            : math.max(0.0, AppSpacing.lg + trailingButtonWidth - insets.right),
         child: leadingStatus(child),
       );
 

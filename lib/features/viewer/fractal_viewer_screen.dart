@@ -2269,6 +2269,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     overlaySlots.bottomLeading(
                       explorePill,
                       toolsClearance: toolsClearance,
+                      trailingButtonWidth:
+                          _fullscreenUnobtrusive ? hudMetrics.touchTarget : 0,
                     ),
 
                   // Art must not determine system-icon contrast. These

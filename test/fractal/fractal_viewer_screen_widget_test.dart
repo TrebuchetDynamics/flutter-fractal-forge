@@ -1863,7 +1863,15 @@ void main() {
         'auto-explore pill can stop a fullscreen run during touch yield',
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setLargeTargets(true);
+      await tester.pumpWidget(buildTestWidget(
+          locale: const Locale('es'), accessibility: accessibility));
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
@@ -1872,7 +1880,13 @@ void main() {
           .tap(await revealMoreAction(tester, 'viewerFullscreenButton'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('viewerFabColumn')), findsNothing);
-      expect(find.byKey(explorePill), findsOneWidget);
+      final pill = find.byKey(explorePill);
+      expect(pill, findsOneWidget);
+      final l10n = AppLocalizations.of(tester.element(pill))!;
+      final exitFullscreen = find.byTooltip(l10n.tooltipExitFullscreen);
+      expect(exitFullscreen.hitTestable(), findsOneWidget);
+      expect(tester.getRect(pill).overlaps(tester.getRect(exitFullscreen)),
+          isFalse);
 
       service.onUserInteractionStart();
       await tester.pump();
