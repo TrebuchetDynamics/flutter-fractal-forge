@@ -11,6 +11,7 @@ else
   source scripts/ci/identity.sh
 fi
 version="$(cat fdroid/flutter.version)"
+version="${version%$'\r'}"  # Git for Windows may check out the pin with CRLF.
 ARTIFACT_DIR="${RELEASE_ARTIFACT_DIR:-release-artifacts}"
 # Hosted Windows includes Git Bash; macOS includes bash, git, Xcode and CocoaPods.
 if [[ ! -d .ci-flutter ]]; then

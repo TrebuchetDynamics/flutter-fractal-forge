@@ -68,8 +68,10 @@ def test_native_build_rejects_mismatched_cached_sdk(native_build):
     assert "delete .ci-flutter" in result.stderr
 
 
-def test_native_build_resolves_dependencies_with_matching_cached_sdk(native_build):
+@pytest.mark.parametrize("line_ending", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_native_build_resolves_dependencies_with_matching_cached_sdk(native_build, tmp_path, line_ending):
     pin, run = native_build
+    (tmp_path / "fdroid/flutter.version").write_bytes(f"{pin}{line_ending}".encode())
     _, calls = run(pin)
 
     assert calls[:2] == ["--version --machine", "pub get --enforce-lockfile"]
