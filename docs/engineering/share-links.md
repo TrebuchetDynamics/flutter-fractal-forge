@@ -11,4 +11,4 @@ Fractal Forge uses one viewer-state link builder for the share sheet and the cap
 - Fluid mode: enabled and strength.
 - Kaleidoscope: enabled, sectors, mirror, rotation, and mirror mode.
 
-The compact form omits view and visual settings that equal their defaults. The readable form used on web, including in the address bar, keeps the defaults explicit. Opening a link resets omitted visual settings to their link defaults instead of inheriting settings from the viewer already open.
+The compact form omits view and visual settings that equal their defaults. The readable form used on web, including in the address bar, keeps the defaults explicit. Opening a link resets omitted visual settings to their link defaults instead of inheriting settings from the viewer already open. Dedicated kaleidoscope modules still require the kaleidoscope effect to be on.

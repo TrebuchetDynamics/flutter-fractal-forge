@@ -116,9 +116,6 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     final controller = _activeController(context);
     final boundaryKey = _activeBoundaryKey();
     final l10n = AppLocalizations.of(context)!;
-    final originalView = controller.view;
-    final originalParams = controller.params;
-    final originalTransparency = controller.transparentBackground;
     try {
       if (!await _exportService.chooseLinuxExportDirectory()) return;
     } catch (error) {
@@ -134,6 +131,18 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     }
     if (!mounted) return;
     final shouldResumeAutoExplore = _pauseAutoExploreForExportFlow();
+    final originalView = controller.view;
+    final originalParams = controller.params;
+    final originalTransparency = controller.transparentBackground;
+    final originalSectors = controller.kaleidoscopeSectors;
+    final originalMirrorMode = controller.kaleidoscopeMirrorMode;
+
+    // Loading a pose reapplies dedicated kaleidoscope modules' defaults.
+    // Keep the starting controls for both captured frames and viewer restore.
+    void restoreKaleidoscopeControls() {
+      controller.setKaleidoscopeSectors(originalSectors);
+      controller.setKaleidoscopeMirrorMode(originalMirrorMode);
+    }
 
     setState(() {
       _exportSession = _exportSession
@@ -160,7 +169,8 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             controller.loadState(
               params: point.params,
               view: point.view,
-              transparentBackground: controller.transparentBackground,
+              transparentBackground: originalTransparency,
+              onCommitted: restoreKaleidoscopeControls,
             );
             await WidgetsBinding.instance.endOfFrame;
             token.throwIfCancelled();
@@ -242,6 +252,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
         params: originalParams,
         view: originalView,
         transparentBackground: originalTransparency,
+        onCommitted: restoreKaleidoscopeControls,
       );
       if (mounted) {
         setState(() {
@@ -529,8 +540,8 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     try {
       if (numberWallCapture == null &&
           fibonacciCapture == null &&
-          options.transparentBackground) {
-        controller.setTransparentBackground(true);
+          options.transparentBackground != previousTransparency) {
+        controller.setTransparentBackground(options.transparentBackground);
         await Future.delayed(const Duration(milliseconds: 100));
       }
 

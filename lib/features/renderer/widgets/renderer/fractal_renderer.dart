@@ -144,6 +144,9 @@ class FractalRenderer extends StatefulWidget {
   /// Callback for when export should be opened.
   final VoidCallback? onOpenExport;
 
+  /// Optional viewer reset action for the renderer's context menu.
+  final VoidCallback? onResetView;
+
   /// One-shot callback for user corrections (mouse wheel, keyboard-triggered
   /// zoom, double-tap, etc).
   final VoidCallback? onUserInteraction;
@@ -193,6 +196,7 @@ class FractalRenderer extends StatefulWidget {
     this.onOpenControls,
     this.onOpenPresets,
     this.onOpenExport,
+    this.onResetView,
     this.onUserInteraction,
     this.onUserInteractionStart,
     this.onUserInteractionEnd,
