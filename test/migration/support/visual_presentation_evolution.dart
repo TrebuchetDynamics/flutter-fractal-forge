@@ -261,6 +261,12 @@ const uncertaintyLabIsolatePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const esFourierDisclaimerTask = 'ES-FOURIER-DISCLAIMER-167';
+const esFourierDisclaimerPaths = [
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const unusedRendererEffectsTask = 'UNUSED-RENDERER-EFFECTS-180';
 const unusedRendererEffectsPaths = [
   'lib/core/controllers/fractal_controller.dart',
@@ -730,6 +736,7 @@ void validateVisualStage(Map stage) {
     randomCategorySourceTask => randomCategorySourcePaths,
     polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
+    esFourierDisclaimerTask => esFourierDisclaimerPaths,
     unusedRendererEffectsTask => unusedRendererEffectsPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -893,6 +900,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == randomCategorySourceTask ||
       stage['task'] == polyhedralIfsWebIndexTask ||
       stage['task'] == uncertaintyLabIsolateTask ||
+      stage['task'] == esFourierDisclaimerTask ||
       stage['task'] == unusedRendererEffectsTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
