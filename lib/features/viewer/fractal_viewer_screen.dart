@@ -404,7 +404,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       // Initialize auto-explore service
       _autoExploreService?.dispose();
       _autoExploreService = AutoExploreService(controller: controller)
-        ..setAppVisible(_appVisible);
+        ..setAppVisible(_appVisible)
+        ..addListener(_onAutoExploreChanged);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
       _looperWasPlaying = false;
@@ -418,6 +419,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       }
     }
   }
+
+  // The running indicator and the chrome need to lay out together.
+  void _onAutoExploreChanged() => setState(() {});
 
   void _onLooperChanged() {
     if (!mounted) return;
@@ -1835,6 +1839,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 canPop: Navigator.of(context).canPop(),
                 captureMode: widget.captureMode,
               );
+              final autoExplore = _autoExploreService;
+              // A canvas gesture only yields camera control; the run is still active.
+              final explorePill = !widget.captureMode &&
+                      autoExplore != null &&
+                      autoExplore.isExploring &&
+                      !autoExplore.isPaused
+                  ? _ViewerAutoExplorePill(
+                      service: autoExplore, touchTarget: hudMetrics.touchTarget)
+                  : null;
               final chromeHeader = _viewerBuildChromeHeader(
                 context, controller,
                 showTitle: _showCoreViewerChrome,
@@ -2216,9 +2229,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     ),
                   ),
 
-                  if (!widget.captureMode && _autoExploreService != null)
+                  if (explorePill != null &&
+                      !viewerChrome.hudVisible &&
+                      !viewerChrome.toolsScrolled)
                     overlaySlots.bottomLeading(
-                      _ViewerAutoExplorePill(service: _autoExploreService!),
+                      explorePill,
                       toolsClearance:
                           viewerChrome.tools == ViewerChromeSlot.hidden
                               ? 0
@@ -2285,20 +2300,26 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: safeInsets.bottom,
-                      child: SingleChildScrollView(
-                        child: Column(children: [
-                          Padding(
-                            padding: EdgeInsets.only(
-                                left: safeInsets.left + 12,
-                                right: safeInsets.right + 12),
-                            child: chromeHeader,
+                      child: Column(children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Column(children: [
+                              Padding(
+                                padding: EdgeInsets.only(
+                                    left: safeInsets.left + 12,
+                                    right: safeInsets.right + 12),
+                                child: chromeHeader,
+                              ),
+                              SizedBox(
+                                height: constraints.maxHeight - topInset,
+                                child: viewerControls!,
+                              ),
+                            ]),
                           ),
-                          SizedBox(
-                            height: constraints.maxHeight - topInset,
-                            child: viewerControls!,
-                          ),
-                        ]),
-                      ),
+                        ),
+                        if (explorePill != null)
+                          overlaySlots.leadingStatus(explorePill),
+                      ]),
                     ),
                   if (viewerChrome.tools == ViewerChromeSlot.fixed)
                     Positioned(
@@ -2315,20 +2336,40 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      height: viewerChrome.hudHeight,
-                      child: ChangeNotifierProvider.value(
-                        value: controller,
-                        child: FractalControlsHud(
-                          leading: viewerChrome.hudFullHeight &&
-                                  !widget.captureMode &&
-                                  Navigator.of(context).canPop()
-                              ? _viewerBuildBackButton(context,
-                                  onPressed: _exporting
-                                      ? null
-                                      : () => Navigator.of(context).pop())
-                              : null,
-                          onClose: _toggleControlsHud,
-                        ),
+                      top: explorePill == null
+                          ? constraints.maxHeight - viewerChrome.hudHeight
+                          : viewerChrome.header == ViewerChromeSlot.fixed
+                              ? overlayTop
+                              : topInset,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Reserve canvas space even when the HUD would
+                          // normally fill the viewport.
+                          if (explorePill != null)
+                            overlaySlots.leadingStatus(explorePill),
+                          Flexible(
+                            child: SizedBox(
+                              height: viewerChrome.hudHeight,
+                              child: ChangeNotifierProvider.value(
+                                value: controller,
+                                child: FractalControlsHud(
+                                  leading: viewerChrome.hudFullHeight &&
+                                          !widget.captureMode &&
+                                          Navigator.of(context).canPop()
+                                      ? _viewerBuildBackButton(context,
+                                          onPressed: _exporting
+                                              ? null
+                                              : () =>
+                                                  Navigator.of(context).pop())
+                                      : null,
+                                  onClose: _toggleControlsHud,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 

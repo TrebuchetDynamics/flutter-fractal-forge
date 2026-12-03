@@ -1739,6 +1739,60 @@ void main() {
       });
     }
 
+    testWidgets('auto-explore pill stays tappable beside scrollable chrome',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.binding.setSurfaceSize(const Size(630, 390));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(buildTestWidget());
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService?>()!;
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      await tester.binding.setSurfaceSize(const Size(630, 165));
+      await tester.pumpAndSettle();
+
+      final pill = find.byKey(explorePill);
+      final title = find.byKey(const Key('viewerTitleChip'));
+      expect(title.hitTestable(), findsOneWidget);
+      expect(tester.getRect(pill).overlaps(tester.getRect(title)), isFalse);
+      final tools = find.byKey(const Key('viewerToolsButton'));
+      await tester.ensureVisible(tools);
+      await tester.pumpAndSettle();
+      expect(tools.hitTestable(), findsOneWidget);
+      final toolbar = find.byKey(const Key('viewerFabColumn'));
+      expect(tester.getRect(pill).overlaps(tester.getRect(toolbar)), isFalse);
+      await tester.tap(find.byKey(exploreStop).hitTestable());
+      await tester.pump();
+      expect(service.isPaused, isTrue);
+    });
+
+    testWidgets('auto-explore pill stays on the canvas above the controls HUD',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.binding.setSurfaceSize(const Size(844, 390));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(buildTestWidget());
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService?>()!;
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const Key('viewerControlsButton')));
+      await tester.pumpAndSettle();
+
+      final hud = find.byType(FractalControlsHud);
+      final stop = find.byKey(exploreStop);
+      expect(hud, findsOneWidget);
+      expect(
+          tester.getRect(find.byKey(explorePill)).overlaps(tester.getRect(hud)),
+          isFalse);
+      expect(stop.hitTestable(), findsOneWidget);
+      await tester.tap(stop);
+      await tester.pump();
+      expect(service.isPaused, isTrue);
+      expect(find.byKey(explorePill), findsNothing);
+    });
+
     testWidgets(
         'auto-explore pill can stop a fullscreen run during touch yield',
         (tester) async {

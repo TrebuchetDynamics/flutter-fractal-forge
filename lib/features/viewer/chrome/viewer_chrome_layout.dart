@@ -148,9 +148,16 @@ final class ViewerOverlaySlots {
   /// Status pill on the canvas above the tools rail, away from the exit action.
   Widget bottomLeading(Widget child, {required double toolsClearance}) =>
       Positioned(
-        bottom: insets.bottom + toolsClearance + 12,
-        left: insets.left + 12,
-        right: insets.right + 12,
+        bottom: insets.bottom + toolsClearance,
+        left: 0,
+        right: 0,
+        child: leadingStatus(child),
+      );
+
+  /// A canvas row next to chrome that owns its own vertical space.
+  Widget leadingStatus(Widget child) => Padding(
+        padding:
+            EdgeInsets.fromLTRB(insets.left + 12, 12, insets.right + 12, 12),
         child: Align(
           alignment: Alignment.centerLeft,
           heightFactor: 1,
