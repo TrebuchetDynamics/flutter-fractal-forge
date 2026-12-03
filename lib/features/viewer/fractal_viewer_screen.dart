@@ -1151,6 +1151,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     controller.setKaleidoscopeEnabled(!controller.kaleidoscopeEnabled);
   }
 
+  @override
   Uri _shareUriFor(FractalController controller) {
     return DeepLinkService.buildWebUri(
       moduleId: controller.module.id,
@@ -1568,12 +1569,21 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             final media = MediaQuery.of(context);
             final textScaler = media.textScaler;
             final labelScale = textScaler.scale(12) / 12;
-            final compactHeader = media.orientation == Orientation.landscape &&
-                constraints.maxHeight <= 360 &&
-                labelScale > 1;
+            final isPortrait = media.orientation == Orientation.portrait;
+            final maxSheetHeight = isPortrait && labelScale <= 1.0
+                ? media.size.height * 0.36
+                : constraints.maxHeight;
+            // Short sheets have room for fewer lines, so trade some horizontal
+            // space for wider tiles rather than shrinking the palette names.
+            final bottomInset = math.max(
+                media.viewPadding.bottom, media.systemGestureInsets.bottom);
+            final compactPortrait = isPortrait &&
+                maxSheetHeight - math.max(AppSpacing.xl, bottomInset) < 196;
+            final compactHeader = compactPortrait ||
+                (!isPortrait && constraints.maxHeight <= 360 && labelScale > 1);
             final rowTopPadding = compactHeader ? 0.0 : AppSpacing.sm;
             final tileWidth = math.min(
-              140 * math.max(1.0, labelScale),
+              (compactPortrait ? 192 : 140) * math.max(1.0, labelScale),
               constraints.maxWidth - AppSpacing.md * 2 - AppSpacing.sm,
             );
             final labelStyle = AppTypography.labelSmall.copyWith(
@@ -1614,10 +1624,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 final theme = Theme.of(context);
                 return ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: media.orientation == Orientation.portrait &&
-                            labelScale <= 1.0
-                        ? media.size.height * 0.36
-                        : constraints.maxHeight,
+                    maxHeight: maxSheetHeight,
                   ),
                   child: AppBottomSheet(
                     maxHeightFactor: 1.0,
@@ -1625,7 +1632,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       if (compactHeader)
                         Theme(
                           // Keep the enlarged text, but use tighter line spacing
-                          // to leave room for swatches on short landscape screens.
+                          // to leave room for swatches in short viewports.
                           data: theme.copyWith(
                             textTheme: theme.textTheme.copyWith(
                               titleMedium: theme.textTheme.titleMedium!
@@ -1826,18 +1833,28 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               // belongs to [ViewerChromeLayout]. The screen only supplies the
               // inputs and draws the regions the layout names.
               final hudMetrics = ControlsHudMetrics.of(context);
-              final compactRowHeight = math.max(
-                  hudMetrics.touchTarget,
-                  media.textScaler.scale(Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.fontSize ??
-                              12) *
-                          (Theme.of(context).textTheme.labelMedium?.height ??
-                              1.4) *
-                          2 +
-                      // Icon, caption gap, padding, margin and border.
-                      52);
+              final showZoomButtons =
+                  context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
+                      false;
+              final zoomButtonsHeight = showZoomButtons
+                  ? hudMetrics.touchTarget + safeInsets.bottom + 8
+                  : 0.0;
+              final compactRowHeight = zoomButtonsHeight +
+                  math.max(
+                      hudMetrics.touchTarget,
+                      media.textScaler.scale(Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.fontSize ??
+                                  12) *
+                              (Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.height ??
+                                  1.4) *
+                              2 +
+                          // Icon, caption gap, padding, margin and border.
+                          52);
               final autoExplore = _autoExploreService;
               // A canvas gesture only yields camera control; the run is still active.
               final explorePill = !widget.captureMode &&
@@ -1928,6 +1945,41 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       )
                     : null,
               );
+              final zoomButtons = showZoomButtons &&
+                      viewerChrome.tools != ViewerChromeSlot.hidden
+                  ? SizedBox(
+                      height: zoomButtonsHeight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: safeInsets.left + 12,
+                          right: safeInsets.right + 12,
+                          bottom: safeInsets.bottom + 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            for (final zoomIn in [true, false])
+                              FloatingActionButtonWidget(
+                                key: ValueKey(zoomIn
+                                    ? 'viewerZoomInButton'
+                                    : 'viewerZoomOutButton'),
+                                icon: zoomIn ? Icons.add : Icons.remove,
+                                tooltip: zoomIn
+                                    ? l10n.navDockZoomInTooltip
+                                    : l10n.navDockZoomOutTooltip,
+                                onPressed: () {
+                                  if (isNavigationBlocked) return;
+                                  final zoom = activeController.view.zoom;
+                                  activeController.updateZoom(
+                                      zoomIn ? zoom * 1.2 : zoom / 1.2);
+                                  _onAutoExploreUserCorrection();
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null;
               final viewerControls = _autoExploreService == null
                   ? null
                   : ChangeNotifierProvider<AutoExploreService>.value(
@@ -1935,6 +1987,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       child: FractalViewControls(
                         compactViewport: viewerChrome.toolsScrolled,
                         fabController: _fabController,
+                        bottomRow: zoomButtons,
                         supportsAuxiliaryTools:
                             !activeController.module.hidesEffectControls,
                         isExporting: _exportFlowActive,
@@ -2015,6 +2068,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 _openRandomCategories(context),
                           ),
                           share: ViewerShareCommands(
+                            quickSave: () => _saveCurrentImage(context),
                             openExport: () => _openExport(context),
                             shareLink: () => _openShareLink(context),
                             shareImage: () => _shareCurrentImage(context),
@@ -2361,7 +2415,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 child: chromeHeader,
                               ),
                               SizedBox(
-                                height: constraints.maxHeight - topInset,
+                                height: math.max(
+                                  constraints.maxHeight - topInset,
+                                  showZoomButtons ? compactRowHeight : 0,
+                                ),
                                 child: viewerControls!,
                               ),
                             ]),
@@ -2577,21 +2634,33 @@ class _PaletteChoiceTile extends StatelessWidget {
                         ),
                         if (gradient == null)
                           Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
                               child: Icon(Icons.palette_outlined,
-                                  color: colorScheme.onSurfaceVariant)),
+                                  color: colorScheme.onSurfaceVariant),
+                            ),
+                          ),
                         if (selected)
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colorScheme.surface,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.check_circle_rounded,
-                                size: 24,
-                                color: colorScheme.primary,
+                          // A capped sheet lets the swatch yield height to text.
+                          Positioned.fill(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4, right: 4),
+                              child: Align(
+                                alignment: Alignment.topRight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.surface,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 24,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),

@@ -39,7 +39,10 @@ void main() {
       controller.dispose();
     });
 
-    Widget buildApp({double textScale = 1.0}) {
+    Widget buildApp({
+      double textScale = 1.0,
+      Locale locale = const Locale('en'),
+    }) {
       return MultiProvider(
         providers: [
           ChangeNotifierProvider<FractalController>.value(value: controller),
@@ -53,7 +56,7 @@ void main() {
           Provider<ExplorationStatsService?>.value(value: null),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.dark,
@@ -100,7 +103,8 @@ void main() {
         'viewerPaletteButton':
             'Randomize palette. Long press for palette settings',
         'viewerRandomFractalFab': 'Random Fractal',
-        'viewerSaveShareButton': 'Save & share',
+        'viewerSaveShareButton':
+            'Save image. Long press for save and share options',
         'viewerToolsButton': 'Tools',
       };
       final visible = toolbarNames.entries.where((entry) {
@@ -122,6 +126,22 @@ void main() {
       expect(findStackedStops(root), isEmpty);
       expect(findUnnamedSliders(root), isEmpty);
 
+      handle.dispose();
+      await disposeAccessibilityTestWidget(tester);
+    });
+
+    testWidgets('Save has exactly one localized operable node in Spanish',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(buildApp(locale: const Locale('es')));
+      await pumpAccessibilityTestFrames(tester);
+      const label = 'Guardar imagen. Mantén presionado para ver las opciones '
+          'de guardado y uso compartido';
+      expect(find.byTooltip(label), findsOneWidget);
+      expect(
+          operableControlNames(semanticsRoot(tester))
+              .where((name) => name == label),
+          hasLength(1));
       handle.dispose();
       await disposeAccessibilityTestWidget(tester);
     });
@@ -191,7 +211,7 @@ void main() {
         await tester
             .ensureVisible(find.byKey(const ValueKey('viewerSaveShareButton')));
         await pumpAccessibilityTestFrames(tester);
-        await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+        await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
         await pumpAccessibilityTestFrames(tester);
         await audit(const {
           'viewerOpenExportAction': 'Export',
@@ -208,8 +228,6 @@ void main() {
 
         final tools = {
           'viewerRandomOptionsAction': 'Random options',
-          'viewerRandomParamsButton': 'Randomize. Long press for Controls',
-          'viewerRandomParamsButtonOptions': 'Parameter controls',
           'viewerColorCycleButton': 'Next palette',
           'viewerColorCycleButtonOptions': 'Palette settings',
           'viewerAutoExploreButton': 'Start auto-explore',
@@ -221,6 +239,7 @@ void main() {
           'viewerTextOverlayFab': 'Text overlay',
           'viewerTextOverlayFabOptions': 'Edit text overlay',
           'viewerFullscreenButton': 'Fullscreen view',
+          'viewerSaveShareOptions': 'Save & share',
         };
         // Suppressed primaries are also single, fully named menu stops.
         for (final button in tester.widgetList<FloatingActionButtonWidget>(

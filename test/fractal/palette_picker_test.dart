@@ -106,6 +106,13 @@ void main() {
     final scrollable =
         find.descendant(of: row, matching: find.byType(Scrollable));
     Finder choice(int value) => find.byKey(ValueKey('paletteChoice$value'));
+    Finder swatch(Finder tile) => find.descendant(
+          of: tile,
+          matching: find.byWidgetPredicate((widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).gradient is LinearGradient),
+        );
 
     void expectInside(Rect inner, Rect outer) {
       expect(inner.left, greaterThanOrEqualTo(outer.left - 0.01));
@@ -290,12 +297,22 @@ void main() {
     });
 
     for (final locale in const [Locale('en'), Locale('es')]) {
-      for (final width in [320.0, 411.0, 1280.0]) {
+      for (final size in const [
+        Size(320, 568),
+        Size(411, 914),
+        Size(1280, 720)
+      ]) {
         for (final scale in [1.0, 2.0, 3.0]) {
-          testWidgets('full palette labels fit ${width}px ${scale}x $locale',
+          testWidgets(
+              'full palette labels fit ${size.width}px ${scale}x $locale',
               (tester) async {
-            await tester.binding.setSurfaceSize(Size(width, 720));
-            addTearDown(() => tester.binding.setSurfaceSize(null));
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = size;
+            if (size.width == 320) {
+              tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+              tester.view.padding = tester.view.viewPadding;
+            }
+            addTearDown(tester.view.reset);
             controller.updateParam('colorScheme', 13);
             await openPicker(tester,
                 textScale: scale, locale: locale, theme: AppTheme.highContrast);
@@ -314,6 +331,7 @@ void main() {
               final bounds = tester.getRect(tile);
               expectInside(bounds, tester.getRect(row));
               expectInside(tester.getRect(label), bounds);
+              expect(tester.getSize(swatch(tile)).height, greaterThan(0));
               expect(bounds.width, greaterThanOrEqualTo(48));
               expect(bounds.height, greaterThanOrEqualTo(48));
               expect(tester.widget<Text>(label).maxLines, isNull,
@@ -419,7 +437,10 @@ void main() {
       testWidgets('short landscape retains final palette and close ($language)',
           (tester) async {
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(640, 320);
+        tester.view.physicalSize = const Size(568, 320);
+        tester.view.viewPadding =
+            const FakeViewPadding(left: 30, bottom: 21, right: 30);
+        tester.view.padding = tester.view.viewPadding;
         addTearDown(tester.view.reset);
         controller.updateParam('colorScheme', 63);
         await openPicker(tester,
@@ -429,6 +450,13 @@ void main() {
         final finalTile = choice(63);
         expect(finalTile.hitTestable(), findsOneWidget);
         expectInside(tester.getRect(finalTile), tester.getRect(row));
+        final label =
+            find.descendant(of: finalTile, matching: find.byType(Text));
+        expectInside(tester.getRect(label), tester.getRect(finalTile));
+        final check = find.descendant(
+            of: finalTile, matching: find.byIcon(Icons.check_circle_rounded));
+        expect(check.hitTestable(), findsOneWidget);
+        expectInside(tester.getRect(check), tester.getRect(swatch(finalTile)));
         controller.updateParam('colorScheme', 0);
         await tester.pumpAndSettle();
         await tester.tap(finalTile);
