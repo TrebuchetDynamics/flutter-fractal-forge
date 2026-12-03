@@ -372,6 +372,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == polyhedralIfsWebIndexTask ||
           s['task'] == uncertaintyLabIsolateTask ||
           s['task'] == esFourierDisclaimerTask ||
+          s['task'] == uncertaintyPowerIterationTask ||
           s['task'] == unusedRendererEffectsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

@@ -261,6 +261,7 @@ void main() {
       polyhedralIfsWebIndexTask,
       uncertaintyLabIsolateTask,
       esFourierDisclaimerTask,
+      uncertaintyPowerIterationTask,
       unusedRendererEffectsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -390,6 +391,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == uncertaintyLabIsolateTask);
     final esFourierDisclaimer =
         candidates.singleWhere((s) => s['task'] == esFourierDisclaimerTask);
+    final uncertaintyPowerIteration = candidates
+        .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
     final unusedRendererEffects =
         candidates.singleWhere((s) => s['task'] == unusedRendererEffectsTask);
     expect(
@@ -466,6 +469,7 @@ void main() {
         polyhedralIfsWebIndex,
         uncertaintyLabIsolate,
         esFourierDisclaimer,
+        uncertaintyPowerIteration,
         unusedRendererEffects,
       ]);
       for (final id in maps.keys.cast<String>()) {
