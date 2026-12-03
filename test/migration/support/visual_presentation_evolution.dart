@@ -261,11 +261,24 @@ const uncertaintyLabIsolatePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const esFourierDisclaimerTask = 'ES-FOURIER-DISCLAIMER-167';
+const esFourierDisclaimerPaths = [
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const uncertaintyPowerIterationTask = 'UNCERTAINTY-POWER-ITERATION-169';
+const uncertaintyPowerIterationPaths = [
+  'lib/features/fourier/lab/fractal_uncertainty_estimator.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const oneHandedZoomTask = 'ONE-HANDED-ZOOM-208';
 const oneHandedZoomPaths = [
   'lib/core/services/platform/accessibility_service.dart',
   'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
   'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
   'lib/features/viewer/fractal_viewer_screen.dart',
   'lib/l10n/app_localizations.dart',
   'lib/l10n/app_localizations_en.dart',
@@ -732,6 +745,8 @@ void validateVisualStage(Map stage) {
     randomCategorySourceTask => randomCategorySourcePaths,
     polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
     uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
+    esFourierDisclaimerTask => esFourierDisclaimerPaths,
+    uncertaintyPowerIterationTask => uncertaintyPowerIterationPaths,
     oneHandedZoomTask => oneHandedZoomPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -895,6 +910,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == randomCategorySourceTask ||
       stage['task'] == polyhedralIfsWebIndexTask ||
       stage['task'] == uncertaintyLabIsolateTask ||
+      stage['task'] == esFourierDisclaimerTask ||
+      stage['task'] == uncertaintyPowerIterationTask ||
       stage['task'] == oneHandedZoomTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

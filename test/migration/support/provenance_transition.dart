@@ -371,6 +371,8 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == randomCategorySourceTask ||
           s['task'] == polyhedralIfsWebIndexTask ||
           s['task'] == uncertaintyLabIsolateTask ||
+          s['task'] == esFourierDisclaimerTask ||
+          s['task'] == uncertaintyPowerIterationTask ||
           s['task'] == oneHandedZoomTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

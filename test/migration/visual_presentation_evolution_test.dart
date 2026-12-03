@@ -492,6 +492,8 @@ void main() {
         // #96 hides the camera loop for the exact ant; keep the #31 hash.
         'lib/features/viewer/chrome/viewer_tools.dart':
             '590b91a22ba371147ecbd7d1f596c5692d10febfae067d1378743dc9e68b6c37',
+        'lib/features/viewer/chrome/fractal_view_controls.dart':
+            '0125434af85691248780a4949d72a11596c72255b5eafb48730365b022974a78',
         // Changed again by STATE-MACHINE-FIXES-49-60.
         'lib/features/viewer/fractal_viewer_screen.dart':
             'd9470c4555166f74fb764e66f35f74b5bfd5ac706865bc3d40e4d9ea41f89788',

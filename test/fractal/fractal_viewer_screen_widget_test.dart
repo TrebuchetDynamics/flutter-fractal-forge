@@ -731,6 +731,64 @@ void main() {
       return action;
     }
 
+    testWidgets('keyboard zoom button respects the export navigation lock',
+        (tester) async {
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setZoomButtons(true);
+      final exportService = _BlockingExportService();
+      await tester.pumpWidget(buildTestWidget(
+          accessibility: accessibility, exportService: exportService));
+      await tester.pumpAndSettle();
+
+      final button = find.byKey(const ValueKey('viewerZoomInButton'));
+      final gesture = find.descendant(
+          of: button, matching: find.byType(GestureDetector));
+      Focus.of(tester.element(gesture)).requestFocus();
+      await tester.pump();
+      final initial = controller.view.zoom;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      final zoomBeforeExport = controller.view.zoom;
+      expect(zoomBeforeExport, closeTo(initial * 1.2, 1e-9));
+
+      final release = Completer<void>();
+      final export = exportService.coordinator
+          .run(ExportKind.image, (_) => release.future);
+      try {
+        expect(exportService.coordinator.isBusy, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(controller.view.zoom, zoomBeforeExport);
+      } finally {
+        release.complete();
+        await export;
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('zoom buttons stay clear of the entering toolbar',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setZoomButtons(true);
+      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+
+      final toolbar = find.byKey(const ValueKey('viewerFabColumn'));
+      final zoomIn = find.byKey(const ValueKey('viewerZoomInButton'));
+      expect(toolbar, findsOneWidget);
+      expect(zoomIn, findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+            tester.getRect(zoomIn).overlaps(tester.getRect(toolbar)), isFalse,
+            reason: 'frame $i of the toolbar entrance');
+      }
+      await tester.pumpAndSettle();
+    });
+
     for (final (size, largeTargets) in [
       (const Size(390, 780), false),
       (const Size(620, 180), true),

@@ -11,13 +11,20 @@ else
   source scripts/ci/identity.sh
 fi
 version="$(cat fdroid/flutter.version)"
+version="${version%$'\r'}"  # Git for Windows may check out the pin with CRLF.
 ARTIFACT_DIR="${RELEASE_ARTIFACT_DIR:-release-artifacts}"
 # Hosted Windows includes Git Bash; macOS includes bash, git, Xcode and CocoaPods.
 if [[ ! -d .ci-flutter ]]; then
   git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git .ci-flutter
 fi
 export PATH="$PWD/.ci-flutter/bin:$PATH"
-flutter --version
+actual_version="$(flutter --version --machine |
+  sed -n 's/.*"frameworkVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+if [[ "$actual_version" != "$version" ]]; then
+  printf 'Flutter SDK in .ci-flutter reports %s, but %s is pinned; delete .ci-flutter and retry.\n' \
+    "${actual_version:-unknown}" "$version" >&2
+  exit 1
+fi
 flutter pub get --enforce-lockfile
 args=("$platform" --release --build-name="$RELEASE_VERSION" --build-number="$RELEASE_BUILD_NUMBER"
   --dart-define="RELEASE_VERSION=$RELEASE_VERSION" --dart-define="RELEASE_BUILD_NUMBER=$RELEASE_BUILD_NUMBER"
@@ -30,6 +37,7 @@ case "$platform" in
     bundle="$(find build/windows -type d -path '*/runner/Release' -print -quit)"
     [[ -n "$bundle" ]] || exit 1
     archive="$PWD/$ARTIFACT_DIR/fractal-forge-windows-x64.zip"
+    rm -f -- "$archive" "$archive.provenance"
     (cd "$bundle/.." && 7z a -tzip "$archive" Release)
     ;;
   macos|ios)

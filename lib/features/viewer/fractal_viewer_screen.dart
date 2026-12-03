@@ -1869,6 +1869,41 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       )
                     : null,
               );
+              final zoomButtons = showZoomButtons &&
+                      viewerChrome.tools != ViewerChromeSlot.hidden
+                  ? SizedBox(
+                      height: zoomButtonsHeight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: safeInsets.left + 12,
+                          right: safeInsets.right + 12,
+                          bottom: safeInsets.bottom + 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            for (final zoomIn in [true, false])
+                              FloatingActionButtonWidget(
+                                key: ValueKey(zoomIn
+                                    ? 'viewerZoomInButton'
+                                    : 'viewerZoomOutButton'),
+                                icon: zoomIn ? Icons.add : Icons.remove,
+                                tooltip: zoomIn
+                                    ? l10n.navDockZoomInTooltip
+                                    : l10n.navDockZoomOutTooltip,
+                                onPressed: () {
+                                  if (isNavigationBlocked) return;
+                                  final zoom = activeController.view.zoom;
+                                  activeController.updateZoom(
+                                      zoomIn ? zoom * 1.2 : zoom / 1.2);
+                                  _onAutoExploreUserCorrection();
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null;
               final viewerControls = _autoExploreService == null
                   ? null
                   : ChangeNotifierProvider<AutoExploreService>.value(
@@ -1876,6 +1911,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       child: FractalViewControls(
                         compactViewport: viewerChrome.toolsScrolled,
                         fabController: _fabController,
+                        bottomRow: zoomButtons,
                         supportsAuxiliaryTools:
                             !activeController.module.hidesEffectControls,
                         isExporting: _exportFlowActive,
@@ -1964,48 +2000,6 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         ),
                       ),
                     );
-
-              // Reserve a row below the toolbar instead of overlaying its
-              // touch targets. Both rows scroll with the header when needed.
-              final tools = showZoomButtons &&
-                      viewerChrome.tools != ViewerChromeSlot.hidden
-                  ? Column(
-                      children: [
-                        Expanded(child: viewerControls!),
-                        SizedBox(
-                          height: zoomButtonsHeight,
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              left: safeInsets.left + 12,
-                              right: safeInsets.right + 12,
-                              bottom: safeInsets.bottom + 8,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                for (final zoomIn in [true, false])
-                                  FloatingActionButtonWidget(
-                                    key: ValueKey(zoomIn
-                                        ? 'viewerZoomInButton'
-                                        : 'viewerZoomOutButton'),
-                                    icon: zoomIn ? Icons.add : Icons.remove,
-                                    tooltip: zoomIn
-                                        ? l10n.navDockZoomInTooltip
-                                        : l10n.navDockZoomOutTooltip,
-                                    onPressed: () {
-                                      final zoom = activeController.view.zoom;
-                                      activeController.updateZoom(
-                                          zoomIn ? zoom * 1.2 : zoom / 1.2);
-                                      _onAutoExploreUserCorrection();
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : viewerControls;
 
               return Stack(
                 children: [
@@ -2341,7 +2335,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               constraints.maxHeight - topInset,
                               showZoomButtons ? compactRowHeight : 0,
                             ),
-                            child: tools!,
+                            child: viewerControls!,
                           ),
                         ]),
                       ),
@@ -2352,7 +2346,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      child: tools!,
+                      child: viewerControls!,
                     ),
 
                   // Controls HUD overlay (replaces bottom sheet modal)
