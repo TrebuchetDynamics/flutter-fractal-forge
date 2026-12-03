@@ -843,7 +843,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
       } else if (state == 'palette-top' || state == 'palette-last-selected') {
         await _activate(tester, _key('viewerPaletteButton'), long: true);
       } else if (state == 'save-share' || state == 'export-options') {
-        await _activate(tester, _key('viewerSaveShareButton'));
+        await _activate(tester, _key('viewerSaveShareButton'), long: true);
         if (state == 'export-options')
           await _activate(tester, _key('viewerOpenExportAction'));
       } else if (state == 'looper-empty' || state == 'looper-ready') {
@@ -855,6 +855,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
         }
       } else if (state == 'random-categories') {
         await _activate(tester, _key('viewerRandomFractalFab'), long: true);
+        await _activate(tester, _key('randomOption_categories'));
       } else if (state != 'export-progress') {
         await _activate(tester, _key('viewerToolsButton'));
         final action = switch (state) {

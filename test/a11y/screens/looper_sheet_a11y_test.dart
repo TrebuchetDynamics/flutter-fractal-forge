@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
@@ -11,10 +14,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/overflow_guard.dart';
+import '../../helpers/ui_overlay_capture_harness.dart';
 import '../semantics/interactive_name_audit.dart';
 import '../shared/a11y_test_helpers.dart';
 
 void main() {
+  testWidgets('the inline editor has usable scroll space at 320x568 and 3x',
+      (tester) async {
+    final manifest = jsonDecode(
+      File('test/fixtures/ui_overlay_capture_matrix.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final row =
+        (manifest['rows'] as List).cast<Map<String, dynamic>>().singleWhere(
+              (row) => row['id'] == 'looper-ready--stress--320x568',
+            );
+    await loadOverlayCaptureFonts(tester);
+    final result = await captureOverlayRow(tester, row);
+    expect(result.failures, isEmpty);
+  });
+
   group('LooperSheet accessibility', () {
     late ModuleRegistry registry;
     late FractalController fractal;

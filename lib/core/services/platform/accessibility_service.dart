@@ -59,6 +59,7 @@ class AccessibilityService extends ChangeNotifier {
   static const String _keyHighContrast = 'accessibility_high_contrast';
   static const String _keyReducedMotion = 'accessibility_reduced_motion';
   static const String _keyLargeTargets = 'accessibility_large_targets';
+  static const String _keyZoomButtons = 'accessibility_zoom_buttons';
   static const String _keyThemeMode = 'app_theme_mode';
   static const String _keyPreviousThemeMode = 'app_previous_theme_mode';
 
@@ -67,6 +68,7 @@ class AccessibilityService extends ChangeNotifier {
   bool _highContrastEnabled;
   bool _reducedMotionEnabled;
   bool _largeTargetsEnabled;
+  bool _zoomButtonsEnabled;
   AppThemeMode _themeMode;
   AppThemeMode _previousThemeMode;
   Future<void>? _themeQueue;
@@ -83,6 +85,7 @@ class AccessibilityService extends ChangeNotifier {
                 _storedThemeMode(_prefs) == AppThemeMode.highContrast,
         _reducedMotionEnabled = _storedBool(_prefs, _keyReducedMotion) ?? false,
         _largeTargetsEnabled = _storedBool(_prefs, _keyLargeTargets) ?? false,
+        _zoomButtonsEnabled = _storedBool(_prefs, _keyZoomButtons) ?? false,
         _themeMode = (_storedBool(_prefs, _keyHighContrast) ?? false)
             ? AppThemeMode.highContrast
             : _storedThemeMode(_prefs),
@@ -135,6 +138,9 @@ class AccessibilityService extends ChangeNotifier {
   /// (minimum 48x48 logical pixels per WCAG guidelines).
   bool get largeTargetsEnabled => _largeTargetsEnabled;
 
+  /// Whether the viewer shows on-screen zoom buttons with its toolbar.
+  bool get zoomButtonsEnabled => _zoomButtonsEnabled;
+
   /// The current app theme mode.
   AppThemeMode get themeMode => _themeMode;
 
@@ -184,6 +190,14 @@ class AccessibilityService extends ChangeNotifier {
     if (_largeTargetsEnabled == enabled) return;
     _largeTargetsEnabled = enabled;
     await _prefs.setBool(_keyLargeTargets, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Shows or hides on-screen zoom buttons.
+  Future<void> setZoomButtons(bool enabled) async {
+    if (_zoomButtonsEnabled == enabled) return;
+    _zoomButtonsEnabled = enabled;
+    await _prefs.setBool(_keyZoomButtons, enabled);
     _notifyIfAlive();
   }
 

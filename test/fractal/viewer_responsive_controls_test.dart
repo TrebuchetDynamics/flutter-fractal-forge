@@ -16,6 +16,23 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _requiredTools = [
+  ValueKey('viewerEditParametersAction'),
+  ValueKey('viewerRandomOptionsAction'),
+  ValueKey('viewerAutoExploreButton'),
+  ValueKey('viewerAutoExploreButtonOptions'),
+  ValueKey('viewerColorCycleButton'),
+  ValueKey('viewerColorCycleButtonOptions'),
+  ValueKey('viewerKaleidoscopeFab'),
+  ValueKey('viewerKaleidoscopeFabOptions'),
+  ValueKey('viewerFourierFab'),
+  ValueKey('viewerFourierFabOptions'),
+  ValueKey('viewerTextOverlayFab'),
+  ValueKey('viewerTextOverlayFabOptions'),
+  ValueKey('viewerFullscreenButton'),
+  ValueKey('viewerReportFractalFab'),
+];
+
 void main() {
   late ModuleRegistry registry;
   late FractalController controller;
@@ -276,8 +293,8 @@ void main() {
           final sheet = find.byType(BottomSheet);
           final buttons = find.descendant(
               of: sheet, matching: find.byType(FloatingActionButtonWidget));
-          expect(buttons.evaluate().length, greaterThanOrEqualTo(15));
           final actions = buttons.evaluate().map((e) => e.widget.key!).toList();
+          expect(actions, containsAll(_requiredTools));
           expect(actions.first, const ValueKey('viewerEditParametersAction'));
           expect(actions.last, const ValueKey('viewerReportFractalFab'));
           for (final key in actions) {
@@ -333,7 +350,7 @@ void main() {
           expect(find.byType(BottomSheet), findsNothing);
           final reopen = find.byKey(const ValueKey('viewerSaveShareButton'));
           await reveal(tester, reopen);
-          await tester.tap(reopen);
+          await tester.longPress(reopen);
           await tester.pumpAndSettle();
           final export = find.byKey(const ValueKey('viewerOpenExportAction'));
           await reveal(tester, export);
@@ -385,7 +402,7 @@ void main() {
               .evaluate()
               .map((element) => element.widget.key!)
               .toList();
-          expect(actions.length, greaterThanOrEqualTo(15));
+          expect(actions, containsAll(_requiredTools));
           for (final key in actions) {
             final action = find.byKey(key);
             await reveal(tester, action);

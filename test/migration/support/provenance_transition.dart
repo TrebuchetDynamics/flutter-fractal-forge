@@ -382,6 +382,9 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == gpuHealthInteriorTask ||
           s['task'] == viewerToolsEffectStateTask ||
           s['task'] == playStartsAutoExploreTask ||
+          s['task'] == oneHandedZoomTask ||
+          s['task'] == viewerQuickSaveTask ||
+          s['task'] == mixRandomActionsTask ||
           s['task'] == nonModalLooperTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
