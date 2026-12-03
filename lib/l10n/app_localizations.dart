@@ -2892,7 +2892,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoExploreZoomOnlyDescription.
   ///
   /// In en, this message translates to:
-  /// **'Zoom-only mode. Auto Explore leaves panning in your control.'**
+  /// **'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.'**
   String get autoExploreZoomOnlyDescription;
 
   /// No description provided for @actionResume.

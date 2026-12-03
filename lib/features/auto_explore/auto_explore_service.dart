@@ -4,23 +4,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_runtime_state.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_zoom_planner.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 export 'auto_explore_zoom_planner.dart'
-    show AutoExploreConfig, AutoExploreSpeed;
+    show AutoExploreConfig, AutoExploreFrameSample, AutoExploreSpeed;
 
-/// Auto navigation mode that performs zoom-only cinematic movement.
-///
-/// Behavior:
-/// - Slowly zooms in from the current zoom to a smart module-aware peak.
-/// - Then zooms back out to a smart floor.
-/// - Repeats continuously.
-///
-/// Pan is never modified by this service, so the user can pan freely.
+/// Alternates between cinematic zoom-in and zoom-out legs. With a frame
+/// sampler, 2D playback pans toward detail on the way in and backs out of
+/// uniform views. Without a sample or on 3D modules, playback is zoom-only.
+/// User interaction always takes priority over automatic motion.
 class AutoExploreService extends ChangeNotifier {
   static const Cubic _cinematicCurve = Cubic(0.22, 0.0, 0.15, 1.0);
+  static const Duration _sampleInterval = Duration(seconds: 1);
 
   final FractalController controller;
   final AutoExploreConfig config;
+  final FutureOr<AutoExploreFrameSample?> Function()? frameSampler;
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
   );
@@ -37,6 +37,8 @@ class AutoExploreService extends ChangeNotifier {
   Timer? _anim;
   Completer<bool>? _animCompleter;
   int _motionGeneration = 0;
+  Stopwatch? _sampleAge;
+  Future<AutoExploreFrameSample?>? _sampleInFlight;
 
   double? _cycleBaseZoom;
   double? _lastCorrectionZoom;
@@ -47,6 +49,7 @@ class AutoExploreService extends ChangeNotifier {
   AutoExploreService({
     required this.controller,
     this.config = const AutoExploreConfig(),
+    this.frameSampler,
   }) {
     _lastModuleId = controller.module.id;
     controller.addListener(_handleControllerChanged);
@@ -292,23 +295,77 @@ class AutoExploreService extends ChangeNotifier {
     );
   }
 
+  Duration get _sampleDelay {
+    final elapsed = _sampleAge?.elapsed;
+    if (elapsed == null || elapsed >= _sampleInterval) return Duration.zero;
+    // Round up to the timer's millisecond resolution.
+    return Duration(
+      milliseconds: ((_sampleInterval - elapsed).inMicroseconds + 999) ~/ 1000,
+    );
+  }
+
+  Future<AutoExploreFrameSample?> _readFrame() async {
+    _sampleAge = Stopwatch()..start();
+    final read = Future<AutoExploreFrameSample?>.sync(frameSampler!);
+    _sampleInFlight = read;
+    try {
+      return await read;
+    } finally {
+      _sampleInFlight = null;
+    }
+  }
+
   void _scheduleNext() {
     _timer?.cancel();
     _timer = null;
     if (!_runtimeState.canScheduleZoomLeg) return;
 
-    // Continuous mode: no dwell/pause between zoom-in and zoom-out legs.
+    final seekDetail = _zoomingIn &&
+        frameSampler != null &&
+        controller.module.dimension == FractalDimension.twoD;
     final generation = _motionGeneration;
-    _timer = Timer(Duration.zero, () async {
-      if (!_runtimeState.canScheduleZoomLeg) return;
+    bool ownsMotion() =>
+        generation == _motionGeneration && _runtimeState.canScheduleZoomLeg;
+
+    _timer = Timer(seekDetail ? _sampleDelay : Duration.zero, () async {
+      if (!ownsMotion()) return;
+
+      ({double x, double y})? target;
+      if (seekDetail) {
+        // A cancelled leg may still have a GPU read in flight. Wait for the
+        // slot, but never plan motion from that leg's result.
+        final pending = _sampleInFlight;
+        if (pending != null) {
+          await pending;
+          if (ownsMotion()) _scheduleNext();
+          return;
+        }
+        final sample = await _readFrame();
+        if (!ownsMotion()) return;
+        if (sample != null) {
+          target = sample.detailTarget();
+          if (target == null) _zoomingIn = false;
+        }
+      }
 
       final targetZoom = _nextTargetZoom();
-      final reachedTarget = await _animateZoomTo(targetZoom);
+      if (seekDetail && !_zoomingIn && targetZoom >= controller.view.zoom) {
+        // Already at or below the floor. Stay still and sample again instead
+        // of pulling a flat view inward to the planner's minimum zoom.
+        _zoomingIn = true;
+        _scheduleNext();
+        return;
+      }
+      final reachedTarget = await _animateZoomTo(
+        targetZoom,
+        detailTarget: target,
+        monitorDetail:
+            seekDetail && _zoomingIn && targetZoom > controller.view.zoom,
+      );
 
       // Cancellation may replan motion before this continuation resumes, even
       // when the old leg had already reached its target.
-      if (generation != _motionGeneration || !_runtimeState.canScheduleZoomLeg)
-        return;
+      if (!ownsMotion()) return;
       if (reachedTarget) {
         _zoomingIn = !_zoomingIn;
       }
@@ -316,7 +373,11 @@ class AutoExploreService extends ChangeNotifier {
     });
   }
 
-  Future<bool> _animateZoomTo(double targetZoom) async {
+  Future<bool> _animateZoomTo(
+    double targetZoom, {
+    required ({double x, double y})? detailTarget,
+    required bool monitorDetail,
+  }) async {
     _anim?.cancel();
     _anim = null;
 
@@ -326,6 +387,11 @@ class AutoExploreService extends ChangeNotifier {
       endZoom: targetZoom,
       speed: initialSpeed,
     );
+    final startView = controller.view;
+    // The 2D renderer uses the unrotated screen axes, just like gesture pan.
+    final worldDelta = monitorDetail && detailTarget != null
+        ? Vector2(detailTarget.x, detailTarget.y) / startView.zoom
+        : null;
     final stopwatch = Stopwatch()..start();
     var previousElapsedMicros = 0;
     var scaledElapsedMicros = 0.0;
@@ -352,10 +418,15 @@ class AutoExploreService extends ChangeNotifier {
       );
       final eased = _cinematicCurve.transform(progress.raw);
 
+      final zoom = progress.reachedEnd ? plan.endZoom : plan.interpolate(eased);
+      // Ease the target's screen offset to zero as we zoom, so it doesn't
+      // first drift off screen while the world-space viewport shrinks.
+      final pan = worldDelta == null
+          ? null
+          : startView.pan +
+              worldDelta * (1 - (1 - eased) * startView.zoom / zoom);
       controller.updateView(
-        controller.view.copyWith(
-          zoom: progress.reachedEnd ? plan.endZoom : plan.interpolate(eased),
-        ),
+        controller.view.copyWith(pan: pan, zoom: zoom),
         adaptIterationsForZoom: true,
       );
       _lastCorrectionZoom = _clampZoom(controller.view.zoom);
@@ -368,7 +439,33 @@ class AutoExploreService extends ChangeNotifier {
       }
     });
 
-    return completer.future;
+    if (!monitorDetail) return completer.future;
+
+    Timer? detailCheck;
+    final generation = _motionGeneration;
+    bool ownsLeg() =>
+        generation == _motionGeneration && identical(_animCompleter, completer);
+    void scheduleDetailCheck() {
+      detailCheck = Timer(_sampleDelay, () async {
+        if (!ownsLeg()) return;
+        final sample = await _readFrame();
+        if (!ownsLeg()) return;
+        if (sample?.isUniform ?? false) {
+          _cancelScheduledMotion();
+          _zoomingIn = false;
+          _scheduleNext();
+        } else {
+          scheduleDetailCheck();
+        }
+      });
+    }
+
+    scheduleDetailCheck();
+    try {
+      return await completer.future;
+    } finally {
+      detailCheck?.cancel();
+    }
   }
 
   @override

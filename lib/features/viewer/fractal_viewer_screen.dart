@@ -403,8 +403,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
       // Initialize auto-explore service
       _autoExploreService?.dispose();
-      _autoExploreService = AutoExploreService(controller: controller)
-        ..setAppVisible(_appVisible);
+      _autoExploreService = AutoExploreService(
+        controller: controller,
+        frameSampler: _sampleAutoExploreFrame,
+      )..setAppVisible(_appVisible);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
       _looperWasPlaying = false;
@@ -1126,6 +1128,50 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   GlobalKey _activeBoundaryKey() {
     if (_compareMode && _activePane == 1) return _fractalKeyB;
     return _fractalKeyA;
+  }
+
+  Future<AutoExploreFrameSample?> _sampleAutoExploreFrame() async {
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+
+    final boundary = _activeBoundaryKey().currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary ||
+        !boundary.hasSize ||
+        boundary.size.isEmpty) {
+      return null;
+    }
+
+    // OffsetLayer rounds image dimensions up. Leave a fraction of a pixel so
+    // rounding still gives at most 32 cells on the long side.
+    final pixelRatio = math.min(1.0, 31.99 / boundary.size.longestSide);
+    try {
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
+      try {
+        if (!mounted || !_appVisible || isNavigationBlocked) return null;
+        final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (rgba == null || !mounted || !_appVisible || isNavigationBlocked) {
+          return null;
+        }
+        return AutoExploreFrameSample(
+          width: image.width,
+          height: image.height,
+          brightness: List.generate(image.width * image.height, (i) {
+            final offset = i * 4;
+            return (0.2126 * rgba.getUint8(offset) +
+                    0.7152 * rgba.getUint8(offset + 1) +
+                    0.0722 * rgba.getUint8(offset + 2)) /
+                255;
+          }),
+        );
+      } finally {
+        image.dispose();
+      }
+    } catch (error) {
+      _log.debug('auto_explore', 'Frame sample unavailable',
+          data: {'error': error.toString()});
+      return null;
+    }
   }
 
   void _toggleKaleidoscope(BuildContext context) {

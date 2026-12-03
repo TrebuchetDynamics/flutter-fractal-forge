@@ -582,7 +582,7 @@
   "autoExploreTitle": "Auto-Explorar",
   "autoExploreSubtitle": "Descubre automáticamente áreas interesantes",
   "autoExplorePausedUserCorrection": "El piloto automático está en pausa mientras ajustas la vista.",
-  "autoExploreZoomOnlyDescription": "Modo de solo zoom. Auto-Explorar deja el desplazamiento bajo tu control.",
+  "autoExploreZoomOnlyDescription": "Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.",
   "actionResume": "Reanudar",
   "tooltipStartExplore": "Iniciar auto-exploración",
   "tooltipPauseExplore": "Pausar auto-exploración",

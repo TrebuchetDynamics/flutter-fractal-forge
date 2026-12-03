@@ -1695,6 +1695,21 @@ void main() {
       });
     }
 
+    Future<void> pumpAutoExploreMotion(
+        WidgetTester tester, AutoExploreService service) async {
+      // A real viewer samples the painted boundary before starting a leg.
+      // Let the raster read and byte conversion finish outside fake time.
+      for (var attempt = 0;
+          attempt < 50 && !service.debugHasPendingAnimation;
+          attempt++) {
+        await tester.pump(const Duration(milliseconds: 32));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
+      await tester.pump(const Duration(milliseconds: 32));
+    }
+
     testWidgets('hidden auto-explore waits for explicit visible Resume',
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -1716,7 +1731,7 @@ void main() {
       service.speed = 2;
       await tester
           .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
-      await tester.pump(const Duration(milliseconds: 32));
+      await pumpAutoExploreMotion(tester, service);
       expect(service.debugHasPendingAnimation, isTrue);
 
       var writes = 0;
@@ -1742,7 +1757,7 @@ void main() {
 
       await tester
           .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
-      await tester.pump(const Duration(milliseconds: 32));
+      await pumpAutoExploreMotion(tester, service);
       expect(writes, greaterThan(0));
       expect(service.isPaused, isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -1771,7 +1786,7 @@ void main() {
             await revealMoreAction(tester, 'viewerAutoExploreButton');
         final service = tester.element(button).read<AutoExploreService?>()!;
         await tester.tap(button);
-        await tester.pump(const Duration(milliseconds: 32));
+        await pumpAutoExploreMotion(tester, service);
         await tester.tap(find.byKey(const ValueKey('viewerExportButton')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -1799,6 +1814,7 @@ void main() {
         }
         expect(exportService.coordinator.isBusy, isFalse);
         if (visibility == 'visible') {
+          await pumpAutoExploreMotion(tester, service);
           expect(writes, greaterThan(0));
           expect(service.isPaused, isFalse);
         } else {
@@ -1815,7 +1831,7 @@ void main() {
           expect(writes, 0);
           await tester
               .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
-          await tester.pump(const Duration(milliseconds: 32));
+          await pumpAutoExploreMotion(tester, service);
           expect(writes, greaterThan(0));
         }
         controller.removeListener(recordWrite);

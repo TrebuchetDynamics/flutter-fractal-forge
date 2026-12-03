@@ -1535,7 +1535,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoExploreZoomOnlyDescription =>
-      'Zoom-only mode. Auto Explore leaves panning in your control.';
+      'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
   String get actionResume => 'Resume';
