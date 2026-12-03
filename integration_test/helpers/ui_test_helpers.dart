@@ -46,12 +46,12 @@ Future<void> openViewerTools(WidgetTester tester) async {
       find.byKey(const ValueKey('viewerRandomOptionsAction')), findsOneWidget);
 }
 
-/// Open the parameter HUD directly by holding Edit.
+/// Open the parameter HUD directly by tapping Edit.
 Future<void> openViewerControlsHud(WidgetTester tester) async {
   final controls = find.byKey(const ValueKey('viewerControlsButton'));
   await tester.ensureVisible(controls);
   await pumpForUiTransition(tester);
-  await tester.longPress(controls);
+  await tester.tap(controls);
   await pumpForUiTransition(tester);
 }
 

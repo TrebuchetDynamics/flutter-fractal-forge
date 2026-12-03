@@ -464,9 +464,9 @@ cd "$PROJECT_ROOT"
 
 if [[ "$RUN_PUB_GET" -eq 1 ]]; then
   log "Cleaning stale Flutter build cache..."
-  flutter clean
+  "$FLUTTER_BIN" clean
   log "Running flutter pub get..."
-  "$FLUTTER_BIN" pub get
+  "$FLUTTER_BIN" pub get --enforce-lockfile
 fi
 
 # Always force --no-pub for the build step so generated plugin registrants

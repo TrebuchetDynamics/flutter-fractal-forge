@@ -489,7 +489,7 @@ void main() {
             '9c5e65894fd164774228fe278b37007a7cc604e3e8eed6d2e05a6a3c7882db1e',
         'test/migration/support/visual_presentation_evolution.dart':
             '0cdbb662905521af1ca7b7190e097a74e24e72bb2154e51f74fddad229ddc974',
-        // The live rail is now bound by CONTROLS-SETTINGS-205.
+        // #226 changes the Tools sheet; keep the #31 hash.
         'lib/features/viewer/chrome/fractal_view_controls.dart':
             '0125434af85691248780a4949d72a11596c72255b5eafb48730365b022974a78',
         // #96 hides the camera loop for the exact ant; keep the #31 hash.
@@ -705,6 +705,8 @@ void main() {
         // The live gesture handler is now bound by CONTROLS-SETTINGS-205.
         'lib/features/renderer/widgets/renderer/input/gesture_handler.dart':
             'd90916fb6e16c51572680f960e971e1283b3621047362f3522981ae9b69dd240',
+        'lib/features/viewer/diagnostics/gpu_health_probe.dart':
+            '083dbc1a21ef53276d0986f6a0c5e886e425b84c0787ec6cab822d59ba3f208f',
         'lib/features/viewer/diagnostics/viewer_gpu_health.dart':
             '42e7e59ed45c3a3da26aecdbc3be1117bfc7a81e7157023459762cef3088303f',
         'lib/core/controllers/fractal_controller.dart':

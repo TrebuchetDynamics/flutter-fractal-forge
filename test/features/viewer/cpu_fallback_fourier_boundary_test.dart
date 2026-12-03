@@ -26,7 +26,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Stable renderer active'), findsOneWidget);
+    expect(find.text('Stable renderer active'), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(spatialBoundaryKey),

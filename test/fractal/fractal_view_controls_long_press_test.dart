@@ -38,11 +38,10 @@ void main() {
     await tester
         .ensureVisible(find.byKey(const ValueKey('viewerTextOverlayFab')));
     await tester.pumpAndSettle();
-    final tooltip = find.byTooltip('Text overlay off. Tap to add text.');
+    final tooltip = find.byTooltip('Text overlay');
     final fab = find.byKey(const ValueKey('viewerTextOverlayFab'));
     expect(fab, findsOneWidget);
-    final semantics =
-        find.bySemanticsLabel('Text overlay off. Tap to add text.');
+    final semantics = find.bySemanticsLabel('Text overlay');
     expect(semantics, findsOneWidget);
     expect(
       tester.getSemantics(semantics).getSemanticsData().hint,
@@ -278,7 +277,12 @@ void main() {
           find.byType(BottomSheet), entry.value ? findsOneWidget : findsNothing,
           reason: entry.key);
       if (entry.value) {
-        expect(find.text('Edit fractal'), findsOneWidget, reason: entry.key);
+        expect(
+            find.descendant(
+                of: find.byKey(const ValueKey('viewerShortMoreViewport')),
+                matching: find.text('Tools')),
+            findsOneWidget,
+            reason: entry.key);
         await tester.ensureVisible(find.byTooltip('Close'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Close'));

@@ -369,6 +369,8 @@ class FractalViewControls extends StatelessWidget {
               final presentation = resolveViewerTool(tool, toolContext);
               final order = rowOrder++;
               final secondary = presentation.onLongPress;
+              final effectName = presentation.effectName;
+              final toggled = effectName == null ? null : presentation.selected;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Flex(
@@ -382,10 +384,17 @@ class FractalViewControls extends StatelessWidget {
                       child: _ViewerTool(
                         toolKey: ValueKey(ViewerToolLayout.keyOf(tool)),
                         icon: presentation.icon,
-                        label:
-                            presentation.caption ?? presentation.semanticLabel,
-                        semanticLabel: presentation.semanticLabel,
+                        label: presentation.caption ??
+                            effectName ??
+                            presentation.semanticLabel,
+                        semanticLabel: effectName ?? presentation.semanticLabel,
                         semanticHint: presentation.hint,
+                        trailingIcon: switch (toggled) {
+                          true => Icons.toggle_on_outlined,
+                          false => Icons.toggle_off_outlined,
+                          null => null,
+                        },
+                        toggled: toggled,
                         row: true,
                         dense: short,
                         sortOrder: order,
@@ -497,7 +506,7 @@ class FractalViewControls extends StatelessWidget {
                               Expanded(
                                 child: Semantics(
                                   header: true,
-                                  child: Text(l10n.viewerEditTools,
+                                  child: Text(l10n.viewerMoreTools,
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleLarge),
@@ -696,6 +705,7 @@ class _ViewerTool extends StatefulWidget {
   final bool primary;
   final bool showLabel;
   final bool? selected;
+  final bool? toggled;
   final double? sortOrder;
 
   const _ViewerTool(
@@ -713,6 +723,7 @@ class _ViewerTool extends StatefulWidget {
       this.primary = false,
       this.showLabel = true,
       this.selected,
+      this.toggled,
       this.sortOrder});
 
   @override
@@ -759,7 +770,9 @@ class _ViewerToolState extends State<_ViewerTool> {
                     Icon(widget.icon, size: 22, color: foreground),
                     const SizedBox(width: 12),
                   ],
-                  if (widget.dense && widget.selected != null) ...[
+                  if (widget.dense &&
+                      widget.toggled == null &&
+                      widget.selected != null) ...[
                     Icon(
                         widget.selected!
                             ? Icons.check_box_outlined
@@ -829,6 +842,7 @@ class _ViewerToolState extends State<_ViewerTool> {
                     onPressed: widget.onPressed,
                     onLongPress: widget.onLongPress,
                     selected: widget.selected,
+                    toggled: widget.toggled,
                     sortOrder: widget.sortOrder,
                     surfaceAlignment: widget.row
                         ? AlignmentDirectional.centerStart
@@ -902,6 +916,7 @@ class FloatingActionButtonWidget extends AppToolButton {
     super.isPrimary,
     this.isCompact = false,
     super.selected,
+    super.toggled,
     super.delay,
     super.sortOrder,
     super.surfaceAlignment,
