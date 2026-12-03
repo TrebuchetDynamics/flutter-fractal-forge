@@ -205,6 +205,47 @@ class ReleaseEvidenceTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("symbolic link", result.stderr)
 
+    def test_generation_rejects_duplicate_evidence_names(self):
+        root = Path(__file__).resolve().parents[2]
+        script = root / "scripts" / "generate_release_evidence.py"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            artifact = temp / "app.zip"
+            artifact.write_bytes(b"artifact")
+            first = temp / "a.json"
+            first.write_text("{}")
+            second = temp / "b.png"
+            second.write_bytes(b"screenshot")
+            output = temp / "evidence"
+
+            result = subprocess.run(
+                [
+                    str(script),
+                    "--project-root",
+                    str(root),
+                    "--artifact",
+                    str(artifact),
+                    "--evidence",
+                    f"dup={first}",
+                    "--evidence",
+                    f"dup={second}",
+                    "--output-dir",
+                    str(output),
+                    "--version",
+                    "1.1.89",
+                    "--build-number",
+                    "89",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+
+            self.assertIn("release-evidence: duplicate evidence name: 'dup'", result.stderr)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertFalse((output / "release-manifest.json").exists())
+            self.assertFalse((output / "dup.png").exists())
+
     def test_selector_cli_requires_canonical_artifact_names(self):
         root = Path(__file__).resolve().parents[2]
         script = root / "scripts" / "generate_release_evidence.py"
