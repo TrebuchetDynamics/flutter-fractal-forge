@@ -140,7 +140,7 @@ void main() {
       expect(find.byKey(const ValueKey('viewerControlsButton')), findsNothing);
       expect(find.bySemanticsLabel('More'), findsNothing);
       expect(find.byKey(const ValueKey('viewerFourierFab')), findsNothing);
-      expect(find.bySemanticsLabel('Fourier view off'), findsNothing);
+      expect(find.bySemanticsLabel('Fourier view'), findsNothing);
 
       handle.dispose();
       await disposeAccessibilityTestWidget(tester);
@@ -214,11 +214,11 @@ void main() {
           'viewerColorCycleButtonOptions': 'Palette settings',
           'viewerAutoExploreButton': 'Start auto-explore',
           'viewerAutoExploreButtonOptions': 'Exploration settings',
-          'viewerKaleidoscopeFab': 'Kaleidoscope off',
+          'viewerKaleidoscopeFab': 'Kaleidoscope',
           'viewerKaleidoscopeFabOptions': 'Kaleidoscope settings',
-          'viewerFourierFab': 'Fourier view off',
+          'viewerFourierFab': 'Fourier view',
           'viewerFourierFabOptions': 'Fourier settings',
-          'viewerTextOverlayFab': 'Text overlay off. Tap to add text.',
+          'viewerTextOverlayFab': 'Text overlay',
           'viewerTextOverlayFabOptions': 'Edit text overlay',
           'viewerFullscreenButton': 'Fullscreen view',
         };

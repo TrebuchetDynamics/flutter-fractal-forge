@@ -306,14 +306,21 @@ void main() {
           final kaleidoscope = tester.widget<FloatingActionButtonWidget>(
               find.byKey(const ValueKey('viewerKaleidoscopeFab')));
           final labels = AppLocalizations.of(tester.element(sheet))!;
+          expect(kaleidoscope.tooltip, labels.hudKaleidoscope);
+          expect(kaleidoscope.toggled, large);
+          final effectRow = find
+              .ancestor(
+                of: find.byKey(const ValueKey('viewerKaleidoscopeFab')),
+                matching: find.byType(Stack),
+              )
+              .first;
           expect(
-              kaleidoscope.tooltip,
-              large
-                  ? labels.tooltipKaleidoscopeOn
-                  : labels.tooltipKaleidoscopeOff);
-          expect(kaleidoscope.selected, large);
-          if (large)
-            expect(find.byIcon(Icons.check_box_outlined), findsOneWidget);
+              find.descendant(
+                  of: effectRow,
+                  matching: find.byIcon(large
+                      ? Icons.toggle_on_outlined
+                      : Icons.toggle_off_outlined)),
+              findsOneWidget);
           final close = find.byTooltip(
               MaterialLocalizations.of(tester.element(sheet))
                   .closeButtonTooltip);

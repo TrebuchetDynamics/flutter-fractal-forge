@@ -187,6 +187,7 @@ class ViewerToolPresentation {
     required this.icon,
     required this.semanticLabel,
     this.caption,
+    this.effectName,
     this.settingsLabel,
     this.settingsCaption,
     this.hint,
@@ -203,6 +204,9 @@ class ViewerToolPresentation {
 
   /// Short visible caption where the surface paints one.
   final String? caption;
+
+  /// Name of a toggle effect, shown apart from its state in the Tools sheet.
+  final String? effectName;
 
   /// Long-press (secondary) action label for the More sheet.
   final String? settingsLabel;
@@ -418,6 +422,7 @@ ViewerToolPresentation resolveViewerTool(
             ? l10n.tooltipKaleidoscopeOn
             : l10n.tooltipKaleidoscopeOff,
         caption: short ? l10n.hudKaleidoscope : null,
+        effectName: l10n.hudKaleidoscope,
         settingsLabel: l10n.viewerActionSettingsKaleidoscope,
         settingsCaption: tiny ? l10n.kaleidoscopeSectors : null,
         selected: context.kaleidoscopeEnabled,
@@ -433,6 +438,7 @@ ViewerToolPresentation resolveViewerTool(
         caption: tiny
             ? l10n.viewerActionSettingsFourierCompactTitle
             : (short ? l10n.fourierSettingsTitle : null),
+        effectName: l10n.fourierSettingsTitle,
         settingsLabel: l10n.viewerActionSettingsFourier,
         settingsCaption: tiny ? l10n.viewerActionSettingsFourierCompact : null,
         hint:
@@ -450,6 +456,7 @@ ViewerToolPresentation resolveViewerTool(
         caption: tiny
             ? l10n.viewerActionSettingsTextCompactTitle
             : (short ? l10n.textOverlayTitle : null),
+        effectName: l10n.textOverlayTitle,
         settingsLabel: l10n.viewerActionSettingsText,
         settingsCaption: tiny ? l10n.viewerActionSettingsTextCompact : null,
         selected: context.textOverlayEnabled,

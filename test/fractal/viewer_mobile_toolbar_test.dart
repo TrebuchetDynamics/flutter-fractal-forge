@@ -318,15 +318,15 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('viewerToolsButton')));
     await tester.tap(find.byKey(const ValueKey('viewerToolsButton')));
     await tester.pumpAndSettle();
-    expect(find.text('Fourier view off'), findsOneWidget);
-    expect(find.text('Kaleidoscope off'), findsOneWidget);
+    expect(find.text('Fourier view'), findsOneWidget);
+    expect(find.text('Kaleidoscope'), findsOneWidget);
     final fourier = find.byKey(const ValueKey('viewerFourierFab'));
     await tester.ensureVisible(fourier);
     await tester.pumpAndSettle();
     await tester.tap(fourier);
     await tester.pumpAndSettle();
     expect(toggled, 1);
-    expect(find.text('Edit fractal'), findsNothing);
+    expect(find.byKey(const ValueKey('viewerShortMoreViewport')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

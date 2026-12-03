@@ -324,6 +324,14 @@ const gpuHealthInteriorPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const viewerToolsEffectStateTask = 'VIEWER-TOOLS-EFFECT-STATE-226';
+const viewerToolsEffectStatePaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/shared/widgets/app_tool_button.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -792,6 +800,7 @@ void validateVisualStage(Map stage) {
     selfAffineCarpetTask => selfAffineCarpetPaths,
     viewerStatusOffsetTask => viewerStatusOffsetPaths,
     gpuHealthInteriorTask => gpuHealthInteriorPaths,
+    viewerToolsEffectStateTask => viewerToolsEffectStatePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -962,7 +971,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == autoExploreVisibleStopTask ||
       stage['task'] == selfAffineCarpetTask ||
       stage['task'] == viewerStatusOffsetTask ||
-      stage['task'] == gpuHealthInteriorTask;
+      stage['task'] == gpuHealthInteriorTask ||
+      stage['task'] == viewerToolsEffectStateTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;

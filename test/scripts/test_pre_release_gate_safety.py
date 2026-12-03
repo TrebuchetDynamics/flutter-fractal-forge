@@ -384,9 +384,9 @@ def test_android_play_stage_records_lost_device_reason(gate):
 
 @pytest.mark.parametrize("restored_ui", [
     '<hierarchy><node text="Julia"/></hierarchy>',
-    '<hierarchy><node text="Edit fractal"/></hierarchy>',
+    '<hierarchy><node text="Tools"/></hierarchy>',
     '<hierarchy><node text="Julia Controls"/></hierarchy>',
-    '<hierarchy><node text="Julia Edit fractal"/></hierarchy>',
+    '<hierarchy><node text="Julia Tools"/></hierarchy>',
 ])
 def test_restoration_requires_julia_canvas(gate, restored_ui):
     result, calls, _ = gate("--device", DEVICE, "--disposable-device", DEVICE,
