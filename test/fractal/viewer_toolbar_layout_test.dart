@@ -29,7 +29,7 @@ const _orderedTools = [
 const _tapCallbacks = {
   'viewerPreviousFractalButton': 'viewerPreviousFractalButton',
   'viewerPlayButton': 'viewerPlayButton',
-  'viewerControlsButton': 'viewerRandomParamsButton',
+  'viewerControlsButton': 'viewerControlsButton',
   'viewerPaletteButton': 'viewerPaletteRandom',
   'viewerRandomFractalFab': 'viewerRandomFractalFab',
 };
@@ -284,7 +284,7 @@ void main() {
           for (final entry in {
             'viewerPreviousFractalButton': l10n.hudPreviousFractal,
             'viewerPlayButton': l10n.tooltipStartExplore,
-            'viewerControlsButton': l10n.hudRandomizeTooltip,
+            'viewerControlsButton': l10n.tooltipOpenControls,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,
             'viewerRandomFractalFab': l10n.tooltipRandomFractal,
           }.entries) {
@@ -335,6 +335,11 @@ void main() {
           expect(
               tester.widget<FloatingActionButtonWidget>(play).tooltip, label);
           expect(tester.getSemantics(play).label, label);
+          await _openMore(tester);
+          final explore = _tool('viewerAutoExploreButton');
+          expect(tester.widget<FloatingActionButtonWidget>(explore).tooltip,
+              label);
+          expect(tester.getSemantics(explore).label, label);
           service.stop();
           await tester.pumpWidget(const SizedBox.shrink());
         }

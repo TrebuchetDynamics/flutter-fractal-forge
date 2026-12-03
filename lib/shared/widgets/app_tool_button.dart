@@ -18,6 +18,7 @@ class AppToolButton extends StatefulWidget {
   final VoidCallback? onLongPress;
   final bool isPrimary;
   final bool? selected;
+  final bool? toggled;
   final Duration delay;
   final double? sortOrder;
 
@@ -36,6 +37,7 @@ class AppToolButton extends StatefulWidget {
     this.onLongPress,
     this.isPrimary = false,
     this.selected,
+    this.toggled,
     this.delay = Duration.zero,
     this.sortOrder,
     this.surfaceAlignment = Alignment.center,
@@ -80,7 +82,8 @@ class _AppToolButtonState extends State<AppToolButton> {
         sortKey:
             widget.sortOrder == null ? null : OrdinalSortKey(widget.sortOrder!),
         button: true,
-        selected: widget.selected,
+        selected: widget.toggled == null ? widget.selected : null,
+        toggled: widget.toggled,
         enabled: !disabled,
         onTap: widget.onPressed,
         onLongPress: widget.onLongPress,

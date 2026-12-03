@@ -58,6 +58,10 @@ class GpuHealthProbe {
     defaultValue: false,
   );
 
+  // A thin boundary can be visible against a black interior; require a few
+  // colored pixels so an isolated speck does not count as a usable picture.
+  static const int _minimumNonBlackPixels = 4;
+
   final RendererPlanPolicy _renderPlanPolicy;
   final PrecisionLadderHysteresis _precisionLadderHysteresis;
   final PrecisionLadderPolicy _precisionLadderPolicy;
@@ -257,9 +261,9 @@ class GpuHealthProbe {
     lastGpuHistogramSane = stats.histogramSane;
     lastGpuSampleCount = width * height;
 
-    // Fractal interiors are often intentionally black at the center; frame-wide
-    // histogram health is the reliable signal for a failed GPU render.
-    final probeFailed = _forceProbeFailure || !stats.histogramSane;
+    final nonBlackPixels = (stats.nonBlackRatio * width * height).round();
+    final probeFailed =
+        _forceProbeFailure || nonBlackPixels < _minimumNonBlackPixels;
     if (probeFailed) {
       _gpuHealthFailureStreak++;
     } else {
