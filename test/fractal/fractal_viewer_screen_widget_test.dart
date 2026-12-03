@@ -268,6 +268,7 @@ class _ScreenSizeExportService extends ExportService {
   ExportResult? savedResult;
   ExportResult? sharedResult;
   String? shareText;
+  bool failShare = false;
   Completer<void>? saveGate;
   double? logicalWidth;
   double? logicalHeight;
@@ -317,6 +318,7 @@ class _ScreenSizeExportService extends ExportService {
     shareCalls++;
     sharedResult = result;
     shareText = text;
+    if (failShare) throw StateError('share unavailable');
   }
 }
 
@@ -2246,13 +2248,44 @@ void main() {
       expect(exportService.exportCalls, 1);
     });
 
+    testWidgets('quick save reports a share failure after leaving the viewer',
+        (tester) async {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      final exportService = _ScreenSizeExportService()..failShare = true;
+      await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(
+        builder: (_) => FractalViewerScreen(exportService: exportService),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+      await tester.pumpAndSettle();
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      final action = find.byType(SnackBarAction);
+      expect(action, findsOneWidget);
+      final l10n = AppLocalizations.of(tester.element(action))!;
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(exportService.shareCalls, 1);
+      expect(exportService.sharedResult, same(exportService.savedResult));
+      expect(find.text(l10n.exportSavedShareFailed), findsOneWidget);
+    });
+
     for (final fromTools in [false, true]) {
       testWidgets(
           'quick save options open ${fromTools ? 'from Tools' : 'on hold'}',
           (tester) async {
         if (fromTools) {
-          await tester.binding.setSurfaceSize(const Size(667, 225));
+          await tester.binding.setSurfaceSize(const Size(320, 225));
           addTearDown(() => tester.binding.setSurfaceSize(null));
+          tester.platformDispatcher.textScaleFactorTestValue = 3.0;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         }
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();

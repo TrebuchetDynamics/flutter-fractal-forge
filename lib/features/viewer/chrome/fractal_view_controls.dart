@@ -363,11 +363,6 @@ class FractalViewControls extends StatelessWidget {
               final presentation = resolveViewerTool(tool, toolContext);
               final order = rowOrder++;
               final secondary = presentation.onLongPress;
-              // At very large text sizes the full label can wrap into a row
-              // taller than the short sheet. Keep its full accessible name.
-              final compactSaveShare = tool == ViewerTool.saveShareOptions &&
-                  tiny &&
-                  media.textScaler.scale(14) > 28;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Flex(
@@ -381,9 +376,8 @@ class FractalViewControls extends StatelessWidget {
                       child: _ViewerTool(
                         toolKey: ValueKey(ViewerToolLayout.keyOf(tool)),
                         icon: presentation.icon,
-                        label: compactSaveShare
-                            ? l10n.actionShare
-                            : presentation.caption ?? presentation.semanticLabel,
+                        label:
+                            presentation.caption ?? presentation.semanticLabel,
                         semanticLabel: presentation.semanticLabel,
                         semanticHint: presentation.hint,
                         row: true,

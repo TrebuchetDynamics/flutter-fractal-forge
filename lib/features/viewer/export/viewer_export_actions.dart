@@ -687,6 +687,8 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     String? shareCaption,
   }) {
     final messenger = ScaffoldMessenger.of(context);
+    final shareExportResult = _exportService.shareExportResult;
+    final log = _log;
     final warning = feedback.shareFailed || feedback.result.galleryCopyFailed;
     final icon =
         warning ? Icons.warning_amber_rounded : Icons.check_circle_rounded;
@@ -700,17 +702,15 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
                 label: l10n.actionShare,
                 onPressed: () async {
                   try {
-                    await _exportService.shareExportResult(
-                      feedback.result,
-                      text: shareCaption,
-                    );
+                    await shareExportResult(feedback.result,
+                        text: shareCaption);
                   } catch (error) {
-                    _log.warn(
+                    log.warn(
                       'export',
                       'Share failed after export saved',
                       data: {'error': error.toString()},
                     );
-                    if (!mounted || !messenger.mounted) return;
+                    if (!messenger.mounted) return;
                     messenger.showSnackBar(appFeedbackSnackBar(
                       message: feedback.result.galleryCopyFailed
                           ? l10n.exportSavedAppFolderOnlyShareFailed
