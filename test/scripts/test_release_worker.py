@@ -151,6 +151,52 @@ PY
                 })
                 receipt.unlink()
 
+    def test_web_job_produces_the_release_archive_layout(self):
+        self.stub('scripts/build-web-preview.sh', '''out="${WEB_OUTPUT_DIR:-build/web}"
+mkdir -p "$out"
+echo index > "$out/index.html"
+echo main > "$out/main.dart.js"
+''')
+        result = self.run_worker('bash', 'scripts/ci/build.sh', 'web')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        archive = self.root / 'release-artifacts/fractal-forge-web-v1.2.3.tar.gz'
+        with tarfile.open(archive) as bundle:
+            names = {name.removeprefix('./') for name in bundle.getnames()}
+            self.assertIn('web/index.html', names)
+            self.assertIn('web/main.dart.js', names)
+            self.assertIn('web/release-identity.json', names)
+            self.assertNotIn('index.html', names)
+            identity = json.load(bundle.extractfile('web/release-identity.json'))
+            index_sha256 = hashlib.sha256(bundle.extractfile('web/index.html').read()).hexdigest()
+        self.assertEqual(identity['version'], '1.2.3')
+        self.assertEqual(identity['build_number'], '3')
+        self.assertEqual(identity['commit'], self.env['RELEASE_COMMIT'])
+        self.assertEqual(identity['files']['index.html'], index_sha256)
+        provenance = dict(line.split('=', 1) for line in
+                          Path(f'{archive}.provenance').read_text().splitlines())
+        self.assertEqual(provenance['sha256'], hashlib.sha256(archive.read_bytes()).hexdigest())
+
+    def test_website_stage_deploys_the_site_root(self):
+        self.copy('web/privacy-policy.html')
+        site = self.write('release-artifacts/web/index.html', 'index\n').parent
+        archive = self.root / 'release-artifacts/fractal-forge-web-v1.2.3.tar.gz'
+        with tarfile.open(archive, 'w:gz') as bundle:
+            bundle.add(site, arcname='web')
+        self.write(f'{archive.relative_to(self.root)}.provenance',
+                   f'version=1.2.3\nbuild_number=3\ncommit={self.env["RELEASE_COMMIT"]}\n'
+                   f'sha256={hashlib.sha256(archive.read_bytes()).hexdigest()}\n')
+        self.write('build/web/web/index.html', 'stale\n')
+        self.stub('scripts/generate_release_evidence.py',
+                  f'realpath "{archive.relative_to(self.root)}"\n')
+        self.stub('bin/wrangler', '''[[ "$1 $2 $3" == 'pages deploy build/web' ]]
+[[ -f build/web/index.html && ! -e build/web/web ]]
+''')
+        self.env['CLOUDFLARE_API_TOKEN'] = 'fixture'
+        result = self.run_worker('scripts/release.sh', 'website', '--publish=1.2.3', '--build-number=3')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / 'build/web/index.html').read_text(), 'index\n')
+        self.assertIn('website stage complete', result.stdout)
+
     def test_website_stage_requires_verified_manifest_to_list_archive(self):
         self.copy('web/privacy-policy.html')
         index = self.write('web/index.html', 'fixture')
