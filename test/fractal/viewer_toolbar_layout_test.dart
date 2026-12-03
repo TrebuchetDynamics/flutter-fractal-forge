@@ -228,9 +228,10 @@ void main() {
       Size(390, 780),
       Size(640, 240)
     ]) {
+      final sideRail = viewport == const Size(640, 240);
       for (final scale in [1.0, 2.0, 3.0]) {
         testWidgets(
-            'whole primary labels ${locale.languageCode} $viewport x$scale',
+            'primary tools and captions ${locale.languageCode} $viewport x$scale',
             (tester) async {
           final calls = <String>[];
           await _pumpToolbar(tester,
@@ -269,8 +270,9 @@ void main() {
                 .first;
             final caption =
                 find.descendant(of: cell, matching: find.text(captions[key]!));
-            expect(caption, findsOneWidget, reason: key);
-            {
+            expect(caption, sideRail ? findsNothing : findsOneWidget,
+                reason: key);
+            if (!sideRail) {
               final paragraph = tester.renderObject<RenderParagraph>(caption);
               expect(paragraph.didExceedMaxLines, isFalse, reason: key);
               final labelRect = tester.getRect(caption);
@@ -462,8 +464,12 @@ void main() {
                   reason: key);
               expect(tool.hitTestable(), findsOneWidget, reason: key);
             }
-            expect(tester.getSize(_tool('viewerFabColumn')).width,
-                viewport.width == 1200 ? 720 : lessThanOrEqualTo(720));
+            final toolbar = tester.getSize(_tool('viewerFabColumn'));
+            if (viewport == const Size(1200, 400)) {
+              expect(toolbar.height, greaterThan(toolbar.width));
+            } else {
+              expect(toolbar.width, lessThanOrEqualTo(720));
+            }
             await _openMore(tester);
             for (final key in [
               ..._orderedTools.where((key) => !visible.contains(key)),

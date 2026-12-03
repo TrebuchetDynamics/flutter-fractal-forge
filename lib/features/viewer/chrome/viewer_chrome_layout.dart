@@ -3,6 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 
+/// The phone-landscape breakpoint shared by the catalog and viewer.
+bool isShortLandscape(Size viewport) =>
+    viewport.width > viewport.height && viewport.height < 500;
+
 /// Where one viewer control surface is drawn, or that it is not drawn.
 enum ViewerChromeSlot {
   /// The surface is not drawn.
@@ -47,6 +51,7 @@ final class ViewerChromeLayout {
     required double normalHudHeight,
     required double minimumUsableHudHeight,
     required double compactRowHeight,
+    double? railTouchTarget,
     required bool usesCoreChrome,
     required bool showsCoreChrome,
     required bool controlsVisible,
@@ -59,11 +64,13 @@ final class ViewerChromeLayout {
         ? math.max(0.0, viewportHeight - topInset)
         : normalHudHeight;
 
-    // A fixed title plus toolbar spacers can leave less than one whole touch
-    // target. Let the title scroll away in that case; the normal phone keeps its
-    // separate header and primary card.
+    // The rail needs room for just one target plus its padding; it scrolls
+    // independently below the header. Only share the header's scroll surface
+    // when even that will not fit (or there is no room for the bottom row).
+    final minimumToolsHeight =
+        railTouchTarget == null ? compactRowHeight + 40 : railTouchTarget + 32;
     final toolsScrolled =
-        viewportHeight - overlayTop - bottomInset - 24 < compactRowHeight + 16;
+        viewportHeight - overlayTop - bottomInset < minimumToolsHeight;
 
     // A full-height HUD owns the viewport, and a scrolled tools column draws the
     // header itself, so neither may also place a fixed header.

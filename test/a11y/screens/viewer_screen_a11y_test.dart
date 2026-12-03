@@ -277,8 +277,10 @@ void main() {
         Size(568, 320),
       ]) {
         testWidgets('no overflow at ${scale}x on $size', (tester) async {
-          await tester.binding.setSurfaceSize(size);
-          addTearDown(() => tester.binding.setSurfaceSize(null));
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
 
           await expectNoOverflow(
             () async {
@@ -322,8 +324,10 @@ void main() {
 
     for (final size in const [Size(360, 640), Size(640, 360)]) {
       testWidgets('meets guidelines at 2.0x on $size', (tester) async {
-        await tester.binding.setSurfaceSize(size);
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(buildApp(textScale: 2.0));
         await pumpAccessibilityTestFrames(tester);

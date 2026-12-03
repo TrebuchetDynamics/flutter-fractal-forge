@@ -12,6 +12,7 @@ void main() {
     double? normalHudHeight,
     double minimumUsableHudHeight = 177,
     double compactRowHeight = 60,
+    double? railTouchTarget,
     bool usesCoreChrome = true,
     bool showsCoreChrome = true,
     bool controlsVisible = false,
@@ -27,6 +28,7 @@ void main() {
       normalHudHeight: normalHudHeight ?? viewportHeight * 0.55,
       minimumUsableHudHeight: minimumUsableHudHeight,
       compactRowHeight: compactRowHeight,
+      railTouchTarget: railTouchTarget,
       usesCoreChrome: usesCoreChrome,
       showsCoreChrome: showsCoreChrome,
       controlsVisible: controlsVisible,
@@ -71,6 +73,14 @@ void main() {
       expect(chrome.header, ViewerChromeSlot.hidden,
           reason: 'the scrolled tools column draws the header itself');
     });
+  });
+
+  test('keeps the rail below a fixed header when one target fits', () {
+    final chrome = layout(viewportHeight: 236, railTouchTarget: 56);
+    expect(chrome.header, ViewerChromeSlot.fixed);
+    expect(chrome.tools, ViewerChromeSlot.fixed);
+    expect(
+        layout(viewportHeight: 235, railTouchTarget: 56).toolsScrolled, isTrue);
   });
 
   group('gates that are not about height', () {

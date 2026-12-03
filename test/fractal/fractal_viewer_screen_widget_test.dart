@@ -1984,6 +1984,103 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    for (final size in const [Size(914, 411), Size(390, 844)]) {
+      for (final (scale, largeTargets) in [(1.0, false), (2.0, true)]) {
+        testWidgets('viewer tool direction on $size at ${scale}x',
+            (tester) async {
+          final landscape = size.width > size.height;
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          tester.view.viewPadding = FakeViewPadding(
+              left: landscape ? 44 : 0, right: landscape ? 44 : 0);
+          tester.view.systemGestureInsets =
+              FakeViewPadding(bottom: landscape ? 24 : 0);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetViewPadding);
+          addTearDown(tester.view.resetSystemGestureInsets);
+          final accessibility = await AccessibilityService.create();
+          addTearDown(accessibility.dispose);
+          await accessibility.setLargeTargets(largeTargets);
+          await tester.pumpWidget(buildTestWidget(
+            startAtCatalog: true,
+            accessibility: accessibility,
+            theme: AppTheme.dark,
+          ));
+          tester.state<NavigatorState>(find.byType(Navigator)).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => MediaQuery.withClampedTextScaling(
+                    minScaleFactor: scale,
+                    maxScaleFactor: scale,
+                    child:
+                        const FractalViewerScreen(restoreViewerSession: false),
+                  ),
+                ),
+              );
+          await tester.pumpAndSettle();
+
+          final toolbar =
+              tester.getRect(find.byKey(const Key('viewerFabColumn')));
+          final scroll = tester.widget<SingleChildScrollView>(
+              find.byKey(const Key('viewerToolbarScroll')));
+          if (landscape) {
+            expect(toolbar.height, greaterThan(toolbar.width));
+            expect(scroll.scrollDirection, Axis.vertical);
+            expect(toolbar.left, greaterThanOrEqualTo(44));
+            expect(toolbar.right, lessThanOrEqualTo(size.width - 44));
+            expect(toolbar.bottom, lessThanOrEqualTo(size.height - 24));
+            expect(
+                toolbar.overlaps(Rect.fromCenter(
+                    center: const Offset(457, 205.5), width: 411, height: 411)),
+                isFalse);
+            for (final key in [
+              'viewerTitleChip',
+              'viewerBackToCatalogButton'
+            ]) {
+              expect(toolbar.overlaps(tester.getRect(find.byKey(Key(key)))),
+                  isFalse,
+                  reason: key);
+            }
+          } else {
+            expect(toolbar.width, greaterThan(toolbar.height));
+            expect(scroll.scrollDirection, Axis.horizontal);
+          }
+
+          final tools = [
+            for (final key in const [
+              'viewerPreviousFractalButton',
+              'viewerPlayButton',
+              'viewerControlsButton',
+              'viewerPaletteButton',
+              'viewerRandomFractalFab',
+              'viewerSaveShareButton',
+              'viewerToolsButton',
+            ])
+              if (find.byKey(Key(key)).evaluate().isNotEmpty)
+                find.byKey(Key(key)),
+          ];
+          expect(tools.length, greaterThanOrEqualTo(5));
+          expect(find.byKey(const Key('viewerExportButton')), findsOneWidget);
+          var previous = double.negativeInfinity;
+          for (final tool in tools) {
+            final center = tester.getCenter(tool);
+            final offset = landscape ? center.dy : center.dx;
+            expect(offset, greaterThan(previous), reason: '$tool');
+            previous = offset;
+          }
+          for (final tool in tools) {
+            await tester.ensureVisible(tool);
+            await tester.pumpAndSettle();
+            expect(tool.hitTestable(), findsOneWidget);
+            final rect = tester.getRect(tool);
+            expect(rect.width, greaterThanOrEqualTo(largeTargets ? 56 : 48));
+            expect(rect.height, greaterThanOrEqualTo(largeTargets ? 56 : 48));
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     testWidgets('toolbar and More stay bounded on short viewports',
         (tester) async {
       // Simulate a short viewport (e.g. landscape phone / small web window)

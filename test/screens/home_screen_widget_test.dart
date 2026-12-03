@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -130,6 +131,54 @@ void main() {
           skipSplash: true,
           locale: const Locale('en'),
         );
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'Home search reveals the hidden landscape catalog filters at ${scale}x',
+          (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await harness.accessibilityService.setLargeTargets(scale > 1);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(914, 411);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+        final catalog = find.byKey(const Key('catalogCategorySwipeArea'));
+        final header = tester.renderObject<RenderSliver>(
+            find.byKey(const Key('catalogPinnedFilterBar')));
+        final scroll = find.descendant(
+            of: catalog, matching: find.byType(CustomScrollView));
+        final toggle = find.byKey(const Key('catalogSearchToggleButton'));
+        final search = find.byKey(const Key('catalogSearchField'));
+        Future<void> hideFilters() async {
+          await tester.drag(scroll, const Offset(0, -600));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+
+        await hideFilters();
+        expect(tester.getTopLeft(catalog).dy + header.geometry!.paintExtent,
+            lessThan(82.2));
+
+        Future<void> revealSearch() async {
+          await tester.tap(toggle);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(search.hitTestable(), findsOneWidget);
+          expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+        }
+
+        await revealSearch();
+        final focus = tester.widget<TextField>(search).focusNode!;
+        await hideFilters();
+        expect(search.hitTestable(), findsNothing);
+        expect(focus.hasFocus, isTrue);
+        await revealSearch();
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('repeated platform links reuse the Home-owned viewer',
         (tester) async {

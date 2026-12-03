@@ -1767,6 +1767,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               final activeController = _activeController(context);
               final landscape = constraints.maxWidth > constraints.maxHeight;
               final media = MediaQuery.of(context);
+              final sideRail = isShortLandscape(media.size);
               final safeInsets = EdgeInsets.fromLTRB(
                 math.max(math.max(media.padding.left, media.viewPadding.left),
                     media.systemGestureInsets.left),
@@ -1828,6 +1829,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 normalHudHeight: normalHudHeight,
                 minimumUsableHudHeight: hudMetrics.minimumUsableHeight,
                 compactRowHeight: compactRowHeight,
+                railTouchTarget: sideRail ? hudMetrics.touchTarget : null,
                 usesCoreChrome: _usesCoreViewerChrome,
                 showsCoreChrome: _showCoreViewerChrome,
                 controlsVisible: _showControlsHud,
@@ -2144,7 +2146,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               constraints.maxHeight -
                                   overlayTop -
                                   safeInsets.bottom -
-                                  (viewerChrome.tools == ViewerChromeSlot.fixed
+                                  (!sideRail &&
+                                          viewerChrome.tools ==
+                                              ViewerChromeSlot.fixed
                                       ? compactRowHeight
                                       : 0) -
                                   12),
@@ -2263,13 +2267,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                   ],
 
-                  // Compact labeled toolbar. It owns safe-area padding.
-                  // Bound the region vertically (top + bottom) so the inner
-                  // SingleChildScrollView gets a finite height and can actually
-                  // scroll. Without a `top`, the column of buttons was given
-                  // unbounded height and overflowed off the top of short
-                  // viewports (landscape phones / small web windows), pushing
-                  // the upper buttons off-screen and over the status chips.
+                  // Let the header scroll away only when the tools cannot fit
+                  // below it. Otherwise bound the toolbar (row or rail) below
+                  // the fixed header so the inner scroll view has room to work.
                   if (viewerChrome.tools == ViewerChromeSlot.scrolled)
                     Positioned(
                       top: topInset,

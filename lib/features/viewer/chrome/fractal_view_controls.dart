@@ -7,6 +7,7 @@ import 'package:flutter_fractals/core/services/platform/accessibility_service.da
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
+import 'package:flutter_fractals/features/viewer/chrome/viewer_chrome_layout.dart';
 import 'package:flutter_fractals/features/viewer/chrome/viewer_overlay_flow.dart';
 import 'package:flutter_fractals/features/viewer/chrome/viewer_tools.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -53,7 +54,7 @@ class FractalViewControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final mq = MediaQuery.of(context);
-    // A single row keeps the scene visible; enlarged labels scroll horizontally.
+    final sideRail = isShortLandscape(mq.size);
     final horizontalMargin =
         compactViewport ? 0.0 : (mq.size.width < 480 ? 8.0 : 16.0);
     final insets = EdgeInsets.fromLTRB(
@@ -77,11 +78,11 @@ class FractalViewControls extends StatelessWidget {
         child: Padding(
           padding: insets,
           child: Align(
-            alignment: Alignment.bottomCenter,
+            alignment: sideRail ? Alignment.topLeft : Alignment.bottomCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: SizedBox(
-                width: double.infinity,
+                width: sideRail ? null : double.infinity,
                 child: Material(
                   key: const ValueKey('viewerFabColumn'),
                   color: Theme.of(context).colorScheme.surface,
@@ -111,16 +112,43 @@ class FractalViewControls extends StatelessWidget {
                     final buttons = [
                       for (final (index, tool) in ViewerToolLayout.rail.indexed)
                         if (viewerToolVisible(tool, toolContext))
-                          _railTool(tool, toolContext, index, showLabel: true),
+                          _railTool(tool, toolContext, index,
+                              showLabel: !sideRail),
                       _ViewerTool(
                         toolKey: const ValueKey('viewerToolsButton'),
                         icon: Icons.more_horiz_rounded,
                         label: l10n.viewerToolsCompact,
                         semanticLabel: l10n.viewerMoreTools,
+                        showLabel: !sideRail,
                         sortOrder: ViewerToolLayout.rail.length.toDouble(),
                         onPressed: isExporting ? null : toolContext.onShowMore,
                       ),
                     ];
+                    Key? exportKey(_ViewerTool button) => button.toolKey ==
+                            const ValueKey('viewerSaveShareButton')
+                        ? const ValueKey('viewerExportButton')
+                        : null;
+                    if (sideRail) {
+                      return SizedBox(
+                        width: target + 4,
+                        child: SingleChildScrollView(
+                          key: const ValueKey('viewerToolbarScroll'),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 2, vertical: 4),
+                          child: FocusTraversalGroup(
+                            policy: OrderedTraversalPolicy(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final button in buttons)
+                                  SizedBox(
+                                      key: exportKey(button), child: button),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
                     // Measure whole captions, not individual words. Never wrap
                     // the toolbar or shrink a touch target to fit a phone.
                     final widths = [
@@ -148,11 +176,7 @@ class FractalViewControls extends StatelessWidget {
                                 children: [
                                   for (final (index, button) in buttons.indexed)
                                     SizedBox(
-                                      key: button.toolKey ==
-                                              const ValueKey(
-                                                  'viewerSaveShareButton')
-                                          ? const ValueKey('viewerExportButton')
-                                          : null,
+                                      key: exportKey(button),
                                       width: widths[index] + extra,
                                       child: button,
                                     ),

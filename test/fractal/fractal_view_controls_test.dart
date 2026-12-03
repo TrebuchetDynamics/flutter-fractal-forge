@@ -618,19 +618,31 @@ void main() {
     }
   });
 
-  testWidgets('landscape toolbar stays bounded with readable labels',
+  testWidgets('landscape toolbar is a bounded rail with named tools',
       (tester) async {
-    await tester.binding.setSurfaceSize(const Size(844, 390));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(844, 390);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final semantics = tester.ensureSemantics();
     await _pumpControls(tester, isExporting: false, onOpenWallpaper: () {});
+    final rail = tester.getSize(_key('viewerFabColumn'));
+    expect(rail.height, greaterThan(rail.width));
+    expect(rail.height, lessThan(390));
     final first = tester.getTopLeft(_key(_primaryKeys.first));
     final last = tester.getTopLeft(_key(_primaryKeys.last));
-    expect(last.dy, greaterThanOrEqualTo(first.dy));
+    expect(last.dx, first.dx);
+    expect(last.dy, greaterThan(first.dy));
     for (final key in _primaryKeys) {
-      expect(_key(key).hitTestable(), findsOneWidget);
+      final tool = _key(key);
+      await tester.ensureVisible(tool);
+      await tester.pumpAndSettle();
+      expect(tool.hitTestable(), findsOneWidget);
+      final button = tester.widget<FloatingActionButtonWidget>(tool);
+      expect(find.bySemanticsLabel(button.tooltip), findsOneWidget);
     }
-    expect(
-        tester.getSize(_key('viewerFabColumn')).width, lessThanOrEqualTo(720));
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   for (final locale in const [Locale('en'), Locale('es')]) {
