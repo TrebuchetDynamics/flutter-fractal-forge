@@ -27,12 +27,7 @@ case "${1:?job required}" in
     tar -czf "$archive" -C release-artifacts fdroid
     ;;
   web)
-    scripts/build-web-preview.sh / --build-name="$RELEASE_VERSION" --build-number="$RELEASE_BUILD_NUMBER" \
-      --dart-define="RELEASE_VERSION=$RELEASE_VERSION" --dart-define="RELEASE_BUILD_NUMBER=$RELEASE_BUILD_NUMBER" \
-      --dart-define="RELEASE_COMMIT=$RELEASE_COMMIT"
-    mkdir -p release-artifacts
-    archive="release-artifacts/fractal-forge-web-v$RELEASE_VERSION.tar.gz"
-    tar -czf "$archive" -C build/web .
+    scripts/release.sh web-build --prepare="$RELEASE_VERSION" --build-number="$RELEASE_BUILD_NUMBER"
     ;;
   *) exit 1 ;;
 esac

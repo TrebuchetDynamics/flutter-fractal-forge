@@ -7,6 +7,28 @@ import 'package:flutter_fractals/features/renderer/validation/render_validation.
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Android emulator detection shares the probe until reset', () async {
+    resetAndroidEmulatorDetectionForTest();
+    addTearDown(resetAndroidEmulatorDetectionForTest);
+
+    var calls = 0;
+    Future<bool> countingProbe() async {
+      calls++;
+      return true;
+    }
+
+    final first = detectAndroidEmulator(probe: countingProbe);
+    final second = detectAndroidEmulator(probe: countingProbe);
+    expect(await first, isTrue);
+    expect(await second, isTrue);
+    expect(await detectAndroidEmulator(probe: countingProbe), isTrue);
+    expect(calls, 1);
+
+    resetAndroidEmulatorDetectionForTest();
+    expect(await detectAndroidEmulator(probe: countingProbe), isTrue);
+    expect(calls, 2);
+  });
+
   group('RendererBackendPolicy', () {
     const policy = RendererBackendPolicy();
 
