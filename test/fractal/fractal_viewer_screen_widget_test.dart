@@ -1853,7 +1853,7 @@ void main() {
           }
         }
         for (final key in const [
-          'viewerRandomParamsButton',
+          'viewerRandomOptionsAction',
           'viewerColorCycleButton',
           'viewerFullscreenButton',
           'viewerKaleidoscopeFab',
@@ -3326,11 +3326,10 @@ void main() {
       expect(find.byKey(const Key('fractalTestSurface')), findsOneWidget);
       expect(
           find.byKey(const ValueKey('viewerRandomFractalFab')), findsNothing);
-      expect(
-          find.byKey(const ValueKey('viewerRandomParamsButton')), findsNothing);
+      expect(find.byKey(const ValueKey('viewerRandomOptionsAction')),
+          findsNothing);
       expect(find.byKey(const ValueKey('viewerPlayButton')), findsNothing);
-      expect(
-          find.byTooltip('Randomize. Long press for Controls'), findsNothing);
+      expect(find.byTooltip('Randomize parameters'), findsNothing);
       expect(find.text('Mandelbrot'), findsNothing);
 
       historyProvider.cancelPendingRecord();
@@ -3430,21 +3429,23 @@ void main() {
       }
     });
 
-    testWidgets('More randomize tap keeps HUD closed and long press opens it',
+    testWidgets(
+        'Random parameters keeps HUD closed and Tools still opens Controls',
         (tester) async {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      // A single press randomizes the parameters instead of opening the panel;
-      // long press is what reveals the Controls HUD.
       await tester
-          .tap(await revealMoreAction(tester, 'viewerRandomParamsButton'));
+          .tap(await revealMoreAction(tester, 'viewerRandomOptionsAction'));
+      await tester.pumpAndSettle();
+      final params = find.byKey(const ValueKey('randomOption_params'));
+      await tester.ensureVisible(params);
+      await tester.tap(params);
       await tester.pumpAndSettle();
       expect(find.byType(FractalControlsHud), findsNothing);
 
-      await tester.longPress(
-        await revealMoreAction(tester, 'viewerRandomParamsButton'),
-      );
+      await tester
+          .tap(await revealMoreAction(tester, 'viewerEditParametersAction'));
       await tester.pumpAndSettle();
 
       expect(find.byType(FractalControlsHud), findsOneWidget);
@@ -4030,6 +4031,10 @@ void main() {
       await tester
           .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
       await tester.pumpAndSettle();
+      final option = find.byKey(const ValueKey('randomOption_categories'));
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
       expect(find.text('Random categories'), findsOneWidget);
       final catalog = CatalogRepository.fromFamilies(
         coreModules: registry.modules,
@@ -4083,6 +4088,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester
           .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
+      await tester.pumpAndSettle();
+      final option = find.byKey(const ValueKey('randomOption_categories'));
+      await tester.ensureVisible(option);
+      await tester.tap(option);
       await tester.pumpAndSettle();
 
       expect(find.text('Sistemas procedurales y artísticos'), findsOneWidget);
