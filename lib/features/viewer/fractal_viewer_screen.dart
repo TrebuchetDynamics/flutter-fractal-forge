@@ -448,8 +448,22 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     if (!looper.canLoop) {
-      // No saved plan yet: open the editor so the loop can be built.
-      _openLooper(context);
+      final service = _autoExploreService;
+      if (service == null) return;
+      final status = AutoExploreControlStatus.fromPlayback(
+        isExploring: service.isExploring,
+        isPaused: service.isPaused,
+        pausedByUserCorrection: service.pausedByUserCorrection,
+      );
+      if (status.resumesFromTemporaryYield) {
+        service.resume();
+      } else {
+        service.toggle();
+      }
+      final l10n = AppLocalizations.of(context)!;
+      AccessibilityService.announce(status.isMotionActive
+          ? l10n.tooltipPauseExplore
+          : l10n.tooltipStartExplore);
       return;
     }
     _autoExploreService?.pause();
@@ -1978,6 +1992,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             activeController.kaleidoscopeSectors,
                         kaleidoscopeMirror: activeController.kaleidoscopeMirror,
                         looperPlaying: _looperController?.isPlaying ?? false,
+                        looperHasLoop: _looperController?.canLoop ?? false,
                         looperAvailable: _looperController != null &&
                             !activeController.module.hidesEffectControls,
                         canGoPreviousFractal:

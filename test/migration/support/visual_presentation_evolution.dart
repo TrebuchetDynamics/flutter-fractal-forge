@@ -332,6 +332,14 @@ const viewerToolsEffectStatePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const playStartsAutoExploreTask = 'PLAY-STARTS-AUTO-EXPLORE-199';
+const playStartsAutoExplorePaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const autoExploreDetailTask = 'AUTO-EXPLORE-DETAIL-212';
 const autoExploreDetailPaths = [
   'lib/features/auto_explore/auto_explore_controls.dart',
@@ -813,6 +821,7 @@ void validateVisualStage(Map stage) {
     viewerStatusOffsetTask => viewerStatusOffsetPaths,
     gpuHealthInteriorTask => gpuHealthInteriorPaths,
     viewerToolsEffectStateTask => viewerToolsEffectStatePaths,
+    playStartsAutoExploreTask => playStartsAutoExplorePaths,
     autoExploreDetailTask => autoExploreDetailPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -986,6 +995,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerStatusOffsetTask ||
       stage['task'] == gpuHealthInteriorTask ||
       stage['task'] == viewerToolsEffectStateTask ||
+      stage['task'] == playStartsAutoExploreTask ||
       stage['task'] == autoExploreDetailTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
