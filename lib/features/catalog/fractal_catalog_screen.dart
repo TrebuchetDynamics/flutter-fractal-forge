@@ -763,8 +763,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final searchHeight = math.max(48.0, scaler.scale(14) * 1.5 + 22);
     final chipHeight = math.max(48.0, scaler.scale(12) * 1.4 + 18);
     // InputDecorator adds theme density on top of the search field metrics.
-    final density =
-        math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
+    final density = math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
     return searchHeight + density + chipHeight * 2 + 16;
   }
 

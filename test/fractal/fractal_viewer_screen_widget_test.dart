@@ -3334,8 +3334,8 @@ void main() {
       final tiles = tester
           .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
           .toList();
-      expect(
-          find.byKey(const ValueKey('randomCategory:$target')), findsOneWidget);
+      expect(find.byKey(const ValueKey('randomCategory:$target')),
+          findsOneWidget);
       // Keep even Unclassified when the core catalog has eligible entries in it.
       final expectedKeys = {
         for (final category in categoriesById.values)
