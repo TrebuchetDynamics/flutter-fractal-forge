@@ -263,6 +263,14 @@ void main() {
       esFourierDisclaimerTask,
       uncertaintyPowerIterationTask,
       unusedRendererEffectsTask,
+      editTapOpensControlsTask,
+      cpuFallbackStatusTask,
+      autoExploreVisibleStopTask,
+      selfAffineCarpetTask,
+      viewerStatusOffsetTask,
+      gpuHealthInteriorTask,
+      viewerToolsEffectStateTask,
+      playStartsAutoExploreTask,
       mixRandomActionsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -396,6 +404,22 @@ void main() {
         .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
     final unusedRendererEffects =
         candidates.singleWhere((s) => s['task'] == unusedRendererEffectsTask);
+    final editTapOpensControls =
+        candidates.singleWhere((s) => s['task'] == editTapOpensControlsTask);
+    final cpuFallbackStatus =
+        candidates.singleWhere((s) => s['task'] == cpuFallbackStatusTask);
+    final autoExploreVisibleStop =
+        candidates.singleWhere((s) => s['task'] == autoExploreVisibleStopTask);
+    final selfAffineCarpet =
+        candidates.singleWhere((s) => s['task'] == selfAffineCarpetTask);
+    final viewerStatusOffset =
+        candidates.singleWhere((s) => s['task'] == viewerStatusOffsetTask);
+    final gpuHealthInterior =
+        candidates.singleWhere((s) => s['task'] == gpuHealthInteriorTask);
+    final viewerToolsEffectState =
+        candidates.singleWhere((s) => s['task'] == viewerToolsEffectStateTask);
+    final playStartsAutoExplore =
+        candidates.singleWhere((s) => s['task'] == playStartsAutoExploreTask);
     final mixRandomActions =
         candidates.singleWhere((s) => s['task'] == mixRandomActionsTask);
     expect(
@@ -474,6 +498,14 @@ void main() {
         esFourierDisclaimer,
         uncertaintyPowerIteration,
         unusedRendererEffects,
+        editTapOpensControls,
+        cpuFallbackStatus,
+        autoExploreVisibleStop,
+        selfAffineCarpet,
+        viewerStatusOffset,
+        gpuHealthInterior,
+        viewerToolsEffectState,
+        playStartsAutoExplore,
         mixRandomActions,
       ]);
       for (final id in maps.keys.cast<String>()) {

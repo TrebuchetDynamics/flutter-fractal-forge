@@ -29,7 +29,7 @@ const _orderedTools = [
 const _tapCallbacks = {
   'viewerPreviousFractalButton': 'viewerPreviousFractalButton',
   'viewerPlayButton': 'viewerPlayButton',
-  'viewerControlsButton': 'randomizeParams',
+  'viewerControlsButton': 'viewerControlsButton',
   'viewerPaletteButton': 'viewerPaletteRandom',
   'viewerRandomFractalFab': 'viewerRandomFractalFab',
 };
@@ -282,8 +282,8 @@ void main() {
           // Full localized names remain in tooltips and semantics.
           for (final entry in {
             'viewerPreviousFractalButton': l10n.hudPreviousFractal,
-            'viewerPlayButton': l10n.tooltipPlayLooper,
-            'viewerControlsButton': l10n.hudRandomizeTooltip,
+            'viewerPlayButton': l10n.tooltipStartExplore,
+            'viewerControlsButton': l10n.tooltipOpenControls,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,
             'viewerRandomFractalFab': l10n.tooltipRandomFractal,
           }.entries) {
@@ -317,6 +317,36 @@ void main() {
   }
 
   for (final locale in const [Locale('en'), Locale('es')]) {
+    testWidgets(
+        'Play labels idle and active auto-explore ${locale.languageCode}',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        for (final active in [false, true]) {
+          final service = await _pumpToolbar(tester,
+              viewport: const Size(360, 900),
+              locale: locale,
+              configurePlayback: active ? (service) => service.start() : null);
+          final play = _tool('viewerPlayButton');
+          final l10n = AppLocalizations.of(tester.element(play))!;
+          final label =
+              active ? l10n.tooltipPauseExplore : l10n.tooltipStartExplore;
+          expect(
+              tester.widget<FloatingActionButtonWidget>(play).tooltip, label);
+          expect(tester.getSemantics(play).label, label);
+          await _openMore(tester);
+          final explore = _tool('viewerAutoExploreButton');
+          expect(tester.widget<FloatingActionButtonWidget>(explore).tooltip,
+              label);
+          expect(tester.getSemantics(explore).label, label);
+          service.stop();
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      } finally {
+        semantics.dispose();
+      }
+    });
+
     testWidgets(
         'More has localized hierarchy and contextual settings ${locale.languageCode}',
         (tester) async {
@@ -619,9 +649,8 @@ void main() {
               findsOneWidget);
           expect(button.tooltip, 'Resume');
         }
-        final data = tester
-            .getSemantics(find.bySemanticsLabel(button.tooltip))
-            .getSemanticsData();
+        final data = tester.getSemantics(tool).getSemanticsData();
+        expect(data.label, button.tooltip);
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         final size = tester.getSize(tool);
         final gesture =
