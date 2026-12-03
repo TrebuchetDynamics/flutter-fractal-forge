@@ -1,5 +1,5 @@
 {
-  "base_revision": "1e31731ce072bb12d0d58d9aca4a2178356ba077",
+  "base_revision": "edb98cdc5fa35cdf23dc920107f7c35e09b35f45",
   "binding_maps": {
     "capabilities": {
       "after": {
@@ -459,7 +459,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -1152,7 +1152,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -1847,7 +1847,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -2540,7 +2540,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -2935,9 +2935,9 @@
         "test/migration/param_interpolation_oracle_test.dart": "547562244c5c4bfe9451fde43bec48a3c10837b428671f2cd2bbeafba1445153",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "c21317c9993ba02161f9d6bb6bfd4a28d247c900180980f373f008b423167e91",
+        "test/migration/support/provenance_transition.dart": "901a45b3f3d1ddb566d082ffb76609aa3916a7e5cfcc310c9d5c6953ff53c797",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "73fe6543d4f5170a67f148730b1041f5079cc432bf48c256b9ef5aef5efa6366"
+        "test/migration/support/visual_presentation_evolution.dart": "90bc0e0484c3e32f3dd9931db5a789c97285e8810f9a8ef71dc9632c034400d5"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -3096,9 +3096,9 @@
         "test/migration/param_interpolation_oracle_test.dart": "547562244c5c4bfe9451fde43bec48a3c10837b428671f2cd2bbeafba1445153",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "3e5d8455b8b3152c5f537fea26922cd7b200653528262c617b892d87fea5d368",
+        "test/migration/support/provenance_transition.dart": "fb735a3db53c9b3149a709171063d415cb28a69613f76f5274ae225ac474ae65",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "7ddba44aeefaddca3b202d361947f6c2635bef2d8add49c3eb595d10cde7d46a"
+        "test/migration/support/visual_presentation_evolution.dart": "3a2707aa2b00052d182cb79cd3b244067436307c841d0de87c6bf58ace986296"
       }
     },
     "parameters": {
@@ -3559,7 +3559,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -4252,7 +4252,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -4802,8 +4802,8 @@
         "test/migration/physical_events_oracle_test.dart": "01a916798cab7d1656e0b7445fc322db8c66b4757100d745ed979df01ade9971",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
-        "test/migration/support/provenance_transition.dart": "c21317c9993ba02161f9d6bb6bfd4a28d247c900180980f373f008b423167e91",
-        "test/migration/support/visual_presentation_evolution.dart": "73fe6543d4f5170a67f148730b1041f5079cc432bf48c256b9ef5aef5efa6366"
+        "test/migration/support/provenance_transition.dart": "901a45b3f3d1ddb566d082ffb76609aa3916a7e5cfcc310c9d5c6953ff53c797",
+        "test/migration/support/visual_presentation_evolution.dart": "90bc0e0484c3e32f3dd9931db5a789c97285e8810f9a8ef71dc9632c034400d5"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -5117,8 +5117,8 @@
         "test/migration/physical_events_oracle_test.dart": "01a916798cab7d1656e0b7445fc322db8c66b4757100d745ed979df01ade9971",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
-        "test/migration/support/provenance_transition.dart": "3e5d8455b8b3152c5f537fea26922cd7b200653528262c617b892d87fea5d368",
-        "test/migration/support/visual_presentation_evolution.dart": "7ddba44aeefaddca3b202d361947f6c2635bef2d8add49c3eb595d10cde7d46a"
+        "test/migration/support/provenance_transition.dart": "fb735a3db53c9b3149a709171063d415cb28a69613f76f5274ae225ac474ae65",
+        "test/migration/support/visual_presentation_evolution.dart": "3a2707aa2b00052d182cb79cd3b244067436307c841d0de87c6bf58ace986296"
       }
     },
     "precision-replay": {
@@ -5276,9 +5276,9 @@
         "pubspec.lock": "992e815d559121e411050c05a34dbfcb1eb9a29ba86a70c2088fe14261103306",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "c21317c9993ba02161f9d6bb6bfd4a28d247c900180980f373f008b423167e91",
+        "test/migration/support/provenance_transition.dart": "901a45b3f3d1ddb566d082ffb76609aa3916a7e5cfcc310c9d5c6953ff53c797",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "73fe6543d4f5170a67f148730b1041f5079cc432bf48c256b9ef5aef5efa6366"
+        "test/migration/support/visual_presentation_evolution.dart": "90bc0e0484c3e32f3dd9931db5a789c97285e8810f9a8ef71dc9632c034400d5"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -5434,9 +5434,9 @@
         "pubspec.lock": "992e815d559121e411050c05a34dbfcb1eb9a29ba86a70c2088fe14261103306",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "3e5d8455b8b3152c5f537fea26922cd7b200653528262c617b892d87fea5d368",
+        "test/migration/support/provenance_transition.dart": "fb735a3db53c9b3149a709171063d415cb28a69613f76f5274ae225ac474ae65",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "7ddba44aeefaddca3b202d361947f6c2635bef2d8add49c3eb595d10cde7d46a"
+        "test/migration/support/visual_presentation_evolution.dart": "3a2707aa2b00052d182cb79cd3b244067436307c841d0de87c6bf58ace986296"
       }
     },
     "presets": {
@@ -5897,7 +5897,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -6590,7 +6590,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -6985,10 +6985,10 @@
         "test/migration/randomization_oracle_test.dart": "f3e8f4c93e979020c8ec82e6f6a69d3268777634e6e27bb21ce54e12e902d8e8",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "c21317c9993ba02161f9d6bb6bfd4a28d247c900180980f373f008b423167e91",
+        "test/migration/support/provenance_transition.dart": "901a45b3f3d1ddb566d082ffb76609aa3916a7e5cfcc310c9d5c6953ff53c797",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "73fe6543d4f5170a67f148730b1041f5079cc432bf48c256b9ef5aef5efa6366"
+        "test/migration/support/visual_presentation_evolution.dart": "90bc0e0484c3e32f3dd9931db5a789c97285e8810f9a8ef71dc9632c034400d5"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -7147,10 +7147,10 @@
         "test/migration/randomization_oracle_test.dart": "f3e8f4c93e979020c8ec82e6f6a69d3268777634e6e27bb21ce54e12e902d8e8",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "3e5d8455b8b3152c5f537fea26922cd7b200653528262c617b892d87fea5d368",
+        "test/migration/support/provenance_transition.dart": "fb735a3db53c9b3149a709171063d415cb28a69613f76f5274ae225ac474ae65",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "7ddba44aeefaddca3b202d361947f6c2635bef2d8add49c3eb595d10cde7d46a"
+        "test/migration/support/visual_presentation_evolution.dart": "3a2707aa2b00052d182cb79cd3b244067436307c841d0de87c6bf58ace986296"
       }
     },
     "reference": {
@@ -7660,7 +7660,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -7894,10 +7894,10 @@
         "shaders/trigonometric_and_transcendental/special_functions/zeta_gpu.frag": "8cbebf70cd73810939448f39b8b66bcd65919aff7485b4550322d682346f2612",
         "test/migration/reference_render_test.dart": "1cdbff0dc417cbc973d11dd83228744248971188d524012298a923185528d9f4",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "c21317c9993ba02161f9d6bb6bfd4a28d247c900180980f373f008b423167e91",
+        "test/migration/support/provenance_transition.dart": "901a45b3f3d1ddb566d082ffb76609aa3916a7e5cfcc310c9d5c6953ff53c797",
         "test/migration/support/reference_capture.dart": "cd579c6889460a366b8b530d4119ecde09144823637289ac03c2054ed233a6c4",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "73fe6543d4f5170a67f148730b1041f5079cc432bf48c256b9ef5aef5efa6366",
+        "test/migration/support/visual_presentation_evolution.dart": "90bc0e0484c3e32f3dd9931db5a789c97285e8810f9a8ef71dc9632c034400d5",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       },
@@ -8407,7 +8407,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -8641,10 +8641,10 @@
         "shaders/trigonometric_and_transcendental/special_functions/zeta_gpu.frag": "8cbebf70cd73810939448f39b8b66bcd65919aff7485b4550322d682346f2612",
         "test/migration/reference_render_test.dart": "1cdbff0dc417cbc973d11dd83228744248971188d524012298a923185528d9f4",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "3e5d8455b8b3152c5f537fea26922cd7b200653528262c617b892d87fea5d368",
+        "test/migration/support/provenance_transition.dart": "fb735a3db53c9b3149a709171063d415cb28a69613f76f5274ae225ac474ae65",
         "test/migration/support/reference_capture.dart": "cd579c6889460a366b8b530d4119ecde09144823637289ac03c2054ed233a6c4",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "7ddba44aeefaddca3b202d361947f6c2635bef2d8add49c3eb595d10cde7d46a",
+        "test/migration/support/visual_presentation_evolution.dart": "3a2707aa2b00052d182cb79cd3b244067436307c841d0de87c6bf58ace986296",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       }
@@ -9107,7 +9107,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -9800,7 +9800,7 @@
         "shaders/ifs_and_geometric/raymarched_3d/kifs_menger_gpu.frag": "3d4db8598e7f759d690ff37729dd65f99c05c86829ea5da8c41e615850825795",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_sierpinski_tetra_gpu.frag": "854f8ab94e21d037e12b83005750295445c6350ef5a61e7adcba0198817771f2",
         "shaders/ifs_and_geometric/raymarched_3d/kifs_snowflake_fold_gpu.frag": "83bec62d29ffd33f52d370e53a12bf9c5f0d07a73bf7f8fdec2f76993981b5f1",
-        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "cfd113d2aaac51a5058b5b8c0312cb3283af1f07cb6e5fd90ed8dc24c1dbf09e",
+        "shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag": "6e0fd286fb50ca39fa104d8be852719bfb7a6864d54d9d4cb190c9c64ca87bbc",
         "shaders/ifs_and_geometric/raymarched_3d/tortoise_toroidal_fractal_gpu.frag": "ba8a535fea960f8c66ca460887923b2b263f2af3462fe3abed2837a0510b7ea9",
         "shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag": "44787ba6cf6731e2d8dec92eaf0bbfee4be0e5e2a0e586eeba4e039204daa9e3",
         "shaders/ifs_and_geometric/schottky_limit_set_gpu.frag": "19b095d4216e7f2af54f43945ddaed4a5b8cf15f7149ad38a940db48ee1b9708",
@@ -10192,9 +10192,9 @@
         "pubspec.lock": "992e815d559121e411050c05a34dbfcb1eb9a29ba86a70c2088fe14261103306",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "c21317c9993ba02161f9d6bb6bfd4a28d247c900180980f373f008b423167e91",
+        "test/migration/support/provenance_transition.dart": "901a45b3f3d1ddb566d082ffb76609aa3916a7e5cfcc310c9d5c6953ff53c797",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "73fe6543d4f5170a67f148730b1041f5079cc432bf48c256b9ef5aef5efa6366"
+        "test/migration/support/visual_presentation_evolution.dart": "90bc0e0484c3e32f3dd9931db5a789c97285e8810f9a8ef71dc9632c034400d5"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -10350,13 +10350,13 @@
         "pubspec.lock": "992e815d559121e411050c05a34dbfcb1eb9a29ba86a70c2088fe14261103306",
         "test/migration/state_replay_test.dart": "66a3d910ed610be84daab536f9dbb374c2e4d17f043551bc5a23faf4965a66e2",
         "test/migration/support/baseline_inventory.dart": "70a63633953f6aa265b4af4e87e35cb6a378a73db8fc3bda14ebd72edfc8706b",
-        "test/migration/support/provenance_transition.dart": "3e5d8455b8b3152c5f537fea26922cd7b200653528262c617b892d87fea5d368",
+        "test/migration/support/provenance_transition.dart": "fb735a3db53c9b3149a709171063d415cb28a69613f76f5274ae225ac474ae65",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "7ddba44aeefaddca3b202d361947f6c2635bef2d8add49c3eb595d10cde7d46a"
+        "test/migration/support/visual_presentation_evolution.dart": "3a2707aa2b00052d182cb79cd3b244067436307c841d0de87c6bf58ace986296"
       }
     }
   },
-  "candidate_identity": "d4c658c96ab989bd48279bcc23c21d18c63a47295b27f74a9784f533898c46b4",
+  "candidate_identity": "e6e1004de95605e7a41a1ba455277306de6c9b73bc63ba990f2d2dd2f9eb4c60",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},
