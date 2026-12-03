@@ -33,6 +33,10 @@ Uint8List _healthyFrameWithBlackCenter() {
   return frame;
 }
 
+// 40x90 mostly interior, with 20 colored pixels in a single boundary row.
+final Uint8List _boundaryBandFrame = _makeFrame(40, 90)
+  ..setRange(0, 20 * 4, _makeFrame(20, 1, r: 128, g: 100, b: 150));
+
 void main() {
   group('GpuHealthProbe.evaluateFrame', () {
     test('healthy frame keeps streak at 0 and healthFailed=false', () {
@@ -71,6 +75,28 @@ void main() {
       expect(result.probeFailed, isFalse);
       expect(result.failureStreak, 0);
       expect(result.healthFailed, isFalse);
+    });
+
+    test('a thin boundary band passes without changing the histogram', () {
+      final probe = GpuHealthProbe();
+      for (var i = 0; i < 2; i++) {
+        probe.beginProbe();
+        final result = probe.evaluateFrame(
+          frameData: _boundaryBandFrame,
+          width: 40,
+          height: 90,
+        );
+        probe.endProbe();
+
+        expect(result.histogramSane, isFalse);
+        expect(result.nonBlackRatio, closeTo(20 / 3600, 1e-9));
+        expect(probe.lastGpuHistogramSane, isFalse);
+        expect(result.probeFailed, isFalse);
+        expect(result.failureStreak, 0);
+        expect(result.healthFailed, isFalse);
+        expect(probe.gpuHealthFailed, isFalse);
+        expect(probe.needsConfirmationProbe, isFalse);
+      }
     });
 
     test('single black frame: streak=1, healthFailed=false (needs 2)', () {
@@ -243,17 +269,45 @@ void main() {
       expect(probe.backendDecision.backend, RendererBackend.gpu);
     });
 
+    test('two mostly interior frames keep the GPU backend', () {
+      final probe = GpuHealthProbe();
+      for (var i = 0; i < 2; i++) {
+        probe.beginProbe();
+        probe.evaluateFrame(
+          frameData: _boundaryBandFrame,
+          width: 40,
+          height: 90,
+        );
+        probe.endProbe();
+      }
+
+      probe.decide(
+        mode: RendererBackendMode.auto,
+        moduleId: controller.module.id,
+        isAndroid: false,
+        isWeb: false,
+        controller: controller,
+      );
+
+      expect(probe.backendDecision.backend, RendererBackend.gpu);
+    });
+
     test('GPU→CPU transition after health failure: captureSnapshot=true', () {
       final probe = GpuHealthProbe();
+      final blackFrame = _makeFrame(40, 90);
 
-      // Force health failure.
       probe.beginProbe();
-      probe.evaluateFrame(frameData: _blackFrame, width: 4, height: 4);
+      final first =
+          probe.evaluateFrame(frameData: blackFrame, width: 40, height: 90);
       probe.endProbe();
-      probe.beginProbe();
-      probe.evaluateFrame(frameData: _blackFrame, width: 4, height: 4);
-      probe.endProbe();
+      expect(first.probeFailed, isTrue);
+      expect(first.healthFailed, isFalse);
 
+      probe.beginProbe();
+      final second =
+          probe.evaluateFrame(frameData: blackFrame, width: 40, height: 90);
+      probe.endProbe();
+      expect(second.healthFailed, isTrue);
       expect(probe.gpuHealthFailed, isTrue);
 
       final update = probe.decide(
