@@ -114,7 +114,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tools);
     } else {
-      await tester.longPress(controls);
+      await tester.tap(controls);
     }
     await tester.pumpAndSettle();
     return toolbar;
@@ -122,7 +122,7 @@ void main() {
 
   for (final size in [const Size(360, 780), const Size(1200, 800)]) {
     for (final locale in const [Locale('en'), Locale('es')]) {
-      testWidgets('Edit hold preserves parameters and stays open $size $locale',
+      testWidgets('Edit tap preserves parameters and stays open $size $locale',
           (tester) async {
         final before = Map<String, dynamic>.of(controller.params);
         final controls = await open(tester, size: size, locale: locale);
@@ -224,7 +224,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           await reveal(tester, controls);
-          await tester.longPress(controls);
+          await tester.tap(controls);
           await tester.pumpAndSettle();
           expect(find.byType(FractalControlsHud), findsOneWidget);
           await tester.binding.handlePopRoute();
@@ -306,14 +306,21 @@ void main() {
           final kaleidoscope = tester.widget<FloatingActionButtonWidget>(
               find.byKey(const ValueKey('viewerKaleidoscopeFab')));
           final labels = AppLocalizations.of(tester.element(sheet))!;
+          expect(kaleidoscope.tooltip, labels.hudKaleidoscope);
+          expect(kaleidoscope.toggled, large);
+          final effectRow = find
+              .ancestor(
+                of: find.byKey(const ValueKey('viewerKaleidoscopeFab')),
+                matching: find.byType(Stack),
+              )
+              .first;
           expect(
-              kaleidoscope.tooltip,
-              large
-                  ? labels.tooltipKaleidoscopeOn
-                  : labels.tooltipKaleidoscopeOff);
-          expect(kaleidoscope.selected, large);
-          if (large)
-            expect(find.byIcon(Icons.check_box_outlined), findsOneWidget);
+              find.descendant(
+                  of: effectRow,
+                  matching: find.byIcon(large
+                      ? Icons.toggle_on_outlined
+                      : Icons.toggle_off_outlined)),
+              findsOneWidget);
           final close = find.byTooltip(
               MaterialLocalizations.of(tester.element(sheet))
                   .closeButtonTooltip);
