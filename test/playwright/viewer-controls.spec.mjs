@@ -423,7 +423,7 @@ async function runControlJourney(page, baseURL, id, browserName, testInfo) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
-    await clickFab(page, 'export');
+    await longPressFab(page, 'export');
     await page.waitForTimeout(500);
     const exportMenu = await saveScreenshot(page, dir, 13, 'export-menu');
     result.screenshots.push(exportMenu.relPath);
@@ -437,7 +437,7 @@ async function runControlJourney(page, baseURL, id, browserName, testInfo) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
-    await clickFab(page, 'export');
+    await longPressFab(page, 'export');
     await page.waitForTimeout(500);
     await clickExportMenuItem(page, 'wallpaper');
     await page.waitForTimeout(900);
@@ -447,7 +447,7 @@ async function runControlJourney(page, baseURL, id, browserName, testInfo) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
-    await clickFab(page, 'export');
+    await longPressFab(page, 'export');
     await page.waitForTimeout(500);
     await clickExportMenuItem(page, 'share');
     await page.waitForTimeout(900);

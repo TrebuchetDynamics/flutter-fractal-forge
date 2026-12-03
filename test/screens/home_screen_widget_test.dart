@@ -512,7 +512,7 @@ void main() {
       navigator.pop();
       ScaffoldMessenger.of(viewerContext).clearSnackBars();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+      await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
       final export = find.byKey(const ValueKey('viewerOpenExportAction'));
       await tester.ensureVisible(export);
@@ -547,7 +547,7 @@ void main() {
           PathProviderPlatform.instance = previousPathProvider;
           await directory.delete(recursive: true);
         });
-        await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+        await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
         await tester.pumpAndSettle();
         final share = find.byKey(const ValueKey('viewerShareImageAction'));
         await tester.ensureVisible(share);
@@ -886,6 +886,7 @@ void main() {
       final preferences = _RejectFirstFavoriteWrite();
       SharedPreferencesStorePlatform.instance = preferences;
       addTearDown(() => SharedPreferencesStorePlatform.instance = previous);
+      final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(buildTestWidget());
       await searchMandelbrot(tester);
       await tapAndSettle(tester, mandelbrotCard);
@@ -897,6 +898,7 @@ void main() {
       expect(tester.takeAnnouncements(),
           contains(isAccessibilityAnnouncement(failure)));
       expect(find.text('Added to favorites'), findsNothing);
+      expect(prefs.getStringList('catalog_favorite_ids'), isNull);
       expect(await preferences.getAll(),
           isNot(contains('flutter.catalog_favorite_ids')));
 

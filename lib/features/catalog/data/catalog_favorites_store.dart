@@ -52,14 +52,25 @@ class CatalogFavoritesStore extends ChangeNotifier {
     final next = {..._ids};
     final added = next.add(id);
     if (!added) next.remove(id);
+    var saved = false;
     try {
-      if (!await prefs.setStringList(_prefKey, next.toList(growable: false))) {
+      saved = await prefs.setStringList(_prefKey, next.toList(growable: false));
+      if (!saved) {
         AppLogger.instance.warn('catalog', 'Favorites write was rejected');
-        return null;
       }
     } catch (error) {
       AppLogger.instance.warn('catalog', 'Could not save favorites',
           data: {'error': error.toString()});
+    }
+    if (!saved) {
+      // The legacy API updates its cache before the platform write completes.
+      // Do not let a later store load a value the platform rejected.
+      try {
+        await prefs.reload();
+      } catch (error) {
+        AppLogger.instance.warn('catalog', 'Could not reload preferences',
+            data: {'error': error.toString()});
+      }
       return null;
     }
     _ids = Set.unmodifiable(next);
