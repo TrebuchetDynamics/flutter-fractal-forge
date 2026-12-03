@@ -145,6 +145,22 @@ final class ViewerOverlaySlots {
               ),
       );
 
+  /// Status pill on the canvas above the tools rail, away from the exit action.
+  Widget bottomLeading(Widget child, {required double toolsClearance}) =>
+      Positioned(
+        bottom: insets.bottom + toolsClearance + 12,
+        left: insets.left + 12,
+        right: insets.right + 12,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: child,
+          ),
+        ),
+      );
+
   /// Bottom-right floating action. Used by the fullscreen exit control.
   Widget bottomTrailing(Widget child) => Positioned(
         right: AppSpacing.lg,

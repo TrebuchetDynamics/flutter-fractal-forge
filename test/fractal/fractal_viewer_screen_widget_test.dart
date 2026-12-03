@@ -1611,6 +1611,160 @@ void main() {
       );
     });
 
+    const explorePill = Key('viewerAutoExplorePill');
+    const exploreStop = Key('viewerAutoExploreStopButton');
+
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      testWidgets(
+          'auto-explore pill pauses the camera in ${locale.languageCode}',
+          (tester) async {
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        final largeTargets = locale.languageCode == 'es';
+        await accessibility.setLargeTargets(largeTargets);
+        await tester.pumpWidget(
+          buildTestWidget(locale: locale, accessibility: accessibility),
+        );
+        final pill = find.byKey(explorePill);
+        final stop = find.byKey(exploreStop);
+        expect(pill, findsNothing);
+
+        final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+        final service = tester.element(start).read<AutoExploreService?>()!;
+        await tester.tap(start);
+        await tester.pump();
+        expect(pill, findsOneWidget);
+        await tester.pumpAndSettle();
+
+        final l10n = AppLocalizations.of(tester.element(pill))!;
+        final status = find.descendant(
+          of: pill,
+          matching: find.text(l10n.statusExploring),
+        );
+        expect(status, findsOneWidget);
+        if (largeTargets) expect(l10n.statusExploring, 'Explorando...');
+        expect(
+            tester
+                .getSemantics(status)
+                .getSemanticsData()
+                .flagsCollection
+                .isLiveRegion,
+            isTrue);
+        final pauseLabel = find.bySemanticsLabel(l10n.tooltipPauseExplore);
+        expect(pauseLabel, findsOneWidget);
+        expect(
+            tester
+                .getSemantics(pauseLabel)
+                .getSemanticsData()
+                .hasAction(SemanticsAction.tap),
+            isTrue);
+        expect(find.byTooltip(l10n.tooltipPauseExplore), findsOneWidget);
+        expect(stop.hitTestable(), findsOneWidget);
+        final target = largeTargets ? 56.0 : 48.0;
+        expect(tester.getSize(stop).width, greaterThanOrEqualTo(target));
+        expect(tester.getSize(stop).height, greaterThanOrEqualTo(target));
+
+        await tester.tap(stop);
+        await tester.pump();
+        expect(service.isPaused, isTrue);
+        expect(pill, findsNothing);
+        final zoom = controller.view.zoom;
+        await tester.pump(const Duration(seconds: 1));
+        expect(controller.view.zoom, zoom);
+      });
+    }
+
+    testWidgets(
+        'auto-explore pill stays idle until requested in Reduced Motion',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      SharedPreferences.setMockInitialValues(
+          {'accessibility_reduced_motion': true});
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      expect(accessibility.reducedMotionEnabled, isTrue);
+      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+      await tester.pump(const Duration(seconds: 1));
+      final service = tester
+          .element(find.byType(FractalViewControls))
+          .read<AutoExploreService>();
+      expect(service.isExploring, isFalse);
+      expect(find.byKey(explorePill), findsNothing);
+
+      await tester
+          .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
+      await tester.pumpAndSettle();
+      expect(service.isExploring, isTrue);
+      expect(find.byKey(explorePill), findsOneWidget);
+    });
+
+    for (final size in const [Size(390, 844), Size(844, 390)]) {
+      testWidgets('auto-explore pill clears viewer chrome at $size',
+          (tester) async {
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final insets =
+            EdgeInsets.fromLTRB(size.width > size.height ? 44 : 0, 24, 0, 24);
+        await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+        tester.state<NavigatorState>(find.byType(Navigator)).push(
+              MaterialPageRoute<void>(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(padding: insets),
+                  child: const FractalViewerScreen(restoreViewerSession: false),
+                ),
+              ),
+            );
+        await tester.pumpAndSettle();
+        await tester
+            .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
+        await tester.pumpAndSettle();
+
+        final rect = tester.getRect(find.byKey(explorePill));
+        final safeView = insets.deflateRect(Offset.zero & size);
+        expect(rect.intersect(safeView), rect);
+        for (final key in const [
+          'viewerTitleChip',
+          'viewerBackToCatalogButton',
+          'viewerFabColumn',
+        ]) {
+          final chrome = find.byKey(Key(key));
+          expect(chrome, findsOneWidget);
+          expect(rect.overlaps(tester.getRect(chrome)), isFalse, reason: key);
+        }
+        expect(find.byKey(exploreStop).hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets(
+        'auto-explore pill can stop a fullscreen run during touch yield',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(buildTestWidget());
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService?>()!;
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      await tester
+          .tap(await revealMoreAction(tester, 'viewerFullscreenButton'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('viewerFabColumn')), findsNothing);
+      expect(find.byKey(explorePill), findsOneWidget);
+
+      service.onUserInteractionStart();
+      await tester.pump();
+      expect(service.pausedByUserCorrection, isTrue);
+      expect(find.byKey(explorePill), findsOneWidget);
+      await tester.tap(find.byKey(exploreStop).hitTestable());
+      service.onUserInteractionEnd();
+      await tester.pump();
+      expect(service.isPaused, isTrue);
+      expect(find.byKey(explorePill), findsNothing);
+    });
+
     for (final visibility in ['visible', 'hidden', 'returned']) {
       testWidgets(
           'preset batch owns auto-explore and persistence while $visibility',

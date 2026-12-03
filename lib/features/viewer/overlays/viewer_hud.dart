@@ -1,5 +1,75 @@
 part of '../fractal_viewer_screen.dart';
 
+class _ViewerAutoExplorePill extends StatelessWidget {
+  const _ViewerAutoExplorePill({required this.service});
+
+  final AutoExploreService service;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) {
+        // A gesture only yields camera control; the run is still armed.
+        if (!service.isExploring || service.isPaused) {
+          return const SizedBox.shrink();
+        }
+        final l10n = AppLocalizations.of(context)!;
+        final colors = Theme.of(context).colorScheme;
+        final target = AccessibleSizing.touchTargetSize(
+          largeTargets:
+              context.watch<AccessibilityService?>()?.largeTargetsEnabled ??
+                  false,
+        );
+        return Material(
+          key: const Key('viewerAutoExplorePill'),
+          color: colors.surface,
+          elevation: 3,
+          shape: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: Text(
+                      l10n.statusExploring,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.onSurface),
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: l10n.tooltipPauseExplore,
+                  excludeFromSemantics: true,
+                  child: IconButton(
+                    key: const Key('viewerAutoExploreStopButton'),
+                    style: IconButton.styleFrom(
+                      foregroundColor: colors.onSurface,
+                      fixedSize: Size.square(target),
+                      visualDensity: VisualDensity.standard,
+                    ),
+                    icon: Icon(Icons.pause_rounded,
+                        semanticLabel: l10n.tooltipPauseExplore),
+                    onPressed: () {
+                      service.pause();
+                      AccessibilityService.announce(l10n.tooltipPauseExplore);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 Widget _viewerBuildTopFab({
   required IconData icon,
   required String tooltip,

@@ -2216,6 +2216,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     ),
                   ),
 
+                  if (!widget.captureMode && _autoExploreService != null)
+                    overlaySlots.bottomLeading(
+                      _ViewerAutoExplorePill(service: _autoExploreService!),
+                      toolsClearance:
+                          viewerChrome.tools == ViewerChromeSlot.hidden
+                              ? 0
+                              : compactRowHeight + 16,
+                    ),
+
                   // Art must not determine system-icon contrast. These
                   // surfaces are outside the renderer's export boundary.
                   if (!widget.captureMode) ...[
