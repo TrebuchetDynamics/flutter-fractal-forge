@@ -1283,6 +1283,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         (MediaQuery.of(context).disableAnimations
             ? Duration.zero
             : normalDuration);
+    // Do not restore search focus (and the keyboard) on return.
+    _focusNode.unfocus();
     final onOpenViewer = widget.onOpenViewer;
     if (onOpenViewer != null) {
       onOpenViewer(duration, catalogFamily);
