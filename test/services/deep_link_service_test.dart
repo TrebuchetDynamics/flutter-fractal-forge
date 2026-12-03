@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 void main() {
@@ -95,6 +98,140 @@ void main() {
           DeepLinkService.parseIncomingLink('fractalforge://view?type=%'),
           isNull,
         );
+      });
+    });
+
+    group('share link limits', () {
+      String encodePayload(String json) =>
+          base64Url.encode(utf8.encode(json)).replaceAll('=', '');
+
+      Uri linkWith(Map<String, String> query) => Uri(
+            scheme: 'fractalforge',
+            host: 'view',
+            queryParameters: {'type': 'mandelbrot', ...query},
+          );
+
+      void expectRefusal(DeepLinkData? Function() parse, String limit) {
+        final logger = AppLogger.instance;
+        final before = logger.entries;
+        expect(parse(), isNull);
+        final added = logger.entries.where((entry) => !before.contains(entry));
+        expect(added, hasLength(1));
+        expect(added.single.level, LogLevel.warn);
+        expect(added.single.category, 'deeplink');
+        expect(added.single.toLogLine(), contains(limit));
+      }
+
+      test('caps the complete incoming URL, including unknown query values',
+          () {
+        final prefix = '${linkWith({})}&unused=';
+        final atLimit = prefix.padRight(4096, 'a');
+        final overLimit = '${atLimit}a';
+        expect(DeepLinkService.parseIncomingLink(atLimit)?.type, 'mandelbrot');
+        expect(
+            DeepLinkService.parseUri(Uri.parse(atLimit))?.type, 'mandelbrot');
+        expectRefusal(() => DeepLinkService.parseIncomingLink(overLimit),
+            'maxLinkLength');
+        expectRefusal(() => DeepLinkService.parseUri(Uri.parse(overLimit)),
+            'maxLinkLength');
+
+        // URI normalization strips the default HTTPS port. The platform
+        // entry point must still check the string it was given.
+        final raw = 'https://fractal.trebuchetdynamics.com:443/view'
+                '?type=mandelbrot&unused='
+            .padRight(4097, 'a');
+        expect(DeepLinkService.parseUri(Uri.parse(raw))?.type, 'mandelbrot');
+        expectRefusal(
+            () => DeepLinkService.parseIncomingLink(raw), 'maxLinkLength');
+      });
+
+      test('caps the browser address before its host and path are removed', () {
+        const prefix = 'http://localhost:8880/view?type=mandelbrot&unused=';
+        final atLimit = prefix.padRight(4096, 'a');
+        expect(DeepLinkService.parseBrowserUri(Uri.parse(atLimit))?.type,
+            'mandelbrot');
+        expectRefusal(
+            () => DeepLinkService.parseBrowserUri(Uri.parse('${atLimit}a')),
+            'maxLinkLength');
+      });
+
+      test('caps the encoded payload before attempting to decode it', () {
+        // JSON allows trailing whitespace. 2250 bytes encode to 3000 chars.
+        final atLimit = encodePayload('{"iterations":100}'.padRight(2250));
+        expect(atLimit, hasLength(3000));
+        DeepLinkData? parse(String payload) =>
+            DeepLinkService.parseUri(linkWith({'p': payload}));
+        expect(parse(atLimit)?.extraParams, {'iterations': 100});
+        // This length is also invalid base64: it must refuse, not ignore p.
+        expectRefusal(() => parse('${atLimit}a'), 'maxPayloadLength');
+      });
+
+      test('caps readable and compact parameter counts together', () {
+        for (final mixed in [false, true]) {
+          final readable = mixed ? 127 : 128;
+          final atLimit = {
+            // Count both entries even when the readable value overrides p.
+            if (mixed) 'p': encodePayload('{"k0":1}'),
+            for (var i = 0; i < readable; i++) 'param.k$i': '2',
+          };
+          final parsed = DeepLinkService.parseUri(linkWith(atLimit));
+          expect(parsed?.extraParams, hasLength(readable));
+          expect(parsed?.extraParams['k0'], 2);
+          expectRefusal(
+              () => DeepLinkService.parseUri(
+                  linkWith({...atLimit, 'param.k$readable': '2'})),
+              'maxParameterCount');
+        }
+      });
+
+      test('caps decoded string values in either parameter encoding', () {
+        for (final compact in [false, true]) {
+          DeepLinkData? parse(String prime, {bool override = false}) =>
+              DeepLinkService.parseUri(linkWith({
+                'type': 'number_wall',
+                if (compact) 'p': encodePayload(jsonEncode({'prime': prime})),
+                if (!compact || override)
+                  'param.prime': jsonEncode(override ? '7' : prime),
+              }));
+          final atLimit = '7'.padRight(256, '1');
+          expect(parse(atLimit)?.extraParams['prime'], atLimit);
+          expectRefusal(() => parse('${atLimit}1'), 'maxStringLength');
+          if (compact) {
+            expectRefusal(
+                () => parse('${atLimit}1', override: true), 'maxStringLength');
+          }
+        }
+      });
+
+      test('all registered defaults fit and replay in both web link forms', () {
+        for (final module in ModuleRegistry().modules) {
+          final preset = module.defaultPreset;
+          for (final readable in [false, true]) {
+            final reason =
+                '${module.id} (${readable ? 'readable' : 'compact'})';
+            final uri = DeepLinkService.buildWebUri(
+              moduleId: module.id,
+              params: preset.params,
+              view: preset.view,
+              readable: readable,
+              includeDefaults: readable,
+            );
+            expect(uri.toString().length, lessThanOrEqualTo(4096),
+                reason: reason);
+            final payload = uri.queryParameters['p'] ?? '';
+            expect(payload.length, lessThanOrEqualTo(3000), reason: reason);
+            final parsed = readable
+                ? DeepLinkService.parseBrowserUri(uri)
+                : DeepLinkService.parseUri(uri);
+            expect(parsed?.type, module.id, reason: reason);
+            expect(parsed!.extraParams, preset.params, reason: reason);
+            expect(parsed.extraParams.length, lessThanOrEqualTo(128),
+                reason: reason);
+            for (final value in parsed.extraParams.values.whereType<String>()) {
+              expect(value.length, lessThanOrEqualTo(256), reason: reason);
+            }
+          }
+        }
       });
     });
 
