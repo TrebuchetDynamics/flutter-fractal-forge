@@ -850,10 +850,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Color Scheme. Long press for palette';
 
   @override
-  String get tooltipRandomizeWithControls =>
-      'Randomize. Long press for Controls';
-
-  @override
   String get tooltipRandomizePaletteWithSettings =>
       'Randomize palette. Long press for palette settings';
 
@@ -2128,7 +2124,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get randomOptionsSubtitle =>
-      'Jump to a new fractal or keep this one and reshape its parameters.';
+      'Shuffle fractals, parameters, or colors. Pick categories.';
 
   @override
   String get randomCategoriesTitle => 'Random categories';
@@ -2150,6 +2146,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get randomOptionsParamsDescription =>
       'Stay on this fractal and randomize its controls.';
+
+  @override
+  String get randomOptionsColors => 'Random colors';
+
+  @override
+  String get randomOptionsColorsDescription =>
+      'Stay on this fractal and pick another palette.';
 
   @override
   String get exportOptionsSubtitleWithWallpaper =>
@@ -2602,9 +2605,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerActionSectionViewReport => 'View & report';
-
-  @override
-  String get viewerActionSettingsControls => 'Parameter controls';
 
   @override
   String get viewerActionSettingsPalette => 'Palette settings';

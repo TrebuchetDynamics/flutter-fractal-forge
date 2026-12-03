@@ -32,12 +32,17 @@ class _RejectFirstFavoriteWrite extends InMemorySharedPreferencesStore {
   _RejectFirstFavoriteWrite() : super.empty();
 
   bool _reject = true;
+  Completer<void>? pendingRecentWrite;
 
   @override
   Future<bool> setValue(String valueType, String key, Object value) async {
     if (key == 'flutter.catalog_favorite_ids' && _reject) {
       _reject = false;
       return false;
+    }
+    final pending = pendingRecentWrite;
+    if (key == 'flutter.catalog_recent_ids' && pending != null) {
+      await pending.future;
     }
     return super.setValue(valueType, key, value);
   }
@@ -890,6 +895,17 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await searchMandelbrot(tester);
       await tapAndSettle(tester, mandelbrotCard);
+
+      // A concurrent preference write is visible in the legacy API's cache
+      // before the platform commits it. Favorite failure must not reset it.
+      const recentKey = 'catalog_recent_ids';
+      const recents = ['core.julia', 'core.mandelbrot'];
+      final releaseRecentWrite = Completer<void>();
+      preferences.pendingRecentWrite = releaseRecentWrite;
+      addTearDown(() {
+        if (!releaseRecentWrite.isCompleted) releaseRecentWrite.complete();
+      });
+      final recentWrite = prefs.setStringList(recentKey, recents);
       await tapAndSettle(tester, viewerStar);
 
       const failure = 'Couldn’t save the favorite change. Try again.';
@@ -901,6 +917,9 @@ void main() {
       expect(prefs.getStringList('catalog_favorite_ids'), isNull);
       expect(await preferences.getAll(),
           isNot(contains('flutter.catalog_favorite_ids')));
+      expect(prefs.getStringList(recentKey), recents);
+      releaseRecentWrite.complete();
+      expect(await recentWrite, isTrue);
 
       await tapAndSettle(tester, viewerStar);
       expectViewerStar(tester, 'Remove from favorites', true);

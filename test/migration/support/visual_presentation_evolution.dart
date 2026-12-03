@@ -365,6 +365,16 @@ const viewerQuickSavePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const mixRandomActionsTask = 'MIX-RANDOM-ACTIONS-200';
+const mixRandomActionsPaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const viewerFavoriteTask = 'VIEWER-FAVORITE-211';
 const _catalogFavoritesStorePath =
     'lib/features/catalog/data/catalog_favorites_store.dart';
@@ -850,6 +860,7 @@ void validateVisualStage(Map stage) {
     playStartsAutoExploreTask => playStartsAutoExplorePaths,
     oneHandedZoomTask => oneHandedZoomPaths,
     viewerQuickSaveTask => viewerQuickSavePaths,
+    mixRandomActionsTask => mixRandomActionsPaths,
     viewerFavoriteTask => viewerFavoritePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1026,6 +1037,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == playStartsAutoExploreTask ||
       stage['task'] == oneHandedZoomTask ||
       stage['task'] == viewerQuickSaveTask ||
+      stage['task'] == mixRandomActionsTask ||
       stage['task'] == viewerFavoriteTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

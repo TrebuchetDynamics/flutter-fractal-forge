@@ -52,6 +52,7 @@ class CatalogFavoritesStore extends ChangeNotifier {
     final next = {..._ids};
     final added = next.add(id);
     if (!added) next.remove(id);
+    final previous = prefs.getStringList(_prefKey);
     var saved = false;
     try {
       saved = await prefs.setStringList(_prefKey, next.toList(growable: false));
@@ -63,12 +64,17 @@ class CatalogFavoritesStore extends ChangeNotifier {
           data: {'error': error.toString()});
     }
     if (!saved) {
-      // The legacy API updates its cache before the platform write completes.
-      // Do not let a later store load a value the platform rejected.
+      // The legacy API changes its cache before the platform write completes.
+      // Restore just this key; reloading would discard other pending changes.
       try {
-        await prefs.reload();
+        final restored = previous == null
+            ? await prefs.remove(_prefKey)
+            : await prefs.setStringList(_prefKey, previous);
+        if (!restored) {
+          AppLogger.instance.warn('catalog', 'Favorites restore was rejected');
+        }
       } catch (error) {
-        AppLogger.instance.warn('catalog', 'Could not reload preferences',
+        AppLogger.instance.warn('catalog', 'Could not restore favorites',
             data: {'error': error.toString()});
       }
       return null;
