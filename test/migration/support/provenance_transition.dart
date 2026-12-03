@@ -386,6 +386,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == viewerQuickSaveTask ||
           s['task'] == mixRandomActionsTask ||
           s['task'] == portraitViewFramingTask ||
+          s['task'] == licencesAndCreditsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();

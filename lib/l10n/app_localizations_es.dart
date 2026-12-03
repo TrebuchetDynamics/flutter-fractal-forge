@@ -2334,6 +2334,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo abrir el código fuente.';
 
   @override
+  String get settingsLicencesAndCredits => 'Licencias y créditos';
+
+  @override
+  String get settingsLicencesLoadFailed =>
+      'No se pudieron cargar las licencias y los créditos. Inténtalo de nuevo.';
+
+  @override
   String get frmFormulaFieldLabel => 'Fórmula FRM';
 
   @override
