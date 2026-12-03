@@ -275,6 +275,7 @@ void main() {
       viewerQuickSaveTask,
       mixRandomActionsTask,
       portraitViewFramingTask,
+      autoExploreDetailTask,
       viewerShareLinksTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -432,6 +433,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == mixRandomActionsTask);
     final portraitViewFraming =
         candidates.singleWhere((s) => s['task'] == portraitViewFramingTask);
+    final autoExploreDetail =
+        candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
     final viewerShareLinks =
         candidates.singleWhere((s) => s['task'] == viewerShareLinksTask);
     expect(
@@ -522,6 +525,7 @@ void main() {
         viewerQuickSave,
         mixRandomActions,
         portraitViewFraming,
+        autoExploreDetail,
         viewerShareLinks,
       ]);
       for (final id in maps.keys.cast<String>()) {
