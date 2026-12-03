@@ -848,6 +848,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final size in const [Size(1280, 720), Size(360, 800)]) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('Lorenz status clears the viewer header at $size/$scale',
+            (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          controller.selectModule(registry.byId('lorenz_2d'), animate: false);
+          await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+          tester.state<NavigatorState>(find.byType(Navigator)).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const FractalViewerScreen(
+                    restoreViewerSession: false,
+                  ),
+                ),
+              );
+          await tester.pumpAndSettle();
+
+          final status = find.text('Finite RK4 trajectory');
+          expect(status, findsOneWidget);
+          final rect = tester.getRect(status);
+          for (final key in ['viewerBackToCatalogButton', 'viewerTitleChip']) {
+            final header = tester.getRect(find.byKey(Key(key)));
+            expect(rect.top, greaterThanOrEqualTo(header.bottom),
+                reason: 'Lorenz status $rect must clear $key $header');
+          }
+          expect(rect.right, lessThanOrEqualTo(size.width));
+          expect(rect.bottom, lessThanOrEqualTo(size.height));
+        });
+      }
+    }
+
     for (final locale in const [Locale('en'), Locale('es')]) {
       for (final width in const [320.0, 768.0, 1024.0, 1440.0]) {
         testWidgets('compact catalog Back ${locale.languageCode} at $width',

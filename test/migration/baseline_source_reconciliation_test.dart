@@ -267,6 +267,7 @@ void main() {
       cpuFallbackStatusTask,
       autoExploreVisibleStopTask,
       selfAffineCarpetTask,
+      viewerStatusOffsetTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -407,6 +408,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == autoExploreVisibleStopTask);
     final selfAffineCarpet =
         candidates.singleWhere((s) => s['task'] == selfAffineCarpetTask);
+    final viewerStatusOffset =
+        candidates.singleWhere((s) => s['task'] == viewerStatusOffsetTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -487,6 +490,7 @@ void main() {
         cpuFallbackStatus,
         autoExploreVisibleStop,
         selfAffineCarpet,
+        viewerStatusOffset,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -512,7 +516,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            selfAffineCarpet['binding_maps'][id]['after'] as Map,
+            viewerStatusOffset['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
