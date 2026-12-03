@@ -49,6 +49,7 @@ Future<bool> _pumpControls(
   VoidCallback? onRandomizePalette,
   VoidCallback? onPreviousFractal,
   VoidCallback? onOpenRandomFractal,
+  VoidCallback? onOpenRandomCategories,
   VoidCallback? onOpenControls,
   VoidCallback? onRandomizeParams,
   VoidCallback? onCycleColorScheme,
@@ -108,6 +109,7 @@ Future<bool> _pumpControls(
                 openControls: onOpenControls ?? () {},
                 randomizeParams: onRandomizeParams ?? () {},
                 openRandomFractal: onOpenRandomFractal ?? () {},
+                openRandomCategories: onOpenRandomCategories,
                 toggleFullscreen: onToggleFullscreen ?? () {},
                 cycleColorScheme: onCycleColorScheme ?? () {},
                 openPalettePicker: onOpenPalettePicker ?? () {},
@@ -116,7 +118,7 @@ Future<bool> _pumpControls(
                 setKaleidoscopeMirror: (_) {},
                 toggleTextOverlay: onToggleTextOverlay ?? () {},
                 editTextOverlay: onEditTextOverlay ?? () {},
-                randomizePalette: onRandomizePalette ?? () {},
+                randomizePalette: onRandomizePalette,
                 previousFractal: onPreviousFractal ?? () {},
               ),
               share: ViewerShareCommands(
@@ -152,7 +154,7 @@ const _saveShareKeys = {
   'viewerWallpaperAction',
 };
 const _secondaryKeys = [
-  'viewerRandomParamsButton',
+  'viewerRandomOptionsAction',
   'viewerColorCycleButton',
   'viewerKaleidoscopeFab',
   'viewerFourierFab',
@@ -308,7 +310,7 @@ void main() {
                 : findsNothing);
       }
       for (final key in [
-        'viewerRandomParamsButton',
+        'viewerRandomOptionsAction',
         'viewerColorCycleButton',
         'viewerFullscreenButton'
       ]) {
@@ -334,7 +336,8 @@ void main() {
         onRandomizeParams: () => calls.add('params'),
         onOpenWallpaper: () {});
     await _tapTool(tester, 'viewerColorCycleButton');
-    await _tapTool(tester, 'viewerRandomParamsButton');
+    await _tapTool(tester, 'viewerRandomOptionsAction');
+    await _tapTool(tester, 'randomOption_params');
     expect(calls, ['color', 'params']);
     expect(find.byType(BottomSheet), findsNothing);
   });
@@ -569,19 +572,99 @@ void main() {
     expect([random, looper, play, kaleidoscope], [1, 1, 1, 1]);
   });
 
-  testWidgets('random and kaleidoscope options retain their sheets',
+  for (final locale in const [Locale('en'), Locale('es')]) {
+    testWidgets(
+        'Mix and Tools offer the same localized random actions ($locale)',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final calls = List.filled(4, 0);
+      await _pumpControls(tester,
+          locale: locale,
+          isExporting: false,
+          onOpenRandomFractal: () => calls[0]++,
+          onRandomizeParams: () => calls[1]++,
+          onRandomizePalette: () => calls[2]++,
+          onOpenRandomCategories: () => calls[3]++,
+          onCycleColorScheme: () => fail('Palette fallback must not run'),
+          onOpenWallpaper: () {});
+      final l10n =
+          AppLocalizations.of(tester.element(_key('viewerRandomFractalFab')))!;
+      final entries = [
+        ('fractal', l10n.tooltipRandomFractal, Icons.shuffle_rounded),
+        ('params', l10n.hudRandomizeTooltip, Icons.casino_outlined),
+        ('colors', l10n.randomOptionsColors, Icons.palette_outlined),
+        ('categories', l10n.randomCategoriesTitle, Icons.category_outlined),
+      ];
+      final sheet = find.byType(BottomSheet);
+      void expectMenu() {
+        expect(find.text(l10n.randomOptionsTitle), findsOneWidget);
+        var top = double.negativeInfinity;
+        for (final (id, label, icon) in entries) {
+          final row = _key('randomOption_$id');
+          expect(row, findsOneWidget);
+          final y = tester.getTopLeft(row).dy;
+          expect(y, greaterThan(top));
+          top = y;
+          final visualRow =
+              find.ancestor(of: row, matching: find.byType(Stack)).first;
+          expect(find.descendant(of: visualRow, matching: find.text(label)),
+              findsOneWidget);
+          expect(
+              find.descendant(of: row, matching: find.bySemanticsLabel(label)),
+              findsOneWidget);
+          final button = tester.widget<FloatingActionButtonWidget>(row);
+          expect(button.tooltip, label);
+          expect(button.icon, icon);
+        }
+      }
+
+      for (var i = 0; i < entries.length; i++) {
+        await _tapTool(tester, 'viewerRandomFractalFab', secondary: true);
+        expectMenu();
+        expect(calls, List.generate(4, (index) => index < i ? 1 : 0));
+        await _tapTool(tester, 'randomOption_${entries[i].$1}');
+        expect(sheet, findsNothing);
+        expect(calls, List.generate(4, (index) => index <= i ? 1 : 0));
+      }
+      await _openMore(tester);
+      expect(_key('viewerRandomParamsButton'), findsNothing);
+      for (final tool in tester.widgetList<FloatingActionButtonWidget>(
+          find.descendant(
+              of: sheet, matching: find.byType(FloatingActionButtonWidget)))) {
+        if (tool.icon != Icons.tune_rounded) continue;
+        final row = find
+            .ancestor(of: find.byWidget(tool), matching: find.byType(Stack))
+            .first;
+        expect(find.descendant(of: row, matching: find.text(l10n.randomize)),
+            findsNothing);
+      }
+      await _tapTool(tester, 'viewerRandomOptionsAction');
+      expectMenu();
+      expect(calls, [1, 1, 1, 1]);
+      handle.dispose();
+    });
+  }
+
+  testWidgets(
+      'random options omit unavailable categories and fall back to cycling colors',
       (tester) async {
-    await _pumpControls(tester, isExporting: false, onOpenWallpaper: () {});
-    await _tapTool(tester, 'viewerRandomFractalFab', secondary: true);
-    expect(find.text('Random options'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    await _tapTool(tester, 'viewerKaleidoscopeFab', secondary: true);
-    expect(find.text('Kaleidoscope sections'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    var colors = 0;
+    await _pumpControls(tester,
+        isExporting: false,
+        onCycleColorScheme: () => colors++,
+        onOpenWallpaper: () {});
     await _tapTool(tester, 'viewerRandomOptionsAction');
     expect(find.text('Random options'), findsOneWidget);
+    expect(_key('randomOption_categories'), findsNothing);
+    await _tapTool(tester, 'randomOption_colors');
+    expect(colors, 1);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('kaleidoscope options retain their sheet', (tester) async {
+    await _pumpControls(tester, isExporting: false, onOpenWallpaper: () {});
+    await _tapTool(tester, 'viewerKaleidoscopeFab', secondary: true);
+    expect(find.text('Kaleidoscope sections'), findsOneWidget);
   });
 
   testWidgets('text row long press edits and report stays conditional',
@@ -747,8 +830,6 @@ void main() {
         menuTools,
         containsAll([
           'viewerRandomOptionsAction',
-          'viewerRandomParamsButton',
-          'viewerRandomParamsButtonOptions',
           'viewerColorCycleButton',
           'viewerColorCycleButtonOptions',
           'viewerKaleidoscopeFab',
@@ -873,8 +954,7 @@ void main() {
     });
   }
 
-  testWidgets(
-      'randomize separates tap from Controls secondary and direct Controls',
+  testWidgets('random options and Edit randomize without opening Controls',
       (tester) async {
     var randomized = 0;
     var opened = 0;
@@ -883,10 +963,11 @@ void main() {
         onOpenControls: () => opened++,
         onRandomizeParams: () => randomized++,
         onOpenWallpaper: () {});
-    await _tapTool(tester, 'viewerRandomParamsButton');
+    await _tapTool(tester, 'viewerRandomOptionsAction');
+    await _tapTool(tester, 'randomOption_params');
     expect(randomized, 1);
     expect(opened, 0);
-    await _tapTool(tester, 'viewerRandomParamsButton', secondary: true);
+    await _tapTool(tester, 'viewerEditParametersAction');
     expect(randomized, 1);
     expect(opened, 1);
     await _tapTool(tester, 'viewerControlsButton');
@@ -901,7 +982,7 @@ void main() {
 
   for (final secondary in [false, true]) {
     testWidgets(
-        'randomize keyboard ${secondary ? 'Shift+Enter secondary' : 'Enter primary'}',
+        'Edit keyboard ${secondary ? 'Shift+Enter secondary' : 'Enter primary'}',
         (tester) async {
       var randomized = 0;
       var opened = 0;
@@ -910,7 +991,7 @@ void main() {
           onOpenControls: () => opened++,
           onRandomizeParams: () => randomized++,
           onOpenWallpaper: () {});
-      await _focus(tester, 'viewerRandomParamsButton');
+      await _focus(tester, 'viewerControlsButton');
       if (secondary)
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -921,6 +1002,21 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
     });
   }
+
+  testWidgets('Enter activates Randomize parameters from the menu',
+      (tester) async {
+    var randomized = 0;
+    await _pumpControls(tester,
+        isExporting: false,
+        onRandomizeParams: () => randomized++,
+        onOpenWallpaper: () {});
+    await _tapTool(tester, 'viewerRandomOptionsAction');
+    await _focus(tester, 'randomOption_params');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(randomized, 1);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
 
   testWidgets('Color randomizes and long press opens the picker',
       (tester) async {
@@ -1033,7 +1129,8 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null));
     await _pumpControls(tester,
         isExporting: false, reduceMotion: true, onOpenWallpaper: () {});
-    await _tapTool(tester, 'viewerRandomParamsButton');
+    await _tapTool(tester, 'viewerRandomOptionsAction');
+    await _tapTool(tester, 'randomOption_params');
     expect(
         log.where((call) =>
             call.method == 'HapticFeedback.vibrate' &&

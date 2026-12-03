@@ -10,8 +10,7 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('long-pressing random FAB asks for category selection',
-      (tester) async {
+  testWidgets('long-pressing Mix offers category selection', (tester) async {
     var categories = 0;
     await _pumpHarness(tester, onRandomCategories: () => categories++);
 
@@ -19,8 +18,13 @@ void main() {
         .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
     await tester.pumpAndSettle();
 
+    expect(categories, 0);
+    expect(find.text('Random options'), findsOneWidget);
+    final option = find.byKey(const ValueKey('randomOption_categories'));
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
     expect(categories, 1);
-    // The viewer supplies a real category sheet; no stale two-action sheet.
     expect(find.text('Random options'), findsNothing);
   });
 
@@ -321,6 +325,12 @@ void main() {
 
     await tester
         .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
+    await tester.pumpAndSettle();
+    expect(categories, 0);
+    expect(find.text('Opciones aleatorias'), findsOneWidget);
+    final option = find.byKey(const ValueKey('randomOption_categories'));
+    await tester.ensureVisible(option);
+    await tester.tap(option);
     await tester.pumpAndSettle();
     expect(categories, 1);
     expect(find.text('Opciones aleatorias'), findsNothing);

@@ -209,8 +209,6 @@ void main() {
 
         final tools = {
           'viewerRandomOptionsAction': 'Random options',
-          'viewerRandomParamsButton': 'Randomize. Long press for Controls',
-          'viewerRandomParamsButtonOptions': 'Parameter controls',
           'viewerColorCycleButton': 'Next palette',
           'viewerColorCycleButtonOptions': 'Palette settings',
           'viewerAutoExploreButton': 'Start auto-explore',

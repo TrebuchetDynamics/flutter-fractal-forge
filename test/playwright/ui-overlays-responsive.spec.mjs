@@ -256,14 +256,12 @@ async function openSurface(page, row, c) {
       await tool('randomOptionsTitle');
       return surface('randomOptionsTitle');
     case 'random-categories': {
-      // A held semantic pointer click fires the primary (randomizing) action
-      // in this browser. Try the advertised secondary shortcut without tapping.
+      // Hold the physical hit target instead of activating the semantic tap.
       const random = b('tooltipRandomFractal');
-      for (let step = 0; step < 12 && !(await random.evaluate((node) => node === document.activeElement)); step++) {
-        await page.keyboard.press('Tab');
-      }
-      await expect(random, 'Reach the Random Fractal secondary action by keyboard').toBeFocused();
-      await page.keyboard.press('Shift+Enter');
+      await expect(random).toBeInViewport();
+      const { x, y, width, height } = await random.boundingBox();
+      await page.mouse.click(x + width / 2, y + height / 2, { delay: 750 });
+      await b('randomCategoriesTitle').click();
       return surface('randomCategoriesTitle', { marker: page.getByRole('checkbox', { checked: true }).first() });
     }
     case 'auto-explore-settings':
