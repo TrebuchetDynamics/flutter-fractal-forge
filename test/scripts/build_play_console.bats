@@ -86,6 +86,26 @@ run_script() {
   test -f "$PROJECT_UNDER_TEST/out/LAST_BUILD_NUMBER.txt"
 }
 
+@test "keytool receives passwords through the environment, not argv" {
+  cat > "$FAKE_HOME/.local/bin/keytool" <<'EOF_KEYTOOL'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$TMP_TEST_DIR/keytool-argv.log"
+printf '%s\n' "$STORE_PASS" "$KEY_PASS" > "$TMP_TEST_DIR/keytool-env.log"
+printf 'Certificate fingerprints:\n'
+printf '         SHA1: AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD\n'
+EOF_KEYTOOL
+
+  run run_script --skip-pub-get --output-dir "$PROJECT_UNDER_TEST/out"
+
+  [ "$status" -eq 0 ]
+  argv=$'\n'"$(cat "$TMP_TEST_DIR/keytool-argv.log")"$'\n'
+  [[ "$argv" != *store-secret* ]]
+  [[ "$argv" != *key-secret* ]]
+  [[ "$argv" == *$'\n-storepass:env\nSTORE_PASS\n'* ]]
+  [[ "$argv" == *$'\n-keypass:env\nKEY_PASS\n'* ]]
+  [[ "$(cat "$TMP_TEST_DIR/keytool-env.log")" == $'store-secret\nkey-secret' ]]
+}
+
 @test "auto build increments from previous output marker" {
   mkdir -p "$PROJECT_UNDER_TEST/out"
   printf '41\n' > "$PROJECT_UNDER_TEST/out/LAST_BUILD_NUMBER.txt"
