@@ -17,6 +17,7 @@ import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
+import 'package:flutter_fractals/features/looper/looper_sheet.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/main.dart';
 import 'package:provider/provider.dart';
@@ -261,6 +262,60 @@ void main() {
       expect(
           tester.element(viewer).read<FractalController>(), same(controller));
       expect(controller.view.trajectory, defaults);
+    });
+
+    testWidgets('linked loops open paused and survive a linked module switch',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      String payload(int seconds, Map<String, Object> delta) => base64Url
+          .encode(utf8.encode(jsonEncode({
+            'd': seconds,
+            'k': [delta]
+          })))
+          .replaceAll('=', '');
+      final viewer = find.byType(FractalViewerScreen);
+      final play = find.byKey(const ValueKey('viewerPlayButton'));
+      Future<LooperSheet> openLooper() async {
+        await tester.longPress(play);
+        await tester.pumpAndSettle();
+        return tester.widget<LooperSheet>(find.byType(LooperSheet));
+      }
+
+      await deliverLink(tester, 't=mandelbrot&z=2&l=${payload(9, {'z': 3})}');
+      final controller = tester.element(viewer).read<FractalController>();
+      final looper = (await openLooper()).controller;
+      expect(looper.canLoop, isTrue);
+      expect(looper.duration, const Duration(seconds: 9));
+      expect(looper.isPlaying, isFalse);
+      expect(controller.view.zoom, 2);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      final delta = {'z': 6, 'juliaCReal': 999, 'unknown': true};
+      await deliverLink(tester, 't=julia&z=4&l=${payload(5, delta)}');
+      expect((await openLooper()).controller, same(looper));
+      expect(looper.canLoop, isTrue);
+      expect(looper.duration, const Duration(seconds: 5));
+      expect(looper.isPlaying, isFalse);
+      expect(controller.view.zoom, 4);
+      expect(looper.points.last.view.zoom, 6);
+      final schema = controller.module.parameters.singleWhere(
+        (param) => param.id == 'juliaCReal',
+      );
+      expect(looper.points.last.params['juliaCReal'], schema.max);
+      expect(looper.points.last.params, isNot(contains('unknown')));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      looper.play();
+      expect(looper.isPlaying, isTrue);
+      await deliverLink(tester, 't=julia&z=8&l=${payload(7, {'z': 9})}');
+      expect(looper.duration, const Duration(seconds: 7));
+      expect(looper.isPlaying, isFalse);
+      expect(controller.view.zoom, 8);
     });
 
     testWidgets('a second link resets all omitted visual settings',

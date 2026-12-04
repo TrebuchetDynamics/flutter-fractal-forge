@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
+import 'package:flutter_fractals/features/looper/looper_controller.dart';
+import 'package:flutter_fractals/features/viewer/export/viewer_export_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
 
@@ -14,6 +17,196 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('DeepLinkService', () {
+    group('camera loop links', () {
+      late FractalController controller;
+      late LooperPoint a;
+      late LooperPoint b;
+      late LooperPoint c;
+
+      setUp(() {
+        final registry = ModuleRegistry();
+        controller = FractalController(registry)
+          ..selectModule(registry.byId('julia'), animate: false);
+        addTearDown(controller.dispose);
+        a = LooperPoint(
+          view: FractalViewState.initial().copyWith(zoom: 1.2345678901234),
+          params: {...controller.params, 'juliaCReal': -0.567890123456789},
+        );
+        b = LooperPoint(
+          view: a.view.copyWith(
+            zoom: 121.125678901234,
+            pan: Vector2(0.12345678901234, -0.23456789012345),
+          ),
+          params: a.params,
+        );
+        c = LooperPoint(
+          view: a.view,
+          params: {...a.params, 'juliaCReal': -0.123456789012345},
+        );
+      });
+
+      ({Uri uri, bool loopOmitted}) build(List<LooperPoint> points,
+          {bool readable = false}) {
+        return buildViewerShareUri(
+          moduleId: 'julia',
+          view: points.first.view,
+          params: points.first.params,
+          controller: controller,
+          readable: readable,
+          loop: LooperPlan(
+            module: controller.module,
+            points: points,
+            duration: const Duration(seconds: 9),
+          ),
+        );
+      }
+
+      String payload(Object value) =>
+          base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+
+      test('round-trips Julia keyframes as deltas relative to A', () {
+        for (final readable in [false, true]) {
+          final points = [a, b, c];
+          final link = build(points, readable: readable);
+          expect(link.loopOmitted, isFalse);
+          final raw = link.uri.queryParameters['l']!;
+          expect(raw, matches(RegExp(r'^[A-Za-z0-9_-]+$')));
+          final decoded = jsonDecode(
+              utf8.decode(base64Url.decode(base64Url.normalize(raw)))) as Map;
+          expect(decoded.keys, unorderedEquals(['d', 'k']));
+          expect(decoded['d'], 9);
+          final deltas = decoded['k'] as List;
+          expect((deltas[0] as Map).keys, unorderedEquals(['z', 'x', 'y']));
+          expect((deltas[1] as Map).keys, ['juliaCReal']);
+
+          final loop = DeepLinkService.parseUri(link.uri)!.loop!;
+          expect(loop.duration, const Duration(seconds: 9));
+          expect(loop.points, hasLength(3));
+          for (var i = 0; i < points.length; i++) {
+            final actual = loop.points[i];
+            final expected = points[i];
+            expect(actual.view.zoom,
+                closeTo(expected.view.zoom, expected.view.zoom * 5e-7));
+            expect(
+                (actual.view.pan.x - expected.view.pan.x).abs() *
+                    expected.view.zoom *
+                    4096,
+                lessThan(0.01));
+            expect(
+                (actual.view.pan.y - expected.view.pan.y).abs() *
+                    expected.view.zoom *
+                    4096,
+                lessThan(0.01));
+            expect(actual.view.rotation, expected.view.rotation);
+            expect(actual.params.keys, unorderedEquals(expected.params.keys));
+            for (final entry in expected.params.entries) {
+              final value = entry.value;
+              expect(
+                  actual.params[entry.key],
+                  value is double
+                      ? closeTo(value, value.abs() * 5e-12)
+                      : value);
+            }
+          }
+        }
+      });
+
+      test('eight points fit; empty deltas preserve equivalent points', () {
+        final link = build(List.filled(8, a));
+        expect(link.loopOmitted, isFalse);
+        expect(link.uri.queryParameters['l'],
+            payload({'d': 9, 'k': List.filled(7, {})}));
+        final loop = DeepLinkService.parseUri(link.uri)!.loop!;
+        expect(loop.points, hasLength(8));
+        for (final point in loop.points) {
+          expect(point.view.zoom, loop.points.first.view.zoom);
+          expect(point.view.pan, loop.points.first.view.pan);
+          expect(point.view.rotation, loop.points.first.view.rotation);
+          expect(point.params, loop.points.first.params);
+        }
+      });
+
+      test('omits the loop at each size limit and still links to A', () {
+        LooperPoint withParams(Map<String, Object> params) =>
+            LooperPoint(view: a.view, params: {...a.params, ...params});
+        final longDelta = {for (var i = 0; i < 6; i++) 'param$i': 'x' * 200};
+        final bigA =
+            withParams({for (var i = 0; i < 15; i++) 'shared$i': 'x' * 230});
+        final bigB = LooperPoint(
+          view: a.view,
+          params: {
+            ...bigA.params,
+            for (var i = 0; i < 4; i++) 'shared$i': 'y' * 230
+          },
+        );
+        expect(build([bigA, bigA]).loopOmitted, isFalse);
+        expect(
+            build([
+              a,
+              withParams({for (var i = 0; i < 4; i++) 'shared$i': 'y' * 230})
+            ]).loopOmitted,
+            isFalse);
+        for (final points in [
+          List.filled(9, a),
+          [a, withParams(longDelta)],
+          [bigA, bigB]
+        ]) {
+          final link = build(points);
+          expect(link.loopOmitted, isTrue);
+          expect(link.uri.queryParameters, isNot(contains('l')));
+          final data = DeepLinkService.parseUri(link.uri)!;
+          expect(data.type, 'julia');
+          expect(data.toViewState().zoom,
+              closeTo(a.view.zoom, a.view.zoom * 5e-7));
+          expect(data.loop, isNull);
+        }
+      });
+
+      test('invalid loop payloads do not invalidate the main state', () {
+        for (final invalid in [
+          '*',
+          base64Url.encode(utf8.encode('not json')),
+          'a' * 1501,
+          payload({
+            'd': 0,
+            'k': [{}]
+          }),
+          payload({
+            'd': 16,
+            'k': [{}]
+          }),
+          payload({
+            'd': 9.5,
+            'k': [{}]
+          }),
+          payload({'d': 9, 'k': List.filled(8, {})}),
+          payload({
+            'd': 9,
+            'k': [0]
+          }),
+          payload({
+            'd': 9,
+            'k': [
+              {'z': '3'}
+            ]
+          }),
+        ]) {
+          final data = DeepLinkService.parseIncomingLink(
+              'fractalforge://view?t=julia&z=2&l=$invalid')!;
+          expect(data.toViewState().zoom, 2);
+          expect(data.loop, isNull, reason: invalid);
+        }
+        final valid = payload({
+          'd': 9,
+          'k': [{}]
+        });
+        expect(
+            DeepLinkService.parseIncomingLink(
+                'fractalforge://view?t=julia&l=$valid&l=$valid'),
+            isNull);
+      });
+    });
+
     group('lifecycle', () {
       const channel = MethodChannel('com.fractalforge/deeplink');
 

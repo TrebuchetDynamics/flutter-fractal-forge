@@ -1,6 +1,6 @@
 # Share links
 
-Share links reopen a fractal with its saved settings. Fractal Forge uses one viewer-state link builder for the share sheet and the captions attached to image and GIF exports. For the same state and link form, they produce the same URL. Image exports use the export option for transparency and, for Number Walls, the frozen capture state. GIF links use the view and parameters from before the export, not the final frame.
+Share links reopen a fractal with its saved settings. Fractal Forge uses one viewer-state link builder for the share sheet and the captions attached to image and GIF exports. For the same state and link form, they produce the same base URL. Image exports use the export option for transparency and, for Number Walls, the frozen capture state. GIF links open at the first camera keyframe and can also carry the rest of the loop.
 
 ## What a link carries
 
@@ -33,6 +33,16 @@ For trajectory modules such as Lorenz 2D, Thomas, and Four-Wing, both forms of s
 
 If `tr` is missing (including in older links), invalid, or incompatible with the module, the link opens the module's default trajectory, not its legacy fixed portrait. Invalid values produce one `deeplink` warning and no on-screen error. A duplicate `tr` rejects the link. To recover a custom trajectory from a corrupted link, ask the sender to copy the original share link again.
 
+## The loop (`l`)
+
+GIF export captions can include `l`, an unpadded base64url-encoded JSON object `{"d": <seconds>, "k": [<delta>, ...]}`. The main link state is keyframe A. Each object in `k` describes one subsequent keyframe relative to **A**, not the previous keyframe. Include only changed values: camera fields `z`, `x`, `y`, `rx`, `ry`, and `rz`, plus full module parameter IDs for any changed parameters. Numbers use the compact rounding rules above. An empty object repeats A. Visual effects are shared link settings, not per-keyframe values.
+
+For example, consider a Julia link with `z=2`, `x=0.1`, and `p.juliaCReal=-0.7`. A payload of `{"d":9,"k":[{"z":4,"x":0.2},{"juliaCReal":-0.5}]}` adds a nine-second loop. B zooms to 4 and pans to X = 0.2 while keeping Julia's real constant at −0.7. C returns to A's zoom and pan and changes the constant to −0.5.
+
+The duration is a whole number from 1 to 15 seconds. A link can include at most eight keyframes (A plus seven deltas); `l` can be at most 1500 characters, and the entire link still has the 4096-character cap. If the loop does not fit, the caption links to A without `l` and says “The loop was too large for the link.” Remove keyframes or simplify them and export again to share a playable loop.
+
+Opening the link loads the loop paused. An invalid `l` opens A with no linked loop and no on-screen error; ask the sender to resend the original link. Duplicate `l` values reject the link. Modules without looper controls ignore `l`. Share-sheet and image-export links do not include it.
+
 ## Limits
 
 | What is measured | Maximum |
@@ -42,4 +52,4 @@ If `tr` is missing (including in older links), invalid, or incompatible with the
 | Module parameters in `p`, `p.*`, and `param.*` combined, before applying overrides | 128 entries |
 | Any decoded string parameter value | 256 characters |
 
-These limits are inclusive. A link that exceeds any limit is ignored without a message on screen, just like an unparsable link. None of its state is applied or truncated, and one `deeplink` warning names the exceeded limit. If an edited link is too large, remove unnecessary additions or reopen the original share link.
+The limits in this table are inclusive. A link that exceeds any limit is ignored without a message on screen, just like an unparsable link. None of its state is applied or truncated, and one `deeplink` warning names the exceeded limit. If an edited link is too large, remove unnecessary additions or reopen the original share link.

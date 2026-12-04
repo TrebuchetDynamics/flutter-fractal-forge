@@ -227,10 +227,16 @@ class _HomeScreenState extends State<HomeScreen>
       );
       if (!committed || !shouldCommit()) return;
 
-      _pushViewer(
-        transitionDuration: AppAnimations.normal,
-        restoreViewerSession: false,
-      );
+      final loop = data.loop;
+      if (viewerRoute == null) {
+        _pushViewer(
+          transitionDuration: AppAnimations.normal,
+          restoreViewerSession: false,
+          initialLoop: loop,
+        );
+      } else if (loop != null) {
+        _viewerKey.currentState?.loadLinkedLoop(loop);
+      }
     } catch (e) {
       if (!mounted) return;
       // Module not found, show error
@@ -357,6 +363,7 @@ class _HomeScreenState extends State<HomeScreen>
     required Duration transitionDuration,
     bool captureMode = false,
     bool restoreViewerSession = true,
+    DeepLinkLoop? initialLoop,
     CatalogFamily catalogFamily = CatalogFamily.core,
   }) {
     if (_viewerRoute != null) return;
@@ -375,6 +382,7 @@ class _HomeScreenState extends State<HomeScreen>
         ],
         child: FractalViewerScreen(
           key: _viewerKey,
+          initialLoop: initialLoop,
           captureMode: captureMode,
           restoreViewerSession: restoreViewerSession && !_handledInitialLink,
           catalogFamily: catalogFamily,
