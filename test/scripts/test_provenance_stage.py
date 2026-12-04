@@ -163,7 +163,8 @@ def test_add_drops_bindings_only_where_present(checkout):
     assert run(checkout, "check").returncode == 0
 
 
-def test_check_warns_about_import_changes_on_stderr(checkout):
+@pytest.mark.parametrize("separator", [" ", "\n  "])
+def test_check_warns_about_import_changes_on_stderr(checkout, separator):
     def git(*args):
         return subprocess.run(
             ["git", *args], cwd=checkout, check=True, capture_output=True,
@@ -171,7 +172,7 @@ def test_check_warns_about_import_changes_on_stderr(checkout):
         ).stdout.strip()
 
     dart = checkout / "fixture.dart"
-    original = "import 'old.dart';\n"
+    original = f"import{separator}'old.dart';\n"
     dart.write_text(original)
     git("init", "-q")
     git("add", "fixture.dart")
@@ -188,7 +189,7 @@ def test_check_warns_about_import_changes_on_stderr(checkout):
     result = run(checkout, "check")
     assert (result.returncode, result.stdout, result.stderr) == (1, "fixture.dart\n", "")
 
-    dart.write_text("import 'new.dart';\n")
+    dart.write_text(f"import{separator}'new.dart';\n")
     result = run(checkout, "check")
     assert (result.returncode, result.stdout) == (1, "fixture.dart\n")
     assert "fixture.dart: import lines changed" in result.stderr

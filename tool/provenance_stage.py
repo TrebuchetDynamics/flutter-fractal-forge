@@ -67,8 +67,10 @@ def scan(before):
 
 def warn_import_change(path, base):
     def import_lines(source):
-        return [line.strip() for line in source.splitlines()
-                if re.match(rb"\s*import\s+", line)]
+        # Like the closure collector, allow whitespace (including newlines)
+        # between the import keyword and its URI.
+        return [line.strip() for line in
+                re.findall(rb"^[ \t]*import\s+[^\r\n]+", source, re.MULTILINE)]
 
     detail = f"could not compare import lines with {base}"
     try:

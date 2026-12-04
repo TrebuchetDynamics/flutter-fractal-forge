@@ -9,6 +9,7 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 /// sheet, so the same action cannot drift between surfaces.
 enum ViewerTool {
   previous,
+  redo,
   play,
   controls,
   palette,
@@ -65,6 +66,7 @@ abstract final class ViewerToolLayout {
       ViewerTool.textOverlay,
     ],
     ViewerToolSection.viewReport: [
+      ViewerTool.redo,
       ViewerTool.fullscreen,
       ViewerTool.saveShareOptions,
       ViewerTool.report,
@@ -74,6 +76,7 @@ abstract final class ViewerToolLayout {
   /// Stable widget keys. Tests and semantics bind to these, not to placement.
   static String keyOf(ViewerTool tool) => switch (tool) {
         ViewerTool.previous => 'viewerPreviousFractalButton',
+        ViewerTool.redo => 'viewerRedoButton',
         ViewerTool.play => 'viewerPlayButton',
         ViewerTool.controls => 'viewerControlsButton',
         ViewerTool.palette => 'viewerPaletteButton',
@@ -131,6 +134,7 @@ class ViewerPresentationCommands {
     required this.editTextOverlay,
     this.randomizePalette,
     this.previousFractal,
+    this.nextFractal,
     this.openRandomCategories,
   });
 
@@ -147,6 +151,7 @@ class ViewerPresentationCommands {
   final VoidCallback editTextOverlay;
   final VoidCallback? randomizePalette;
   final VoidCallback? previousFractal;
+  final VoidCallback? nextFractal;
   final VoidCallback? openRandomCategories;
 }
 
@@ -234,6 +239,7 @@ class ViewerToolContext {
     required this.tiny,
     required this.short,
     required this.canGoPreviousFractal,
+    required this.canGoNextFractal,
     required this.looperPlaying,
     required this.looperHasLoop,
     required this.looperAvailable,
@@ -258,6 +264,7 @@ class ViewerToolContext {
   final bool tiny;
   final bool short;
   final bool canGoPreviousFractal;
+  final bool canGoNextFractal;
   final bool looperPlaying;
   final bool looperHasLoop;
   final bool looperAvailable;
@@ -313,11 +320,19 @@ ViewerToolPresentation resolveViewerTool(
   switch (tool) {
     case ViewerTool.previous:
       return ViewerToolPresentation(
-        icon: Icons.arrow_back_rounded,
-        semanticLabel: l10n.hudPreviousFractal,
-        caption: l10n.viewerBackCompact,
+        icon: Icons.undo_rounded,
+        semanticLabel: l10n.viewerUndo,
+        caption: l10n.viewerUndo,
         enabled: context.canGoPreviousFractal,
         onPressed: gated(commands.presentation.previousFractal),
+      );
+    case ViewerTool.redo:
+      return ViewerToolPresentation(
+        icon: Icons.redo_rounded,
+        semanticLabel: l10n.viewerRedo,
+        caption: l10n.viewerRedo,
+        enabled: context.canGoNextFractal,
+        onPressed: gated(commands.presentation.nextFractal),
       );
     case ViewerTool.play:
       final status = context.autoExploreStatus;
