@@ -399,6 +399,15 @@ const autoExploreDetailPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
+const controlsNextParameterPaths = [
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const shortLandscapeLayoutTask = 'SHORT-LANDSCAPE-LAYOUT-210';
 const shortLandscapeLayoutPaths = [
   'lib/features/viewer/chrome/fractal_view_controls.dart',
@@ -882,6 +891,7 @@ void validateVisualStage(Map stage) {
     mixRandomActionsTask => mixRandomActionsPaths,
     portraitViewFramingTask => portraitViewFramingPaths,
     autoExploreDetailTask => autoExploreDetailPaths,
+    controlsNextParameterTask => controlsNextParameterPaths,
     shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1061,6 +1071,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == mixRandomActionsTask ||
       stage['task'] == portraitViewFramingTask ||
       stage['task'] == autoExploreDetailTask ||
+      stage['task'] == controlsNextParameterTask ||
       stage['task'] == shortLandscapeLayoutTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

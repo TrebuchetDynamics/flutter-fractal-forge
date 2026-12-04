@@ -276,6 +276,7 @@ void main() {
       mixRandomActionsTask,
       portraitViewFramingTask,
       autoExploreDetailTask,
+      controlsNextParameterTask,
       shortLandscapeLayoutTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -435,6 +436,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == portraitViewFramingTask);
     final autoExploreDetail =
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
+    final controlsNextParameter =
+        candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
     final shortLandscapeLayout =
         candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
     expect(
@@ -526,6 +529,7 @@ void main() {
         mixRandomActions,
         portraitViewFraming,
         autoExploreDetail,
+        controlsNextParameter,
         shortLandscapeLayout,
       ]);
       for (final id in maps.keys.cast<String>()) {
