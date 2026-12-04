@@ -446,6 +446,15 @@ const looperIdenticalKeyframesPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const nonModalLooperTask = 'NON-MODAL-LOOPER-234';
+const nonModalLooperPaths = [
+  'lib/features/looper/looper_sheet.dart',
+  'lib/features/viewer/dialogs/viewer_dialogs.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/shared/widgets/app_bottom_sheet.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const shareLinkLimitsTask = 'SHARE-LINK-LIMITS-240';
 const shareLinkLimitsPaths = [
   'lib/core/services/platform/deep_link_codec.dart',
@@ -932,6 +941,7 @@ void validateVisualStage(Map stage) {
     viewerFavoriteTask => viewerFavoritePaths,
     paletteStripTask => paletteStripPaths,
     looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
+    nonModalLooperTask => nonModalLooperPaths,
     shareLinkLimitsTask => shareLinkLimitsPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1116,6 +1126,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerFavoriteTask ||
       stage['task'] == paletteStripTask ||
       stage['task'] == looperIdenticalKeyframesTask ||
+      stage['task'] == nonModalLooperTask ||
       stage['task'] == shareLinkLimitsTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

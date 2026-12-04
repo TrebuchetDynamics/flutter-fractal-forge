@@ -281,6 +281,7 @@ void main() {
       viewerFavoriteTask,
       paletteStripTask,
       looperIdenticalKeyframesTask,
+      nonModalLooperTask,
       shareLinkLimitsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -450,6 +451,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == paletteStripTask);
     final looperIdenticalKeyframes = candidates
         .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
+    final nonModalLooper =
+        candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
     final shareLinkLimits =
         candidates.singleWhere((s) => s['task'] == shareLinkLimitsTask);
     expect(
@@ -546,6 +549,7 @@ void main() {
         viewerFavorite,
         paletteStrip,
         looperIdenticalKeyframes,
+        nonModalLooper,
         shareLinkLimits,
       ]);
       for (final id in maps.keys.cast<String>()) {
