@@ -149,7 +149,7 @@ vec2 cmul(vec2 a,vec2 b) {
 }
 vec2 cmul(vec2 a, vec2 b) { return a; }
 ''';
-    expect(_bodies('example.glsl', source, 'cmul'), [
+    expect(_bodies('example.glsl', source, 'cmul').map((body) => body.text), [
       'if(true){returna;}returnb;',
       'returna;',
     ]);
@@ -160,10 +160,12 @@ vec2 cmul(vec2 a, vec2 b) { return a; }
         'shaders/3d_and_hypercomplex/hypercomplex_escape_time/bicomplex_gpu.frag';
     final source = File(path).readAsStringSync();
     final canonical = _canonicalBody(_complex, 'cmul');
-    const original = 'a.x * b.x - a.y * b.y';
-    const edited = 'a.x * b.x + a.y * b.y';
-    expect(original.allMatches(source), hasLength(1), reason: path);
-    final changed = source.replaceFirst(original, edited);
+    final body = _bodies(path, source, 'cmul').single;
+    expect(body.text, canonical, reason: path);
+    expect(body.text, isNotEmpty, reason: path);
+    final offset = body.firstCodeOffset;
+    final changed = source.replaceRange(
+        offset, offset + 1, source[offset] == 'X' ? 'Y' : 'X');
 
     expect(
       () => _checkedCopies(path, changed, 'cmul', canonical, []).toList(),
@@ -180,12 +182,12 @@ String _canonicalBody(String path, String helper) {
   final bodies = _bodies(path, File(path).readAsStringSync(), helper).toList();
   expect(bodies, hasLength(1),
       reason: '$path must define $helper exactly once');
-  return bodies.single;
+  return bodies.single.text;
 }
 
 Iterable<String> _checkedCopies(String path, String source, String helper,
     String canonical, List<_Variant> variants) sync* {
-  for (final body in _bodies(path, source, helper)) {
+  for (final body in _bodies(path, source, helper).map((body) => body.text)) {
     if (body == canonical) {
       yield 'canonical';
       continue;
@@ -204,8 +206,11 @@ final _comments = RegExp(r'//[^\r\n]*|/\*[\s\S]*?\*/');
 final _braces = RegExp(r'[{}]');
 final _whitespace = RegExp(r'\s+');
 
-Iterable<String> _bodies(String path, String source, String helper) sync* {
-  final code = source.replaceAll(_comments, ' ');
+Iterable<({String text, int firstCodeOffset})> _bodies(
+    String path, String source, String helper) sync* {
+  // Keep offsets into the original source for the one-character drift test.
+  final code = source.replaceAllMapped(
+      _comments, (match) => ' ' * (match.end - match.start));
   // Require an opening brace after the signature, not a prototype's semicolon.
   final definition = RegExp(r'\b\w+\s+' '$helper' r'\s*\([^(){};]*\)\s*\{');
   for (final match in definition.allMatches(code)) {
@@ -213,9 +218,11 @@ Iterable<String> _bodies(String path, String source, String helper) sync* {
     for (final brace in _braces.allMatches(code, match.end)) {
       depth += code[brace.start] == '{' ? 1 : -1;
       if (depth == 0) {
-        yield code
-            .substring(match.end, brace.start)
-            .replaceAll(_whitespace, '');
+        final body = code.substring(match.end, brace.start).trimLeft();
+        yield (
+          text: body.replaceAll(_whitespace, ''),
+          firstCodeOffset: brace.start - body.length,
+        );
         break;
       }
     }
