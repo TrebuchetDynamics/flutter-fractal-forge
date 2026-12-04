@@ -464,6 +464,36 @@ abstract class AppLocalizations {
   /// **'Back to catalog'**
   String get viewerBackToCatalog;
 
+  /// No description provided for @viewerAddToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get viewerAddToFavorites;
+
+  /// No description provided for @viewerRemoveFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get viewerRemoveFromFavorites;
+
+  /// No description provided for @viewerAddedToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to favorites'**
+  String get viewerAddedToFavorites;
+
+  /// No description provided for @viewerRemovedFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from favorites'**
+  String get viewerRemovedFromFavorites;
+
+  /// No description provided for @catalogFavoriteSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the favorite change. Try again.'**
+  String get catalogFavoriteSaveFailed;
+
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:
@@ -3362,6 +3392,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move to the next view, then set B.'**
   String get looperSetEndHint;
+
+  /// No description provided for @looperIdenticalKeyframes.
+  ///
+  /// In en, this message translates to:
+  /// **'All keyframes are the same. Move the view or change a parameter, then set B again.'**
+  String get looperIdenticalKeyframes;
 
   /// No description provided for @looperReadyStatus.
   ///

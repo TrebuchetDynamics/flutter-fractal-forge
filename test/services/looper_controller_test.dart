@@ -12,6 +12,57 @@ import 'package:vector_math/vector_math_64.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('looper detects when all saved keyframes are the same', () {
+    final fractal = FractalController(ModuleRegistry());
+    final looper = LooperController(controller: fractal);
+    addTearDown(() {
+      looper.dispose();
+      fractal.dispose();
+    });
+
+    final initialView = _view(x: 0, y: 0, zoom: 1);
+    fractal
+      ..updateView(initialView)
+      ..updateParam('bailout', 4.0);
+    expect(looper.hasIdenticalKeyframes, isFalse);
+    looper.setAFromCurrent();
+    expect(looper.hasIdenticalKeyframes, isFalse);
+    looper.setBFromCurrent();
+    expect(looper.hasIdenticalKeyframes, isTrue);
+    expect(looper.canLoop, isTrue);
+
+    fractal.updateView(initialView.copyWith(zoom: 1.5));
+    looper.setBFromCurrent();
+    expect(looper.hasIdenticalKeyframes, isFalse);
+
+    fractal
+      ..updateView(initialView)
+      ..updateParam('bailout', 5.0);
+    looper.setBFromCurrent();
+    expect(looper.hasIdenticalKeyframes, isFalse);
+
+    fractal
+      ..updateView(initialView.copyWith(zoom: 1.0 + 5e-10))
+      ..updateParam('bailout', 4.0 + 2e-9);
+    looper.setBFromCurrent();
+    looper.addPointFromCurrent();
+    expect(looper.hasIdenticalKeyframes, isTrue);
+
+    for (final view in [
+      initialView.copyWith(pan: Vector2(0.5, 0)),
+      initialView.copyWith(pan: Vector2(0, -0.5)),
+      initialView.copyWith(rotation: Vector3(0.5, 0, 0)),
+      initialView.copyWith(rotation: Vector3(0, -0.5, 0)),
+      initialView.copyWith(rotation: Vector3(0, 0, 0.5)),
+    ]) {
+      fractal.updateView(view);
+      looper.setPointFromCurrent(2);
+      expect(looper.hasIdenticalKeyframes, isFalse);
+    }
+    looper.removePoint(2);
+    expect(looper.hasIdenticalKeyframes, isTrue);
+  });
+
   test('looper lerps camera and numeric parameters', () {
     final fractal = FractalController(ModuleRegistry());
     final looper = LooperController(controller: fractal);

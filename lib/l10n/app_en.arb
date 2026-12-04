@@ -70,6 +70,11 @@
   "settingsTitle": "Settings",
   "catalogTitle": "Fractal Catalog",
   "viewerBackToCatalog": "Back to catalog",
+  "viewerAddToFavorites": "Add to favorites",
+  "viewerRemoveFromFavorites": "Remove from favorites",
+  "viewerAddedToFavorites": "Added to favorites",
+  "viewerRemovedFromFavorites": "Removed from favorites",
+  "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
   "catalogMathDetails": "Formula and limits",
@@ -721,6 +726,7 @@
   "looperSubtitle": "Save camera + parameter keyframes, then preview or export a looping GIF. Max 15s.",
   "looperSetStartHint": "Move to a starting view, then set A.",
   "looperSetEndHint": "Move to the next view, then set B.",
+  "looperIdenticalKeyframes": "All keyframes are the same. Move the view or change a parameter, then set B again.",
   "looperReadyStatus": "{count} keyframes ready. Preview the loop or export it.",
   "@looperReadyStatus": {
     "placeholders": {

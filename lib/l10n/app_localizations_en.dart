@@ -218,6 +218,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerBackToCatalog => 'Back to catalog';
 
   @override
+  String get viewerAddToFavorites => 'Add to favorites';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Remove from favorites';
+
+  @override
+  String get viewerAddedToFavorites => 'Added to favorites';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Removed from favorites';
+
+  @override
+  String get catalogFavoriteSaveFailed =>
+      'Couldn’t save the favorite change. Try again.';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override
@@ -1786,6 +1802,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get looperSetEndHint => 'Move to the next view, then set B.';
+
+  @override
+  String get looperIdenticalKeyframes =>
+      'All keyframes are the same. Move the view or change a parameter, then set B again.';
 
   @override
   String looperReadyStatus(Object count) {
