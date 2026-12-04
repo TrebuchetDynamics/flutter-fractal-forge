@@ -276,6 +276,12 @@ void main() {
       mixRandomActionsTask,
       portraitViewFramingTask,
       autoExploreDetailTask,
+      controlsNextParameterTask,
+      shortLandscapeLayoutTask,
+      viewerFavoriteTask,
+      paletteStripTask,
+      looperIdenticalKeyframesTask,
+      nonModalLooperTask,
       licencesAndCreditsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -435,6 +441,18 @@ void main() {
         candidates.singleWhere((s) => s['task'] == portraitViewFramingTask);
     final autoExploreDetail =
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
+    final controlsNextParameter =
+        candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
+    final shortLandscapeLayout =
+        candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
+    final viewerFavorite =
+        candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
+    final paletteStrip =
+        candidates.singleWhere((s) => s['task'] == paletteStripTask);
+    final looperIdenticalKeyframes = candidates
+        .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
+    final nonModalLooper =
+        candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
     final licencesAndCredits =
         candidates.singleWhere((s) => s['task'] == licencesAndCreditsTask);
     expect(
@@ -526,6 +544,12 @@ void main() {
         mixRandomActions,
         portraitViewFraming,
         autoExploreDetail,
+        controlsNextParameter,
+        shortLandscapeLayout,
+        viewerFavorite,
+        paletteStrip,
+        looperIdenticalKeyframes,
+        nonModalLooper,
         licencesAndCredits,
       ]);
       for (final id in maps.keys.cast<String>()) {
