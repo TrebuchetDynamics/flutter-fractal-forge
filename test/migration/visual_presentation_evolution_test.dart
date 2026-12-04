@@ -147,6 +147,7 @@ void main() {
       'SHARE-LINK-LIMITS-240',
       'VIEWER-SHARE-LINKS-237',
       'FOCAL-ZOOM-CLAMP-155',
+      'LICENCES-AND-CREDITS-246',
       'MAINTENANCE-STAGE-TABLE-251',
     ];
     final tasks = _orderedVisualStages.map((s) => s['task']);
@@ -216,7 +217,8 @@ void main() {
         changed.addAll(before.keys.cast<String>().where(
             (path) => after.containsKey(path) && before[path] != after[path]));
         // A binding addition can also be named in the path allowlist.
-        changed.addAll(added.cast<String>().where(policy.allowedPaths.contains));
+        changed
+            .addAll(added.cast<String>().where(policy.allowedPaths.contains));
       }
       expect(changed, policy.allowedPaths.toSet());
       expect(stage['semantic_deltas'], isEmpty);
@@ -227,12 +229,17 @@ void main() {
       final presets = maps['presets'] as Map;
       final beforePresets = presets['before'] as Map;
       final afterPresets = presets['after'] as Map;
-      final unrelated = beforePresets.keys.cast<String>().where((path) =>
-          afterPresets.containsKey(path) &&
-          !policy.allowedPaths.contains(path)).firstOrNull;
-      final unbound = policy.allowedPaths.where((path) =>
-          !beforePresets.containsKey(path) &&
-          !afterPresets.containsKey(path)).firstOrNull;
+      final unrelated = beforePresets.keys
+          .cast<String>()
+          .where((path) =>
+              afterPresets.containsKey(path) &&
+              !policy.allowedPaths.contains(path))
+          .firstOrNull;
+      final unbound = policy.allowedPaths
+          .where((path) =>
+              !beforePresets.containsKey(path) &&
+              !afterPresets.containsKey(path))
+          .firstOrNull;
       for (final mutation in [
         'semantic',
         'compiled',
@@ -275,7 +282,8 @@ void main() {
         }, throwsStateError, reason: mutation);
       }
       final changedMap = maps.entries.firstWhere((entry) =>
-          visualHash(entry.value['before']) != visualHash(entry.value['after']));
+          visualHash(entry.value['before']) !=
+          visualHash(entry.value['after']));
       final stale = changedMap.value['before'] as Map;
       expect(
           () => validateVisualSourceChain(

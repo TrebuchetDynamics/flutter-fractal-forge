@@ -275,6 +275,32 @@ void main() {
     }
   });
 
+  test('licences stage rejects a resealed pubspec with a second asset', () {
+    final stage = readVisualStages()
+        .singleWhere((s) => s['task'] == licencesAndCreditsTask);
+    final maps = stage['binding_maps'] as Map;
+    final record = maps['shader-contracts'] as Map;
+    final manifest = File('pubspec.yaml').readAsStringSync().replaceFirst(
+        '    - THIRD_PARTY_NOTICES.md\n',
+        '    - THIRD_PARTY_NOTICES.md\n    - unexpected.md\n');
+    record['after']['pubspec.yaml'] =
+        sha256.convert(utf8.encode(manifest)).toString();
+    stage['candidate_identity'] = visualHash({
+      'binding_maps': maps,
+      'semantic_deltas': stage['semantic_deltas'],
+      'compiled_artifacts': stage['compiled_artifacts'],
+    });
+    expect(
+      () => validateVisualSourceChain('shader-contracts',
+          record['before'] as Map, record['after'] as Map, [stage]),
+      throwsA(isA<StateError>().having(
+        (error) => error.message,
+        'message',
+        contains('licences and credits adds only its notices asset'),
+      )),
+    );
+  });
+
   test('preset batch successor binds only the changed export sources', () {
     final ordered = _orderedVisualStages;
     final batch =
