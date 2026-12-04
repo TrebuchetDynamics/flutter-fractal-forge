@@ -68,8 +68,13 @@
   "viewerAddedToFavorites": "Añadido a favoritos",
   "viewerRemovedFromFavorites": "Quitado de favoritos",
   "catalogFavoriteSaveFailed": "No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.",
+  "catalogRecent": "Recientes",
+  "catalogAllDimensions": "Todas las dimensiones",
+  "catalogSearchByNameFormulaOrFamily": "Buscar por nombre, fórmula o familia",
+  "catalogNameFormulaOrFamily": "Nombre, fórmula o familia",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
+  "catalogApproximatePreview": "Vista previa aproximada; calidad reducida",
   "catalogMathDetails": "Fórmula y límites",
   "actionClearSearch": "Borrar búsqueda",
   "catalogClearFilters": "Limpiar todo",
@@ -1081,6 +1086,7 @@
   "paletteHueMagenta": "Magenta",
   "paletteHuePink": "Rosa",
   "palettePreviewUnavailable": "Vista previa de paleta no disponible",
+  "mathStartingConfiguration": "Configuración inicial",
   "mathCurrentRule": "Regla / fórmula actual",
   "mathFibonacciStatus": "Sección inicial 2D de C², no invariante. Oscuro: sin escape en N, no demuestra acotación. Las comparaciones flotantes no son pruebas."
 }
