@@ -237,10 +237,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogStartHere => 'Start here';
 
   @override
+  String get catalogRecent => 'Recent';
+
+  @override
+  String get catalogAllDimensions => 'All dimensions';
+
+  @override
+  String get catalogSearchByNameFormulaOrFamily =>
+      'Search by name, formula or family';
+
+  @override
+  String get catalogNameFormulaOrFamily => 'Name, formula or family';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override
   String get catalogSearchEmpty => 'No fractals match your search.';
+
+  @override
+  String get catalogApproximatePreview =>
+      'Approximate preview; reduced quality';
 
   @override
   String get catalogMathDetails => 'Formula and limits';
@@ -2712,6 +2729,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get palettePreviewUnavailable => 'Palette preview unavailable';
+
+  @override
+  String get mathStartingConfiguration => 'Starting configuration';
 
   @override
   String get mathCurrentRule => 'Current rule / formula';

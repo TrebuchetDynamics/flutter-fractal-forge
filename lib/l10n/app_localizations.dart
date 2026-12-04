@@ -500,6 +500,30 @@ abstract class AppLocalizations {
   /// **'Start here'**
   String get catalogStartHere;
 
+  /// No description provided for @catalogRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get catalogRecent;
+
+  /// No description provided for @catalogAllDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'All dimensions'**
+  String get catalogAllDimensions;
+
+  /// No description provided for @catalogSearchByNameFormulaOrFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, formula or family'**
+  String get catalogSearchByNameFormulaOrFamily;
+
+  /// No description provided for @catalogNameFormulaOrFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, formula or family'**
+  String get catalogNameFormulaOrFamily;
+
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:
@@ -511,6 +535,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No fractals match your search.'**
   String get catalogSearchEmpty;
+
+  /// No description provided for @catalogApproximatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate preview; reduced quality'**
+  String get catalogApproximatePreview;
 
   /// No description provided for @catalogMathDetails.
   ///
@@ -5048,6 +5078,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Palette preview unavailable'**
   String get palettePreviewUnavailable;
+
+  /// No description provided for @mathStartingConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting configuration'**
+  String get mathStartingConfiguration;
 
   /// No description provided for @mathCurrentRule.
   ///

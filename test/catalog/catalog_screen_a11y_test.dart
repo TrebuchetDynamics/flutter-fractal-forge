@@ -18,7 +18,7 @@ Future<void> _pumpCatalog(
   WidgetTester tester, {
   double textScale = 1.0,
   Size? size,
-  Locale locale = const Locale('en'),
+  Locale? locale = const Locale('en'),
   String query = '',
   double keyboardInset = 0,
   ThemeData? theme,
@@ -100,6 +100,14 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       handle.dispose();
+    });
+
+    testWidgets('search hint is shown in Spanish', (tester) async {
+      await _pumpCatalog(tester, locale: const Locale('es'));
+      await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nombre, fórmula o familia'), findsOneWidget);
     });
 
     // The repo's layout sweep in test/layout covers 375/428/768 at up to 2.0x.
@@ -350,6 +358,28 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets(
+        'open formula details update the preview warning on locale change',
+        (tester) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = [const Locale('en')];
+      addTearDown(dispatcher.clearLocalesTestValue);
+      await _pumpCatalog(tester, locale: null, query: 'Anti-Buddhabrot');
+
+      final details =
+          find.byKey(const Key('catalogMathDetails_core.anti_buddhabrot'));
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Approximate preview; reduced quality'), findsOneWidget);
+      dispatcher.localesTestValue = [const Locale('es')];
+      await tester.pumpAndSettle();
+      expect(find.text('Vista previa aproximada; calidad reducida'),
+          findsOneWidget);
+    });
 
     testWidgets('card labels localize', (tester) async {
       final handle = tester.ensureSemantics();

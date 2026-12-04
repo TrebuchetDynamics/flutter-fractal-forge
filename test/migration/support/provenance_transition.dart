@@ -315,6 +315,7 @@ void validateProvenanceStage(Map stage) {
 void verifySourceStages(String id, Map before, Map current,
     {List<Map>? stages, List<MaintenanceStage> policies = maintenanceStages}) {
   final selected = stages ?? [...readProvenanceStages(), ...readVisualStages()];
+  // Source-only successors registered in maintenanceStages use the visual chain.
   final maintenanceTasks = {for (final policy in policies) policy.task};
   final visual = selected
       .where((s) =>
