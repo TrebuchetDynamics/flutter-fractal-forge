@@ -77,7 +77,7 @@ void main() {
       await pumpSheet(tester, points: 4);
       final root = semanticsRoot(tester);
 
-      expect(operableControlNames(root), contains('Set A'),
+      expect(operableControlNames(root), contains('Update A'),
           reason: 'the sheet never rendered, so the rest would pass vacuously');
       expect(findUnnamedControls(root).map((c) => '$c').toList(), isEmpty);
       expect(findStackedStops(root), isEmpty);
@@ -326,7 +326,7 @@ void main() {
       expect(add.onPressed, isNull);
       expect(
           tester
-              .widget<OutlinedButton>(
+              .widget<IconButton>(
                   find.byKey(const ValueKey('looperSetAButton')))
               .onPressed,
           isNotNull);
@@ -366,14 +366,25 @@ void main() {
     }
 
     testWidgets('its copy localizes', (tester) async {
-      await pumpSheet(tester, locale: const Locale('es'), points: 4);
+      await pumpSheet(tester, locale: const Locale('es'));
+      expect(find.text('Fijar A'), findsOneWidget);
+      expect(find.text('Fijar B'), findsOneWidget);
+      expect(find.text('Set A'), findsNothing);
+      for (var i = 0; i < 4; i++) {
+        looper.addPointFromCurrent();
+      }
+      await tester.pump();
 
       expect(find.text('Bucle de cámara'), findsOneWidget);
-      expect(find.text('Fijar A'), findsOneWidget);
+      expect(find.byTooltip('Actualizar A'), findsOneWidget);
       expect(find.text('Duración'), findsOneWidget);
       expect(find.text('Exportar GIF'), findsOneWidget);
       expect(find.text('Previsualizar'), findsOneWidget);
-      expect(find.text('Actualizar C'), findsOneWidget);
+      expect(find.text('Añadir punto aleatorio'), findsOneWidget);
+      expect(find.byTooltip('Actualizar C'), findsOneWidget);
+      expect(find.byTooltip('Eliminar el fotograma clave D'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^x\s.* · y\s.* · .*×$')),
+          findsNWidgets(4));
       expect(
         find.text(
           '4 fotogramas clave listos. Previsualiza el bucle o expórtalo.',
@@ -383,14 +394,14 @@ void main() {
 
       for (final english in const [
         'Camera looper',
-        'Set A',
         'Duration',
         'Export GIF',
         'Preview',
-        'Update C',
+        'Add random point',
       ]) {
         expect(find.text(english), findsNothing, reason: english);
       }
+      expect(find.byTooltip('Update C'), findsNothing);
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/controllers/params/fractal_param_randomizer.dart';
 import 'package:flutter_fractals/core/controllers/params/fractal_param_value_normalizer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'looper_camera_sampler.dart';
@@ -289,10 +290,23 @@ class LooperController extends ChangeNotifier {
         _points.length, _points.last, random ?? math.Random());
   }
 
+  /// Mirrors `FractalController.randomizeParams`, which keeps the chosen
+  /// colors. Kept here because that controller's file is pinned by the
+  /// migration provenance oracles.
+  static const _keepOnRandomize = {'colorScheme', 'colorCycleSpeed'};
+
   bool _commitRandomPoint(int index, LooperPoint anchor, math.Random random) {
-    final sampled = sampleLooperCamera(
-        module: controller.module, anchor: anchor.view, random: random);
+    final module = controller.module;
+    final sampled =
+        sampleLooperCamera(module: module, anchor: anchor.view, random: random);
     if (sampled == null) return false;
+    // Same parameter randomization as a quick press on Edit.
+    final params = {
+      for (final param in module.parameters)
+        param.id: _keepOnRandomize.contains(param.id)
+            ? (anchor.params[param.id] ?? param.defaultValue)
+            : randomFractalParamValue(param, random),
+    };
     final before = anchor.pose;
     final after = LooperPose.fromView(sampled);
     if (before.x == after.x &&
@@ -300,11 +314,12 @@ class LooperController extends ChangeNotifier {
         before.z == after.z &&
         before.rotationX == after.rotationX &&
         before.rotationY == after.rotationY &&
-        before.rotationZ == after.rotationZ) return false;
+        before.rotationZ == after.rotationZ &&
+        mapEquals(params, anchor.params)) return false;
 
     // Commit once. Rejected/no-change samples never stop an active preview.
     _stopPreviewForEdit();
-    final point = LooperPoint(view: sampled, params: anchor.params);
+    final point = LooperPoint(view: sampled, params: params);
     if (index == _points.length) {
       _points.add(point);
     } else {

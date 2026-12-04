@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_fractals/core/controllers/params/fractal_param_randomizer.dart';
 import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -91,9 +92,9 @@ void main() {
     looper.play();
     expect(looper.randomizePoint(0, random: math.Random(42)), isTrue);
 
-    expect(looper.points[0].view.zoom, inInclusiveRange(0.8, 1.25));
-    expect(looper.points[0].view.pan.x.abs(), lessThanOrEqualTo(0.15));
-    expect(looper.points[0].view.pan.y.abs(), lessThanOrEqualTo(0.15));
+    expect(looper.points[0].view.zoom, inInclusiveRange(0.5, 2.0));
+    expect(looper.points[0].view.pan.x.abs(), lessThanOrEqualTo(0.5));
+    expect(looper.points[0].view.pan.y.abs(), lessThanOrEqualTo(0.5));
     expect(looper.points[1], same(priorB));
     expect(looper.points[2], same(priorC));
     expect(fractal.view.pan.x, 2);
@@ -101,15 +102,18 @@ void main() {
     expect(looper.points[0].view.zoom, isNot(1));
     expect(looper.isPlaying, isFalse);
     expect(looper.duration, duration);
-    expect(looper.points[0].params, originalParams);
+    // Parameters randomize like a quick press on Edit, which keeps colors.
+    expect(looper.points[0].params, isNot(originalParams));
+    expect(
+        looper.points[0].params['colorScheme'], originalParams['colorScheme']);
     expect(frozen.points[0].view.zoom, 1);
+    expect(frozen.points[0].params, originalParams);
 
     looper.dispose();
     fractal.dispose();
   });
 
-  test('seeded 3D randomization preserves pan and roll within angle bounds',
-      () {
+  test('seeded 3D randomization moves pan and tilt, and preserves roll', () {
     final registry = ModuleRegistry();
     final fractal = FractalController(registry);
     fractal.selectModule(registry.byId('mandelbulb'), animate: false);
@@ -123,14 +127,14 @@ void main() {
     expect(looper.randomizePoint(0, random: math.Random(19)), isTrue);
 
     final randomized = looper.points.single.view;
-    expect(randomized.pan.x, 0.4);
-    expect(randomized.pan.y, -0.3);
+    expect(randomized.pan.x, isNot(0.4));
+    expect(randomized.pan.y, isNot(-0.3));
+    expect((randomized.pan.x - 0.4).abs(), lessThanOrEqualTo(0.5 / 3));
+    expect((randomized.pan.y + 0.3).abs(), lessThanOrEqualTo(0.5 / 3));
     expect(randomized.rotation.z, 0.6);
-    expect(
-        (randomized.rotation.x - 0.2).abs(), lessThanOrEqualTo(math.pi / 12));
-    expect(
-        (randomized.rotation.y + 0.4).abs(), lessThanOrEqualTo(math.pi / 12));
-    expect(randomized.zoom / 3, inInclusiveRange(0.8, 1.25));
+    expect((randomized.rotation.x - 0.2).abs(), lessThanOrEqualTo(math.pi / 6));
+    expect((randomized.rotation.y + 0.4).abs(), lessThanOrEqualTo(math.pi / 6));
+    expect(randomized.zoom / 3, inInclusiveRange(0.5, 2.0));
 
     looper.dispose();
     fractal.dispose();
@@ -210,7 +214,7 @@ void main() {
         anchor: _view(x: 0, y: 0, zoom: 1e12),
         random: _ConstantRandom(0.999999))!;
     expect(deep.zoom, 1e12);
-    expect(deep.pan.x.abs(), lessThanOrEqualTo(0.15 / 1e12));
+    expect(deep.pan.x.abs(), lessThanOrEqualTo(0.5 / 1e12));
     final seedA = sampleLooperCamera(
         module: cantor, anchor: clipped, random: math.Random(42))!;
     final seedB = sampleLooperCamera(
@@ -223,8 +227,16 @@ void main() {
       () {
     final registry = ModuleRegistry();
     final fractal = FractalController(registry);
-    fractal.selectModule(registry.byId('cantor_set'), animate: false);
+    final cantor = registry.byId('cantor_set');
+    fractal.selectModule(cantor, animate: false);
     fractal.updateView(_view(x: -3, y: -3, zoom: 0.2));
+    // Start from the parameters a constant-0 draw produces, so only a clipped
+    // camera remains and the sample is a true no-change.
+    for (final param in cantor.parameters) {
+      if (param.id == 'colorScheme' || param.id == 'colorCycleSpeed') continue;
+      fractal.updateParam(
+          param.id, randomFractalParamValue(param, _ConstantRandom(0)));
+    }
     var busy = false;
     final looper =
         LooperController(controller: fractal, exportIsBusy: () => busy);
@@ -285,9 +297,9 @@ class _ConstantRandom implements math.Random {
   }
 
   @override
-  bool nextBool() => throw UnimplementedError();
+  bool nextBool() => nextDouble() >= 0.5;
   @override
-  int nextInt(int max) => throw UnimplementedError();
+  int nextInt(int max) => (nextDouble() * max).floor().clamp(0, max - 1);
 }
 
 FractalViewState _view({
