@@ -944,15 +944,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
               .descendant(
                   of: find.byType(HistorySheet), matching: find.text(titleText))
               .first
-          : state == 'palette-last-selected'
-              ? find.text(titleText)
-              : find.text(titleText).last;
-      if (state == 'palette-last-selected') {
-        final scrollable = find.descendant(
-            of: _key('palettePickerScroll'), matching: find.byType(Scrollable));
-        await tester.scrollUntilVisible(title, -400,
-            scrollable: scrollable, maxScrolls: 100);
-      }
+          : find.text(titleText).last;
       expect(title, findsOneWidget,
           reason: '$state title must exist before capture');
       await tester.ensureVisible(title);
@@ -1040,13 +1032,6 @@ Future<OverlayCaptureResult> captureOverlayRow(
         anchor = _key('paletteChoice${options.last.value}');
       }
       if (anchor != null) {
-        if (state == 'palette-last-selected') {
-          final scrollable = find.descendant(
-              of: _key('palettePickerScroll'),
-              matching: find.byType(Scrollable));
-          await tester.scrollUntilVisible(anchor, 400,
-              scrollable: scrollable, maxScrolls: 100);
-        }
         await tester.ensureVisible(anchor);
         await pumpAccessibilityTestFrames(tester);
         expect(anchor.hitTestable(), findsOneWidget,
@@ -1108,13 +1093,6 @@ Future<OverlayCaptureResult> captureOverlayRow(
       if (state == 'about-dialog')
         actions.add(('Close', _button(l10n.actionClose)));
       for (final (name, action) in actions) {
-        if (state == 'palette-last-selected' && name == 'Close') {
-          final scrollable = find.descendant(
-              of: _key('palettePickerScroll'),
-              matching: find.byType(Scrollable));
-          await tester.scrollUntilVisible(action, -400,
-              scrollable: scrollable, maxScrolls: 100);
-        }
         expect(action, findsOneWidget, reason: '$name action must exist');
         await tester.ensureVisible(action);
         await pumpAccessibilityTestFrames(tester);

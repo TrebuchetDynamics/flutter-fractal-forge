@@ -429,6 +429,13 @@ const viewerFavoritePaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const paletteStripTask = 'PALETTE-STRIP-233';
+const paletteStripPaths = [
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/shared/widgets/app_bottom_sheet.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const looperIdenticalKeyframesTask = 'LOOPER-IDENTICAL-KEYFRAMES-235';
 const looperIdenticalKeyframesPaths = [
   'lib/features/looper/looper_controller.dart',
@@ -917,6 +924,7 @@ void validateVisualStage(Map stage) {
     controlsNextParameterTask => controlsNextParameterPaths,
     shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
     viewerFavoriteTask => viewerFavoritePaths,
+    paletteStripTask => paletteStripPaths,
     looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1099,6 +1107,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == controlsNextParameterTask ||
       stage['task'] == shortLandscapeLayoutTask ||
       stage['task'] == viewerFavoriteTask ||
+      stage['task'] == paletteStripTask ||
       stage['task'] == looperIdenticalKeyframesTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

@@ -335,8 +335,10 @@ void main() {
         },
         reason: 'Palette menu at 3.0x on Size(320, 568)',
       );
-      expect(find.byType(SliverGrid), findsOneWidget);
-      expect(find.byType(CustomScrollView), findsOneWidget);
+      final strip = find.byKey(const ValueKey('palettePickerScroll'));
+      expect(strip.hitTestable(), findsOneWidget);
+      expect(tester.widget<ListView>(strip).scrollDirection, Axis.horizontal);
+      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
       await disposeAccessibilityTestWidget(tester);
     });
 
