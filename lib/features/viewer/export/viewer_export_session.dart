@@ -18,7 +18,7 @@ Uri buildViewerShareUri({
   return DeepLinkService.buildWebUri(
     moduleId: moduleId,
     params: params,
-    view: view,
+    view: view.copyWith(trajectory: controller.view.trajectory),
     transparentBackground:
         transparentBackground ?? controller.transparentBackground,
     rotationLocked: controller.rotationLocked,

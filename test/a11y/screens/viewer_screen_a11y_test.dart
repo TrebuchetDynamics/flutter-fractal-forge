@@ -79,7 +79,7 @@ void main() {
           reason: 'the toolbar never entered, so the rest of this and the '
               'guidelines above would pass vacuously');
       const toolbarNames = {
-        'viewerPreviousFractalButton': 'Previous fractal',
+        'viewerPreviousFractalButton': 'Undo',
         'viewerPlayButton': 'Start auto-explore',
         'viewerControlsButton': 'Controls',
         'viewerPaletteButton':
@@ -167,9 +167,10 @@ void main() {
             expect(target.width, greaterThanOrEqualTo(48), reason: entry.key);
             expect(target.height, greaterThanOrEqualTo(48), reason: entry.key);
             final root = semanticsRoot(tester);
+            // This harness has no HistoryProvider, so Redo is named but disabled.
             expect(
                 operableControlNames(root).where((name) => name == entry.value),
-                hasLength(1),
+                hasLength(entry.key == 'viewerRedoButton' ? 0 : 1),
                 reason: entry.key);
             expect(findUnnamedControls(root), isEmpty, reason: entry.key);
             expect(findStackedStops(root), isEmpty, reason: entry.key);
@@ -220,6 +221,7 @@ void main() {
           'viewerFourierFabOptions': 'Fourier settings',
           'viewerTextOverlayFab': 'Text overlay',
           'viewerTextOverlayFabOptions': 'Edit text overlay',
+          'viewerRedoButton': 'Redo',
           'viewerFullscreenButton': 'Fullscreen view',
           'viewerSaveShareOptions': 'Save & share',
         };
