@@ -895,7 +895,6 @@
   "kaleidoscopeMirrorWedgesDescription": "Refleja cada sector para lograr una simetría radial más nítida.",
 
   "hudPalette": "Paleta",
-  "hudPreviousFractal": "Fractal anterior",
   "hudKaleidoscope": "Kaleidoscopio",
   "hudRotation": "Rotación",
   "hudResetViewLabel": "Restablecer vista",
@@ -1037,7 +1036,8 @@
   "recursiveSineSphereRaySteps": "Límite de pasos del rayo",
   "recursiveSineSphereAnimate": "Animar fase",
   "viewerFormulaDetails": "Detalles de la fórmula",
-  "viewerBackCompact": "Atrás",
+  "viewerUndo": "Deshacer",
+  "viewerRedo": "Rehacer",
   "viewerPlayCompact": "Bucle",
   "viewerEditCompact": "Editar",
   "viewerColorCompact": "Color",

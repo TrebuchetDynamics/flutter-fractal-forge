@@ -541,6 +541,15 @@ const maintenanceStages = <MaintenanceStage>[
     ..._maintenanceHelpers,
   ]),
   MaintenanceStage('MAINTENANCE-STAGE-TABLE-251', _maintenanceHelpers),
+  MaintenanceStage(viewerUndoRedoTask, [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
@@ -562,6 +571,7 @@ const focalZoomClampPaths = [
 const _focalZoomClampDeltaHash =
     '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
 const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
+const viewerUndoRedoTask = 'VIEWER-UNDO-REDO-198';
 const catalogStartHereTask = 'CATALOG-START-HERE-203';
 const _catalogStartHerePaths = [
   'lib/features/catalog/data/catalog_repository.dart',

@@ -4650,5 +4650,54 @@ void main() {
       historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
     });
+
+    testWidgets('Redo in Tools restores the view left by Undo', (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+      final first = controller.module.id;
+      expect(historyProvider.historyCount, 1);
+
+      controller.selectModule(registry.byId('julia'), animate: false);
+      controller.updateParam('iterations', 444);
+      controller.updateView(controller.view.copyWith(
+        pan: Vector2(0.125, -0.75),
+        zoom: 12,
+        rotation: Vector3(0.1, 0.2, 0.3),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 600));
+      final second = controller.module.id;
+      final params = Map.of(controller.params);
+      final pan = Vector2.copy(controller.view.pan);
+      final zoom = controller.view.zoom;
+      final rotation = Vector3.copy(controller.view.rotation);
+      expect(second, 'julia');
+      expect(historyProvider.historyCount, 2);
+      expect(historyProvider.canGoForward, isFalse);
+
+      await tester
+          .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(controller.module.id, first);
+      expect(historyProvider.canGoForward, isTrue);
+
+      final redo = await revealMoreAction(tester, 'viewerRedoButton');
+      expect(tester.widget<FloatingActionButtonWidget>(redo).onPressed,
+          isNotNull);
+      await tester.tap(redo);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(controller.module.id, second);
+      expect(controller.params, params);
+      expect(controller.view.pan, pan);
+      expect(controller.view.zoom, zoom);
+      expect(controller.view.rotation, rotation);
+      expect(historyProvider.canGoForward, isFalse);
+      historyProvider.cancelPendingRecord();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 }
