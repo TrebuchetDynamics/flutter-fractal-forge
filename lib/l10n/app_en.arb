@@ -726,6 +726,7 @@
   "looperSubtitle": "Save camera + parameter keyframes, then preview or export a looping GIF. Max 15s.",
   "looperSetStartHint": "Move to a starting view, then set A.",
   "looperSetEndHint": "Move to the next view, then set B.",
+  "looperIdenticalKeyframes": "All keyframes are the same. Move the view or change a parameter, then set B again.",
   "looperReadyStatus": "{count} keyframes ready. Preview the loop or export it.",
   "@looperReadyStatus": {
     "placeholders": {

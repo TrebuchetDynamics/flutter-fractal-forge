@@ -1828,6 +1828,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get looperSetEndHint => 'Ve a la siguiente vista y fija B.';
 
   @override
+  String get looperIdenticalKeyframes =>
+      'Todos los fotogramas clave son iguales. Mueve la vista o cambia un parámetro y vuelve a fijar B.';
+
+  @override
   String looperReadyStatus(Object count) {
     return '$count fotogramas clave listos. Previsualiza el bucle o expórtalo.';
   }

@@ -1804,6 +1804,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get looperSetEndHint => 'Move to the next view, then set B.';
 
   @override
+  String get looperIdenticalKeyframes =>
+      'All keyframes are the same. Move the view or change a parameter, then set B again.';
+
+  @override
   String looperReadyStatus(Object count) {
     return '$count keyframes ready. Preview the loop or export it.';
   }

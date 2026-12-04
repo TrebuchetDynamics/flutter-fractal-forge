@@ -45,6 +45,13 @@ void main() {
       for (var i = 0; i < points; i++) {
         looper.addPointFromCurrent();
       }
+      // Keep pre-seeded sheets in the ready state so audits cover both actions.
+      if (points >= 2) {
+        final view = fractal.view;
+        fractal.updateZoom(view.zoom * 1.5);
+        looper.setBFromCurrent();
+        fractal.updateView(view);
+      }
       await tester.pumpWidget(MultiProvider(
         providers: [
           ChangeNotifierProvider<FractalController>.value(value: fractal),
@@ -77,8 +84,10 @@ void main() {
       await pumpSheet(tester, points: 4);
       final root = semanticsRoot(tester);
 
-      expect(operableControlNames(root), contains('Set A'),
-          reason: 'the sheet never rendered, so the rest would pass vacuously');
+      expect(operableControlNames(root),
+          containsAll(['Set A', 'Preview', 'Export GIF']),
+          reason:
+              'the audit must cover the sheet and its enabled loop actions');
       expect(findUnnamedControls(root).map((c) => '$c').toList(), isEmpty);
       expect(findStackedStops(root), isEmpty);
       expect(findUnnamedSliders(root), isEmpty);
@@ -94,19 +103,83 @@ void main() {
         findsOneWidget,
       );
 
-      looper.setAFromCurrent();
+      await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
       await tester.pump();
       expect(
         find.text('Move to the next view, then set B.'),
         findsOneWidget,
       );
+    });
 
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      testWidgets('announces identical keyframes and recovers in $locale',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpSheet(tester, locale: locale, size: const Size(411, 914));
+        final setB = find.byKey(const ValueKey('looperSetBButton'));
+        final status = find.byKey(const ValueKey('looperWorkflowStatus'));
+        final preview = find.byKey(const ValueKey('looperPreviewButton'));
+        final exportGif = find.byKey(const ValueKey('looperExportGifButton'));
+        final isEnglish = locale.languageCode == 'en';
+        final identicalHint = isEnglish
+            ? 'All keyframes are the same. Move the view or change a parameter, then set B again.'
+            : 'Todos los fotogramas clave son iguales. Mueve la vista o cambia un parámetro y vuelve a fijar B.';
+        final readyHint = isEnglish
+            ? '2 keyframes ready. Preview the loop or export it.'
+            : '2 fotogramas clave listos. Previsualiza el bucle o expórtalo.';
+
+        await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+        await tester.pump();
+        await tester.tap(setB);
+        await tester.pump();
+
+        expect(find.descendant(of: status, matching: find.text(identicalHint)),
+            findsOneWidget);
+        expect(tester.widget<Semantics>(status).properties.liveRegion, isTrue);
+        expect(tester.getSemantics(status).label, identicalHint);
+        expect(tester.widget<FilledButton>(preview).onPressed, isNull);
+        expect(tester.widget<OutlinedButton>(exportGif).onPressed, isNull);
+
+        fractal.updateZoom(1.5);
+        await tester.pump();
+        expect(tester.getSemantics(status).label, identicalHint);
+        await tester.tap(setB);
+        await tester.pump();
+
+        expect(find.descendant(of: status, matching: find.text(readyHint)),
+            findsOneWidget);
+        expect(tester.getSemantics(status).label, readyHint);
+        expect(tester.widget<FilledButton>(preview).onPressed, isNotNull);
+        expect(tester.widget<OutlinedButton>(exportGif).onPressed, isNotNull);
+
+        handle.dispose();
+        await disposeAccessibilityTestWidget(tester);
+      });
+    }
+
+    testWidgets('removing the only different keyframe stops preview',
+        (tester) async {
+      looper.setAFromCurrent();
       looper.setBFromCurrent();
+      fractal.updateZoom(1.5);
+      looper.addPointFromCurrent();
+      await pumpSheet(tester);
+
+      final preview = find.byKey(const ValueKey('looperPreviewButton'));
+      await tester.ensureVisible(preview);
+      await tester.tap(preview);
       await tester.pump();
-      expect(
-        find.text('2 keyframes ready. Preview the loop or export it.'),
-        findsOneWidget,
-      );
+      expect(looper.isPlaying, isTrue);
+
+      final remove = find.byTooltip('Remove keyframe C');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pump();
+      expect(looper.hasIdenticalKeyframes, isTrue);
+      expect(looper.isPlaying, isFalse);
+      expect(tester.widget<FilledButton>(preview).onPressed, isNull);
+
+      await disposeAccessibilityTestWidget(tester);
     });
 
     // The slider carried only its value, so it announced "6s" and never said

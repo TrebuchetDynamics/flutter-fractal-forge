@@ -3393,6 +3393,12 @@ abstract class AppLocalizations {
   /// **'Move to the next view, then set B.'**
   String get looperSetEndHint;
 
+  /// No description provided for @looperIdenticalKeyframes.
+  ///
+  /// In en, this message translates to:
+  /// **'All keyframes are the same. Move the view or change a parameter, then set B again.'**
+  String get looperIdenticalKeyframes;
+
   /// No description provided for @looperReadyStatus.
   ///
   /// In en, this message translates to:

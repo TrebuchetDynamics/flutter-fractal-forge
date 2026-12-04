@@ -391,6 +391,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == shortLandscapeLayoutTask ||
           s['task'] == viewerFavoriteTask ||
           s['task'] == paletteStripTask ||
+          s['task'] == looperIdenticalKeyframesTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
