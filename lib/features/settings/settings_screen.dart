@@ -10,6 +10,7 @@ import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_fractals/shared/widgets/app_feedback_snack_bar.dart';
 import 'package:flutter_fractals/features/settings/accessibility_settings_screen.dart';
 import 'package:flutter_fractals/features/formulas/frm_formula_screen.dart';
+import 'package:flutter_fractals/features/settings/third_party_credits.dart';
 
 /// Main settings screen with navigation to accessibility and other options.
 class SettingsScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String _appVersion = kAppVersion;
 
+  static const _appName = 'Fractal Forge';
   static final _sourceCodeUri = Uri.parse(
     'https://github.com/TrebuchetDynamics/flutter-fractal-forge',
   );
@@ -212,13 +214,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _openLicencesAndCredits(BuildContext context) async {
+    try {
+      await registerThirdPartyCredits();
+    } catch (_) {
+      if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      // Dismiss the modal so the Settings snackbar is exposed to assistive tech.
+      final messenger = ScaffoldMessenger.of(context);
+      final message = AppLocalizations.of(context)!.settingsLicencesLoadFailed;
+      Navigator.of(context).pop();
+      messenger
+          .showSnackBar(appFeedbackSnackBar(message: message, success: false));
+      return;
+    }
+    if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
+    showLicensePage(
+      context: context,
+      applicationName: _appName,
+      applicationVersion: _appVersion,
+    );
+  }
+
   void _showAboutDialog(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (context) => AppDialog(
         icon: Icons.blur_circular_rounded,
-        title: 'Fractal Forge',
+        title: _appName,
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -247,6 +271,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(l10n.settingsSourceCodeSubtitle),
                 trailing: const Icon(Icons.open_in_new_rounded),
                 onTap: () async => _openSourceCode(context),
+              ),
+              TextButton(
+                onPressed: () => _openLicencesAndCredits(context),
+                child: Text(l10n.settingsLicencesAndCredits),
               ),
             ],
           ),
