@@ -146,6 +146,7 @@ void main() {
       'NON-MODAL-LOOPER-234',
       'SHARE-LINK-LIMITS-240',
       'VIEWER-SHARE-LINKS-237',
+      'FOCAL-ZOOM-CLAMP-155',
       'MAINTENANCE-STAGE-TABLE-251',
     ];
     final tasks = _orderedVisualStages.map((s) => s['task']);

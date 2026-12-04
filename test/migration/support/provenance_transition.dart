@@ -326,6 +326,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == langtonAntTask ||
           s['task'] == langtonAntPlaybackTask ||
           s['task'] == offsetDefaultViewsTask ||
+          s['task'] == focalZoomClampTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
