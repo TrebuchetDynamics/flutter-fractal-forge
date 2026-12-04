@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
@@ -230,6 +232,35 @@ void main() {
       expect(find.byType(FractalViewerScreen), findsNothing);
       expect(find.text('Unknown fractal type: no_such_module_xyz'),
           findsOneWidget);
+    });
+
+    testWidgets('a platform link applies the linked Lorenz trajectory',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      final defaults = OrbitTrajectorySettings.defaultsFor('lorenz_2d');
+      final trajectory = defaults.copyWith(
+        seed: const OrbitPoint(-0.25, 0.75, 1),
+        stepSize: 0.02,
+      );
+      final payload = base64Url
+          .encode(utf8.encode(jsonEncode(trajectory.toJson())))
+          .replaceAll('=', '');
+      await deliverLink(tester, 'type=lorenz_2d&tr=$payload');
+
+      final viewer = find.byType(FractalViewerScreen);
+      expect(viewer, findsOneWidget);
+      final controller = tester.element(viewer).read<FractalController>();
+      expect(controller.module.id, 'lorenz_2d');
+      expect(controller.view.trajectory, trajectory);
+
+      await deliverLink(tester, 'type=lorenz_2d&tr=%%%');
+      expect(
+          tester.element(viewer).read<FractalController>(), same(controller));
+      expect(controller.view.trajectory, defaults);
     });
 
     testWidgets('a second link resets all omitted visual settings',
