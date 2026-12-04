@@ -262,7 +262,11 @@ A typical shader-backed addition should stay focused:
 4. Add a focused contract or renderer test.
 5. Run a GPU thumbnail/render audit for visual changes.
 
-The detailed steps below show where those pieces live.
+The detailed steps below show where those pieces live. Use the
+[provenance stage commands](docs/engineering/test-plan.md#check-and-append-a-source-only-maintenance-stage)
+to check for uncovered bound files and append a stage for source-only changes.
+Fractal additions may require semantic or compiled artifact evidence; the
+source-only command does not generate it.
 
 ### 1. Choose the Shader Contract
 
