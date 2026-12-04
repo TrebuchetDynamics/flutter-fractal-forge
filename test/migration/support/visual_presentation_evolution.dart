@@ -455,6 +455,12 @@ const nonModalLooperPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const shareLinkLimitsTask = 'SHARE-LINK-LIMITS-240';
+const shareLinkLimitsPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -936,6 +942,7 @@ void validateVisualStage(Map stage) {
     paletteStripTask => paletteStripPaths,
     looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
     nonModalLooperTask => nonModalLooperPaths,
+    shareLinkLimitsTask => shareLinkLimitsPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1119,7 +1126,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerFavoriteTask ||
       stage['task'] == paletteStripTask ||
       stage['task'] == looperIdenticalKeyframesTask ||
-      stage['task'] == nonModalLooperTask;
+      stage['task'] == nonModalLooperTask ||
+      stage['task'] == shareLinkLimitsTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
