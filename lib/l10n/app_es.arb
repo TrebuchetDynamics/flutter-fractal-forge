@@ -63,6 +63,11 @@
   "settingsTitle": "Ajustes",
   "catalogTitle": "Catálogo de fractales",
   "viewerBackToCatalog": "Volver al catálogo",
+  "viewerAddToFavorites": "Añadir a favoritos",
+  "viewerRemoveFromFavorites": "Quitar de favoritos",
+  "viewerAddedToFavorites": "Añadido a favoritos",
+  "viewerRemovedFromFavorites": "Quitado de favoritos",
+  "catalogFavoriteSaveFailed": "No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
   "catalogMathDetails": "Fórmula y límites",
@@ -371,6 +376,8 @@
 
   "tooltipExpand": "Expandir",
   "tooltipCollapse": "Contraer",
+  "tooltipPreviousParameter": "Parámetro anterior",
+  "tooltipNextParameter": "Parámetro siguiente",
   "errorOverlayNotReady": "Superposición no lista",
   "errorCameraNotReady": "Cámara no lista",
   "shaderLoadFailed": "Error al cargar el shader",
@@ -584,7 +591,7 @@
   "autoExploreTitle": "Auto-Explorar",
   "autoExploreSubtitle": "Descubre automáticamente áreas interesantes",
   "autoExplorePausedUserCorrection": "El piloto automático está en pausa mientras ajustas la vista.",
-  "autoExploreZoomOnlyDescription": "Modo de solo zoom. Auto-Explorar deja el desplazamiento bajo tu control.",
+  "autoExploreZoomOnlyDescription": "Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.",
   "actionResume": "Reanudar",
   "tooltipStartExplore": "Iniciar auto-exploración",
   "tooltipPauseExplore": "Pausar auto-exploración",
@@ -683,6 +690,7 @@
   "looperSubtitle": "Guarda fotogramas clave de cámara y parámetros, luego previsualiza o exporta un GIF en bucle. Máx. 15 s.",
   "looperSetStartHint": "Ve a una vista inicial y fija A.",
   "looperSetEndHint": "Ve a la siguiente vista y fija B.",
+  "looperIdenticalKeyframes": "Todos los fotogramas clave son iguales. Mueve la vista o cambia un parámetro y vuelve a fijar B.",
   "looperReadyStatus": "{count} fotogramas clave listos. Previsualiza el bucle o expórtalo.",
   "@looperReadyStatus": {
     "placeholders": {

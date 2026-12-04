@@ -456,7 +456,9 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
     final view = controller.view;
     final renderBox = context.findRenderObject() as RenderBox?;
     final size = renderBox?.size;
-    final zoom = _rubberBand(targetZoom, _kMinZoom, _kMaxZoom);
+    // Use the stored zoom for focal math; leave NaN handling to the controller.
+    final zoom =
+        targetZoom.isNaN ? targetZoom : targetZoom.clamp(_kMinZoom, _kMaxZoom);
 
     var nextPan = view.pan;
     if (size != null) {
@@ -620,8 +622,9 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         gestureFocalPoint = (currentPointers[0] + currentPointers[1]) / 2;
       }
     }
+    final targetZoom = gestureStartZoom * gestureScale;
     final newZoom =
-        _rubberBand(gestureStartZoom * gestureScale, _kMinZoom, _kMaxZoom);
+        targetZoom.isNaN ? targetZoom : targetZoom.clamp(_kMinZoom, _kMaxZoom);
 
     var nextPan = view.pan;
     var nextRotation = view.rotation;
@@ -1233,11 +1236,11 @@ mixin _GestureHandlerMixin on State<FractalRenderer> {
         ),
       ],
     ).then((value) {
-      if (value == null) return;
+      if (!mounted || value == null) return;
 
       switch (value) {
         case 'reset':
-          controller.resetView();
+          (widget.onResetView ?? controller.resetView)();
           HapticFeedback.mediumImpact();
           break;
         case 'controls':

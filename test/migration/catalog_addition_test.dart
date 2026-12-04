@@ -32,7 +32,8 @@ void _seal(Map stage) => stage['candidate_identity'] = visualHash({
     });
 
 void main() {
-  late List<Map> history;
+  late final List<Map> history;
+  late final provenance = readProvenanceStages();
   late Map addition;
   late Map<String, Map<String, Object?>> inventory;
   late String laterId;
@@ -140,9 +141,9 @@ void main() {
             ...priorDocument(name).cast<String, Object?>(),
             'source_bindings': maps[name]['after'],
           };
-      verifyBoundDocument(name, bytes, generated, visualStages: stages);
+      verifyBoundDocument(name, bytes, generated,
+          stages: provenance, visualStages: stages);
     }
-    final provenance = readProvenanceStages();
     verifySourceStages(
         'reference',
         provenance.first['binding_maps']['reference']['before'] as Map,

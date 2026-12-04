@@ -218,6 +218,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerBackToCatalog => 'Back to catalog';
 
   @override
+  String get viewerAddToFavorites => 'Add to favorites';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Remove from favorites';
+
+  @override
+  String get viewerAddedToFavorites => 'Added to favorites';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Removed from favorites';
+
+  @override
+  String get catalogFavoriteSaveFailed =>
+      'Couldn’t save the favorite change. Try again.';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override
@@ -1154,6 +1170,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipCollapse => 'Collapse';
 
   @override
+  String get tooltipPreviousParameter => 'Previous parameter';
+
+  @override
+  String get tooltipNextParameter => 'Next parameter';
+
+  @override
   String get errorOverlayNotReady => 'Overlay not ready';
 
   @override
@@ -1542,7 +1564,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoExploreZoomOnlyDescription =>
-      'Zoom-only mode. Auto Explore leaves panning in your control.';
+      'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
   String get actionResume => 'Resume';
@@ -1780,6 +1802,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get looperSetEndHint => 'Move to the next view, then set B.';
+
+  @override
+  String get looperIdenticalKeyframes =>
+      'All keyframes are the same. Move the view or change a parameter, then set B again.';
 
   @override
   String looperReadyStatus(Object count) {

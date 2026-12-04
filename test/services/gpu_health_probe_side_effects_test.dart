@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   testWidgets('GPU health probe does not mutate live controller params',
@@ -24,19 +24,11 @@ void main() {
     final originalIterations = controller.params['iterations'];
 
     await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          Provider.value(value: registry),
-          ChangeNotifierProvider.value(value: controller),
-          Provider.value(value: presetStore),
-          ChangeNotifierProvider.value(value: rendererSettings),
-        ],
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const FractalViewerScreen(),
-        ),
+      await viewerTestApp(
+        controller: controller,
+        rendererSettings: rendererSettings,
+        extraProviders: [Provider.value(value: presetStore)],
+        home: const FractalViewerScreen(),
       ),
     );
 

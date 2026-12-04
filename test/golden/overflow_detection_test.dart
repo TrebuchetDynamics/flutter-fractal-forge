@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/overflow_guard.dart';
+import '../helpers/viewer_test_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
-import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/storage/history_store.dart';
 import 'package:flutter_fractals/core/services/rendering/palette/palette_service.dart';
@@ -15,8 +15,6 @@ import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
 import 'package:flutter_fractals/core/models/export_options.dart';
-import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 
 /// Overflow detection tests.
 ///
@@ -45,36 +43,22 @@ void main() {
 
   /// Wraps [child] in a MaterialApp shell with providers, theme, and
   /// localization matching the real app.
-  Widget buildTestShell({
+  Future<Widget> buildTestShell({
     required Widget child,
     ThemeData? theme,
     double textScaleFactor = 1.0,
-  }) {
-    final registry = ModuleRegistry();
-    final controller = FractalController(registry);
-
-    return MultiProvider(
-      providers: [
-        Provider<ModuleRegistry>(create: (_) => registry),
-        Provider<PresetStore>.value(value: presetStore),
-        Provider<HistoryStore>.value(value: historyStore),
-        ChangeNotifierProvider<AccessibilityService>.value(
-          value: accessibilityService,
-        ),
-        ChangeNotifierProvider<RendererSettingsService>.value(
-          value: rendererSettingsService,
-        ),
-        ChangeNotifierProvider<FractalController>.value(value: controller),
-      ],
-      child: MediaQuery(
-        data: MediaQueryData(textScaler: TextScaler.linear(textScaleFactor)),
-        child: MaterialApp(
-          theme: theme ?? AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('en'),
-          home: Scaffold(body: child),
-        ),
+  }) async {
+    return MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(textScaleFactor)),
+      child: await viewerTestApp(
+        accessibility: accessibilityService,
+        rendererSettings: rendererSettingsService,
+        theme: theme ?? AppTheme.dark,
+        extraProviders: [
+          Provider<PresetStore>.value(value: presetStore),
+          Provider<HistoryStore>.value(value: historyStore),
+        ],
+        home: Scaffold(body: child),
       ),
     );
   }
@@ -97,7 +81,7 @@ void main() {
     // widget that is disposed before the assertion still gets reported.
     await expectNoOverflow(
       () async {
-        await tester.pumpWidget(buildTestShell(
+        await tester.pumpWidget(await buildTestShell(
           child: widget,
           theme: theme,
           textScaleFactor: textScaleFactor,

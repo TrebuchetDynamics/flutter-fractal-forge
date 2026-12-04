@@ -1312,6 +1312,63 @@ void main() {
     expect(controller.view.zoom, greaterThanOrEqualTo(1e-9));
   });
 
+  for (final startZoom in [1e12, 9.9e11]) {
+    testWidgets('Off-centre wheel keeps its focal point from $startZoom',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      controller.updateView(
+        controller.view.copyWith(pan: Vector2.zero(), zoom: startZoom),
+      );
+      await tester.pumpWidget(buildTestWidget(controller));
+      await tester.pumpAndSettle();
+
+      const offset = Offset(100, 60);
+      final n = offset / 300;
+      final center = tester.getCenter(find.byType(FractalRenderer));
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: center + offset,
+          scrollDelta: const Offset(0, -100),
+          kind: PointerDeviceKind.mouse,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final view = controller.view;
+      expect(view.zoom, 1e12);
+      expect(view.pan.x, closeTo(n.dx / startZoom - n.dx / 1e12, 1e-15));
+      expect(view.pan.y, closeTo(n.dy / startZoom - n.dy / 1e12, 1e-15));
+    });
+  }
+
+  testWidgets('Off-centre pinch-out at maximum zoom does not move pan',
+      (tester) async {
+    final controller = FractalController(ModuleRegistry());
+    controller.updateView(
+      controller.view.copyWith(pan: Vector2.zero(), zoom: 1e12),
+    );
+    await tester.pumpWidget(buildTestWidget(controller));
+    await tester.pumpAndSettle();
+
+    final renderer = find.byType(FractalRenderer);
+    final detector = tester
+        .widgetList<GestureDetector>(find.descendant(
+            of: renderer, matching: find.byType(GestureDetector)))
+        .firstWhere((widget) => widget.onScaleUpdate != null);
+    final focal = tester.getCenter(renderer) + const Offset(100, 60);
+    detector
+        .onScaleStart!(ScaleStartDetails(focalPoint: focal, pointerCount: 2));
+    detector.onScaleUpdate!(
+        ScaleUpdateDetails(focalPoint: focal, pointerCount: 2, scale: 2));
+    await tester.pump();
+
+    expect(controller.view.zoom, 1e12);
+    expect(controller.view.pan.x, closeTo(0, 1e-15));
+    expect(controller.view.pan.y, closeTo(0, 1e-15));
+    detector.onScaleEnd!(ScaleEndDetails());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Rapid dual double-tap does not stack duplicate triggers',
       (tester) async {
     TestWidgetsFlutterBinding.ensureInitialized();

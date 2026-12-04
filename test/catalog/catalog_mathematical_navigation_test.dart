@@ -6,12 +6,12 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_entry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/l10n/app_localizations_en.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 class _SubsetRegistry extends ModuleRegistry {
   _SubsetRegistry(this._modules);
@@ -71,16 +71,9 @@ void main() {
     });
     final controller = FractalController(subset);
     addTearDown(controller.dispose);
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider<ModuleRegistry>.value(value: subset),
-        ChangeNotifierProvider<FractalController>.value(value: controller)
-      ],
-      child: const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: FractalCatalogScreen()),
-      ),
+    await tester.pumpWidget(await viewerTestApp(
+      controller: controller,
+      home: const Scaffold(body: FractalCatalogScreen()),
     ));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalogSectionHeader_complex_dynamics')),
