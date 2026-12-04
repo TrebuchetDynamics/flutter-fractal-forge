@@ -135,6 +135,13 @@ void main() {
       'MIX-RANDOM-ACTIONS-200',
       'PORTRAIT-VIEW-FRAMING-202',
       'AUTO-EXPLORE-DETAIL-212',
+      'CONTROLS-NEXT-PARAMETER-236',
+      'SHORT-LANDSCAPE-LAYOUT-210',
+      'VIEWER-FAVORITE-211',
+      'PALETTE-STRIP-233',
+      'LOOPER-IDENTICAL-KEYFRAMES-235',
+      'NON-MODAL-LOOPER-234',
+      'SHARE-LINK-LIMITS-240',
       'MAINTENANCE-STAGE-TABLE-251',
     ];
     final tasks = _activeStages.map((s) => s['task']);
@@ -198,10 +205,12 @@ void main() {
         expect(before, prior['binding_maps'][entry.key]['after']);
         expect(before.keys.toSet().difference(after.keys.toSet()),
             policy.removedBindings[entry.key] ?? isEmpty);
-        expect(after.keys.toSet().difference(before.keys.toSet()),
-            policy.addedPaths[entry.key] ?? isEmpty);
+        final added = after.keys.toSet().difference(before.keys.toSet());
+        expect(added, policy.addedPaths[entry.key] ?? isEmpty);
         changed.addAll(before.keys.cast<String>().where(
             (path) => after.containsKey(path) && before[path] != after[path]));
+        // A binding addition can also be named in the path allowlist.
+        changed.addAll(added.cast<String>().where(policy.allowedPaths.contains));
       }
       expect(changed, policy.allowedPaths.toSet());
       expect(stage['semantic_deltas'], isEmpty);
@@ -209,20 +218,23 @@ void main() {
       expect(evolveVisualDocument('presets', retained('presets'), [stage]),
           retained('presets'));
 
-      const helper = 'test/migration/support/provenance_transition.dart';
-      final unrelated = (maps['presets']['after'] as Map)
+      final presets = maps['presets'] as Map;
+      final unrelated = (presets['after'] as Map)
           .keys
           .cast<String>()
-          .firstWhere((path) => !policy.allowedPaths.contains(path));
+          .where((path) => !policy.allowedPaths.contains(path))
+          .firstOrNull;
+      final unbound = policy.allowedPaths.where((path) =>
+          !(presets['before'] as Map).containsKey(path) &&
+          !(presets['after'] as Map).containsKey(path)).firstOrNull;
       for (final mutation in [
         'semantic',
         'compiled',
-        'unrelated',
-        'add-allowed',
+        if (unrelated != null) 'unrelated',
+        if (unbound != null) 'add-allowed',
         'remove',
         'unknown',
         'gap',
-        'stale',
         'identity',
       ]) {
         final bad = copy(stage);
@@ -235,16 +247,13 @@ void main() {
           case 'unrelated':
             record['after'][unrelated] = 'c' * 64;
           case 'add-allowed':
-            // The helper is allowlisted but absent in the presets map.
-            record['after'][helper] = 'c' * 64;
+            record['after'][unbound] = 'c' * 64;
           case 'remove':
             (record['after'] as Map).remove('pubspec.lock');
           case 'unknown':
             bad['task'] = 'SHADER-CACHE-RECOVERY-02';
           case 'gap':
             record['before']['pubspec.lock'] = 'c' * 64;
-          case 'stale':
-            bad['binding_maps']['physical-events']['after'][helper] = 'c' * 64;
         }
         seal(bad);
         if (mutation == 'identity') bad['candidate_identity'] = 'c' * 64;
@@ -259,6 +268,14 @@ void main() {
           }
         }, throwsStateError, reason: mutation);
       }
+      final changedMap = maps.entries.firstWhere((entry) =>
+          visualHash(entry.value['before']) != visualHash(entry.value['after']));
+      final stale = changedMap.value['before'] as Map;
+      expect(
+          () => validateVisualSourceChain(
+              changedMap.key as String, stale, stale, [stage]),
+          throwsA(isA<StateError>().having((e) => e.message, 'message',
+              'Visual presentation: stale candidate bindings ${changedMap.key}')));
     });
   }
 
@@ -681,6 +698,8 @@ void main() {
           },
           reason: entry.key as String);
       const historicalSources = {
+        'lib/features/looper/looper_controller.dart':
+            'c81f262451a645f752c6a70497679493670a208a2509789850bfc39bdc5fc5ee',
         'lib/features/viewer/fractal_viewer_screen.dart':
             '130d18a56639d9e1f65eb25a6cbdf5593ee4df8126a4df0b6992f3aadb6f1242',
         'lib/features/renderer/widgets/renderer/fractal_renderer.dart':

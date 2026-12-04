@@ -478,8 +478,59 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     ..._maintenanceHelpers,
   ]),
+  MaintenanceStage('CONTROLS-NEXT-PARAMETER-236', [
+    'lib/features/viewer/chrome/fractal_controls_hud.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('SHORT-LANDSCAPE-LAYOUT-210', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-FAVORITE-211', [
+    _catalogFavoritesStorePath,
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/overlays/viewer_hud.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ], addedPaths: {
+    'physical-events': {_catalogFavoritesStorePath},
+  }),
+  MaintenanceStage('PALETTE-STRIP-233', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/shared/widgets/app_bottom_sheet.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('LOOPER-IDENTICAL-KEYFRAMES-235', [
+    'lib/features/looper/looper_controller.dart',
+    'lib/features/looper/looper_sheet.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('NON-MODAL-LOOPER-234', [
+    'lib/features/looper/looper_sheet.dart',
+    'lib/features/viewer/dialogs/viewer_dialogs.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/shared/widgets/app_bottom_sheet.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('SHARE-LINK-LIMITS-240', [
+    'lib/core/services/platform/deep_link_codec.dart',
+    ..._maintenanceHelpers,
+  ]),
   MaintenanceStage('MAINTENANCE-STAGE-TABLE-251', _maintenanceHelpers),
 ];
+
+const _catalogFavoritesStorePath =
+    'lib/features/catalog/data/catalog_favorites_store.dart';
 
 const _historyReplayAddedPaths = {
   'lib/core/services/storage/preset_store.dart',
