@@ -11,12 +11,12 @@ import 'package:flutter_fractals/core/services/storage/renderer_settings_service
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../integration_test/helpers/ui_test_helpers.dart';
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   group('FractalCatalogScreen', () {
@@ -49,34 +49,26 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Widget buildTestWidget({
+    Future<Widget> buildTestWidget({
       Future<CatalogViewMode> Function()? viewModeLoader,
       AccessibilityService? accessibility,
       Locale locale = const Locale('en'),
     }) {
-      return MultiProvider(
-        providers: [
-          Provider.value(value: registry),
-          ChangeNotifierProvider.value(value: controller),
-          Provider.value(value: presetStore),
-          if (accessibility != null)
-            ChangeNotifierProvider.value(value: accessibility),
-          ChangeNotifierProvider.value(value: rendererSettings),
-        ],
-        child: MaterialApp(
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: FractalCatalogScreen(viewModeLoader: viewModeLoader),
-          ),
+      return viewerTestApp(
+        controller: controller,
+        accessibility: accessibility,
+        rendererSettings: rendererSettings,
+        locale: locale,
+        extraProviders: [Provider.value(value: presetStore)],
+        home: Scaffold(
+          body: FractalCatalogScreen(viewModeLoader: viewModeLoader),
         ),
       );
     }
 
     testWidgets('displays catalog modules in default grid view',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // Verify registry has all expected modules by ID.
@@ -107,7 +99,7 @@ void main() {
             portrait ? const Size(1080, 2400) : const Size(2400, 1080);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
         await showSearch(tester);
         await tester.enterText(
@@ -139,7 +131,7 @@ void main() {
     }
 
     testWidgets('defaults to all categories', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(
@@ -150,7 +142,7 @@ void main() {
 
     testWidgets('category section headers collapse their cards',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('catalogSectionGrid_complex_dynamics_0')),
@@ -165,7 +157,7 @@ void main() {
     });
 
     testWidgets('filters modules by search query', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await showSearch(tester);
@@ -180,7 +172,7 @@ void main() {
     });
 
     testWidgets('omits duplicate active category summary row', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('catalogCategoryChip_all')));
@@ -191,7 +183,7 @@ void main() {
     });
 
     testWidgets('horizontal swipe changes category selection', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('catalogCategoryChip_all')));
@@ -228,7 +220,7 @@ void main() {
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 568));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       final forward =
@@ -254,7 +246,8 @@ void main() {
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 568));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(buildTestWidget(locale: const Locale('es')));
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
       await tester.pumpAndSettle();
       expect(
           tester.getSize(find.byKey(const Key('catalogDimensionMenu'))).width,
@@ -275,7 +268,7 @@ void main() {
 
     testWidgets('offers dimension filters independently of families',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
@@ -298,7 +291,8 @@ void main() {
         tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(disableAnimations: source == 'system');
         await accessibility.setReducedMotion(source == 'app');
-        await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+        await tester
+            .pumpWidget(await buildTestWidget(accessibility: accessibility));
         await tester.pumpAndSettle();
         await showSearch(tester);
         await tester.enterText(
@@ -337,7 +331,7 @@ void main() {
       // not stubbed, so clearClient does not reset binding.focusedEditable.
       tester.testTextInput.unregister();
       addTearDown(tester.testTextInput.register);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       await enterCatalogSearch(tester, 'Mandelbrot');
       await tester.tap(moduleCard('mandelbrot'));
@@ -361,7 +355,7 @@ void main() {
       controller.selectModule(module, animate: false);
       controller.updateParam('juliaCReal', 0.5);
       controller.updateParam('iterations', 99);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       await tester.enterText(
           find.byKey(const Key('catalogSearchField')), 'core.julia');
@@ -384,7 +378,7 @@ void main() {
           'catalog_browse_query': 'core.mandelbrot',
           'catalog_view_mode': mode.index,
         });
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
         final button = find.byKey(const Key('catalogFavorite_core.mandelbrot'));
         final icon = find.descendant(of: button, matching: find.byType(Icon));
@@ -414,7 +408,8 @@ void main() {
         final accessibility = await AccessibilityService.create();
         await accessibility.setReducedMotion(reducedMotion);
         addTearDown(accessibility.dispose);
-        await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+        await tester
+            .pumpWidget(await buildTestWidget(accessibility: accessibility));
         await tester.pumpAndSettle();
         final originalModule = controller.module;
         final details =
@@ -452,14 +447,14 @@ void main() {
     }
 
     testWidgets('has scroll view for scrolling', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.byType(CustomScrollView), findsOneWidget);
     });
 
     testWidgets('has search icon', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(
@@ -471,7 +466,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       final box = tester.renderObject<RenderBox>(visibleModuleCards().first);
@@ -482,7 +477,7 @@ void main() {
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final favorites = find.byWidgetPredicate((widget) =>
           widget.key is ValueKey<String> &&
@@ -513,7 +508,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(Align(
         alignment: Alignment.topLeft,
-        child: SizedBox(width: 390, child: buildTestWidget()),
+        child: SizedBox(width: 390, child: await buildTestWidget()),
       ));
       await tester.pumpAndSettle();
       final cards = visibleModuleCards();
@@ -527,7 +522,7 @@ void main() {
     });
 
     testWidgets('renders list tiles for modules (smoke)', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // At least one lazily-built module card should render in the viewport.
@@ -536,7 +531,7 @@ void main() {
 
     testWidgets('search miss shows empty state and clear restores results',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await showSearch(tester);
@@ -566,7 +561,7 @@ void main() {
       rendererSettings =
           RendererSettingsService(await SharedPreferences.getInstance());
 
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // In list mode, toggle button should show "switch to miniatures" icon.
@@ -580,7 +575,7 @@ void main() {
         (tester) async {
       final loadedMode = Completer<CatalogViewMode>();
 
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
         viewModeLoader: () => loadedMode.future,
       ));
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
@@ -602,7 +597,7 @@ void main() {
       rendererSettings =
           RendererSettingsService(await SharedPreferences.getInstance());
 
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -611,7 +606,7 @@ void main() {
 
     testWidgets('view toggle switches to list mode and persists preference',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // Starts in grid mode, so icon indicates switch-to-list.
@@ -633,16 +628,33 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(buildTestWidget());
+      final badge = find.text('Preview approximate');
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
+      // Seed the catalog session with no exact thumbnails so these cards
+      // deterministically use the fallback as each view is built.
+      CatalogRuntimeThumbnailCache.setManifestForTesting(const <String>{});
 
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
+      expect(badge, findsWidgets); // List
+
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
+      expect(badge, findsNothing);
 
-      final cards = visibleModuleCards();
+      const approximationMessage = 'Approximate preview; reduced quality';
+      final cards = visibleModuleCards().hitTestable();
       expect(cards, findsAtLeastNWidgets(5));
+      for (final card in cards.evaluate()) {
+        final tooltip = find.descendant(
+          of: find.byKey(card.widget.key!),
+          matching: find.byTooltip(approximationMessage),
+        );
+        expect(tooltip, findsOneWidget);
+        expect(tester.semantics.find(tooltip).getSemanticsData().tooltip,
+            approximationMessage);
+      }
       final firstRowY = tester.getTopLeft(cards.at(0)).dy;
       for (var i = 1; i < 4; i++) {
         expect(tester.getTopLeft(cards.at(i)).dy, firstRowY);
@@ -652,6 +664,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(
           prefs.getInt('catalog_view_mode'), CatalogViewMode.miniatures.index);
+
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+      expect(badge, findsWidgets); // Grid
     });
   });
 }

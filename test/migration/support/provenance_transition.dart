@@ -386,6 +386,17 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == viewerQuickSaveTask ||
           s['task'] == mixRandomActionsTask ||
           s['task'] == portraitViewFramingTask ||
+          s['task'] == autoExploreDetailTask ||
+          s['task'] == controlsNextParameterTask ||
+          s['task'] == shortLandscapeLayoutTask ||
+          s['task'] == viewerFavoriteTask ||
+          s['task'] == paletteStripTask ||
+          s['task'] == looperIdenticalKeyframesTask ||
+          s['task'] == nonModalLooperTask ||
+          s['task'] == shareLinkLimitsTask ||
+          s['task'] == viewerShareLinksTask ||
+          s['task'] == focalZoomClampTask ||
+          s['task'] == licencesAndCreditsTask ||
           s['task'] == catalogDefaultFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

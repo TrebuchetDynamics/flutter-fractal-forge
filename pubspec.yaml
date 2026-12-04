@@ -60,6 +60,7 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - THIRD_PARTY_NOTICES.md
     - assets/icon/
     # Frozen M0 inputs/images consumed by the native bootstrap evidence fixture.
     - migration/baseline/reference-renders/manifest.json

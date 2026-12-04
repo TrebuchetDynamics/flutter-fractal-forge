@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -19,11 +21,33 @@ import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../a11y/shared/main_app_a11y_harness.dart';
 
 TestDefaultBinaryMessenger get testerMessenger =>
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+class _RejectFirstFavoriteWrite extends InMemorySharedPreferencesStore {
+  _RejectFirstFavoriteWrite() : super.empty();
+
+  bool _reject = true;
+  Completer<void>? pendingRecentWrite;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key == 'flutter.catalog_favorite_ids' && _reject) {
+      _reject = false;
+      return false;
+    }
+    final pending = pendingRecentWrite;
+    if (key == 'flutter.catalog_recent_ids' && pending != null) {
+      await pending.future;
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
 
 class _DocumentsPathProvider extends PathProviderPlatform {
   _DocumentsPathProvider(this.path);
@@ -130,6 +154,130 @@ void main() {
           skipSplash: true,
           locale: const Locale('en'),
         );
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'Home search reveals the hidden landscape catalog filters at ${scale}x',
+          (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await harness.accessibilityService.setLargeTargets(scale > 1);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(914, 411);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+        final catalog = find.byKey(const Key('catalogCategorySwipeArea'));
+        final header = tester.renderObject<RenderSliver>(
+            find.byKey(const Key('catalogPinnedFilterBar')));
+        final scroll = find.descendant(
+            of: catalog, matching: find.byType(CustomScrollView));
+        final toggle = find.byKey(const Key('catalogSearchToggleButton'));
+        final search = find.byKey(const Key('catalogSearchField'));
+        Future<void> hideFilters() async {
+          await tester.drag(scroll, const Offset(0, -600));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+
+        await hideFilters();
+        expect(tester.getTopLeft(catalog).dy + header.geometry!.paintExtent,
+            lessThan(82.2));
+
+        Future<void> revealSearch() async {
+          await tester.tap(toggle);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(search.hitTestable(), findsOneWidget);
+          expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+        }
+
+        await revealSearch();
+        final focus = tester.widget<TextField>(search).focusNode!;
+        await hideFilters();
+        expect(search.hitTestable(), findsNothing);
+        expect(focus.hasFocus, isTrue);
+        await revealSearch();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a platform link opens a renamed module by its legacy id',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      await deliverLink(tester, 'type=neta_order16&zoom=2');
+
+      final viewer = find.byType(FractalViewerScreen);
+      expect(viewer, findsOneWidget);
+      final controller = tester.element(viewer).read<FractalController>();
+      expect(controller.module.id, 'ostrowski_squared_16');
+      expect(controller.view.zoom, 2);
+    });
+
+    testWidgets('a platform link refuses an unknown module id', (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      await deliverLink(tester, 'type=no_such_module_xyz');
+
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      expect(find.text('Unknown fractal type: no_such_module_xyz'),
+          findsOneWidget);
+    });
+
+    testWidgets('a second link resets all omitted visual settings',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      await deliverLink(
+        tester,
+        'type=mandelbrot&transparent=true&rotationLocked=true'
+        '&glowEnabled=true&glowSigma=1.5&glowIntensity=0.5'
+        '&fluidModeEnabled=true&fluidStrength=1.4'
+        '&kaleidoscopeEnabled=true&kaleidoscopeSectors=12'
+        '&kaleidoscopeMirror=false&kaleidoscopeRotation=0.25'
+        '&kaleidoscopeMirrorMode=2',
+      );
+      final viewer = find.byType(FractalViewerScreen);
+      final controller = tester.element(viewer).read<FractalController>();
+      expect(controller.transparentBackground, isTrue);
+      expect(controller.rotationLocked, isTrue);
+      expect(controller.glowEnabled, isTrue);
+      expect(controller.glowSigma, 1.5);
+      expect(controller.glowIntensity, 0.5);
+      expect(controller.fluidModeEnabled, isTrue);
+      expect(controller.fluidStrength, 1.4);
+      expect(controller.kaleidoscopeEnabled, isTrue);
+      expect(controller.kaleidoscopeSectors, 12);
+      expect(controller.kaleidoscopeMirror, isFalse);
+      expect(controller.kaleidoscopeRotation, 0.25);
+      expect(controller.kaleidoscopeMirrorMode, 2);
+
+      await deliverLink(tester, 't=mandelbrot');
+      expect(
+          tester.element(viewer).read<FractalController>(), same(controller));
+      expect(controller.glowEnabled, isFalse);
+      expect(controller.transparentBackground, isFalse);
+      expect(controller.rotationLocked, isFalse);
+      expect(controller.glowSigma, 1.0);
+      expect(controller.glowIntensity, 0.35);
+      expect(controller.fluidModeEnabled, isFalse);
+      expect(controller.fluidStrength, 1.0);
+      expect(controller.kaleidoscopeEnabled, isFalse);
+      expect(controller.kaleidoscopeSectors, 8);
+      expect(controller.kaleidoscopeMirror, isTrue);
+      expect(controller.kaleidoscopeRotation, 0.0);
+      expect(controller.kaleidoscopeMirrorMode, 0);
+    });
 
     testWidgets('repeated platform links reuse the Home-owned viewer',
         (tester) async {
@@ -357,6 +505,22 @@ void main() {
           expect(controller.view.zoom, 7);
         });
       }
+
+      testWidgets('silently ignores an oversized startup address',
+          (tester) async {
+        final links = await platformLinks();
+        final store = await ViewerSessionStore.create();
+        DeepLinkService.debugInitialBrowserUri = Uri.parse(
+            'https://preview.example/?type=julia&zoom=7&unused=${'a' * 4097}');
+        addTearDown(() => DeepLinkService.debugInitialBrowserUri = null);
+        await tester.pumpWidget(linkedApp(links, store));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FractalCatalogScreen), findsOneWidget);
+        expect(find.byType(FractalViewerScreen, skipOffstage: false),
+            findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+      });
 
       testWidgets('opens directly without an unconfirmed render',
           (tester) async {
@@ -781,6 +945,195 @@ void main() {
       expect(
           find.byKey(const Key('catalogSearchToggleButton')), findsOneWidget);
     });
+
+    final mandelbrotCard =
+        find.byKey(const Key('catalogModuleCard_core.mandelbrot'));
+    final catalogStar =
+        find.byKey(const Key('catalogFavorite_core.mandelbrot'));
+    final favoritesChip =
+        find.byKey(const Key('catalogCategoryChip_favorites'));
+    final viewerStar = find.byKey(const Key('viewerFavoriteButton'));
+    final viewerBack = find.byKey(const Key('viewerBackToCatalogButton'));
+
+    Future<void> searchMandelbrot(WidgetTester tester) async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Mandelbrot');
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      tester.testTextInput.hide();
+    }
+
+    Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    void expectViewerStar(WidgetTester tester, String label, bool favorite) {
+      expect(find.byTooltip(label), findsOneWidget);
+      final named = find.semantics.byLabel(label);
+      expect(named, findsOne);
+      final data = named.evaluate().single.getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      expect(data.flagsCollection.isToggled,
+          favorite ? Tristate.isTrue : Tristate.isFalse);
+    }
+
+    testWidgets('viewer favorites update the live catalog and persist',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      final prefs = await SharedPreferences.getInstance();
+      const prefKey = 'catalog_favorite_ids';
+      await tester.pumpWidget(buildTestWidget());
+      await searchMandelbrot(tester);
+      expect(tester.getSemantics(favoritesChip).label,
+          contains('Favorites filter, 0 fractals'));
+
+      await tapAndSettle(tester, mandelbrotCard);
+      expectViewerStar(tester, 'Add to favorites', false);
+      await tapAndSettle(tester, viewerStar);
+      expectViewerStar(tester, 'Remove from favorites', true);
+      expect(find.text('Added to favorites'), findsOneWidget);
+      expect(tester.takeAnnouncements(),
+          contains(isAccessibilityAnnouncement('Added to favorites')));
+      expect(prefs.getStringList(prefKey), ['core.mandelbrot']);
+
+      await tapAndSettle(tester, viewerBack);
+      expect(tester.widget<IconButton>(catalogStar).tooltip,
+          'Remove from favorites');
+      expect(tester.getSemantics(favoritesChip).label,
+          contains('Favorites filter, 1 fractals'));
+
+      await tapAndSettle(tester, favoritesChip);
+      await tapAndSettle(tester, mandelbrotCard);
+      await tapAndSettle(tester, viewerStar);
+      expectViewerStar(tester, 'Add to favorites', false);
+      expect(find.text('Removed from favorites'), findsOneWidget);
+      expect(tester.takeAnnouncements(),
+          contains(isAccessibilityAnnouncement('Removed from favorites')));
+      expect(prefs.getStringList(prefKey), isEmpty);
+
+      await tapAndSettle(tester, viewerBack);
+      expect(tester.getSemantics(favoritesChip).label,
+          contains('Favorites filter, selected, 0 fractals'));
+      expect(mandelbrotCard, findsNothing);
+      await tapAndSettle(
+          tester, find.byKey(const Key('catalogCollectionChip_explore')));
+      expect(
+          tester.widget<IconButton>(catalogStar).tooltip, 'Add to favorites');
+      semantics.dispose();
+    });
+
+    testWidgets(
+        'viewer keeps the star unchanged when saving fails and can retry',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      final previous = SharedPreferencesStorePlatform.instance;
+      final preferences = _RejectFirstFavoriteWrite();
+      SharedPreferencesStorePlatform.instance = preferences;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = previous);
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(buildTestWidget());
+      await searchMandelbrot(tester);
+      await tapAndSettle(tester, mandelbrotCard);
+
+      // A concurrent preference write is visible in the legacy API's cache
+      // before the platform commits it. Favorite failure must not reset it.
+      const recentKey = 'catalog_recent_ids';
+      const recents = ['core.julia', 'core.mandelbrot'];
+      final releaseRecentWrite = Completer<void>();
+      preferences.pendingRecentWrite = releaseRecentWrite;
+      addTearDown(() {
+        if (!releaseRecentWrite.isCompleted) releaseRecentWrite.complete();
+      });
+      final recentWrite = prefs.setStringList(recentKey, recents);
+      await tapAndSettle(tester, viewerStar);
+
+      const failure = 'Couldn’t save the favorite change. Try again.';
+      expectViewerStar(tester, 'Add to favorites', false);
+      expect(find.text(failure), findsOneWidget);
+      expect(tester.takeAnnouncements(),
+          contains(isAccessibilityAnnouncement(failure)));
+      expect(find.text('Added to favorites'), findsNothing);
+      expect(prefs.getStringList('catalog_favorite_ids'), isNull);
+      expect(await preferences.getAll(),
+          isNot(contains('flutter.catalog_favorite_ids')));
+      expect(prefs.getStringList(recentKey), recents);
+      releaseRecentWrite.complete();
+      expect(await recentWrite, isTrue);
+
+      await tapAndSettle(tester, viewerStar);
+      expectViewerStar(tester, 'Remove from favorites', true);
+      expect(find.text('Added to favorites'), findsOneWidget);
+      expect((await preferences.getAll())['flutter.catalog_favorite_ids'],
+          ['core.mandelbrot']);
+      semantics.dispose();
+    });
+
+    testWidgets('viewer reflects catalog favorite and tracks the active module',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(buildTestWidget());
+      await searchMandelbrot(tester);
+      await tapAndSettle(tester, catalogStar);
+      await tapAndSettle(tester, mandelbrotCard);
+      expectViewerStar(tester, 'Remove from favorites', true);
+
+      final controller = tester
+          .element(find.byType(FractalViewerScreen))
+          .read<FractalController>();
+      controller.selectModule(controller.registry.byId('julia'),
+          animate: false);
+      await tester.pumpAndSettle();
+      expectViewerStar(tester, 'Add to favorites', false);
+      controller.selectModule(controller.registry.byId('mandelbrot'),
+          animate: false);
+      await tester.pumpAndSettle();
+      expectViewerStar(tester, 'Remove from favorites', true);
+      semantics.dispose();
+    });
+
+    for (final (size, scale, locale, label) in const [
+      (Size(390, 844), 2.0, Locale('en'), 'Add to favorites'),
+      (Size(320, 568), 2.0, Locale('es'), 'Añadir a favoritos'),
+    ]) {
+      testWidgets('viewer favorite is accessible at $size and ${scale}x',
+          (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(FlutterFractalsApp(
+          presetStore: harness.presetStore,
+          accessibilityService: harness.accessibilityService,
+          rendererSettingsService: harness.rendererSettingsService,
+          locale: locale,
+          skipSplash: true,
+        ));
+        await searchMandelbrot(tester);
+        await tapAndSettle(tester, mandelbrotCard);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+
+        void checkTarget(double minimumSize) {
+          expectViewerStar(tester, label, false);
+          expect(viewerStar.hitTestable(), findsOneWidget);
+          final button = tester.getRect(viewerStar);
+          expect(button.size.shortestSide, greaterThanOrEqualTo(minimumSize));
+          expect(button.overlaps(tester.getRect(viewerBack)), isFalse);
+          expect(
+              button.overlaps(
+                  tester.getRect(find.byKey(const Key('viewerTitleChip')))),
+              isFalse);
+        }
+
+        checkTarget(48);
+        await harness.accessibilityService.setLargeTargets(true);
+        await tester.pumpAndSettle();
+        checkTarget(56);
+        semantics.dispose();
+      });
+    }
 
     for (final mode in ['normal', 'controls', 'fullscreen']) {
       testWidgets('returns directly to the filtered catalog from $mode view',

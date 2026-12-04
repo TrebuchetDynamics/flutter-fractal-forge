@@ -387,6 +387,108 @@ const portraitViewFramingPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const autoExploreDetailTask = 'AUTO-EXPLORE-DETAIL-212';
+const autoExploreDetailPaths = [
+  'lib/features/auto_explore/auto_explore_controls.dart',
+  'lib/features/auto_explore/auto_explore_service.dart',
+  'lib/features/auto_explore/auto_explore_zoom_planner.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
+const controlsNextParameterPaths = [
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const shortLandscapeLayoutTask = 'SHORT-LANDSCAPE-LAYOUT-210';
+const shortLandscapeLayoutPaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerFavoriteTask = 'VIEWER-FAVORITE-211';
+const _catalogFavoritesStorePath =
+    'lib/features/catalog/data/catalog_favorites_store.dart';
+const viewerFavoritePaths = [
+  _catalogFavoritesStorePath,
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/overlays/viewer_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const paletteStripTask = 'PALETTE-STRIP-233';
+const paletteStripPaths = [
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/shared/widgets/app_bottom_sheet.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const looperIdenticalKeyframesTask = 'LOOPER-IDENTICAL-KEYFRAMES-235';
+const looperIdenticalKeyframesPaths = [
+  'lib/features/looper/looper_controller.dart',
+  'lib/features/looper/looper_sheet.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const nonModalLooperTask = 'NON-MODAL-LOOPER-234';
+const nonModalLooperPaths = [
+  'lib/features/looper/looper_sheet.dart',
+  'lib/features/viewer/dialogs/viewer_dialogs.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/shared/widgets/app_bottom_sheet.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const shareLinkLimitsTask = 'SHARE-LINK-LIMITS-240';
+const shareLinkLimitsPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerShareLinksTask = 'VIEWER-SHARE-LINKS-237';
+const viewerShareLinksPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'lib/features/viewer/export/viewer_export_actions.dart',
+  'lib/features/viewer/export/viewer_export_session.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const focalZoomClampTask = 'FOCAL-ZOOM-CLAMP-155';
+const focalZoomClampPaths = [
+  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Wheel-to-max in three physical scenarios: with zero prior pan and no
+// rotation, pan is (50, -30) / 240 * (1/10 - 1/1e12), not (50, -30) / 240 / 10.
+const _focalZoomClampDeltaHash =
+    '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
+const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
+const licencesAndCreditsPaths = [
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'pubspec.yaml',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const catalogDefaultFramingTask = 'CATALOG-DEFAULT-FRAMING-232';
 const catalogDefaultFramingPaths = [
   'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
@@ -870,6 +972,17 @@ void validateVisualStage(Map stage) {
     viewerQuickSaveTask => viewerQuickSavePaths,
     mixRandomActionsTask => mixRandomActionsPaths,
     portraitViewFramingTask => portraitViewFramingPaths,
+    autoExploreDetailTask => autoExploreDetailPaths,
+    controlsNextParameterTask => controlsNextParameterPaths,
+    shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
+    viewerFavoriteTask => viewerFavoritePaths,
+    paletteStripTask => paletteStripPaths,
+    looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
+    nonModalLooperTask => nonModalLooperPaths,
+    shareLinkLimitsTask => shareLinkLimitsPaths,
+    viewerShareLinksTask => viewerShareLinksPaths,
+    focalZoomClampTask => focalZoomClampPaths,
+    licencesAndCreditsTask => licencesAndCreditsPaths,
     catalogDefaultFramingTask => catalogDefaultFramingPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1047,8 +1160,19 @@ void validateVisualStage(Map stage) {
       stage['task'] == oneHandedZoomTask ||
       stage['task'] == viewerQuickSaveTask ||
       stage['task'] == mixRandomActionsTask ||
-      stage['task'] == portraitViewFramingTask;
+      stage['task'] == portraitViewFramingTask ||
+      stage['task'] == autoExploreDetailTask ||
+      stage['task'] == controlsNextParameterTask ||
+      stage['task'] == shortLandscapeLayoutTask ||
+      stage['task'] == viewerFavoriteTask ||
+      stage['task'] == paletteStripTask ||
+      stage['task'] == looperIdenticalKeyframesTask ||
+      stage['task'] == nonModalLooperTask ||
+      stage['task'] == shareLinkLimitsTask ||
+      stage['task'] == viewerShareLinksTask ||
+      stage['task'] == licencesAndCreditsTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
+  final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
@@ -1145,9 +1269,13 @@ void validateVisualStage(Map stage) {
           'lib/core/services/storage/preset_store.dart',
           'lib/core/services/storage/preset_storage_slot.dart',
         },
+      viewerFavoriteTask when entry.key == 'physical-events' => const {
+          _catalogFavoritesStorePath,
+        },
       _ => const <String>{},
     };
     if (maintenance ||
+        focalZoomClamp ||
         offsetDefaultViews ||
         catalogDefaultFraming ||
         antPlayback ||
@@ -1207,6 +1335,9 @@ void validateVisualStage(Map stage) {
   } else if (offsetDefaultViews) {
     visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
         'unapproved offset default view semantic deltas');
+  } else if (focalZoomClamp) {
+    visualRequire(visualHash(deltas) == _focalZoomClampDeltaHash,
+        'unapproved focal zoom clamp semantic deltas');
   } else if (catalogDefaultFraming) {
     visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
         'unapproved catalog default framing semantic deltas');
@@ -1485,11 +1616,29 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'Art galleries add only their shader registrations and bump the count');
     }
+    const noticesRegistration = '    - THIRD_PARTY_NOTICES.md\n';
+    for (final stage
+        in ordered.where((s) => s['task'] == licencesAndCreditsTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      const assets = '  assets:\n';
+      final after = before.replaceFirst(assets, '$assets$noticesRegistration');
+      visualRequire(
+          before.contains(assets) &&
+              !before.contains(noticesRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'licences and credits adds only its notices asset');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
-    // Reverse the exact spiral and gallery additions for these historical
-    // prefix checks.
-    var pubspec = File('pubspec.yaml').readAsStringSync();
+    // Reverse the notices asset and the exact spiral and gallery additions
+    // for these historical prefix checks.
+    var pubspec = File('pubspec.yaml')
+        .readAsStringSync()
+        .replaceFirst(noticesRegistration, '');
     if (pubspec.contains(galleryRegistrations)) {
       pubspec = pubspec
           .replaceFirst(galleryRegistrations, '')
@@ -1849,6 +1998,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
           stage['task'] == langtonAntTask ||
               stage['task'] == langtonAntPlaybackTask ||
               stage['task'] == offsetDefaultViewsTask ||
+              stage['task'] == focalZoomClampTask ||
               stage['task'] == catalogDefaultFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||

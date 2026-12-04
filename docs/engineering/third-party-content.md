@@ -66,11 +66,7 @@ under `docs/licenses/permissions/` and link it from the registry row.
 
 ## Credit that users can see
 
-A row in the repository is not enough for licences that require attribution
-(CC BY, MIT, BSD and others): the credit must reach the person who uses the
-app. Until the app has a "Licences and credits" page that shows the registry,
-do not merge material whose licence requires attribution to users, unless the
-owner accepts another place for the credit and the row records it.
+In the app, **Settings > About > Licences and credits** shows the registry credits alongside the software package licences.
 
 ## Add a shader from Shadertoy
 

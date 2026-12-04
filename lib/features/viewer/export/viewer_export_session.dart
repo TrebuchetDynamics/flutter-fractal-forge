@@ -1,6 +1,41 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 
 enum ViewerExportPhase { idle, sheetOpen, exporting }
+
+/// Links to the captured module, parameters and view with the viewer's effects.
+/// Image exports can override the viewer's background with the export option.
+Uri buildViewerShareUri({
+  required String moduleId,
+  required Map<String, Object> params,
+  required FractalViewState view,
+  required FractalController controller,
+  bool? transparentBackground,
+  bool readable = kIsWeb,
+}) {
+  return DeepLinkService.buildWebUri(
+    moduleId: moduleId,
+    params: params,
+    view: view,
+    transparentBackground:
+        transparentBackground ?? controller.transparentBackground,
+    rotationLocked: controller.rotationLocked,
+    glowEnabled: controller.glowEnabled,
+    glowSigma: controller.glowSigma,
+    glowIntensity: controller.glowIntensity,
+    fluidModeEnabled: controller.fluidModeEnabled,
+    fluidStrength: controller.fluidStrength,
+    kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
+    kaleidoscopeSectors: controller.kaleidoscopeSectors,
+    kaleidoscopeMirror: controller.kaleidoscopeMirror,
+    kaleidoscopeRotation: controller.kaleidoscopeRotation,
+    kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
+    includeDefaults: readable,
+    readable: readable,
+  );
+}
 
 class ViewerShareCaption {
   const ViewerShareCaption._();
@@ -14,7 +49,7 @@ class ViewerShareCaption {
 
   /// Builds the social caption attached to a shared fractal.
   ///
-  /// [shareUrl] should be a universal link (see `DeepLinkService.buildWebUri`)
+  /// [shareUrl] should be a universal link (see [buildViewerShareUri])
   /// that reopens this exact view. Including it turns every share into a
   /// tappable, reproducible "coordinate drop" instead of plain text the viewer
   /// has to re-enter by hand.

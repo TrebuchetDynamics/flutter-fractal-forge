@@ -9,6 +9,10 @@ import 'support/baseline_inventory.dart';
 import 'support/provenance_transition.dart';
 import 'support/visual_presentation_evolution.dart';
 
+final _visualStages = readVisualStages();
+final _orderedVisualStages = orderedVisualStages(_visualStages);
+final _provenanceStages = readProvenanceStages();
+
 Map copy(Map value) => jsonDecode(jsonEncode(value)) as Map;
 void seal(Map stage) => stage['candidate_identity'] = visualHash({
       for (final key in [
@@ -30,8 +34,8 @@ Map stageFor(String task) {
       task == catalogAdditionSupportTask ||
       task == androidGallerySaveTask;
   final prior = maintenance
-      ? orderedVisualStages(readVisualStages()).last['binding_maps'] as Map
-      : readProvenanceStages().last['binding_maps'] as Map;
+      ? _orderedVisualStages.last['binding_maps'] as Map
+      : _provenanceStages.last['binding_maps'] as Map;
   final stage = <String, Object?>{
     'schema': 1,
     'task': task,
@@ -137,7 +141,7 @@ void main() {
   }
 
   test('Ulam Spiral is the catalog-only successor to Langton Ant playback', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == ulamSpiralTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], langtonAntPlaybackTask);
     expect(stage['kind'], 'catalog-addition');
@@ -146,7 +150,7 @@ void main() {
   });
 
   test('Pascal/Ulam prime correction is adjacent and source-only', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final prior = stages.singleWhere((s) => s['task'] == ulamSpiralTask);
     final stage = stages.singleWhere((s) => s['task'] == pascalUlamPrimesTask);
     expect(stages[stages.indexOf(stage) - 1], prior);
@@ -171,7 +175,7 @@ void main() {
   });
 
   test('Sacks Spiral is the catalog-only successor to Pascal/Ulam primes', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == sacksSpiralTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], pascalUlamPrimesTask);
     expect(stage['kind'], 'catalog-addition');
@@ -181,7 +185,7 @@ void main() {
 
   test('Fractal art galleries are the catalog-only successor to trajectory pan',
       () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == fractalArtGalleriesTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], attractorTrajectoryPanTask);
     expect(stage['kind'], 'catalog-addition');
@@ -190,7 +194,7 @@ void main() {
   });
 
   test('Apollonian GPU hang fix is adjacent and source-only', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final prior = stages.singleWhere((s) => s['task'] == sacksSpiralTask);
     final stage = stages.singleWhere((s) => s['task'] == apollonianGpuHangTask);
     expect(stages[stages.indexOf(stage) - 1], prior);
@@ -217,7 +221,7 @@ void main() {
   });
 
   test('dead module cleanup is source-only and removes one re-export', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == deadModulesTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], keepUnreadableEntriesTask);
     expect(stage['semantic_deltas'], isEmpty);
@@ -244,7 +248,7 @@ void main() {
   });
 
   test('CPU refine fix is source-only and drops the unreached detector', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == cpuRefineAfterChangeTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], cpuFallbackFramingTask);
@@ -275,7 +279,7 @@ void main() {
   });
 
   test('offset views bind only their sources and exact preset deltas', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], webReloadCrashGuardTask);
     expect(stage['compiled_artifacts'], isEmpty);
@@ -296,10 +300,10 @@ void main() {
   });
 
   test('catalog framing binds only its sources and exact default views', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == catalogDefaultFramingTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], portraitViewFramingTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], licencesAndCreditsTask);
     expect(stage['compiled_artifacts'], isEmpty);
     final changed = <String>{};
     for (final record in (stage['binding_maps'] as Map).values) {
@@ -320,7 +324,7 @@ void main() {
   });
 
   test('fold budget is a source-only successor to the Apollonian fix', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], apollonianGpuHangTask);
@@ -337,7 +341,7 @@ void main() {
   });
 
   test('render confirmation is a source-only successor to the fold budget', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == renderConfirmFramesTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], foldRaymarchBudgetTask);
@@ -355,7 +359,7 @@ void main() {
 
   test('Lichtenberg budget is a source-only successor to render confirmation',
       () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], renderConfirmFramesTask);
@@ -374,7 +378,7 @@ void main() {
 
   test('Coral position cache is source-only and follows Lichtenberg budget',
       () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == coralGrowthPositionsTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], lichtenbergGrowthBudgetTask);
@@ -393,7 +397,7 @@ void main() {
 
   test('viewer session debounce is a source-only successor to Coral positions',
       () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == viewerSessionDebounceTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], coralGrowthPositionsTask);
@@ -411,7 +415,7 @@ void main() {
   });
 
   test('phone slider successor binds exactly HUD and provenance helpers', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == phoneSliderTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], phoneSliderTask);
@@ -463,7 +467,7 @@ void main() {
   });
 
   test('direct Edit successor binds only its exact UI and policy sources', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == directEditControlsTask);
     final historical = stages.take(stages.indexOf(stage) + 1).toList();
@@ -542,7 +546,7 @@ void main() {
 
   test('overlay targets successor binds only exact input and policy sources',
       () {
-    final allStages = orderedVisualStages(readVisualStages());
+    final allStages = _orderedVisualStages;
     final stage =
         allStages.singleWhere((s) => s['task'] == overlayHitTargetsTask);
     final stages = allStages.take(allStages.indexOf(stage) + 1).toList();
@@ -599,7 +603,7 @@ void main() {
   });
 
   test('startup deep links preserve retained oracle behavior', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == startupDeepLinksTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], startupDeepLinksTask);
@@ -647,7 +651,7 @@ void main() {
   test('CPU parameter equality only transitions bound renderer and validators',
       () {
     const renderer = 'lib/features/renderer/cpu/cpu_fractal_renderer.dart';
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == cpuRenderParamsTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], cpuRenderParamsTask);
@@ -700,7 +704,7 @@ void main() {
       'test/migration/support/provenance_transition.dart',
       'test/migration/support/visual_presentation_evolution.dart',
     };
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == stateMachineFixesTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], stateMachineFixesTask);
@@ -722,6 +726,8 @@ void main() {
           },
           reason: entry.key as String);
       const historicalSources = {
+        'lib/features/looper/looper_controller.dart':
+            'c81f262451a645f752c6a70497679493670a208a2509789850bfc39bdc5fc5ee',
         'lib/features/viewer/fractal_viewer_screen.dart':
             '130d18a56639d9e1f65eb25a6cbdf5593ee4df8126a4df0b6992f3aadb6f1242',
         'lib/features/renderer/widgets/renderer/fractal_renderer.dart':
@@ -752,7 +758,7 @@ void main() {
       'test/migration/support/provenance_transition.dart',
       'test/migration/support/visual_presentation_evolution.dart',
     };
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == catalogAdditionSupportTask);
     final prior = stages[stages.indexOf(stage) - 1];
@@ -784,10 +790,17 @@ void main() {
 
   test('changed pilot default/schema is not an unchanged historical baseline',
       () {
+    void verify(String name, String bytes, Map generated) {
+      verifyBoundDocument(name, bytes, generated,
+          stages: _provenanceStages, visualStages: _visualStages);
+      // Explicit visual stages bypass the verifier's observation export.
+      recordProvenanceObservation(name, jsonDecode(bytes) as Map, generated);
+    }
+
     final inventory = buildBaselineInventory();
     for (final name in ['presets', 'parameters']) {
       final bytes = File('migration/baseline/$name.json').readAsStringSync();
-      verifyBoundDocument(name, bytes, inventory[name]!);
+      verify(name, bytes, inventory[name]!);
       final changed = copy(inventory[name]!);
       final i = indexOf(changed, 'mandelbrot');
       final record = changed['payload']['records'][i];
@@ -798,16 +811,15 @@ void main() {
             .cast<Map>()
             .singleWhere((p) => p['id'] == 'colorScheme')['default'] = 63;
       }
-      expect(() => verifyBoundDocument(name, bytes, changed), throwsStateError);
-      expect(() => verifyBoundDocument(name, '$bytes ', inventory[name]!),
-          throwsStateError,
+      expect(() => verify(name, bytes, changed), throwsStateError);
+      expect(() => verify(name, '$bytes ', inventory[name]!), throwsStateError,
           reason: 'original bytes cannot be repinned');
     }
   });
 
   test('curated runtime evolution rejects resealed drift in every oracle', () {
     final stage =
-        readVisualStages().singleWhere((s) => s['task'] == visualDefaultsTask);
+        _visualStages.singleWhere((s) => s['task'] == visualDefaultsTask);
     for (final name in [
       'state-replay',
       'param-interpolation',
