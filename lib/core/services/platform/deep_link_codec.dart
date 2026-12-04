@@ -475,6 +475,20 @@ class DeepLinkCodec {
   static const String scheme = 'fractalforge';
   static const String host = 'view';
 
+  // Omitted visual fields are restored to these values by the viewer.
+  static const bool defaultTransparentBackground = false;
+  static const bool defaultRotationLocked = false;
+  static const bool defaultGlowEnabled = false;
+  static const double defaultGlowSigma = 1.0;
+  static const double defaultGlowIntensity = 0.35;
+  static const bool defaultFluidModeEnabled = false;
+  static const double defaultFluidStrength = 1.0;
+  static const bool defaultKaleidoscopeEnabled = false;
+  static const int defaultKaleidoscopeSectors = 8;
+  static const bool defaultKaleidoscopeMirror = true;
+  static const double defaultKaleidoscopeRotation = 0.0;
+  static const int defaultKaleidoscopeMirrorMode = 0;
+
   static const int maxLinkLength = 4096;
   static const int maxPayloadLength = 3000;
   static const int maxParameterCount = 128;
@@ -701,18 +715,18 @@ class DeepLinkCodec {
     required String moduleId,
     required Map<String, Object> params,
     required FractalViewState view,
-    bool transparentBackground = false,
-    bool rotationLocked = false,
-    bool glowEnabled = false,
-    double glowSigma = 1.0,
-    double glowIntensity = 0.35,
-    bool fluidModeEnabled = false,
-    double fluidStrength = 1.0,
-    bool kaleidoscopeEnabled = false,
-    int kaleidoscopeSectors = 8,
-    bool kaleidoscopeMirror = true,
-    double kaleidoscopeRotation = 0.0,
-    int kaleidoscopeMirrorMode = 0,
+    bool transparentBackground = defaultTransparentBackground,
+    bool rotationLocked = defaultRotationLocked,
+    bool glowEnabled = defaultGlowEnabled,
+    double glowSigma = defaultGlowSigma,
+    double glowIntensity = defaultGlowIntensity,
+    bool fluidModeEnabled = defaultFluidModeEnabled,
+    double fluidStrength = defaultFluidStrength,
+    bool kaleidoscopeEnabled = defaultKaleidoscopeEnabled,
+    int kaleidoscopeSectors = defaultKaleidoscopeSectors,
+    bool kaleidoscopeMirror = defaultKaleidoscopeMirror,
+    double kaleidoscopeRotation = defaultKaleidoscopeRotation,
+    int kaleidoscopeMirrorMode = defaultKaleidoscopeMirrorMode,
     bool includeDefaults = false,
     bool includeReadableParams = true,
   }) {
@@ -784,57 +798,75 @@ class DeepLinkCodec {
         queryParams,
         _transparentParam,
         transparentBackground,
+        defaultValue: defaultTransparentBackground,
       );
       _addNonDefaultBoolQueryParam(
         queryParams,
         _rotationLockedParam,
         rotationLocked,
+        defaultValue: defaultRotationLocked,
       );
-      _addNonDefaultBoolQueryParam(queryParams, _glowEnabledParam, glowEnabled);
+      _addNonDefaultBoolQueryParam(
+        queryParams,
+        _glowEnabledParam,
+        glowEnabled,
+        defaultValue: defaultGlowEnabled,
+      );
       _addNonDefaultBoundedDoubleQueryParam(
         queryParams,
         _glowSigmaParam,
         glowSigma,
-        defaultValue: 1.0,
+        defaultValue: defaultGlowSigma,
       );
       _addNonDefaultBoundedDoubleQueryParam(
         queryParams,
         _glowIntensityParam,
         glowIntensity,
-        defaultValue: 0.35,
+        defaultValue: defaultGlowIntensity,
       );
       _addNonDefaultBoolQueryParam(
-          queryParams, _fluidModeEnabledParam, fluidModeEnabled);
+        queryParams,
+        _fluidModeEnabledParam,
+        fluidModeEnabled,
+        defaultValue: defaultFluidModeEnabled,
+      );
       _addNonDefaultBoundedDoubleQueryParam(
-          queryParams, _fluidStrengthParam, fluidStrength,
-          defaultValue: 1.0, preservePrecision: true);
+        queryParams,
+        _fluidStrengthParam,
+        fluidStrength,
+        defaultValue: defaultFluidStrength,
+        preservePrecision: true,
+      );
       _addNonDefaultBoolQueryParam(
         queryParams,
         _kaleidoscopeEnabledParam,
         kaleidoscopeEnabled,
+        defaultValue: defaultKaleidoscopeEnabled,
       );
       _addNonDefaultBoundedIntQueryParam(
         queryParams,
         _kaleidoscopeSectorsParam,
         kaleidoscopeSectors,
-        defaultValue: 8,
+        defaultValue: defaultKaleidoscopeSectors,
       );
       _addNonDefaultBoolQueryParam(
         queryParams,
         _kaleidoscopeMirrorParam,
         kaleidoscopeMirror,
-        defaultValue: true,
+        defaultValue: defaultKaleidoscopeMirror,
       );
       _addNonDefaultBoundedDoubleQueryParam(
         queryParams,
         _kaleidoscopeRotationParam,
         kaleidoscopeRotation,
+        defaultValue: defaultKaleidoscopeRotation,
         preservePrecision: true,
       );
       _addNonDefaultBoundedIntQueryParam(
         queryParams,
         _kaleidoscopeMirrorModeParam,
         kaleidoscopeMirrorMode,
+        defaultValue: defaultKaleidoscopeMirrorMode,
       );
     }
 
@@ -951,18 +983,18 @@ class DeepLinkCodec {
     required String moduleId,
     required Map<String, Object> params,
     required FractalViewState view,
-    bool transparentBackground = false,
-    bool rotationLocked = false,
-    bool glowEnabled = false,
-    double glowSigma = 1.0,
-    double glowIntensity = 0.35,
-    bool fluidModeEnabled = false,
-    double fluidStrength = 1.0,
-    bool kaleidoscopeEnabled = false,
-    int kaleidoscopeSectors = 8,
-    bool kaleidoscopeMirror = true,
-    double kaleidoscopeRotation = 0.0,
-    int kaleidoscopeMirrorMode = 0,
+    bool transparentBackground = defaultTransparentBackground,
+    bool rotationLocked = defaultRotationLocked,
+    bool glowEnabled = defaultGlowEnabled,
+    double glowSigma = defaultGlowSigma,
+    double glowIntensity = defaultGlowIntensity,
+    bool fluidModeEnabled = defaultFluidModeEnabled,
+    double fluidStrength = defaultFluidStrength,
+    bool kaleidoscopeEnabled = defaultKaleidoscopeEnabled,
+    int kaleidoscopeSectors = defaultKaleidoscopeSectors,
+    bool kaleidoscopeMirror = defaultKaleidoscopeMirror,
+    double kaleidoscopeRotation = defaultKaleidoscopeRotation,
+    int kaleidoscopeMirrorMode = defaultKaleidoscopeMirrorMode,
     bool includeDefaults = false,
     bool readable = false,
   }) {
