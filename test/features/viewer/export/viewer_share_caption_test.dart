@@ -34,7 +34,8 @@ void main() {
         expect(query.keys, isNot(contains('z')));
         expect(query.keys, isNot(contains('glowEnabled')));
         expect(query.keys, isNot(contains('kaleidoscopeMirror')));
-        expect(query.keys, contains('p'));
+        expect(query.keys, isNot(contains('p')));
+        expect(query['p.colorScheme'], '${controller.params['colorScheme']}');
       }
     }
   });

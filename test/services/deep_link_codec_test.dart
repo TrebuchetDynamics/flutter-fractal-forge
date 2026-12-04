@@ -89,8 +89,7 @@ void main() {
       rotation: Vector3.zero(),
     );
     const camera = 'zoom=1000000000&x=-0.743643887037151&y=0.13182590420533';
-    const compactCamera =
-        'z=1000000000&x=-0.743643887037151&y=0.13182590420533';
+    const compactCamera = 'z=1e9&x=-0.743643887037151&y=0.13182590420533';
     const params = <String, Object>{
       'custom': 0.125,
       'enabled': true,
@@ -114,7 +113,8 @@ void main() {
     ]) {
       expect(
         build(moduleId: 'julia', params: params, view: view).toString(),
-        'https://fractal.trebuchetdynamics.com/view?t=julia&$compactCamera&p=$payload',
+        'https://fractal.trebuchetdynamics.com/view?t=julia&$compactCamera'
+        '&p.custom=0.125&p.enabled=true&p.label=%22blue%22',
       );
       expect(
         build(moduleId: 'julia', params: params, view: view, readable: true)

@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:vector_math/vector_math_64.dart';
 
@@ -50,7 +52,7 @@ class DeepLinkData {
   /// Julia set imaginary constant (c.y) from the public `juliaY` URL alias.
   final double? juliaY;
 
-  /// Runtime parameters from compact `p` or readable `param.*` query values.
+  /// Runtime parameters from `p.*`, readable `param.*`, or the legacy `p` payload.
   final Map<String, Object> extraParams;
 
   /// Transparent background export/rendering flag.
@@ -283,7 +285,8 @@ class _DeepLinkQuery {
     final duplicatedRecognizedKeys = uri.queryParametersAll.entries.where(
       (entry) =>
           (recognizedNames.contains(entry.key) ||
-              entry.key.startsWith('param.')) &&
+              entry.key.startsWith('param.') ||
+              entry.key.startsWith('p.')) &&
           entry.value.length > 1,
     );
     if (duplicatedRecognizedKeys.isNotEmpty) {
@@ -977,8 +980,8 @@ class DeepLinkCodec {
   /// Builds a web-compatible URL for sharing.
   ///
   /// Uses the verified web domain for universal link support.
-  /// With [readable], parameter names and typed JSON scalar values replace the
-  /// compact payload, so address-bar links can be inspected and edited.
+  /// Compact links round the camera and omit default module parameters.
+  /// With [readable], use long camera names and preserve every module parameter.
   static Uri buildWebUri({
     required String moduleId,
     required Map<String, Object> params,
@@ -1000,7 +1003,7 @@ class DeepLinkCodec {
   }) {
     final customUri = buildUri(
       moduleId: moduleId,
-      params: params,
+      params: const {},
       view: view,
       transparentBackground: transparentBackground,
       rotationLocked: rotationLocked,
@@ -1019,7 +1022,6 @@ class DeepLinkCodec {
     );
     final query = Map<String, String>.of(customUri.queryParameters);
     if (readable) {
-      query.remove(_paramsPayloadName);
       for (final (param, value) in [
         (_rotXParam, view.rotation.x),
         (_rotYParam, view.rotation.y),
@@ -1043,16 +1045,19 @@ class DeepLinkCodec {
           query['param.${entry.key}'] = jsonEncode(value);
         }
       }
+    } else {
+      _roundCompactView(query, view);
+      _addCompactModuleParams(query, moduleId, params);
     }
     return Uri(
       scheme: 'https',
       host: 'fractal.trebuchetdynamics.com',
       path: '/view',
-      queryParameters: readable ? query : _compactWebQueryParameters(query),
+      queryParameters: readable ? query : _shortenWebQueryNames(query),
     );
   }
 
-  static Map<String, String> _compactWebQueryParameters(
+  static Map<String, String> _shortenWebQueryNames(
     Map<String, String> queryParameters,
   ) {
     const aliases = {
@@ -1066,6 +1071,99 @@ class DeepLinkCodec {
       for (final entry in queryParameters.entries)
         aliases[entry.key] ?? entry.key: entry.value,
     };
+  }
+
+  static void _roundCompactView(
+    Map<String, String> query,
+    FractalViewState view,
+  ) {
+    void shorten(String name, String rounded) {
+      final original = query[name];
+      if (original != null && rounded.length < original.length) {
+        query[name] = rounded;
+      }
+    }
+
+    final zoom = double.tryParse(query['zoom'] ?? '') ?? 1.0;
+    shorten('zoom', _stripDecimalZeros(zoom.toStringAsPrecision(7)));
+    // 0.01 pixel on a 4096-pixel short edge, even at the requested zoom.
+    final decimals = math.max(0, (math.log(zoom * 409600) / math.ln10).ceil());
+    if (decimals <= 17) {
+      final pan = view.pan;
+      if (query.containsKey('x')) {
+        shorten('x', _stripDecimalZeros(pan.x.toStringAsFixed(decimals)));
+      }
+      if (query.containsKey('y')) {
+        shorten('y', _stripDecimalZeros(pan.y.toStringAsFixed(decimals)));
+      }
+    }
+    final rotation = view.rotation;
+    for (final (name, value) in [
+      ('rotX', rotation.x),
+      ('rotY', rotation.y),
+      ('rotZ', rotation.z),
+    ]) {
+      if (query.containsKey(name)) {
+        shorten(name, _stripDecimalZeros(value.toStringAsFixed(6)));
+      }
+    }
+  }
+
+  // Schema defaults are used only for encoding, never to infer a parsed type.
+  static final _modulesById = {
+    for (final module in ModuleRegistry().modules) module.id: module,
+  };
+
+  static void _addCompactModuleParams(
+    Map<String, String> query,
+    String moduleId,
+    Map<String, Object> params,
+  ) {
+    if (params.isEmpty) return;
+    final schema = _modulesById[moduleId]?.parameters;
+    final defaults = {
+      if (schema != null)
+        for (final param in schema) param.id: param.defaultValue,
+    };
+    for (final entry in params.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key))) {
+      final id = entry.key;
+      final value = entry.value;
+      final defaultValue = defaults[id];
+      final String encoded;
+      if (value is num && value.isFinite) {
+        encoded = _formatParameterNumber(value);
+        // Curated palettes may replay 0 instead of the schema's colorScheme.
+        if (id != 'colorScheme' &&
+            defaultValue is num &&
+            num.parse(encoded) ==
+                num.parse(_formatParameterNumber(defaultValue))) {
+          continue;
+        }
+      } else if (value is String || (value is bool && value != defaultValue)) {
+        // Missing strings (such as Number Walls' prime) may replay as empty.
+        encoded = jsonEncode(value);
+      } else {
+        continue;
+      }
+      query['p.$id'] = encoded;
+    }
+  }
+
+  static String _formatParameterNumber(num value) => value is int
+      ? value.toString()
+      : _stripDecimalZeros(value.toStringAsPrecision(12));
+
+  static String _stripDecimalZeros(String text) {
+    final exponentStart = text.indexOf('e');
+    var mantissa =
+        exponentStart == -1 ? text : text.substring(0, exponentStart);
+    if (mantissa.contains('.')) {
+      mantissa = mantissa.replaceFirst(RegExp(r'\.?0+$'), '');
+    }
+    if (mantissa == '-0') mantissa = '0';
+    if (exponentStart == -1) return mantissa;
+    return '$mantissa${text.substring(exponentStart).replaceFirst('+', '')}';
   }
 
   static void _addParamsPayload(
@@ -1104,12 +1202,14 @@ class DeepLinkCodec {
   static Map<String, Object> _decodeModuleParams(_DeepLinkQuery query) {
     final readable = query._params.entries.where(
         (entry) => entry.key.startsWith('param.') && entry.key.length > 6);
-    final readableCount = readable.length;
-    _checkLimit(readableCount, maxParameterCount, 'maxParameterCount');
+    final plain = query._params.entries
+        .where((entry) => entry.key.startsWith('p.') && entry.key.length > 2);
+    final plainCount = readable.length + plain.length;
+    _checkLimit(plainCount, maxParameterCount, 'maxParameterCount');
     final compact = _decodeParamsPayload(query[_paramsPayloadName]);
-    // Count both encodings before filtering values or applying overrides.
+    // Count all encodings before filtering values or applying overrides.
     _checkLimit(
-        readableCount + compact.length, maxParameterCount, 'maxParameterCount');
+        plainCount + compact.length, maxParameterCount, 'maxParameterCount');
 
     final result = <String, Object>{};
     for (final entry in compact.entries) {
@@ -1118,16 +1218,18 @@ class DeepLinkCodec {
         result[_payloadKeyAliasesReversed[entry.key] ?? entry.key] = value;
       }
     }
-    for (final entry in readable) {
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(entry.value);
-      } on FormatException {
-        // Ignore malformed values just like the legacy compact payload.
-        continue;
+    // Explicit values override the payload; the readable spelling wins ties.
+    for (final (entries, prefixLength) in [(plain, 2), (readable, 6)]) {
+      for (final entry in entries) {
+        final Object? decoded;
+        try {
+          decoded = jsonDecode(entry.value);
+        } on FormatException {
+          continue;
+        }
+        final value = _decodeParamValue(decoded);
+        if (value != null) result[entry.key.substring(prefixLength)] = value;
       }
-      final value = _decodeParamValue(decoded);
-      if (value != null) result[entry.key.substring(6)] = value;
     }
     return result;
   }

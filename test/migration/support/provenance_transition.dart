@@ -395,6 +395,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == nonModalLooperTask ||
           s['task'] == shareLinkLimitsTask ||
           s['task'] == viewerShareLinksTask ||
+          s['task'] == compactShareLinksTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
