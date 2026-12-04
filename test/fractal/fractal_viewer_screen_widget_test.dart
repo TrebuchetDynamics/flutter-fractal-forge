@@ -17,6 +17,7 @@ import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_worker.dart';
 import 'package:flutter_fractals/core/services/export/wallpaper_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
@@ -28,6 +29,7 @@ import 'package:flutter_fractals/core/services/storage/renderer_settings_service
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/features/viewer/export/viewer_export_overlay.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/features/viewer/rendering/cpu_fallback_pane.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dart';
@@ -267,6 +269,7 @@ class _ScreenSizeExportService extends ExportService {
   int exportCalls = 0;
   int shareCalls = 0;
   ExportOptions? exportOptions;
+  bool? transparentBackgroundAtCapture;
   ExportResult? savedResult;
   ExportResult? sharedResult;
   String? shareText;
@@ -294,6 +297,9 @@ class _ScreenSizeExportService extends ExportService {
   }) async {
     exportCalls++;
     exportOptions = options;
+    transparentBackgroundAtCapture = boundaryKey.currentContext
+        ?.read<FractalController>()
+        .transparentBackground;
     logicalWidth = screenWidth;
     logicalHeight = screenHeight;
     this.physicalScreenWidth = physicalScreenWidth;
@@ -3136,6 +3142,7 @@ void main() {
         if (!gate.isCompleted) gate.complete();
       });
       final exportService = _ScreenSizeExportService()..saveGate = gate;
+      controller.setTransparentBackground(true);
       await tester
           .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
@@ -3145,9 +3152,11 @@ void main() {
       await tester.tap(save);
       await tester.pump();
 
+      await tester.pump(const Duration(milliseconds: 100));
       expect(exportService.exportCalls, 1);
       expect(exportService.exportOptions?.format, ExportFormat.png);
       expect(exportService.exportOptions?.resolution, ExportResolution.screen);
+      expect(exportService.transparentBackgroundAtCapture, isFalse);
       final busySave = tester.widget<AppToolButton>(save);
       expect(busySave.onPressed, isNull);
       expect(busySave.onLongPress, isNull);
@@ -3168,7 +3177,10 @@ void main() {
       expect(exportService.sharedResult, same(exportService.savedResult));
       expect(exportService.shareText,
           contains(controller.module.displayName(l10n)));
-      expect(exportService.shareText, contains('/view?'));
+      final captionLink = exportService.shareText!.split('\n')[1];
+      final data = DeepLinkService.parseIncomingLink(captionLink)!;
+      expect(data.transparentBackground ?? false, isFalse);
+      expect(controller.transparentBackground, isTrue);
       expect(exportService.exportCalls, 1);
     });
 
@@ -3283,6 +3295,76 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(exportService.pickerCalls, 1);
+    });
+
+    testWidgets('image caption and share sheet carry the same viewer state',
+        (tester) async {
+      final exportService = _ScreenSizeExportService();
+      controller
+        ..updateZoom(2)
+        ..setRotationLocked(true)
+        ..setGlowEnabled(true)
+        ..setGlowSigma(1.5)
+        ..setGlowIntensity(0.5)
+        ..setFluidModeEnabled(true)
+        ..setFluidStrength(1.4)
+        ..setKaleidoscopeEnabled(true)
+        ..setKaleidoscopeSectors(12)
+        ..setKaleidoscopeMirror(false)
+        ..setKaleidoscopeRotation(0.25)
+        ..setKaleidoscopeMirrorMode(2);
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
+      await tester.pumpAndSettle();
+
+      final saveShare = find.byKey(const ValueKey('viewerSaveShareButton'));
+      await tester.longPress(saveShare);
+      await tester.pumpAndSettle();
+      await tapVisibleAction(tester, 'viewerShareLinkAction');
+      await tester.pumpAndSettle();
+      final sheet = find.byType(ShareSheet);
+      final viewerUri = tester.widget<ShareSheet>(sheet).uri;
+      Navigator.of(tester.element(sheet)).pop();
+      await tester.pumpAndSettle();
+
+      await tester.longPress(saveShare);
+      await tester.pumpAndSettle();
+      await tapVisibleAction(tester, 'viewerShareImageAction');
+      await tester.pumpAndSettle();
+      expect(exportService.shareCalls, 1);
+      final captionLink = exportService.shareText!.split('\n')[1];
+      final viewer = DeepLinkService.parseIncomingLink(viewerUri.toString())!;
+      final image = DeepLinkService.parseIncomingLink(captionLink)!;
+      expect(viewer.fluidModeEnabled, isTrue);
+      expect(viewer.fluidStrength, 1.4);
+      expect(image.fluidModeEnabled, viewer.fluidModeEnabled);
+      expect(image.fluidStrength, viewer.fluidStrength);
+      expect(image.type, viewer.type);
+      expect(image.zoom, viewer.zoom);
+      expect(image.x, viewer.x);
+      expect(image.y, viewer.y);
+      expect(image.rotX, viewer.rotX);
+      expect(image.rotY, viewer.rotY);
+      expect(image.rotZ, viewer.rotZ);
+      expect(image.iterations, viewer.iterations);
+      expect(image.bailout, viewer.bailout);
+      expect(image.colorScheme, viewer.colorScheme);
+      expect(image.power, viewer.power);
+      expect(image.juliaX, viewer.juliaX);
+      expect(image.juliaY, viewer.juliaY);
+      expect(image.extraParams, viewer.extraParams);
+      expect(image.transparentBackground, viewer.transparentBackground);
+      expect(image.rotationLocked, viewer.rotationLocked);
+      expect(image.glowEnabled, viewer.glowEnabled);
+      expect(image.glowSigma, viewer.glowSigma);
+      expect(image.glowIntensity, viewer.glowIntensity);
+      expect(image.kaleidoscopeEnabled, viewer.kaleidoscopeEnabled);
+      expect(image.kaleidoscopeSectors, viewer.kaleidoscopeSectors);
+      expect(image.kaleidoscopeMirror, viewer.kaleidoscopeMirror);
+      expect(image.kaleidoscopeRotation, viewer.kaleidoscopeRotation);
+      expect(image.kaleidoscopeMirrorMode, viewer.kaleidoscopeMirrorMode);
+      expect(captionLink, viewerUri.toString());
+      historyProvider.cancelPendingRecord();
     });
 
     testWidgets('screen export receives the view physical pixel dimensions',
@@ -4078,7 +4160,19 @@ void main() {
     testWidgets(
         'looper export localizes feedback and shares the pre-export view',
         (tester) async {
-      final exportService = _LooperExportService();
+      controller
+        ..selectModule(registry.byId('kaleidoscope_basic'), animate: false)
+        ..setKaleidoscopeSectors(12)
+        ..setKaleidoscopeMirrorMode(2)
+        ..setFluidModeEnabled(true)
+        ..setFluidStrength(1.4);
+      final frameKaleidoscope = <(int, int)>[];
+      final exportService = _LooperExportService(onCapture: () {
+        frameKaleidoscope.add((
+          controller.kaleidoscopeSectors,
+          controller.kaleidoscopeMirrorMode,
+        ));
+      });
       await exportLooper(tester, exportService);
 
       expect(exportService.saveCalls, 1);
@@ -4092,6 +4186,14 @@ void main() {
           .split('\n')
           .firstWhere((line) => line.startsWith('https://'));
       expect(Uri.parse(sharedUrl).queryParameters['z'], '2');
+      final data = DeepLinkService.parseIncomingLink(sharedUrl)!;
+      expect(data.fluidModeEnabled, isTrue);
+      expect(data.fluidStrength, 1.4);
+      expect(data.kaleidoscopeSectors, 12);
+      expect(data.kaleidoscopeMirrorMode, 2);
+      expect(frameKaleidoscope, List.filled(gif.numFrames, (12, 2)));
+      expect(controller.kaleidoscopeSectors, 12);
+      expect(controller.kaleidoscopeMirrorMode, 2);
       historyProvider.cancelPendingRecord();
     });
 
