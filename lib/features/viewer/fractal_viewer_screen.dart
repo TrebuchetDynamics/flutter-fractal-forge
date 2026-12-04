@@ -232,6 +232,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Visual simplification state
   bool _fullscreenUnobtrusive = false;
   bool _showControlsHud = false;
+  bool _showLooperEditor = false;
   bool _gaussianWalk = false;
   final TextOverlayController _textOverlay = TextOverlayController();
   bool _fourierEnabled = false;
@@ -308,6 +309,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   final AppLogger _log = AppLogger.instance;
   final FocusNode _keyboardFocusNode =
       FocusNode(debugLabel: 'fractal-viewer-keyboard-focus');
+  final FocusScopeNode _looperFocus =
+      FocusScopeNode(debugLabel: 'looper-editor');
 
   @override
   void initState() {
@@ -614,6 +617,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     bool shouldCommit() =>
         mounted &&
         (route?.isCurrent ?? true) &&
+        !_showLooperEditor &&
         !isNavigationBlocked &&
         !ExportCoordinator.shared.isBusy;
     _viewerSessionRestorePending = true;
@@ -728,6 +732,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _looperController?.removeListener(_onLooperChanged);
     _looperController?.dispose();
     _compareController?.dispose();
+    _looperFocus.dispose();
     _keyboardFocusNode.dispose();
     super.dispose();
   }
@@ -742,6 +747,26 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         pauseMotion: () => _looperController?.stop(),
       );
 
+  void _openLooper(BuildContext context) {
+    final looper = _looperController;
+    if (looper == null ||
+        _activeController(context).module.id == 'langton_ant') {
+      return;
+    }
+    _log.info('action', 'Open looper');
+    looper.stop();
+    final wasShowingControls = _showControlsHud;
+    setState(() {
+      _showControlsHud = false;
+      _showLooperEditor = true;
+    });
+    // Autofocus alone won't take focus from the already-mounted viewer.
+    _looperFocus.requestFocus();
+    if (wasShowingControls) _persistViewerSession();
+  }
+
+  void _closeLooper() => setState(() => _showLooperEditor = false);
+
   void _openControlsHud() {
     if (_showControlsHud || _exportFlowActive) return;
     _toggleControlsHud();
@@ -750,6 +775,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _toggleControlsHud() {
     _looperController?.stop();
     setState(() {
+      _showLooperEditor = false;
       _showControlsHud = !_showControlsHud;
     });
     if (_showControlsHud) {
@@ -1091,6 +1117,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
     if (_exporting) {
       _exportService.cancelActiveExport();
+      return;
+    }
+    if (_showLooperEditor) {
+      _closeLooper();
       return;
     }
     if (_showControlsHud) {
@@ -1821,7 +1851,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _ensureCompareController(context);
     }
 
+    final looper = _looperController;
     final handlesBack = _exporting ||
+        _showLooperEditor ||
         _showControlsHud ||
         (_fullscreenUnobtrusive && !widget.captureMode);
     return PopScope(
@@ -1830,12 +1862,21 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       child: Focus(
         autofocus: true,
         focusNode: _keyboardFocusNode,
-        // While editing an ant rule, R and the arrow keys belong to the HUD,
-        // not to the viewer's reset/pan shortcuts.
-        onKeyEvent: (node, event) => _gaussianWalk ||
-                (controller.module.id == 'langton_ant' && _showControlsHud)
-            ? KeyEventResult.ignored
-            : _onKeyEvent(context, event),
+        onKeyEvent: (node, event) {
+          if (_showLooperEditor) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape) {
+              _closeLooper();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          }
+          // R and the arrows belong to the HUD while editing an ant rule.
+          return _gaussianWalk ||
+                  (controller.module.id == 'langton_ant' && _showControlsHud)
+              ? KeyEventResult.ignored
+              : _onKeyEvent(context, event);
+        },
         child: Scaffold(
           key: const Key('fractalViewerRoot'),
           extendBody: true,
@@ -1962,7 +2003,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 usesCoreChrome: _usesCoreViewerChrome,
                 showsCoreChrome: _showCoreViewerChrome,
                 controlsVisible: _showControlsHud,
-                hasTools: _autoExploreService != null,
+                hasTools: _autoExploreService != null && !_showLooperEditor,
                 canPop: Navigator.of(context).canPop(),
                 captureMode: widget.captureMode,
               );
@@ -2115,10 +2156,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         commands: ViewerCommands(
                           motion: ViewerMotionCommands(
                             toggleLooper: () => _toggleLooper(context),
-                            openLooper: () {
-                              _looperController?.stop();
-                              _openLooper(context);
-                            },
+                            openLooper: () => _openLooper(context),
                             pauseMotion: () {
                               _looperController?.stop();
                             },
@@ -2587,6 +2625,39 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             ),
                           ),
                         ],
+                      ),
+                    ),
+
+                  if (_showLooperEditor && looper != null)
+                    Positioned(
+                      left: safeInsets.left,
+                      right: safeInsets.right,
+                      bottom: 0,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          // On short phones, reserve room for a body action
+                          // below the fixed header, but keep at least half the
+                          // canvas exposed once half-height fits that budget.
+                          maxHeight: landscape
+                              ? constraints.maxHeight * 0.85
+                              : math.min(432.0, media.textScaler.scale(144))
+                                  .clamp(
+                                    constraints.maxHeight * 0.5,
+                                    constraints.maxHeight * 0.75,
+                                  ),
+                        ),
+                        child: FocusScope(
+                          node: _looperFocus,
+                          child: LooperSheet(
+                            controller: looper,
+                            isExporting: _exporting,
+                            onClose: _closeLooper,
+                            onExportGif: () {
+                              _closeLooper();
+                              _exportLooperGif(context);
+                            },
+                          ),
+                        ),
                       ),
                     ),
 

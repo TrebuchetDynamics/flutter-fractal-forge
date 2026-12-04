@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
@@ -11,10 +14,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/overflow_guard.dart';
+import '../../helpers/ui_overlay_capture_harness.dart';
 import '../semantics/interactive_name_audit.dart';
 import '../shared/a11y_test_helpers.dart';
 
 void main() {
+  testWidgets('the inline editor has usable scroll space at 320x568 and 3x',
+      (tester) async {
+    final manifest = jsonDecode(
+      File('test/fixtures/ui_overlay_capture_matrix.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final row =
+        (manifest['rows'] as List).cast<Map<String, dynamic>>().singleWhere(
+              (row) => row['id'] == 'looper-ready--stress--320x568',
+            );
+    await loadOverlayCaptureFonts(tester);
+    final result = await captureOverlayRow(tester, row);
+    expect(result.failures, isEmpty);
+  });
+
   group('LooperSheet accessibility', () {
     late ModuleRegistry registry;
     late FractalController fractal;
@@ -71,6 +89,7 @@ void main() {
             body: LooperSheet(
               controller: looper,
               isExporting: false,
+              onClose: () {},
               onExportGif: () {},
             ),
           ),
@@ -97,18 +116,89 @@ void main() {
     });
 
     testWidgets('guides the camera keyframe workflow', (tester) async {
-      await pumpSheet(tester);
-      expect(
-        find.text('Move to a starting view, then set A.'),
-        findsOneWidget,
-      );
+      final semantics = tester.ensureSemantics();
+      try {
+        await pumpSheet(tester);
+        final status = find.byKey(const ValueKey('looperWorkflowStatus'));
+        expect(
+            tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
+        expect(
+          find.text('Move to a starting view, then set A.'),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
-      await tester.pump();
-      expect(
-        find.text('Move to the next view, then set B.'),
-        findsOneWidget,
-      );
+        await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+        await tester.pump();
+        expect(
+          find.text('Move to the next view, then set B.'),
+          findsOneWidget,
+        );
+
+        fractal.updateZoom(1.5);
+        await tester.tap(find.byKey(const ValueKey('looperSetBButton')));
+        await tester.pump();
+        expect(
+          find.text('2 keyframes ready. Preview the loop or export it.'),
+          findsOneWidget,
+        );
+        expect(
+            tester.getSemantics(status).flagsCollection.isLiveRegion, isTrue);
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('Tab reaches editor actions with a fixed Close above the body',
+        (tester) async {
+      await pumpSheet(tester,
+          points: 4, textScale: 2, size: const Size(411, 457));
+      final close = find.byTooltip('Close');
+      final closePosition = tester.getTopLeft(close);
+      final export = find.byKey(const ValueKey('looperExportGifButton'));
+      expect(export.hitTestable(), findsNothing);
+      final actions = [
+        close,
+        for (final name in [
+          'SetA',
+          'RandomizeA',
+          'SetB',
+          'RandomizeB',
+          'AddPoint',
+          'AddRandomPoint',
+          'Preview',
+          'ExportGif',
+        ])
+          find.byKey(ValueKey('looper${name}Button')),
+        for (final point in ['C', 'D']) ...[
+          find.widgetWithText(InputChip, 'Update $point'),
+          find.byTooltip('Remove keyframe $point'),
+        ],
+        for (final index in [2, 3])
+          find.byKey(ValueKey('looperRandomizePoint$index')),
+        find.byKey(const ValueKey('looperDurationSlider')),
+      ];
+      final actionElements = {
+        for (final action in actions) tester.element(action): action,
+      };
+      final reached = <Finder>[];
+      for (var i = 0; i < actions.length; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final focused = FocusManager.instance.primaryFocus!.context! as Element;
+        // Use the closest match: a Remove button is inside its Update chip.
+        var action = actionElements[focused];
+        focused.visitAncestorElements((ancestor) {
+          action ??= actionElements[ancestor];
+          return action == null;
+        });
+        expect(action, isNotNull, reason: 'Tab left the editor controls');
+        reached.add(action!);
+        expect(tester.getTopLeft(close), closePosition);
+      }
+      expect(reached.first, close);
+      expect(reached, unorderedEquals(actions));
+      expect(export.hitTestable(), findsOneWidget);
+      expect(close.hitTestable(), findsOneWidget);
     });
 
     for (final locale in const [Locale('en'), Locale('es')]) {

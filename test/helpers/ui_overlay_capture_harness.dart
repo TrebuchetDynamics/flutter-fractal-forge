@@ -23,6 +23,7 @@ import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/export/video_export_sheet.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/history/history_sheet.dart';
+import 'package:flutter_fractals/features/looper/looper_sheet.dart';
 import 'package:flutter_fractals/features/presets/preset_sheet.dart';
 import 'package:flutter_fractals/features/settings/settings_screen.dart';
 import 'package:flutter_fractals/features/viewer/export/viewer_export_overlay.dart';
@@ -951,16 +952,17 @@ Future<OverlayCaptureResult> captureOverlayRow(
       await pumpAccessibilityTestFrames(tester);
       expect(title.hitTestable(), findsOneWidget,
           reason: 'Title not visible before capture');
-      final surface = state.startsWith('controls-')
-          ? _key('controlsHudSurface')
-          : state == 'export-progress'
-              ? find.byType(SingleChildScrollView).first
-              : find.byType(AlertDialog).evaluate().isNotEmpty
-                  ? find.descendant(
-                      of: find.byType(AlertDialog).last,
-                      matching: find.byWidgetPredicate(
-                          (w) => w is Material && w.type == MaterialType.card))
-                  : find.byType(BottomSheet).last;
+      final surface = switch (state) {
+        _ when state.startsWith('controls-') => _key('controlsHudSurface'),
+        'looper-empty' || 'looper-ready' => find.byType(LooperSheet),
+        'export-progress' => find.byType(SingleChildScrollView).first,
+        _ when find.byType(AlertDialog).evaluate().isNotEmpty =>
+          find.descendant(
+              of: find.byType(AlertDialog).last,
+              matching: find.byWidgetPredicate(
+                  (w) => w is Material && w.type == MaterialType.card)),
+        _ => find.byType(BottomSheet).last,
+      };
       expect(surface, findsOneWidget);
       final context = tester.element(title);
       final media = MediaQuery.of(context);
