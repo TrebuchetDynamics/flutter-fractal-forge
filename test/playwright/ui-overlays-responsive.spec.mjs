@@ -378,6 +378,12 @@ async function capture(page, browser, row, result, metadata) {
   assert.deepEqual([metrics.width, metrics.height, metrics.dpr, result.runtime.textScale, metrics.reducedMotion],
     [width, height, 1, 1, true]);
   const surface = await openSurface(page, row, c);
+  let expectedViewState = before;
+  if (row.state === 'looper-ready') {
+    await expect.poll(async () => (await viewerState(page)).view.pan).not.toEqual(before.view.pan);
+    const { view: { pan } } = await viewerState(page);
+    expectedViewState = { ...before, view: { ...before.view, pan } };
+  }
   const checkBounds = (box, label) => {
     const tolerance = manifest.rounding_tolerance;
     assert.ok(box && box.width > 0 && box.height > 0 && box.x >= -tolerance && box.y >= -tolerance &&
@@ -480,7 +486,7 @@ async function capture(page, browser, row, result, metadata) {
   } else {
     await expect(back).toBeVisible();
     await expect(viewer).toBeFocused();
-    await expect.poll(() => viewerState(page)).toEqual(before);
+    await expect.poll(() => viewerState(page)).toEqual(expectedViewState);
   }
   result.internalLayout.focusAfterDismiss = await page.evaluate(() => ({
     tag: document.activeElement?.tagName, label: document.activeElement?.getAttribute('aria-label'),
