@@ -3,6 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 
+/// The phone-landscape breakpoint shared by the catalog and viewer.
+bool isShortLandscape(Size viewport) =>
+    viewport.width > viewport.height && viewport.height < 500;
+
 /// Where one viewer control surface is drawn, or that it is not drawn.
 enum ViewerChromeSlot {
   /// The surface is not drawn.
@@ -47,6 +51,7 @@ final class ViewerChromeLayout {
     required double normalHudHeight,
     required double minimumUsableHudHeight,
     required double compactRowHeight,
+    double? railMinimumHeight,
     double autoExplorePillHeight = 0,
     required bool usesCoreChrome,
     required bool showsCoreChrome,
@@ -60,11 +65,16 @@ final class ViewerChromeLayout {
         ? math.max(0.0, viewportHeight - topInset)
         : normalHudHeight;
 
-    // Let the header and tools share a scroll region when there is not enough
-    // space for fixed chrome and the status pill. The 24px gap also covers the
-    // pill row's vertical padding.
-    final toolsScrolled = viewportHeight - overlayTop - bottomInset - 24 <
-        compactRowHeight + 16 + autoExplorePillHeight;
+    // The rail only needs to fit one target and the controls below it;
+    // additional tools scroll. Keep the bottom row's existing clearance.
+    final minimumToolsHeight = railMinimumHeight == null
+        ? compactRowHeight + 40 + autoExplorePillHeight
+        : railMinimumHeight +
+            (autoExplorePillHeight == 0
+                ? 0
+                : autoExplorePillHeight + 2 * ViewerOverlaySlots.statusPadding);
+    final toolsScrolled =
+        viewportHeight - overlayTop - bottomInset < minimumToolsHeight;
 
     // A full-height HUD owns the viewport, and a scrolled tools column draws the
     // header itself, so neither may also place a fixed header.

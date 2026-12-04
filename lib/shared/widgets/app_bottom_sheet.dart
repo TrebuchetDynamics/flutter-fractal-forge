@@ -74,10 +74,8 @@ class AppOptionsSheet extends StatelessWidget {
       );
 }
 
-/// Shared modal frame: header and body scroll together; [actions] stay pinned.
-///
-/// A fixed header can consume the entire viewport in short landscape at large
-/// text sizes. Keep it in the same viewport as the body so both remain reachable.
+/// Shared sheet frame. Modal headers scroll with the body so they cannot
+/// consume the viewport at large text sizes; [actions] stay pinned.
 class AppSheetScaffold extends StatelessWidget {
   final IconData icon;
   final Gradient? iconGradient;
@@ -89,6 +87,9 @@ class AppSheetScaffold extends StatelessWidget {
   /// Content of the shared scroll viewport; do not add another scroll view.
   final Widget body;
   final Widget? actions;
+
+  /// An in-view panel has a fixed header and no modal drag handle.
+  final bool inline;
 
   /// Defaults to dismissing the sheet with a null result via maybePop.
   final VoidCallback? onClose;
@@ -103,40 +104,48 @@ class AppSheetScaffold extends StatelessWidget {
     this.bodyPadding = const EdgeInsets.all(AppSpacing.md),
     required this.body,
     this.actions,
+    this.inline = false,
     this.onClose,
   });
 
   @override
-  Widget build(BuildContext context) => AppBottomSheet(
-        maxHeightFactor: maxHeightFactor,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppBottomSheetHeader(
-                    icon: icon,
-                    iconGradient: iconGradient,
-                    title: title,
-                    subtitle: subtitle,
-                    onClose: onClose ?? () => Navigator.of(context).maybePop(),
-                  ),
-                  Divider(
-                      height: 1,
-                      color: Theme.of(context).colorScheme.outlineVariant),
-                  Padding(
-                    padding: bodyPadding,
-                    child: Material(color: Colors.transparent, child: body),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) {
+    final header = AppBottomSheetHeader(
+      icon: icon,
+      iconGradient: iconGradient,
+      title: title,
+      subtitle: subtitle,
+      onClose: onClose ?? () => Navigator.of(context).maybePop(),
+    );
+    final divider =
+        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant);
+    return AppBottomSheet(
+      maxHeightFactor: maxHeightFactor,
+      showHandle: !inline,
+      children: [
+        if (inline) ...[
+          Material(color: Colors.transparent, child: header),
+          divider,
+        ],
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!inline) ...[header, divider],
+                Padding(
+                  padding: bodyPadding,
+                  child: Material(color: Colors.transparent, child: body),
+                ),
+              ],
             ),
           ),
-          if (actions != null) actions!,
-        ],
-      );
+        ),
+        if (actions != null) actions!,
+      ],
+    );
+  }
 }
 
 ({double contentPadding, double keyboardPadding}) _bottomSheetInsets(
@@ -167,10 +176,14 @@ class AppBottomSheet extends StatelessWidget {
   /// a [Divider], and a [Flexible] scrollable body).
   final List<Widget> children;
 
+  /// Hide the decorative handle when the sheet needs its vertical space.
+  final bool showHandle;
+
   const AppBottomSheet({
     super.key,
     this.maxHeightFactor = 0.68,
     required this.children,
+    this.showHandle = true,
   });
 
   @override
@@ -212,7 +225,7 @@ class AppBottomSheet extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const _DragHandle(),
+                        if (showHandle) const _DragHandle(),
                         ...children,
                       ],
                     ),
@@ -331,6 +344,9 @@ class AppBottomSheetHeader extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onClose;
 
+  /// Use tighter padding and a one-line subtitle when height is scarce.
+  final bool compact;
+
   const AppBottomSheetHeader({
     super.key,
     required this.icon,
@@ -338,20 +354,25 @@ class AppBottomSheetHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onClose,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.xs,
-      ),
+      padding: compact
+          ? const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.xs / 2)
+          : const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
       child: Row(
         children: [
-          _buildAppHeaderTitle(context, icon, iconGradient, title, subtitle),
+          _buildAppHeaderTitle(context, icon, iconGradient, title, subtitle,
+              subtitleMaxLines: compact ? 1 : 2),
           if (onClose != null)
             AppToolButton(
               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -484,8 +505,9 @@ Widget _buildAppHeaderTitle(
   IconData icon,
   Gradient? iconGradient,
   String title,
-  String? subtitle,
-) {
+  String? subtitle, {
+  int subtitleMaxLines = 2,
+}) {
   return Expanded(
     child: Row(
       children: [
@@ -517,7 +539,7 @@ Widget _buildAppHeaderTitle(
                   style: Theme.of(context).textTheme.titleMedium),
               if (subtitle != null)
                 Text(subtitle,
-                    maxLines: 2,
+                    maxLines: subtitleMaxLines,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

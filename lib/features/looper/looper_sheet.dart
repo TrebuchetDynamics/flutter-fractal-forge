@@ -8,12 +8,14 @@ import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart'
 class LooperSheet extends StatelessWidget {
   final LooperController controller;
   final bool isExporting;
+  final VoidCallback onClose;
   final VoidCallback onExportGif;
 
   const LooperSheet({
     super.key,
     required this.controller,
     required this.isExporting,
+    required this.onClose,
     required this.onExportGif,
   });
 
@@ -39,22 +41,26 @@ class LooperSheet extends StatelessWidget {
       builder: (context, _) {
         final seconds = controller.duration.inSeconds;
         final secondsLabel = l10n.looperSeconds(seconds);
-        final statusText = controller.a == null
-            ? l10n.looperSetStartHint
-            : controller.b == null
-                ? l10n.looperSetEndHint
-                : l10n.looperReadyStatus(controller.points.length);
-        final statusIcon = controller.a == null
-            ? Icons.looks_one_outlined
-            : controller.b == null
-                ? Icons.looks_two_outlined
-                : Icons.check_circle_rounded;
+        final identicalKeyframes = controller.hasIdenticalKeyframes;
+        final loopReady = controller.canLoop && !identicalKeyframes;
+        final (statusText, statusIcon) = switch (controller.points.length) {
+          0 => (l10n.looperSetStartHint, Icons.looks_one_outlined),
+          1 => (l10n.looperSetEndHint, Icons.looks_two_outlined),
+          _ when identicalKeyframes => (
+              l10n.looperIdenticalKeyframes,
+              Icons.info_outline
+            ),
+          final count => (
+              l10n.looperReadyStatus(count),
+              Icons.check_circle_rounded
+            ),
+        };
         return AppSheetScaffold(
-          maxHeightFactor: 0.68,
+          inline: true,
           icon: Icons.loop_rounded,
           title: l10n.looperTitle,
           subtitle: l10n.looperSubtitle,
-          onClose: () => Navigator.of(context).pop(),
+          onClose: onClose,
           bodyPadding: const EdgeInsets.all(AppSpacing.md),
           body: Column(
             mainAxisSize: MainAxisSize.min,
@@ -79,7 +85,7 @@ class LooperSheet extends StatelessWidget {
                     children: [
                       Icon(
                         statusIcon,
-                        color: controller.canLoop
+                        color: loopReady
                             ? AppColors.success
                             : AppColors.primaryLight,
                       ),
@@ -265,8 +271,7 @@ class LooperSheet extends StatelessWidget {
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
                   key: const ValueKey('looperPreviewButton'),
-                  onPressed:
-                      controller.canLoop ? controller.togglePreview : null,
+                  onPressed: loopReady ? controller.togglePreview : null,
                   icon: Icon(controller.isPlaying
                       ? Icons.stop_rounded
                       : Icons.play_arrow_rounded),
@@ -280,12 +285,7 @@ class LooperSheet extends StatelessWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   key: const ValueKey('looperExportGifButton'),
-                  onPressed: controller.canLoop && !isExporting
-                      ? () {
-                          Navigator.of(context).pop();
-                          onExportGif();
-                        }
-                      : null,
+                  onPressed: loopReady && !isExporting ? onExportGif : null,
                   icon: const Icon(Icons.gif_box_rounded),
                   label: Text(l10n.looperExportGif),
                 ),
