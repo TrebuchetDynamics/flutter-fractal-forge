@@ -102,6 +102,14 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('search hint is shown in Spanish', (tester) async {
+      await _pumpCatalog(tester, locale: const Locale('es'));
+      await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nombre, fórmula o familia'), findsOneWidget);
+    });
+
     // The repo's layout sweep in test/layout covers 375/428/768 at up to 2.0x.
     // The narrow widths and 3.0x below are where the sheets and the HUD broke,
     // so the catalogue is held to them too.

@@ -236,11 +236,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.';
 
   @override
+  String get catalogRecent => 'Recientes';
+
+  @override
+  String get catalogAllDimensions => 'Todas las dimensiones';
+
+  @override
+  String get catalogSearchByNameFormulaOrFamily =>
+      'Buscar por nombre, fórmula o familia';
+
+  @override
+  String get catalogNameFormulaOrFamily => 'Nombre, fórmula o familia';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
   String get catalogSearchEmpty =>
       'No hay fractales que coincidan con tu búsqueda.';
+
+  @override
+  String get catalogApproximatePreview =>
+      'Vista previa aproximada; calidad reducida';
 
   @override
   String get catalogMathDetails => 'Fórmula y límites';
@@ -2737,6 +2754,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get palettePreviewUnavailable =>
       'Vista previa de paleta no disponible';
+
+  @override
+  String get mathStartingConfiguration => 'Configuración inicial';
 
   @override
   String get mathCurrentRule => 'Regla / fórmula actual';

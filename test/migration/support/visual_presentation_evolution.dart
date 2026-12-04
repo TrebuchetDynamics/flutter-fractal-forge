@@ -541,6 +541,13 @@ const maintenanceStages = <MaintenanceStage>[
     ..._maintenanceHelpers,
   ]),
   MaintenanceStage('MAINTENANCE-STAGE-TABLE-251', _maintenanceHelpers),
+  MaintenanceStage('LANGUAGE-LITERAL-STRINGS-256', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'lib/shared/widgets/fractal_math_summary.dart',
+    ..._maintenanceHelpers,
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

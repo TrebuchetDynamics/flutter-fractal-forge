@@ -710,11 +710,7 @@ class _PremiumAppBarState extends State<_PremiumAppBar>
                                   CatalogViewMode.grid =>
                                     l10n.catalogSwitchToList,
                                   CatalogViewMode.list =>
-                                    Localizations.localeOf(context)
-                                                .languageCode ==
-                                            'es'
-                                        ? 'Cambiar a miniaturas'
-                                        : 'Switch to miniatures',
+                                    l10n.catalogSwitchToMiniatures,
                                   CatalogViewMode.miniatures =>
                                     l10n.catalogSwitchToGrid,
                                 },

@@ -75,8 +75,13 @@
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
   "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
+  "catalogRecent": "Recent",
+  "catalogAllDimensions": "All dimensions",
+  "catalogSearchByNameFormulaOrFamily": "Search by name, formula or family",
+  "catalogNameFormulaOrFamily": "Name, formula or family",
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
+  "catalogApproximatePreview": "Approximate preview; reduced quality",
   "catalogMathDetails": "Formula and limits",
   "actionClearSearch": "Clear search",
   "catalogClearFilters": "Clear all",
@@ -1116,6 +1121,7 @@
   "paletteHueMagenta": "Magenta",
   "paletteHuePink": "Pink",
   "palettePreviewUnavailable": "Palette preview unavailable",
+  "mathStartingConfiguration": "Starting configuration",
   "mathCurrentRule": "Current rule / formula",
   "mathFibonacciStatus": "2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs."
 }
