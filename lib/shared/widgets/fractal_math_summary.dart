@@ -319,9 +319,6 @@ class _MathDisclosureState extends State<_MathDisclosure> {
                 overflow: abbreviate ? TextOverflow.ellipsis : null,
                 style: style),
             const SizedBox(height: AppSpacing.xs),
-            Text(widget.qualification,
-                key: const Key('currentMathematicalQualification'),
-                style: style.copyWith(color: colors.onSurfaceVariant)),
             ExpansionTile(
               title: Text(AppLocalizations.of(context)!.viewerFormulaDetails,
                   style: style),
@@ -334,7 +331,12 @@ class _MathDisclosureState extends State<_MathDisclosure> {
               collapsedIconColor: colors.onSurface,
               tilePadding: EdgeInsets.zero,
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              children: widget.details,
+              children: [
+                Text(widget.qualification,
+                    key: const Key('currentMathematicalQualification'),
+                    style: style.copyWith(color: colors.onSurfaceVariant)),
+                ...widget.details,
+              ],
             ),
           ],
         ),

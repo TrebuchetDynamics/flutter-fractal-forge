@@ -556,6 +556,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/export/viewer_export_session.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CONTROLS-QUALIFICATION-DISCLOSURE-228', [
+    'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('LANGUAGE-LITERAL-STRINGS-256', [
     'lib/l10n/app_localizations.dart',
     'lib/l10n/app_localizations_en.dart',
