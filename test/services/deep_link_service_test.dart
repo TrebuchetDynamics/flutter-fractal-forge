@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
@@ -233,6 +234,133 @@ void main() {
             }
           }
         }
+      });
+    });
+
+    group('trajectory share links', () {
+      final defaults = OrbitTrajectorySettings.defaultsFor('lorenz_2d');
+      final trajectory = defaults.copyWith(
+        seed: const OrbitPoint(-0.25, 0.75, 1),
+        stepSize: 0.012345,
+      );
+
+      test('round-trips non-default settings in the session JSON shape', () {
+        final view =
+            FractalViewState.initial().copyWith(trajectory: trajectory);
+        final web = DeepLinkService.buildWebUri(
+          moduleId: 'lorenz_2d',
+          params: const {},
+          view: view,
+        );
+        final native = DeepLinkService.buildUri(
+          moduleId: 'lorenz_2d',
+          params: const {},
+          view: view,
+        );
+        for (final uri in [web, native]) {
+          final payload = uri.queryParametersAll['tr']!.single;
+          expect(payload, matches(RegExp(r'^[A-Za-z0-9_-]+$')));
+          final padded = base64Url.normalize(payload);
+          expect(jsonDecode(utf8.decode(base64Url.decode(padded))),
+              trajectory.toJson());
+          final data = DeepLinkService.parseUri(uri)!;
+          expect(data.trajectory, trajectory);
+          expect(data.toViewState().trajectory, trajectory);
+        }
+      });
+
+      test('rounds the seed and step size to six decimal places', () {
+        final uri = DeepLinkService.buildWebUri(
+          moduleId: 'lorenz_2d',
+          params: const {},
+          view: FractalViewState.initial().copyWith(
+            trajectory: trajectory.copyWith(
+              seed: const OrbitPoint(-0.123456789, 0.75, 1),
+              stepSize: 0.0123456789,
+            ),
+          ),
+        );
+        expect(
+            DeepLinkService.parseUri(uri)!.toViewState().trajectory,
+            trajectory.copyWith(
+              seed: const OrbitPoint(-0.123457, 0.75, 1),
+              stepSize: 0.012346,
+            ));
+      });
+
+      test('does not round a valid positive step down to zero', () {
+        final smallStep = trajectory.copyWith(stepSize: 0.0000001);
+        final uri = DeepLinkService.buildWebUri(
+          moduleId: 'lorenz_2d',
+          params: const {},
+          view: FractalViewState.initial().copyWith(trajectory: smallStep),
+        );
+        expect(
+            DeepLinkService.parseUri(uri)!.toViewState().trajectory, smallStep);
+      });
+
+      test('omits tr for default trajectories and non-trajectory modules', () {
+        for (final (moduleId, settings) in [
+          ('lorenz_2d', defaults),
+          ('mandelbrot', null),
+          ('mandelbrot', trajectory),
+        ]) {
+          final uri = DeepLinkService.buildWebUri(
+            moduleId: moduleId,
+            params: const {},
+            view: FractalViewState.initial().copyWith(trajectory: settings),
+          );
+          expect(uri.queryParameters, isNot(contains('tr')));
+          expect(DeepLinkService.parseUri(uri)!.toViewState().trajectory,
+              OrbitTrajectorySettings.defaultsForOrNull(moduleId));
+        }
+      });
+
+      test('an old Lorenz link opens the default trajectory', () {
+        final data = DeepLinkService.parseIncomingLink(
+            'fractalforge://view?type=lorenz_2d')!;
+        expect(data.trajectory, isNull);
+        expect(data.toViewState().trajectory, defaults);
+      });
+
+      test('ignores invalid tr, warning exactly once per link', () {
+        final logger = AppLogger.instance;
+        for (final payload in [
+          '%%%',
+          base64Url.encode(utf8.encode('not JSON')),
+          base64Url.encode(utf8.encode('null')),
+          base64Url.encode(utf8.encode('{"version":1}')),
+          base64Url.encode(utf8.encode(jsonEncode({
+            ...trajectory.toJson(),
+            'stepSize': 0,
+          }))),
+          // A native int can overflow when the model sums both step counts.
+          base64Url.encode(utf8.encode(jsonEncode(trajectory.toJson())
+              .replaceFirst('"burnInSteps":${trajectory.burnInSteps}',
+                  '"burnInSteps":9223372036854775807'))),
+          base64Url.encode(utf8.encode(jsonEncode(
+              OrbitTrajectorySettings.defaultsFor('four_wing').toJson()))),
+        ]) {
+          final before = logger.entries;
+          final data = DeepLinkService.parseIncomingLink(
+              'fractalforge://view?type=lorenz_2d&tr=$payload')!;
+          expect(data.trajectory, isNull);
+          expect(data.toViewState().trajectory, defaults);
+          final added =
+              logger.entries.where((entry) => !before.contains(entry));
+          expect(added, hasLength(1));
+          expect(added.single.level, LogLevel.warn);
+          expect(added.single.category, 'deeplink');
+          expect(added.single.message, 'Ignored invalid trajectory settings');
+        }
+      });
+
+      test('rejects duplicate tr parameters', () {
+        expect(
+          DeepLinkService.parseIncomingLink(
+              'fractalforge://view?type=lorenz_2d&tr=a&tr=b'),
+          isNull,
+        );
       });
     });
 
