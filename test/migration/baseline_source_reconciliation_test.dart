@@ -285,6 +285,7 @@ void main() {
       nonModalLooperTask,
       shareLinkLimitsTask,
       viewerShareLinksTask,
+      focalZoomClampTask,
       controlsQualificationDisclosureTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -460,6 +461,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == shareLinkLimitsTask);
     final viewerShareLinks =
         candidates.singleWhere((s) => s['task'] == viewerShareLinksTask);
+    final focalZoomClamp =
+        candidates.singleWhere((s) => s['task'] == focalZoomClampTask);
     final controlsQualificationDisclosure = candidates
         .singleWhere((s) => s['task'] == controlsQualificationDisclosureTask);
     expect(
@@ -559,6 +562,7 @@ void main() {
         nonModalLooper,
         shareLinkLimits,
         viewerShareLinks,
+        focalZoomClamp,
         controlsQualificationDisclosure,
       ]);
       for (final id in maps.keys.cast<String>()) {
