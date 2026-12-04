@@ -37,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   StreamSubscription<DeepLinkData>? _deepLinkSubscription;
   PageRoute<void>? _viewerRoute;
+  DeepLinkLoop? _pendingViewerLoop;
   final _viewerKey = GlobalKey<FractalViewerRouteState>();
   bool _handledInitialLink = false;
   bool _applyingDeepLink = false;
@@ -227,10 +228,20 @@ class _HomeScreenState extends State<HomeScreen>
       );
       if (!committed || !shouldCommit()) return;
 
-      _pushViewer(
-        transitionDuration: AppAnimations.normal,
-        restoreViewerSession: false,
-      );
+      final loop = data.loop;
+      if (viewerRoute == null) {
+        _pushViewer(
+          transitionDuration: AppAnimations.normal,
+          restoreViewerSession: false,
+          initialLoop: loop,
+        );
+      } else if (_viewerKey.currentState case final viewer?) {
+        if (loop != null) viewer.loadLinkedLoop(loop);
+      } else {
+        // A route (including a restored one) may be current before its viewer
+        // builds. Install the loop from the last committed link on first build.
+        _pendingViewerLoop = loop;
+      }
     } catch (e) {
       if (!mounted) return;
       // Module not found, show error
@@ -357,6 +368,7 @@ class _HomeScreenState extends State<HomeScreen>
     required Duration transitionDuration,
     bool captureMode = false,
     bool restoreViewerSession = true,
+    DeepLinkLoop? initialLoop,
     CatalogFamily catalogFamily = CatalogFamily.core,
   }) {
     if (_viewerRoute != null) return;
@@ -368,18 +380,24 @@ class _HomeScreenState extends State<HomeScreen>
       context,
       const Duration(milliseconds: 300),
     );
+    _pendingViewerLoop = initialLoop;
     final route = PageRouteBuilder<void>(
-      pageBuilder: (context, animation, secondaryAnimation) => MultiProvider(
-        providers: [
-          ChangeNotifierProvider.value(value: _exploreController),
-        ],
-        child: FractalViewerScreen(
-          key: _viewerKey,
-          captureMode: captureMode,
-          restoreViewerSession: restoreViewerSession && !_handledInitialLink,
-          catalogFamily: catalogFamily,
-        ),
-      ),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        final loop = _pendingViewerLoop;
+        _pendingViewerLoop = null;
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: _exploreController),
+          ],
+          child: FractalViewerScreen(
+            key: _viewerKey,
+            initialLoop: loop,
+            captureMode: captureMode,
+            restoreViewerSession: restoreViewerSession && !_handledInitialLink,
+            catalogFamily: catalogFamily,
+          ),
+        );
+      },
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final curvedAnimation = CurvedAnimation(
           parent: animation,

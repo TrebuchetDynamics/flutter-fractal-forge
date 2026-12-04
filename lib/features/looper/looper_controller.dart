@@ -365,6 +365,30 @@ class LooperController extends ChangeNotifier {
 
   void setBFromCurrent() => setPointFromCurrent(1);
 
+  /// Replaces the loop for the current module without starting playback.
+  void loadPlan(List<LooperPoint> points, Duration duration) {
+    _stopPreviewForEdit();
+    final module = controller.module;
+    _moduleId = module.id;
+    final linkedParams = controller.params;
+    _points
+      ..clear()
+      ..addAll(points.map((point) => LooperPoint(
+            view: point.view,
+            params: {
+              for (final schema in module.parameters)
+                schema.id: normalizeFractalParamValue(
+                  schema,
+                  point.params[schema.id] ??
+                      linkedParams[schema.id] ??
+                      schema.defaultValue,
+                ),
+            },
+          )));
+    _duration = LooperPlan.cappedDuration(duration);
+    notifyListeners();
+  }
+
   void setDuration(Duration duration) {
     _duration = LooperPlan.cappedDuration(duration);
     notifyListeners();

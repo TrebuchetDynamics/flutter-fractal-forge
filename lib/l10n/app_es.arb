@@ -746,6 +746,7 @@
   "looperPreview": "Previsualizar",
   "looperStop": "Detener",
   "looperExportGif": "Exportar GIF",
+  "looperShareLoopTooLarge": "El bucle era demasiado grande para el enlace.",
   "looperExportSuccess": "GIF en bucle exportado",
   "looperExportFailed": "Error al exportar el GIF en bucle: {error}",
   "@looperExportFailed": {

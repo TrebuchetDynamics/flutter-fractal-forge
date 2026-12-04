@@ -1919,6 +1919,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get looperExportGif => 'Exportar GIF';
 
   @override
+  String get looperShareLoopTooLarge =>
+      'El bucle era demasiado grande para el enlace.';
+
+  @override
   String get looperExportSuccess => 'GIF en bucle exportado';
 
   @override

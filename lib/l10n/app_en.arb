@@ -782,6 +782,7 @@
   "looperPreview": "Preview",
   "looperStop": "Stop",
   "looperExportGif": "Export GIF",
+  "looperShareLoopTooLarge": "The loop was too large for the link.",
   "looperExportSuccess": "Looper GIF exported",
   "looperExportFailed": "Looper GIF export failed: {error}",
   "@looperExportFailed": {
