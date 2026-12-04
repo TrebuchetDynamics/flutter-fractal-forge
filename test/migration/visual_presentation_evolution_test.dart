@@ -698,6 +698,8 @@ void main() {
           },
           reason: entry.key as String);
       const historicalSources = {
+        'lib/features/looper/looper_controller.dart':
+            'c81f262451a645f752c6a70497679493670a208a2509789850bfc39bdc5fc5ee',
         'lib/features/viewer/fractal_viewer_screen.dart':
             '130d18a56639d9e1f65eb25a6cbdf5593ee4df8126a4df0b6992f3aadb6f1242',
         'lib/features/renderer/widgets/renderer/fractal_renderer.dart':

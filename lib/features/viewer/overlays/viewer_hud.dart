@@ -128,20 +128,37 @@ Widget _viewerBuildChromeHeader(
   required bool compact,
   required bool showBack,
   required VoidCallback? onBack,
+  required String? favoriteCatalogId,
+  required bool canFavorite,
   Widget? extra,
 }) {
+  final favorite = showTitle && favoriteCatalogId != null
+      ? _viewerBuildFavoriteButton(context, favoriteCatalogId, canFavorite)
+      : null;
+  final title = showTitle
+      ? _viewerBuildViewerTitleChip(context, controller, compact: compact)
+      : null;
   return Row(
     children: [
       if (showBack) _viewerBuildBackButton(context, onPressed: onBack),
       if (showBack && showTitle) const SizedBox(width: 12),
-      if (showTitle)
+      if (title != null)
         Flexible(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _viewerBuildViewerTitleChip(context, controller,
-                  compact: compact),
+              if (favorite == null)
+                title
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: title),
+                    const SizedBox(width: 8),
+                    favorite,
+                  ],
+                ),
               if (extra != null) ...[
                 const SizedBox(height: 8),
                 extra,
@@ -150,6 +167,67 @@ Widget _viewerBuildChromeHeader(
           ),
         ),
     ],
+  );
+}
+
+Widget? _viewerBuildFavoriteButton(
+  BuildContext context,
+  String catalogId,
+  bool enabled,
+) {
+  final store = context.watch<CatalogFavoritesStore?>();
+  if (store == null) return null;
+  final l10n = AppLocalizations.of(context)!;
+  final colors = Theme.of(context).colorScheme;
+  final isFavorite = store.contains(catalogId);
+  final largeTargets =
+      context.watch<AccessibilityService?>()?.largeTargetsEnabled == true;
+  final label =
+      isFavorite ? l10n.viewerRemoveFromFavorites : l10n.viewerAddToFavorites;
+
+  Future<void> toggleFavorite() async {
+    final added = await store.toggle(catalogId);
+    if (!context.mounted) return;
+    final message = switch (added) {
+      true => l10n.viewerAddedToFavorites,
+      false => l10n.viewerRemovedFromFavorites,
+      null => l10n.catalogFavoriteSaveFailed,
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+          appFeedbackSnackBar(message: message, success: added != null));
+    AccessibilityService.announce(message);
+  }
+
+  return MergeSemantics(
+    child: Semantics(
+      label: label,
+      toggled: isFavorite,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: IconButton(
+          key: const Key('viewerFavoriteButton'),
+          style: IconButton.styleFrom(
+            visualDensity: VisualDensity.standard,
+            foregroundColor: isFavorite ? colors.primary : colors.onSurface,
+            backgroundColor: colors.surface,
+            shape: const CircleBorder(),
+            side: BorderSide(
+              color:
+                  Theme.of(context).dividerTheme.color ?? colors.outlineVariant,
+            ),
+            padding: EdgeInsets.zero,
+            fixedSize: Size.square(largeTargets ? 56 : 48),
+          ),
+          onPressed: enabled ? toggleFavorite : null,
+          icon: Icon(
+            isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+          ),
+        ),
+      ),
+    ),
   );
 }
 

@@ -121,7 +121,7 @@ class AppSheetScaffold extends StatelessWidget {
         Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant);
     return AppBottomSheet(
       maxHeightFactor: maxHeightFactor,
-      showDragHandle: !inline,
+      showHandle: !inline,
       children: [
         if (inline) ...[
           Material(color: Colors.transparent, child: header),
@@ -175,13 +175,15 @@ class AppBottomSheet extends StatelessWidget {
   /// Widgets placed after the drag handle (typically an [AppBottomSheetHeader],
   /// a [Divider], and a [Flexible] scrollable body).
   final List<Widget> children;
-  final bool showDragHandle;
+
+  /// Hide the decorative handle when the sheet needs its vertical space.
+  final bool showHandle;
 
   const AppBottomSheet({
     super.key,
     this.maxHeightFactor = 0.68,
-    this.showDragHandle = true,
     required this.children,
+    this.showHandle = true,
   });
 
   @override
@@ -223,7 +225,7 @@ class AppBottomSheet extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (showDragHandle) const _DragHandle(),
+                        if (showHandle) const _DragHandle(),
                         ...children,
                       ],
                     ),
@@ -342,6 +344,9 @@ class AppBottomSheetHeader extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onClose;
 
+  /// Use tighter padding and a one-line subtitle when height is scarce.
+  final bool compact;
+
   const AppBottomSheetHeader({
     super.key,
     required this.icon,
@@ -349,20 +354,25 @@ class AppBottomSheetHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onClose,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.xs,
-      ),
+      padding: compact
+          ? const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.xs / 2)
+          : const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
       child: Row(
         children: [
-          _buildAppHeaderTitle(context, icon, iconGradient, title, subtitle),
+          _buildAppHeaderTitle(context, icon, iconGradient, title, subtitle,
+              subtitleMaxLines: compact ? 1 : 2),
           if (onClose != null)
             AppToolButton(
               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -495,8 +505,9 @@ Widget _buildAppHeaderTitle(
   IconData icon,
   Gradient? iconGradient,
   String title,
-  String? subtitle,
-) {
+  String? subtitle, {
+  int subtitleMaxLines = 2,
+}) {
   return Expanded(
     child: Row(
       children: [
@@ -528,7 +539,7 @@ Widget _buildAppHeaderTitle(
                   style: Theme.of(context).textTheme.titleMedium),
               if (subtitle != null)
                 Text(subtitle,
-                    maxLines: 2,
+                    maxLines: subtitleMaxLines,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

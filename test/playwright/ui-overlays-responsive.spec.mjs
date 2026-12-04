@@ -251,6 +251,12 @@ async function openSurface(page, row, c) {
       await page.mouse.click(x + width / 2, y + height / 2, { delay: 750 });
       if (row.state === 'looper-empty') return surface('looperTitle', { marker: t('looperSetStartHint'), inlinePanel: true });
       await activateByKey(b('looperSetA'));
+      // Move the exposed canvas so B does not duplicate A.
+      const canvasX = row.inputs.width * 0.75;
+      await page.mouse.move(canvasX, 24);
+      await page.mouse.down();
+      await page.mouse.move(canvasX + 40, 44, { steps: 8 });
+      await page.mouse.up();
       await activateByKey(b('looperSetB'));
       return surface('looperTitle', { marker: t(c.name('looperReadyStatus').replace('{count}', '2')),
         actions: [b('looperExportGif')], scrollActions: true, inlinePanel: true });
