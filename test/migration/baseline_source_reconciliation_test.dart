@@ -10,6 +10,10 @@ import 'support/baseline_inventory.dart';
 import 'support/provenance_transition.dart';
 import 'support/visual_presentation_evolution.dart';
 
+final _visualStages = readVisualStages();
+final _orderedVisualStages = orderedVisualStages(_visualStages);
+final _provenanceStages = readProvenanceStages();
+
 Map _copy(Map value) => jsonDecode(jsonEncode(value)) as Map;
 
 void _seal(Map stage) {
@@ -36,7 +40,7 @@ void main() {
   test(
       'baseline-only stage composes unchanged maps without widening task policy',
       () {
-    final stages = readProvenanceStages();
+    final stages = _provenanceStages;
     final baseline =
         stages.singleWhere((s) => s['task'] == 'ACAD-015-BASELINE');
     final task = stages.singleWhere((s) => s['task'] == 'ACAD-015');
@@ -63,7 +67,7 @@ void main() {
 
   test('preset keyboard stage is adjacent, complete and narrowly authorized',
       () {
-    final stages = readProvenanceStages();
+    final stages = _provenanceStages;
     final keyboard =
         stages.singleWhere((s) => s['task'] == 'MAINT-PRESET-KEYBOARD-01');
     final terminal = stages.singleWhere((s) => s['task'] == 'ACAD-015');
@@ -123,7 +127,7 @@ void main() {
 
   test('history stage composes eleven-map bundles independent of input order',
       () {
-    final stages = readProvenanceStages();
+    final stages = _provenanceStages;
     final history =
         stages.singleWhere((s) => s['task'] == 'HISTORY-COMMIT-REPLAY-01');
     final keyboard =
@@ -141,6 +145,7 @@ void main() {
     expect(history['allowed_paths'], allowed);
     final maps = history['binding_maps'] as Map;
     expect(maps.length, 11);
+    final terminalMaps = _orderedVisualStages.last['binding_maps'] as Map;
     for (final id in maps.keys.cast<String>()) {
       final record = maps[id] as Map;
       expect(record['before'], keyboard['binding_maps'][id]['after']);
@@ -163,16 +168,12 @@ void main() {
         if (path == 'test/migration/support/provenance_transition.dart') {
           expect(record['after'][path],
               '07cd6e577a0866f1200fce76a890798686c8d576b9d9df556393a5b20d3137b5');
-          expect(
-              orderedVisualStages(readVisualStages()).last['binding_maps'][id]
-                  ['after'][path],
+          expect(terminalMaps[id]['after'][path],
               sha256.convert(File(path).readAsBytesSync()).toString());
         } else if (path == 'lib/features/viewer/fractal_viewer_screen.dart') {
           expect(record['after'][path],
               'da8c6a54c4e918cd908c93b06cb246d75e3bce79c35b57e3252ea1707b587f03');
-          expect(
-              orderedVisualStages(readVisualStages()).last['binding_maps'][id]
-                  ['after'][path],
+          expect(terminalMaps[id]['after'][path],
               sha256.convert(File(path).readAsBytesSync()).toString());
         } else {
           expect(
@@ -197,8 +198,8 @@ void main() {
 
   test('shader recovery follows visual proof in every complete-map input order',
       () {
-    final historical = readProvenanceStages();
-    final candidates = readVisualStages();
+    final historical = _provenanceStages;
+    final candidates = _visualStages;
     expect(candidates.map((s) => s['task']).toSet(), {
       visualProofTask,
       shaderCacheRecoveryTask,
@@ -277,6 +278,12 @@ void main() {
       portraitViewFramingTask,
       autoExploreDetailTask,
       controlsNextParameterTask,
+      shortLandscapeLayoutTask,
+      viewerFavoriteTask,
+      paletteStripTask,
+      looperIdenticalKeyframesTask,
+      nonModalLooperTask,
+      shareLinkLimitsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -437,6 +444,18 @@ void main() {
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
     final controlsNextParameter =
         candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
+    final shortLandscapeLayout =
+        candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
+    final viewerFavorite =
+        candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
+    final paletteStrip =
+        candidates.singleWhere((s) => s['task'] == paletteStripTask);
+    final looperIdenticalKeyframes = candidates
+        .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
+    final nonModalLooper =
+        candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
+    final shareLinkLimits =
+        candidates.singleWhere((s) => s['task'] == shareLinkLimitsTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -527,6 +546,12 @@ void main() {
         portraitViewFraming,
         autoExploreDetail,
         controlsNextParameter,
+        shortLandscapeLayout,
+        viewerFavorite,
+        paletteStrip,
+        looperIdenticalKeyframes,
+        nonModalLooper,
+        shareLinkLimits,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -552,15 +577,14 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            controlsNextParameter['binding_maps'][id]['after'] as Map,
+            shareLinkLimits['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
   });
 
   test('preset batch successor binds only the changed export sources', () {
-    final candidates = readVisualStages();
-    final ordered = orderedVisualStages(candidates);
+    final ordered = _orderedVisualStages;
     final batch =
         ordered.singleWhere((s) => s['task'] == presetBatchExportTask);
     final terminal = ordered.last;
@@ -598,6 +622,8 @@ void main() {
     };
     final maps = batch['binding_maps'] as Map;
     expect(maps.length, 11);
+    final historical = _provenanceStages;
+    final stages = [...historical.reversed, ..._visualStages.reversed];
     for (final id in maps.keys.cast<String>()) {
       final before = maps[id]['before'] as Map;
       final after = maps[id]['after'] as Map;
@@ -611,15 +637,15 @@ void main() {
       }
       verifySourceStages(
           id,
-          readProvenanceStages().first['binding_maps'][id]['before'] as Map,
+          historical.first['binding_maps'][id]['before'] as Map,
           terminal['binding_maps'][id]['after'] as Map,
-          stages: [...readProvenanceStages().reversed, ...candidates.reversed]);
+          stages: stages);
     }
   });
 
   test('full-bundle branches no-ops gaps cycles and policy mutations reject',
       () {
-    final stages = readProvenanceStages();
+    final stages = _provenanceStages;
     final history =
         stages.singleWhere((s) => s['task'] == 'HISTORY-COMMIT-REPLAY-01');
     final keyboard =
@@ -719,7 +745,7 @@ void main() {
 
   test('a rooted full-bundle cycle cannot revisit an already consumed bundle',
       () {
-    final stages = readProvenanceStages();
+    final stages = _provenanceStages;
     final keyboard =
         stages.singleWhere((s) => s['task'] == 'MAINT-PRESET-KEYBOARD-01');
     final root = _copy(keyboard);
@@ -768,7 +794,7 @@ void main() {
   test(
       'preset policy rejects self-consistent malicious stages and broken chains',
       () {
-    final stages = readProvenanceStages()
+    final stages = _provenanceStages
         .where((s) => s['task'] != 'HISTORY-COMMIT-REPLAY-01')
         .toList();
     final task =

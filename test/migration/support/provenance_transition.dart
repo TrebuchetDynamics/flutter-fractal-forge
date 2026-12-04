@@ -388,6 +388,12 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == portraitViewFramingTask ||
           s['task'] == autoExploreDetailTask ||
           s['task'] == controlsNextParameterTask ||
+          s['task'] == shortLandscapeLayoutTask ||
+          s['task'] == viewerFavoriteTask ||
+          s['task'] == paletteStripTask ||
+          s['task'] == looperIdenticalKeyframesTask ||
+          s['task'] == nonModalLooperTask ||
+          s['task'] == shareLinkLimitsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();

@@ -220,6 +220,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerBackToCatalog => 'Volver al catálogo';
 
   @override
+  String get viewerAddToFavorites => 'Añadir a favoritos';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Quitar de favoritos';
+
+  @override
+  String get viewerAddedToFavorites => 'Añadido a favoritos';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Quitado de favoritos';
+
+  @override
+  String get catalogFavoriteSaveFailed =>
+      'No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
@@ -1810,6 +1826,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get looperSetEndHint => 'Ve a la siguiente vista y fija B.';
+
+  @override
+  String get looperIdenticalKeyframes =>
+      'Todos los fotogramas clave son iguales. Mueve la vista o cambia un parámetro y vuelve a fijar B.';
 
   @override
   String looperReadyStatus(Object count) {

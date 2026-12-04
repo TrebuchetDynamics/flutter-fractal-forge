@@ -208,13 +208,8 @@ void main() {
           final close = find
               .byTooltip(MaterialLocalizations.of(context).closeButtonTooltip);
           if (close.evaluate().isEmpty) {
-            // Lazy palette/wallpaper lists rebuild their shared header on return
-            // to the top, rather than reserving a tall fixed header.
-            final paletteScroll =
-                find.byKey(const ValueKey('palettePickerScroll'));
-            final sheet = paletteScroll.evaluate().isNotEmpty
-                ? paletteScroll
-                : find.byType(WallpaperOptionsSheet);
+            // The wallpaper list rebuilds its header on return to the top.
+            final sheet = find.byType(WallpaperOptionsSheet);
             expect(sheet, findsOneWidget);
             await tester.scrollUntilVisible(close, -300,
                 maxScrolls: 100,
