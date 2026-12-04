@@ -88,6 +88,7 @@ const cpuRefineAfterChangePaths = [
 const cpuRefineAfterChangeRemovedPath =
     'lib/features/renderer/validation/convergence_detector.dart';
 const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
+const shareLinkTrajectoryTask = 'SHARE-LINK-TRAJECTORY-238';
 
 /// Policy for one source-only stage; exceptions name exact keys per collector.
 class MaintenanceStage {
@@ -549,6 +550,11 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations.dart',
     'lib/l10n/app_localizations_en.dart',
     'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(shareLinkTrajectoryTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
   MaintenanceStage('PROVENANCE-STAGE-TOOL-252', [

@@ -67,10 +67,13 @@ def scan(before):
 
 def warn_import_change(path, base):
     def import_lines(source):
-        # Like the closure collector, allow whitespace (including newlines)
-        # between the import keyword and its URI.
-        return [line.strip() for line in
-                re.findall(rb"^[ \t]*import\s+[^\r\n]+", source, re.MULTILINE)]
+        # Ignore comments like the closure collector. Compare whole directives,
+        # including conditional imports that continue on another line.
+        source = re.sub(rb"/\*[\s\S]*?\*/|//[^\n]*", b"", source)
+        return re.findall(
+            rb"""(?:^|(?<=;))[ \t]*(import\s+['"][^'"]+['"][^;]*;)""",
+            source, re.MULTILINE,
+        )
 
     detail = f"could not compare import lines with {base}"
     try:
