@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
-import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/storage/history_store.dart';
 import 'package:flutter_fractals/core/services/rendering/palette/palette_service.dart';
@@ -11,8 +10,8 @@ import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
-import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 /// Golden tests for the fractal catalog screen.
 ///
@@ -43,30 +42,16 @@ void main() {
   });
 
   /// Builds the catalog screen inside a fully-provided MaterialApp shell.
-  Widget buildCatalogApp({ThemeData? theme}) {
-    final registry = ModuleRegistry();
-    final controller = FractalController(registry);
-
-    return MultiProvider(
-      providers: [
-        Provider<ModuleRegistry>(create: (_) => registry),
+  Future<Widget> buildCatalogApp({ThemeData? theme}) {
+    return viewerTestApp(
+      accessibility: accessibilityService,
+      rendererSettings: rendererSettingsService,
+      theme: theme ?? AppTheme.dark,
+      extraProviders: [
         Provider<PresetStore>.value(value: presetStore),
         Provider<HistoryStore>.value(value: historyStore),
-        ChangeNotifierProvider<AccessibilityService>.value(
-          value: accessibilityService,
-        ),
-        ChangeNotifierProvider<RendererSettingsService>.value(
-          value: rendererSettingsService,
-        ),
-        ChangeNotifierProvider<FractalController>.value(value: controller),
       ],
-      child: MaterialApp(
-        theme: theme ?? AppTheme.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        home: const Scaffold(body: FractalCatalogScreen()),
-      ),
+      home: const Scaffold(body: FractalCatalogScreen()),
     );
   }
 
@@ -102,7 +87,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(buildCatalogApp(theme: theme));
+      await tester.pumpWidget(await buildCatalogApp(theme: theme));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await expectLater(

@@ -44,6 +44,14 @@
 - Declarative escape-time shaders follow the layout in `lib/core/modules/builders/escape_time_builder.dart`; other shader families use their documented contracts.
 - Uniform contracts vary by shader family. Escape-time and ray-marched 3D layouts are defined in `lib/core/modules/builders/uniform_layout.dart` and implemented by their module builders.
 
+### Shared shader helpers
+
+Use the canonical bodies in `shared/color.glsl` for `linearToSRGB`,
+`iqPalette`, and `getPaletteColor`, and in `shared/complex.glsl` for `cmul`.
+When a variant is genuinely needed, name and explain it in the
+[shader helper copy test](../test/shaders/shader_helper_copies_test.dart)
+and update the affected body counts in its table.
+
 ### Uniform Layout Convention
 
 Keep the shader declaration order aligned with its Dart uniform setter. The shared contracts live in `lib/core/modules/builders/uniform_layout.dart`:

@@ -941,19 +941,21 @@ void main() {
         final defaults = {
           for (final param in module.parameters) param.id: param.defaultValue,
         };
-        final uri = DeepLinkService.buildWebUri(
-          moduleId: module.id,
-          params: {...defaults, 'showGrid': true},
-          view: FractalViewState.initial(),
-        );
-        expect(uri.queryParameters['p.prime'], jsonEncode(defaults['prime']));
-        expect(uri.queryParameters['p.showGrid'], 'true');
-        expect(DeepLinkService.parseUri(uri)!.toParams(), {
-          'colorScheme': defaults['colorScheme'],
-          'prime': defaults['prime'],
-          'source': defaults['source'],
-          'showGrid': true,
-        });
+        for (final edited in [false, true]) {
+          final uri = DeepLinkService.buildWebUri(
+            moduleId: module.id,
+            params: {...defaults, if (edited) 'showGrid': true},
+            view: FractalViewState.initial(),
+          );
+          expect(uri.queryParameters['p.prime'], jsonEncode(defaults['prime']));
+          expect(uri.queryParameters['p.showGrid'], edited ? 'true' : isNull);
+          expect(DeepLinkService.parseUri(uri)!.toParams(), {
+            'colorScheme': defaults['colorScheme'],
+            'prime': defaults['prime'],
+            'source': defaults['source'],
+            if (edited) 'showGrid': true,
+          });
+        }
       });
 
       test('compact web pan keeps full precision at zoom 1e12', () {
