@@ -9,6 +9,10 @@ import 'support/baseline_inventory.dart';
 import 'support/provenance_transition.dart';
 import 'support/visual_presentation_evolution.dart';
 
+final _visualStages = readVisualStages();
+final _orderedVisualStages = orderedVisualStages(_visualStages);
+final _provenanceStages = readProvenanceStages();
+
 Map copy(Map value) => jsonDecode(jsonEncode(value)) as Map;
 void seal(Map stage) => stage['candidate_identity'] = visualHash({
       for (final key in [
@@ -18,14 +22,13 @@ void seal(Map stage) => stage['candidate_identity'] = visualHash({
       ])
         key: stage[key],
     });
-final _activeStages = orderedVisualStages(readVisualStages());
 
 Map stageFor(String task) {
   if (maintenanceStages
       .any((policy) => !policy.archived && policy.task == task)) {
-    return copy(_activeStages.singleWhere((s) => s['task'] == task));
+    return copy(_orderedVisualStages.singleWhere((s) => s['task'] == task));
   }
-  final prior = readProvenanceStages().last['binding_maps'] as Map;
+  final prior = _provenanceStages.last['binding_maps'] as Map;
   final stage = <String, Object?>{
     'schema': 1,
     'task': task,
@@ -144,7 +147,7 @@ void main() {
       'SHARE-LINK-LIMITS-240',
       'MAINTENANCE-STAGE-TABLE-251',
     ];
-    final tasks = _activeStages.map((s) => s['task']);
+    final tasks = _orderedVisualStages.map((s) => s['task']);
     expect(tasks.take(frozenOrder.length), frozenOrder);
   });
 
@@ -157,8 +160,8 @@ void main() {
       ...maintenanceStages,
       const MaintenanceStage(task, [allowed])
     ];
-    final historical = readProvenanceStages();
-    final candidates = orderedVisualStages(readVisualStages());
+    final historical = _provenanceStages;
+    final candidates = _orderedVisualStages;
     final stage = copy(candidates.last)
       ..['task'] = task
       ..['semantic_deltas'] = <String, Object?>{}
@@ -195,8 +198,9 @@ void main() {
   for (final policy in maintenanceStages.where((s) => !s.archived)) {
     test('${policy.task} is an exact source-only successor', () {
       final stage = stageFor(policy.task);
-      final index = _activeStages.indexWhere((s) => s['task'] == policy.task);
-      final prior = _activeStages[index - 1];
+      final index =
+          _orderedVisualStages.indexWhere((s) => s['task'] == policy.task);
+      final prior = _orderedVisualStages[index - 1];
       final maps = stage['binding_maps'] as Map;
       final changed = <String>{};
       for (final entry in maps.entries) {
@@ -219,14 +223,14 @@ void main() {
           retained('presets'));
 
       final presets = maps['presets'] as Map;
-      final unrelated = (presets['after'] as Map)
-          .keys
-          .cast<String>()
-          .where((path) => !policy.allowedPaths.contains(path))
-          .firstOrNull;
+      final beforePresets = presets['before'] as Map;
+      final afterPresets = presets['after'] as Map;
+      final unrelated = beforePresets.keys.cast<String>().where((path) =>
+          afterPresets.containsKey(path) &&
+          !policy.allowedPaths.contains(path)).firstOrNull;
       final unbound = policy.allowedPaths.where((path) =>
-          !(presets['before'] as Map).containsKey(path) &&
-          !(presets['after'] as Map).containsKey(path)).firstOrNull;
+          !beforePresets.containsKey(path) &&
+          !afterPresets.containsKey(path)).firstOrNull;
       for (final mutation in [
         'semantic',
         'compiled',
@@ -249,11 +253,11 @@ void main() {
           case 'add-allowed':
             record['after'][unbound] = 'c' * 64;
           case 'remove':
-            (record['after'] as Map).remove('pubspec.lock');
+            (record['after'] as Map).remove(afterPresets.keys.first);
           case 'unknown':
             bad['task'] = 'SHADER-CACHE-RECOVERY-02';
           case 'gap':
-            record['before']['pubspec.lock'] = 'c' * 64;
+            record['before'][beforePresets.keys.first] = 'c' * 64;
         }
         seal(bad);
         if (mutation == 'identity') bad['candidate_identity'] = 'c' * 64;
@@ -280,7 +284,7 @@ void main() {
   }
 
   test('Ulam Spiral is the catalog-only successor to Langton Ant playback', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == ulamSpiralTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], langtonAntPlaybackTask);
     expect(stage['kind'], 'catalog-addition');
@@ -289,7 +293,7 @@ void main() {
   });
 
   test('Sacks Spiral is the catalog-only successor to Pascal/Ulam primes', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == sacksSpiralTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], pascalUlamPrimesTask);
     expect(stage['kind'], 'catalog-addition');
@@ -299,7 +303,7 @@ void main() {
 
   test('Fractal art galleries are the catalog-only successor to trajectory pan',
       () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == fractalArtGalleriesTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], attractorTrajectoryPanTask);
     expect(stage['kind'], 'catalog-addition');
@@ -308,7 +312,7 @@ void main() {
   });
 
   test('dead module cleanup is source-only and removes one re-export', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == deadModulesTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], keepUnreadableEntriesTask);
     expect(stage['semantic_deltas'], isEmpty);
@@ -335,7 +339,7 @@ void main() {
   });
 
   test('CPU refine fix is source-only and drops the unreached detector', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == cpuRefineAfterChangeTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], cpuFallbackFramingTask);
@@ -366,7 +370,7 @@ void main() {
   });
 
   test('offset views bind only their sources and exact preset deltas', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
     expect(stages[stages.indexOf(stage) - 1]['task'], webReloadCrashGuardTask);
     expect(stage['compiled_artifacts'], isEmpty);
@@ -387,7 +391,7 @@ void main() {
   });
 
   test('phone slider successor binds exactly HUD and provenance helpers', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == phoneSliderTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], phoneSliderTask);
@@ -439,7 +443,7 @@ void main() {
   });
 
   test('direct Edit successor binds only its exact UI and policy sources', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == directEditControlsTask);
     final historical = stages.take(stages.indexOf(stage) + 1).toList();
@@ -518,7 +522,7 @@ void main() {
 
   test('overlay targets successor binds only exact input and policy sources',
       () {
-    final allStages = orderedVisualStages(readVisualStages());
+    final allStages = _orderedVisualStages;
     final stage =
         allStages.singleWhere((s) => s['task'] == overlayHitTargetsTask);
     final stages = allStages.take(allStages.indexOf(stage) + 1).toList();
@@ -575,7 +579,7 @@ void main() {
   });
 
   test('startup deep links preserve retained oracle behavior', () {
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == startupDeepLinksTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], startupDeepLinksTask);
@@ -623,7 +627,7 @@ void main() {
   test('CPU parameter equality only transitions bound renderer and validators',
       () {
     const renderer = 'lib/features/renderer/cpu/cpu_fractal_renderer.dart';
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == cpuRenderParamsTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], cpuRenderParamsTask);
@@ -676,7 +680,7 @@ void main() {
       'test/migration/support/provenance_transition.dart',
       'test/migration/support/visual_presentation_evolution.dart',
     };
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage = stages.singleWhere((s) => s['task'] == stateMachineFixesTask);
     final prior = stages[stages.indexOf(stage) - 1];
     expect(stage['task'], stateMachineFixesTask);
@@ -730,7 +734,7 @@ void main() {
       'test/migration/support/provenance_transition.dart',
       'test/migration/support/visual_presentation_evolution.dart',
     };
-    final stages = orderedVisualStages(readVisualStages());
+    final stages = _orderedVisualStages;
     final stage =
         stages.singleWhere((s) => s['task'] == catalogAdditionSupportTask);
     final prior = stages[stages.indexOf(stage) - 1];
@@ -762,10 +766,17 @@ void main() {
 
   test('changed pilot default/schema is not an unchanged historical baseline',
       () {
+    void verify(String name, String bytes, Map generated) {
+      verifyBoundDocument(name, bytes, generated,
+          stages: _provenanceStages, visualStages: _visualStages);
+      // Explicit visual stages bypass the verifier's observation export.
+      recordProvenanceObservation(name, jsonDecode(bytes) as Map, generated);
+    }
+
     final inventory = buildBaselineInventory();
     for (final name in ['presets', 'parameters']) {
       final bytes = File('migration/baseline/$name.json').readAsStringSync();
-      verifyBoundDocument(name, bytes, inventory[name]!);
+      verify(name, bytes, inventory[name]!);
       final changed = copy(inventory[name]!);
       final i = indexOf(changed, 'mandelbrot');
       final record = changed['payload']['records'][i];
@@ -776,16 +787,15 @@ void main() {
             .cast<Map>()
             .singleWhere((p) => p['id'] == 'colorScheme')['default'] = 63;
       }
-      expect(() => verifyBoundDocument(name, bytes, changed), throwsStateError);
-      expect(() => verifyBoundDocument(name, '$bytes ', inventory[name]!),
-          throwsStateError,
+      expect(() => verify(name, bytes, changed), throwsStateError);
+      expect(() => verify(name, '$bytes ', inventory[name]!), throwsStateError,
           reason: 'original bytes cannot be repinned');
     }
   });
 
   test('curated runtime evolution rejects resealed drift in every oracle', () {
     final stage =
-        readVisualStages().singleWhere((s) => s['task'] == visualDefaultsTask);
+        _visualStages.singleWhere((s) => s['task'] == visualDefaultsTask);
     for (final name in [
       'state-replay',
       'param-interpolation',
