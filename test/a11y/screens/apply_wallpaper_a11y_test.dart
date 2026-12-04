@@ -10,16 +10,14 @@ import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/export/wallpaper_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
-import 'package:flutter_fractals/core/services/storage/exploration_stats_service.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/overflow_guard.dart';
+import '../../helpers/viewer_test_app.dart';
 import '../shared/a11y_test_helpers.dart';
 
 class _FakeExportService extends ExportService {
@@ -135,30 +133,16 @@ void main() {
       final rendererSettings = await RendererSettingsService.create();
       addTearDown(rendererSettings.dispose);
 
-      await tester.pumpWidget(MultiProvider(
-        providers: [
-          ChangeNotifierProvider<FractalController>.value(value: fractal),
-          Provider<ModuleRegistry>.value(value: registry),
-          ChangeNotifierProvider<AccessibilityService>.value(
-              value: accessibility),
-          ChangeNotifierProvider<RendererSettingsService>.value(
-              value: rendererSettings),
-          Provider<ExplorationStatsService?>.value(value: null),
-        ],
-        child: MaterialApp(
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.dark,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
-          ),
-          home: FractalViewerScreen(
-            exportService: exportService,
-            wallpaperService: wallpaperService,
-          ),
+      await tester.pumpWidget(await viewerTestApp(
+        controller: fractal,
+        accessibility: accessibility,
+        rendererSettings: rendererSettings,
+        locale: locale,
+        theme: AppTheme.dark,
+        textScale: textScale,
+        home: FractalViewerScreen(
+          exportService: exportService,
+          wallpaperService: wallpaperService,
         ),
       ));
       await pumpAccessibilityTestFrames(tester);
