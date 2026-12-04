@@ -221,6 +221,24 @@ void main() {
     });
   }
   for (final locale in const [Locale('en'), Locale('es')]) {
+    testWidgets('Undo has one localized action name ${locale.languageCode}',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpToolbar(tester,
+          viewport: const Size(800, 800), locale: locale);
+      final tool = _tool('viewerPreviousFractalButton');
+      final button = tester.widget<FloatingActionButtonWidget>(tool);
+      final label = locale.languageCode == 'en' ? 'Undo' : 'Deshacer';
+      expect(button.icon, Icons.undo_rounded);
+      final cell = find.ancestor(of: tool, matching: find.byType(Stack)).first;
+      expect(find.descendant(of: cell, matching: find.text(label)),
+          findsOneWidget);
+      expect(button.tooltip, label);
+      expect(find.descendant(of: tool, matching: find.bySemanticsLabel(label)),
+          findsOneWidget);
+      semantics.dispose();
+    });
+
     for (final viewport in const [
       Size(320, 780),
       Size(360, 780),
@@ -243,7 +261,7 @@ void main() {
           final l10n =
               AppLocalizations.of(tester.element(_tool('viewerFabColumn')))!;
           final captions = {
-            'viewerPreviousFractalButton': l10n.viewerBackCompact,
+            'viewerPreviousFractalButton': l10n.viewerUndo,
             'viewerPlayButton': l10n.viewerPlayCompact,
             'viewerControlsButton': l10n.viewerEditCompact,
             'viewerPaletteButton': l10n.viewerColorCompact,
@@ -283,7 +301,7 @@ void main() {
           }
           // Full localized names remain in tooltips and semantics.
           for (final entry in {
-            'viewerPreviousFractalButton': l10n.hudPreviousFractal,
+            'viewerPreviousFractalButton': l10n.viewerUndo,
             'viewerPlayButton': l10n.tooltipStartExplore,
             'viewerControlsButton': l10n.tooltipOpenControls,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,
