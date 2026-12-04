@@ -2335,6 +2335,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSourceCodeOpenFailed => 'Unable to open source code.';
 
   @override
+  String get settingsLicencesAndCredits => 'Licences and credits';
+
+  @override
+  String get settingsLicencesLoadFailed =>
+      'Unable to load licences and credits. Please try again.';
+
+  @override
   String get frmFormulaFieldLabel => 'FRM formula';
 
   @override

@@ -939,6 +939,8 @@
   "settingsSourceCode": "Código fuente",
   "settingsSourceCodeSubtitle": "Ver Fractal Forge en GitHub ↗",
   "settingsSourceCodeOpenFailed": "No se pudo abrir el código fuente.",
+  "settingsLicencesAndCredits": "Licencias y créditos",
+  "settingsLicencesLoadFailed": "No se pudieron cargar las licencias y los créditos. Inténtalo de nuevo.",
 
   "frmFormulaFieldLabel": "Fórmula FRM",
   "frmRender": "Renderizar",

@@ -4323,6 +4323,18 @@ abstract class AppLocalizations {
   /// **'Unable to open source code.'**
   String get settingsSourceCodeOpenFailed;
 
+  /// No description provided for @settingsLicencesAndCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences and credits'**
+  String get settingsLicencesAndCredits;
+
+  /// No description provided for @settingsLicencesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load licences and credits. Please try again.'**
+  String get settingsLicencesLoadFailed;
+
   /// No description provided for @frmFormulaFieldLabel.
   ///
   /// In en, this message translates to:
