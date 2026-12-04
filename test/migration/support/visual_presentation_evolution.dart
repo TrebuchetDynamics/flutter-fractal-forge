@@ -399,6 +399,15 @@ const autoExploreDetailPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
+const controlsNextParameterPaths = [
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const looperIdenticalKeyframesTask = 'LOOPER-IDENTICAL-KEYFRAMES-235';
 const looperIdenticalKeyframesPaths = [
   'lib/features/looper/looper_controller.dart',
@@ -884,6 +893,7 @@ void validateVisualStage(Map stage) {
     mixRandomActionsTask => mixRandomActionsPaths,
     portraitViewFramingTask => portraitViewFramingPaths,
     autoExploreDetailTask => autoExploreDetailPaths,
+    controlsNextParameterTask => controlsNextParameterPaths,
     looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1063,6 +1073,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == mixRandomActionsTask ||
       stage['task'] == portraitViewFramingTask ||
       stage['task'] == autoExploreDetailTask ||
+      stage['task'] == controlsNextParameterTask ||
       stage['task'] == looperIdenticalKeyframesTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;

@@ -2205,6 +2205,18 @@ abstract class AppLocalizations {
   /// **'Collapse'**
   String get tooltipCollapse;
 
+  /// No description provided for @tooltipPreviousParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous parameter'**
+  String get tooltipPreviousParameter;
+
+  /// No description provided for @tooltipNextParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Next parameter'**
+  String get tooltipNextParameter;
+
   /// No description provided for @errorOverlayNotReady.
   ///
   /// In en, this message translates to:
