@@ -12,6 +12,7 @@ import 'package:flutter_fractals/core/services/storage/renderer_settings_service
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/home/home_screen.dart';
 import 'package:flutter_fractals/features/onboarding/splash_screen.dart'
@@ -88,6 +89,9 @@ class FlutterFractalsApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<ModuleRegistry>(create: (_) => ModuleRegistry()),
+        ChangeNotifierProvider<CatalogFavoritesStore>(
+          create: (_) => CatalogFavoritesStore(),
+        ),
         ChangeNotifierProvider<PerformanceService>(
           lazy: false,
           create: (_) =>

@@ -39,6 +39,7 @@ void main() {
         await service.initialize();
         await deliverLink('type=mandelbrot');
         await deliverLink('type=julia');
+        await deliverLink('type=mandelbrot&unused=${'a' * 4097}');
 
         final first = <String>[];
         final second = <String>[];
