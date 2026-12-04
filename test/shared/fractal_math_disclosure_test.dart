@@ -65,7 +65,7 @@ void main() {
           isNot(TextOverflow.ellipsis));
       expect(find.text(starting), findsNothing);
       expect(find.text(family), findsNothing);
-      expect(find.text(qualification), findsOneWidget);
+      expect(find.text(qualification), findsNothing);
       expect(find.text(details), findsOneWidget);
 
       await tester.tap(find.text(details));
@@ -77,7 +77,7 @@ void main() {
       await tester.tap(find.text(details));
       await tester.pumpAndSettle();
       expect(find.text(family), findsNothing);
-      expect(find.text(qualification), findsOneWidget);
+      expect(find.text(qualification), findsNothing);
       expect(find.text(warning), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -102,7 +102,7 @@ void main() {
       final family = spanish
           ? 'Teselados, sustituciones y sistemas L · No verificado · Vista 2D · No verificado'
           : 'Tilings, substitutions and L-systems · Unverified · 2D view · Unverified';
-      expect(find.text(qualification), findsOneWidget);
+      expect(find.text(qualification), findsNothing);
       expect(find.text(relationship), findsNothing);
       await tester.tap(find.text(details));
       await tester.pumpAndSettle();
@@ -178,7 +178,7 @@ void main() {
           find.text(spanish
               ? 'Esfera finita deformada por seno; no es un SDF ni un fractal infinito'
               : 'Finite sine-warped sphere; not an SDF or an infinite fractal'),
-          findsOneWidget);
+          findsNothing);
       await tester.ensureVisible(find.text(details));
       await tester.tap(find.text(details));
       await tester.pumpAndSettle();
@@ -193,7 +193,7 @@ void main() {
     });
 
     testWidgets(
-        'Milnor qualifications stay complete outside disclosure ($language)',
+        'Milnor qualifications stay complete inside disclosure ($language)',
         (tester) async {
       await tester.pumpWidget(wrap(
         FractalMathSummary(
@@ -205,12 +205,7 @@ void main() {
       final qualification = spanish
           ? 'Inspirada; no es una esfera exótica. Sin escape en N no demuestra acotación; solo la órbita de 0, no el lugar completo de conexidad'
           : 'Inspired; not an exotic sphere. Not escaped within N is not proven boundedness; orbit of 0 only, not complete connectedness locus';
-      expect(find.text(qualification), findsOneWidget);
-      final warning = tester.widget<Text>(
-          find.byKey(const Key('currentMathematicalQualification')));
-      expect(warning.data, qualification);
-      expect(warning.maxLines, isNull);
-      expect(warning.overflow, isNot(TextOverflow.ellipsis));
+      expect(find.text(qualification), findsNothing);
       expect(
           tester.widget<Text>(formulaFinder).data,
           spanish
@@ -221,6 +216,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(qualification), findsOneWidget,
           reason: 'Expanding provenance must not duplicate the visible caveat');
+      final warning = tester.widget<Text>(
+          find.byKey(const Key('currentMathematicalQualification')));
+      expect(warning.data, qualification);
+      expect(warning.maxLines, isNull);
+      expect(warning.overflow, isNot(TextOverflow.ellipsis));
       expect(tester.takeException(), isNull);
     });
 
@@ -238,15 +238,14 @@ void main() {
       await tester.pumpAndSettle();
       final legendFinder = find.byKey(const Key('fibonacciComplexLegend'));
       expect(legendFinder, findsNothing);
-      expect(find.byKey(const Key('currentMathematicalQualification')),
-          findsOneWidget);
-      expect(
-          find.textContaining(
-              spanish ? 'no demuestra acotación' : 'not proven bounded'),
-          findsOneWidget);
+      final qualificationFinder =
+          find.byKey(const Key('currentMathematicalQualification'));
+      expect(qualificationFinder, findsNothing);
       await tester.ensureVisible(find.text(details));
       await tester.tap(find.text(details));
       await tester.pumpAndSettle();
+      expect(tester.widget<Text>(qualificationFinder).data,
+          contains(spanish ? 'no demuestra acotación' : 'not proven bounded'));
       final legend = tester.widget<Text>(legendFinder);
       expect(formulaFinder, findsOneWidget);
       expect(
@@ -288,7 +287,7 @@ void main() {
       final qualification = language == 'es'
           ? 'La autosimilitud depende de la secuencia y del módulo'
           : 'Self-similarity depends on sequence and modulus';
-      expect(find.text(qualification), findsOneWidget);
+      expect(find.text(qualification), findsNothing);
       final details = find.text(
           language == 'es' ? 'Detalles de la fórmula' : 'Formula details');
       await tester.ensureVisible(details);

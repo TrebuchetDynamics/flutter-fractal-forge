@@ -557,6 +557,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/export/viewer_export_session.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CONTROLS-QUALIFICATION-DISCLOSURE-228', [
+    'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('PROVENANCE-STAGE-TOOL-252', [
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
