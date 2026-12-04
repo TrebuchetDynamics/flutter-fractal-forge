@@ -3,9 +3,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
@@ -207,14 +209,18 @@ class _HomeScreenState extends State<HomeScreen>
 
     _applyingDeepLink = true;
     try {
-      final module = _registry.byId(data.type);
+      final alias = legacyModuleIdAliases.entries
+          .where((entry) => entry.value.contains(data.type))
+          .firstOrNull;
+      final module = _registry.byId(alias?.key ?? data.type);
       // Also invalidate a restoration route that has not built its viewer yet.
       _handledInitialLink = true;
       final committed = await _exploreController.loadState(
         module: module,
         params: data.toParams(),
         view: data.toViewState(),
-        transparentBackground: data.transparentBackground ?? false,
+        transparentBackground: data.transparentBackground ??
+            DeepLinkCodec.defaultTransparentBackground,
         animateModule: false,
         onCommitted: () => _applyDeepLinkVisualState(data),
         shouldCommit: shouldCommit,
@@ -241,41 +247,40 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _applyDeepLinkVisualState(DeepLinkData data) {
-    if (data.rotationLocked != null) {
-      _exploreController.setRotationLocked(data.rotationLocked!);
-    }
-    if (data.glowEnabled != null) {
-      _exploreController.setGlowEnabled(data.glowEnabled!);
-    }
-    if (data.glowSigma != null) {
-      _exploreController.setGlowSigma(data.glowSigma!);
-    }
-    if (data.glowIntensity != null) {
-      _exploreController.setGlowIntensity(data.glowIntensity!);
-    }
-    if (data.fluidModeEnabled != null) {
-      _exploreController.setFluidModeEnabled(data.fluidModeEnabled!);
-    }
-    if (data.fluidStrength != null) {
-      _exploreController.setFluidStrength(data.fluidStrength!);
-    }
-    if (data.kaleidoscopeEnabled != null) {
-      _exploreController.setKaleidoscopeEnabled(data.kaleidoscopeEnabled!);
-    }
-    if (data.kaleidoscopeSectors != null) {
-      _exploreController.setKaleidoscopeSectors(data.kaleidoscopeSectors!);
-    }
-    if (data.kaleidoscopeMirror != null) {
-      _exploreController.setKaleidoscopeMirror(data.kaleidoscopeMirror!);
-    }
-    if (data.kaleidoscopeRotation != null) {
-      _exploreController.setKaleidoscopeRotation(data.kaleidoscopeRotation!);
-    }
-    if (data.kaleidoscopeMirrorMode != null) {
-      _exploreController.setKaleidoscopeMirrorMode(
-        data.kaleidoscopeMirrorMode!,
-      );
-    }
+    _exploreController.setRotationLocked(
+      data.rotationLocked ?? DeepLinkCodec.defaultRotationLocked,
+    );
+    _exploreController.setGlowEnabled(
+      data.glowEnabled ?? DeepLinkCodec.defaultGlowEnabled,
+    );
+    _exploreController.setGlowSigma(
+      data.glowSigma ?? DeepLinkCodec.defaultGlowSigma,
+    );
+    _exploreController.setGlowIntensity(
+      data.glowIntensity ?? DeepLinkCodec.defaultGlowIntensity,
+    );
+    _exploreController.setFluidModeEnabled(
+      data.fluidModeEnabled ?? DeepLinkCodec.defaultFluidModeEnabled,
+    );
+    _exploreController.setFluidStrength(
+      data.fluidStrength ?? DeepLinkCodec.defaultFluidStrength,
+    );
+    _exploreController.setKaleidoscopeEnabled(
+      data.kaleidoscopeEnabled ?? DeepLinkCodec.defaultKaleidoscopeEnabled,
+    );
+    _exploreController.setKaleidoscopeSectors(
+      data.kaleidoscopeSectors ?? DeepLinkCodec.defaultKaleidoscopeSectors,
+    );
+    _exploreController.setKaleidoscopeMirror(
+      data.kaleidoscopeMirror ?? DeepLinkCodec.defaultKaleidoscopeMirror,
+    );
+    _exploreController.setKaleidoscopeRotation(
+      data.kaleidoscopeRotation ?? DeepLinkCodec.defaultKaleidoscopeRotation,
+    );
+    _exploreController.setKaleidoscopeMirrorMode(
+      data.kaleidoscopeMirrorMode ??
+          DeepLinkCodec.defaultKaleidoscopeMirrorMode,
+    );
   }
 
   void _openSmokeModule(String moduleId) {

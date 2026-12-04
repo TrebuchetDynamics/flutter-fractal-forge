@@ -220,6 +220,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerBackToCatalog => 'Volver al catálogo';
 
   @override
+  String get viewerAddToFavorites => 'Añadir a favoritos';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Quitar de favoritos';
+
+  @override
+  String get viewerAddedToFavorites => 'Añadido a favoritos';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Quitado de favoritos';
+
+  @override
+  String get catalogFavoriteSaveFailed =>
+      'No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
@@ -844,12 +860,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esquema de color. Mantén presionado para paleta';
 
   @override
-  String get tooltipRandomizeWithControls =>
-      'Aleatorizar. Mantén presionado para Controles';
-
-  @override
   String get tooltipRandomizePaletteWithSettings =>
       'Aleatorizar paleta. Mantén presionado para ajustes de paleta';
+
+  @override
+  String get tooltipQuickSaveWithOptions =>
+      'Guardar imagen. Mantén presionado para ver las opciones de guardado y uso compartido';
 
   @override
   String get tooltipKaleidoscopeOn => 'Kaleidoscopio activado';
@@ -909,7 +925,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fourierFiniteDisclaimer =>
-      'Finite numerical experiment—not a mathematical proof.';
+      'Experimento numérico finito, no una demostración matemática.';
 
   @override
   String get fourierUnavailable => 'El análisis de Fourier no está disponible';
@@ -1168,6 +1184,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tooltipCollapse => 'Contraer';
 
   @override
+  String get tooltipPreviousParameter => 'Parámetro anterior';
+
+  @override
+  String get tooltipNextParameter => 'Parámetro siguiente';
+
+  @override
   String get errorOverlayNotReady => 'Superposición no lista';
 
   @override
@@ -1234,6 +1256,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accessibilityLargeTargetsHint =>
       'Aumentar el tamaño de los elementos interactivos';
+
+  @override
+  String get accessibilityZoomButtons => 'Botones de zoom';
+
+  @override
+  String get accessibilityZoomButtonsHint =>
+      'Mostrar botones para acercar y alejar en el visor de fractales';
 
   @override
   String get accessibilityScreenReaderActive =>
@@ -1559,7 +1588,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autoExploreZoomOnlyDescription =>
-      'Modo de solo zoom. Auto-Explorar deja el desplazamiento bajo tu control.';
+      'Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.';
 
   @override
   String get actionResume => 'Reanudar';
@@ -1797,6 +1826,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get looperSetEndHint => 'Ve a la siguiente vista y fija B.';
+
+  @override
+  String get looperIdenticalKeyframes =>
+      'Todos los fotogramas clave son iguales. Mueve la vista o cambia un parámetro y vuelve a fijar B.';
 
   @override
   String looperReadyStatus(Object count) {
@@ -2126,7 +2159,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get randomOptionsSubtitle =>
-      'Salta a otro fractal o quédate en este y transforma sus parámetros.';
+      'Cambia el fractal, sus parámetros o colores. Elige categorías.';
 
   @override
   String get randomCategoriesTitle => 'Categorías aleatorias';
@@ -2149,6 +2182,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get randomOptionsParamsDescription =>
       'Quédate en este fractal y aleatoriza sus controles.';
+
+  @override
+  String get randomOptionsColors => 'Colores aleatorios';
+
+  @override
+  String get randomOptionsColorsDescription =>
+      'Quédate en este fractal y elige otra paleta.';
 
   @override
   String get exportOptionsSubtitleWithWallpaper =>
@@ -2605,9 +2645,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewerActionSectionViewReport => 'Vista e informes';
-
-  @override
-  String get viewerActionSettingsControls => 'Controles de parámetros';
 
   @override
   String get viewerActionSettingsPalette => 'Ajustes de paleta';

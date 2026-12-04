@@ -69,7 +69,12 @@ KeyEventResult _viewerOnKeyEvent(
     return KeyEventResult.handled;
   }
   if (event.logicalKey == LogicalKeyboardKey.keyR) {
-    controller.resetView();
+    // Use the canvas framing only when this viewer owns keyboard focus.
+    if (state._keyboardFocusNode.hasFocus) {
+      state._resetView(controller);
+    } else {
+      controller.resetView();
+    }
     state._onAutoExploreUserCorrection();
     return KeyEventResult.handled;
   }
@@ -165,8 +170,16 @@ final class ViewerRandomFractalCandidate {
   }
 }
 
+Map<String, String> _viewerCatalogCategoriesById(ModuleRegistry registry) => {
+      for (final entry
+          in CatalogRepository.fromFamilies(coreModules: registry.modules)
+              .entries)
+        entry.module.id: entry.category,
+    };
+
 /// Catalog categories that random navigation can currently choose from.
 List<String> viewerRandomCategories(ModuleRegistry registry) {
+  final categoriesById = _viewerCatalogCategoriesById(registry);
   final categories = <String>{
     for (final module in registry.modules)
       if (ViewerRandomFractalCandidate.fromModule(
@@ -175,10 +188,30 @@ List<String> viewerRandomCategories(ModuleRegistry registry) {
         // excluded from the next pick, not from the chooser itself.
         currentModuleId: '',
       ).isEligible)
-        FractalMathematics.forModule(module).family,
+        categoriesById[module.id]!,
   }.toList()
     ..sort();
   return categories;
+}
+
+@visibleForTesting
+List<FractalModule> viewerRandomFractalCandidates(
+  ModuleRegistry registry, {
+  required String currentModuleId,
+  Set<String>? allowedCategories,
+}) {
+  final categoriesById =
+      allowedCategories == null ? null : _viewerCatalogCategoriesById(registry);
+  return [
+    for (final module in registry.modules)
+      if (ViewerRandomFractalCandidate.fromModule(
+            module,
+            currentModuleId: currentModuleId,
+          ).isEligible &&
+          (allowedCategories == null ||
+              allowedCategories.contains(categoriesById![module.id])))
+        module,
+  ];
 }
 
 void _viewerJumpToRandomFractal(
@@ -189,20 +222,11 @@ void _viewerJumpToRandomFractal(
   state._log.info('action', 'Random fractal');
   final registry = context.read<ModuleRegistry>();
   final controller = context.read<FractalController>();
-  final currentId = controller.module.id;
-  // Filter to real fractals (skip diagnostics) and any category filter.
-  final candidates = registry.modules
-      .where(
-        (m) =>
-            ViewerRandomFractalCandidate.fromModule(
-              m,
-              currentModuleId: currentId,
-            ).isEligible &&
-            (allowedCategories == null ||
-                allowedCategories
-                    .contains(FractalMathematics.forModule(m).family)),
-      )
-      .toList();
+  final candidates = viewerRandomFractalCandidates(
+    registry,
+    currentModuleId: controller.module.id,
+    allowedCategories: allowedCategories,
+  );
   if (candidates.isEmpty) return;
   final rng = math.Random();
   final pick = candidates[rng.nextInt(candidates.length)];

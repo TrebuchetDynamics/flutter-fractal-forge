@@ -218,6 +218,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerBackToCatalog => 'Back to catalog';
 
   @override
+  String get viewerAddToFavorites => 'Add to favorites';
+
+  @override
+  String get viewerRemoveFromFavorites => 'Remove from favorites';
+
+  @override
+  String get viewerAddedToFavorites => 'Added to favorites';
+
+  @override
+  String get viewerRemovedFromFavorites => 'Removed from favorites';
+
+  @override
+  String get catalogFavoriteSaveFailed =>
+      'Couldn’t save the favorite change. Try again.';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override
@@ -834,12 +850,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Color Scheme. Long press for palette';
 
   @override
-  String get tooltipRandomizeWithControls =>
-      'Randomize. Long press for Controls';
-
-  @override
   String get tooltipRandomizePaletteWithSettings =>
       'Randomize palette. Long press for palette settings';
+
+  @override
+  String get tooltipQuickSaveWithOptions =>
+      'Save image. Long press for save and share options';
 
   @override
   String get tooltipKaleidoscopeOn => 'Kaleidoscope on';
@@ -1154,6 +1170,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipCollapse => 'Collapse';
 
   @override
+  String get tooltipPreviousParameter => 'Previous parameter';
+
+  @override
+  String get tooltipNextParameter => 'Next parameter';
+
+  @override
   String get errorOverlayNotReady => 'Overlay not ready';
 
   @override
@@ -1220,6 +1242,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accessibilityLargeTargetsHint =>
       'Increase size of interactive elements';
+
+  @override
+  String get accessibilityZoomButtons => 'Zoom Buttons';
+
+  @override
+  String get accessibilityZoomButtonsHint =>
+      'Show zoom in and zoom out buttons in the fractal viewer';
 
   @override
   String get accessibilityScreenReaderActive => 'Screen reader is active';
@@ -1535,7 +1564,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoExploreZoomOnlyDescription =>
-      'Zoom-only mode. Auto Explore leaves panning in your control.';
+      'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
   String get actionResume => 'Resume';
@@ -1773,6 +1802,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get looperSetEndHint => 'Move to the next view, then set B.';
+
+  @override
+  String get looperIdenticalKeyframes =>
+      'All keyframes are the same. Move the view or change a parameter, then set B again.';
 
   @override
   String looperReadyStatus(Object count) {
@@ -2101,7 +2134,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get randomOptionsSubtitle =>
-      'Jump to a new fractal or keep this one and reshape its parameters.';
+      'Shuffle fractals, parameters, or colors. Pick categories.';
 
   @override
   String get randomCategoriesTitle => 'Random categories';
@@ -2123,6 +2156,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get randomOptionsParamsDescription =>
       'Stay on this fractal and randomize its controls.';
+
+  @override
+  String get randomOptionsColors => 'Random colors';
+
+  @override
+  String get randomOptionsColorsDescription =>
+      'Stay on this fractal and pick another palette.';
 
   @override
   String get exportOptionsSubtitleWithWallpaper =>
@@ -2575,9 +2615,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerActionSectionViewReport => 'View & report';
-
-  @override
-  String get viewerActionSettingsControls => 'Parameter controls';
 
   @override
   String get viewerActionSettingsPalette => 'Palette settings';

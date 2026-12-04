@@ -13,7 +13,7 @@ Shared, reusable widgets used across multiple features. Provides accessibility w
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | `accessibility_widgets.dart` | Widgets with built-in accessibility support (semantic labels, focus management) |
 | `animated_widgets.dart`      | Pre-built animation widgets (fade, slide, scale transitions)                    |
-| `animation_effects.dart`     | Celebration effects, morphing transitions, visual feedback animations           |
+| `animation_effects.dart`     | Morphing transitions, visual feedback animations           |
 | `error_boundary.dart`        | `ErrorBoundary` widget that catches and displays rendering errors gracefully    |
 
 ## For AI Agents

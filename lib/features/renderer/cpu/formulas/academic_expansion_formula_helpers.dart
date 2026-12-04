@@ -134,6 +134,51 @@ bool bedfordMcMullenContains(double x, double y, int depth) {
   return true;
 }
 
+/// Left edge of the full-digit tile of the sheared self-affine carpet at
+/// height [y] in `[0, 1)`.
+///
+/// The carpet is `K = A^-1 (K + D)` with `A = [[2, 1], [0, 3]]`. With all six
+/// digits `(i, j)`, `i` in `{0, 1}` and `j` in `{0, 1, 2}`, the attractor is a
+/// tile whose slice at height `y` is `[g(y), g(y) + 1)`, where
+/// `g(y) = (g(frac(3 y)) - y) / 2`.
+double selfAffineTileEdge(double y) {
+  var edge = 0.0;
+  var weight = 0.5;
+  var t = y;
+  for (var k = 0; k < 30; k++) {
+    edge -= t * weight;
+    t = 3 * t;
+    t -= t.floorToDouble();
+    weight *= 0.5;
+  }
+  return edge;
+}
+
+/// Number of levels that `(x, y)` survives in the sheared self-affine carpet
+/// that keeps every digit except `(0, 1)`: [depth] when the point is in the
+/// level-[depth] approximation, a smaller number when a level removes it, and
+/// `-1` when the point is outside the full-digit tile.
+///
+/// An integer expanding matrix with integer digits satisfies the finite type
+/// condition, which gives the module its name.
+int selfAffineFiniteTypeLevel(double x, double y, int depth) {
+  if (y < 0 || y >= 1) return -1;
+  final edge = selfAffineTileEdge(y);
+  if (x < edge || x >= edge + 1) return -1;
+  var px = x;
+  var py = y;
+  for (var k = 0; k < depth; k++) {
+    final j = (3 * py).floor().clamp(0, 2);
+    final nextY = 3 * py - j;
+    final u = 2 * px + py;
+    final i = (u - selfAffineTileEdge(nextY)).floor().clamp(0, 1);
+    if (i == 0 && j == 1) return k;
+    px = u - i;
+    py = nextY;
+  }
+  return depth;
+}
+
 double coupledLogisticStep({
   required double left,
   required double center,
@@ -234,8 +279,24 @@ int _mooreCount(List<List<int>> grid, int x, int y, int target) {
   int iterations,
   double bailout,
   Vector2 juliaC,
-) =>
-    _cpu_synthetic(0x51aff17e, x, y, iterations, bailout);
+) {
+  // Same frame as the shader. The full-digit tile covers the plane by integer
+  // translates, so move the point into the lattice cell of its tile.
+  final wy = 2.1 * y + 0.5;
+  final row = wy.floorToDouble();
+  final py = wy - row;
+  final wx = 2.1 * x;
+  final column = (wx - selfAffineTileEdge(py)).floorToDouble();
+  final px = wx - column;
+  // The CPU renderer gives no pixel size, so stay at a depth that a
+  // full-screen view resolves.
+  final depth = iterations.clamp(2, 6);
+  final level = math.max(0, selfAffineFiniteTypeLevel(px, py, depth));
+  final (r, g, b) = palette(0.15 + 0.7 * py + 0.08 * ((row + column) % 2));
+  if (level == depth) return (r, g, b);
+  final shade = 0.06 + 0.3 * level / depth;
+  return (4.0 + r * shade, 5.0 + g * shade, 9.0 + b * shade);
+}
 
 (double r, double g, double b) _cpu_lattes_map_julia(
   double x,

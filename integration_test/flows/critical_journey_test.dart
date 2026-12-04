@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/services/storage/history_store.dart';
 import 'package:flutter_fractals/core/services/rendering/palette/palette_service.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
@@ -17,7 +19,7 @@ import '../helpers/ui_test_helpers.dart';
 ///
 /// Exercises the most important end-to-end user flow:
 ///   App launch -> catalog screen -> tap fractal card -> viewer loads ->
-///   verify controls -> tap export -> verify export sheet -> go back.
+///   verify controls -> hold Save -> verify export sheet -> go back.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -117,22 +119,37 @@ void main() {
         // Step 4: Verify viewer screen loaded
         // ------------------------------------------------------------------
         // Software-GL emulators compile shaders slowly, so poll for the
-        // compact toolbar with bounded pumps instead of a single fixed pump.
+        // toolbar and (when rendering) the first frame with bounded pumps.
         final viewerFabColumn = find.byKey(const ValueKey('viewerFabColumn'));
         var viewerLoaded = false;
+        LogEntry? firstFrame;
         for (var i = 0; i < 60; i++) {
           await tester.pump(const Duration(milliseconds: 500));
           drainKnownShaderExceptions(tester);
-          if (viewerFabColumn.evaluate().isNotEmpty) {
-            viewerLoaded = true;
-            break;
+          if (viewerFabColumn.evaluate().isEmpty) continue;
+          viewerLoaded = true;
+          if (RuntimeModeService.useRendererPlaceholderSurface) break;
+
+          for (final entry in AppLogger.instance.entries.reversed) {
+            if (entry.category == 'perf' &&
+                entry.message == 'gpu_first_frame' &&
+                entry.data?['module'] == 'mandelbrot') {
+              firstFrame = entry;
+              break;
+            }
           }
+          if (firstFrame != null) break;
         }
         expect(
           viewerLoaded,
           isTrue,
           reason: 'Viewer must show its toolbar within 30s',
         );
+        if (!RuntimeModeService.useRendererPlaceholderSurface) {
+          expect(firstFrame, isNotNull,
+              reason: 'Mandelbrot GPU first frame was not logged within 30s');
+          expect(firstFrame!.data?['backend'], 'gpu');
+        }
 
         // ------------------------------------------------------------------
         // Step 5: Verify viewer controls are present
@@ -144,7 +161,7 @@ void main() {
           reason: 'Viewer Controls button must be present',
         );
 
-        // Save is the primary entry point for export and sharing.
+        // Save exports on tap and opens sharing options on hold.
         expect(
           find.byKey(const Key('viewerSaveShareButton')),
           findsOneWidget,
@@ -164,7 +181,7 @@ void main() {
             find.byKey(const ValueKey('viewerPaletteButton')), findsOneWidget);
 
         // ------------------------------------------------------------------
-        // Step 6: Open More, then choose Export
+        // Step 6: Hold Save to open Save & share, then choose Export
         // ------------------------------------------------------------------
         await openSaveShareTools(tester);
 

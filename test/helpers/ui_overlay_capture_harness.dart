@@ -23,6 +23,7 @@ import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/export/video_export_sheet.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/history/history_sheet.dart';
+import 'package:flutter_fractals/features/looper/looper_sheet.dart';
 import 'package:flutter_fractals/features/presets/preset_sheet.dart';
 import 'package:flutter_fractals/features/settings/settings_screen.dart';
 import 'package:flutter_fractals/features/viewer/export/viewer_export_overlay.dart';
@@ -842,7 +843,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
       } else if (state == 'palette-top' || state == 'palette-last-selected') {
         await _activate(tester, _key('viewerPaletteButton'), long: true);
       } else if (state == 'save-share' || state == 'export-options') {
-        await _activate(tester, _key('viewerSaveShareButton'));
+        await _activate(tester, _key('viewerSaveShareButton'), long: true);
         if (state == 'export-options')
           await _activate(tester, _key('viewerOpenExportAction'));
       } else if (state == 'looper-empty' || state == 'looper-ready') {
@@ -854,6 +855,7 @@ Future<OverlayCaptureResult> captureOverlayRow(
         }
       } else if (state == 'random-categories') {
         await _activate(tester, _key('viewerRandomFractalFab'), long: true);
+        await _activate(tester, _key('randomOption_categories'));
       } else if (state != 'export-progress') {
         await _activate(tester, _key('viewerToolsButton'));
         final action = switch (state) {
@@ -943,31 +945,24 @@ Future<OverlayCaptureResult> captureOverlayRow(
               .descendant(
                   of: find.byType(HistorySheet), matching: find.text(titleText))
               .first
-          : state == 'palette-last-selected'
-              ? find.text(titleText)
-              : find.text(titleText).last;
-      if (state == 'palette-last-selected') {
-        final scrollable = find.descendant(
-            of: _key('palettePickerScroll'), matching: find.byType(Scrollable));
-        await tester.scrollUntilVisible(title, -400,
-            scrollable: scrollable, maxScrolls: 100);
-      }
+          : find.text(titleText).last;
       expect(title, findsOneWidget,
           reason: '$state title must exist before capture');
       await tester.ensureVisible(title);
       await pumpAccessibilityTestFrames(tester);
       expect(title.hitTestable(), findsOneWidget,
           reason: 'Title not visible before capture');
-      final surface = state.startsWith('controls-')
-          ? _key('controlsHudSurface')
-          : state == 'export-progress'
-              ? find.byType(SingleChildScrollView).first
-              : find.byType(AlertDialog).evaluate().isNotEmpty
-                  ? find.descendant(
-                      of: find.byType(AlertDialog).last,
-                      matching: find.byWidgetPredicate(
-                          (w) => w is Material && w.type == MaterialType.card))
-                  : find.byType(BottomSheet).last;
+      final surface = switch (state) {
+        _ when state.startsWith('controls-') => _key('controlsHudSurface'),
+        'looper-empty' || 'looper-ready' => find.byType(LooperSheet),
+        'export-progress' => find.byType(SingleChildScrollView).first,
+        _ when find.byType(AlertDialog).evaluate().isNotEmpty =>
+          find.descendant(
+              of: find.byType(AlertDialog).last,
+              matching: find.byWidgetPredicate(
+                  (w) => w is Material && w.type == MaterialType.card)),
+        _ => find.byType(BottomSheet).last,
+      };
       expect(surface, findsOneWidget);
       final context = tester.element(title);
       final media = MediaQuery.of(context);
@@ -1039,13 +1034,6 @@ Future<OverlayCaptureResult> captureOverlayRow(
         anchor = _key('paletteChoice${options.last.value}');
       }
       if (anchor != null) {
-        if (state == 'palette-last-selected') {
-          final scrollable = find.descendant(
-              of: _key('palettePickerScroll'),
-              matching: find.byType(Scrollable));
-          await tester.scrollUntilVisible(anchor, 400,
-              scrollable: scrollable, maxScrolls: 100);
-        }
         await tester.ensureVisible(anchor);
         await pumpAccessibilityTestFrames(tester);
         expect(anchor.hitTestable(), findsOneWidget,
@@ -1107,13 +1095,6 @@ Future<OverlayCaptureResult> captureOverlayRow(
       if (state == 'about-dialog')
         actions.add(('Close', _button(l10n.actionClose)));
       for (final (name, action) in actions) {
-        if (state == 'palette-last-selected' && name == 'Close') {
-          final scrollable = find.descendant(
-              of: _key('palettePickerScroll'),
-              matching: find.byType(Scrollable));
-          await tester.scrollUntilVisible(action, -400,
-              scrollable: scrollable, maxScrolls: 100);
-        }
         expect(action, findsOneWidget, reason: '$name action must exist');
         await tester.ensureVisible(action);
         await pumpAccessibilityTestFrames(tester);

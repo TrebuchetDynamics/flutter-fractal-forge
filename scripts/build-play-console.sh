@@ -251,11 +251,11 @@ get_keystore_sha1() {
   local raw_sha1
 
   raw_sha1="$(
-    keytool -list -v \
+    STORE_PASS="$store_pass" KEY_PASS="$key_pass" keytool -list -v \
       -keystore "$keystore_file" \
-      -storepass "$store_pass" \
+      -storepass:env STORE_PASS \
       -alias "$key_alias" \
-      -keypass "$key_pass" 2>/dev/null \
+      -keypass:env KEY_PASS 2>/dev/null \
       | awk '/SHA1:/ { print $2; exit }'
   )"
 
@@ -464,9 +464,9 @@ cd "$PROJECT_ROOT"
 
 if [[ "$RUN_PUB_GET" -eq 1 ]]; then
   log "Cleaning stale Flutter build cache..."
-  flutter clean
+  "$FLUTTER_BIN" clean
   log "Running flutter pub get..."
-  "$FLUTTER_BIN" pub get
+  "$FLUTTER_BIN" pub get --enforce-lockfile
 fi
 
 # Always force --no-pub for the build step so generated plugin registrants

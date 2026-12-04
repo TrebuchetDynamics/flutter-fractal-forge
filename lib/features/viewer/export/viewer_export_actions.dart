@@ -33,6 +33,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   LooperController? get _looperController;
   FractalController _activeController(BuildContext context);
   GlobalKey _activeBoundaryKey();
+  Uri _shareUriFor(FractalController controller);
 
   ViewerExportSession _exportSession = const ViewerExportSession();
   NumberWallExportCapture? _numberWallExportCapture;
@@ -115,9 +116,6 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     final controller = _activeController(context);
     final boundaryKey = _activeBoundaryKey();
     final l10n = AppLocalizations.of(context)!;
-    final originalView = controller.view;
-    final originalParams = controller.params;
-    final originalTransparency = controller.transparentBackground;
     try {
       if (!await _exportService.chooseLinuxExportDirectory()) return;
     } catch (error) {
@@ -133,6 +131,18 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     }
     if (!mounted) return;
     final shouldResumeAutoExplore = _pauseAutoExploreForExportFlow();
+    final originalView = controller.view;
+    final originalParams = controller.params;
+    final originalTransparency = controller.transparentBackground;
+    final originalSectors = controller.kaleidoscopeSectors;
+    final originalMirrorMode = controller.kaleidoscopeMirrorMode;
+
+    // Loading a pose reapplies dedicated kaleidoscope modules' defaults.
+    // Keep the starting controls for both captured frames and viewer restore.
+    void restoreKaleidoscopeControls() {
+      controller.setKaleidoscopeSectors(originalSectors);
+      controller.setKaleidoscopeMirrorMode(originalMirrorMode);
+    }
 
     setState(() {
       _exportSession = _exportSession
@@ -141,6 +151,13 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     });
 
     try {
+      final shareUri = buildViewerShareUri(
+        moduleId: controller.module.id,
+        params: originalParams,
+        view: originalView,
+        controller: controller,
+        transparentBackground: originalTransparency,
+      );
       final (galleryCopyFailed, shareFailed) =
           await _exportService.coordinator.run<(bool, bool)>(
         ExportKind.looper,
@@ -152,7 +169,8 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             controller.loadState(
               params: point.params,
               view: point.view,
-              transparentBackground: controller.transparentBackground,
+              transparentBackground: originalTransparency,
+              onCommitted: restoreKaleidoscopeControls,
             );
             await WidgetsBinding.instance.endOfFrame;
             token.throwIfCancelled();
@@ -189,21 +207,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
               saved.file,
               text: ViewerShareCaption.build(
                 fractalName: controller.module.displayName(l10n),
-                shareUrl: DeepLinkService.buildWebUri(
-                  moduleId: controller.module.id,
-                  params: originalParams,
-                  view: originalView,
-                  transparentBackground: originalTransparency,
-                  rotationLocked: controller.rotationLocked,
-                  glowEnabled: controller.glowEnabled,
-                  glowSigma: controller.glowSigma,
-                  glowIntensity: controller.glowIntensity,
-                  kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-                  kaleidoscopeSectors: controller.kaleidoscopeSectors,
-                  kaleidoscopeMirror: controller.kaleidoscopeMirror,
-                  kaleidoscopeRotation: controller.kaleidoscopeRotation,
-                  kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
-                ).toString(),
+                shareUrl: shareUri.toString(),
               ),
             );
             token.throwIfCancelled();
@@ -248,6 +252,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
         params: originalParams,
         view: originalView,
         transparentBackground: originalTransparency,
+        onCommitted: restoreKaleidoscopeControls,
       );
       if (mounted) {
         setState(() {
@@ -255,6 +260,29 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
         });
       }
     }
+  }
+
+  Future<void> _saveCurrentImage(BuildContext context) async {
+    if (_exportSession.phase != ViewerExportPhase.idle) return;
+    if (_activeController(context).module.id == 'langton_ant') {
+      await _exportLangtonAnt(context, offerShare: true);
+      return;
+    }
+    if (!_freezeNumberWallForExport(context)) return;
+    _log.info('action', 'Quick save image');
+    final shouldResumeAutoExplore = _pauseAutoExploreForExportFlow();
+    setState(() {
+      _exportSession = _exportSession.openSheet(
+        resumeAutoExploreWhenFinished: shouldResumeAutoExplore,
+      );
+    });
+
+    await _performExport(
+      context,
+      const ExportOptions().copyWith(quoteText: _activeQuoteText),
+      shareAfterSave: false,
+      offerShare: true,
+    );
   }
 
   Future<void> _shareCurrentImage(BuildContext context) async {
@@ -330,8 +358,11 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     );
   }
 
-  Future<void> _exportLangtonAnt(BuildContext context,
-      {bool share = false}) async {
+  Future<void> _exportLangtonAnt(
+    BuildContext context, {
+    bool share = false,
+    bool offerShare = false,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final boundary = _activeBoundaryKey();
     if (boundary.currentContext == null) {
@@ -341,6 +372,13 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     }
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final messenger = ScaffoldMessenger.of(context);
+    final controller = _activeController(context);
+    final shareCaption = offerShare
+        ? ViewerShareCaption.build(
+            fractalName: controller.module.displayName(l10n),
+            shareUrl: _shareUriFor(controller).toString(),
+          )
+        : null;
     setState(() {
       _exportSession = _exportSession
           .openSheet(resumeAutoExploreWhenFinished: false)
@@ -364,7 +402,14 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
         );
         await _exportService.saveExportResult(result);
         if (share) await _exportService.shareExportResult(result);
-        if (mounted) {
+        if (mounted && shareCaption != null) {
+          _showExportCompletionSnackBar(
+            context,
+            l10n,
+            ViewerExportFeedback(result: result, usedFallback: false),
+            shareCaption: shareCaption,
+          );
+        } else if (mounted) {
           messenger.showSnackBar(appFeedbackSnackBar(
             message: result.galleryCopyFailed
                 ? l10n.exportSavedAppFolderOnly
@@ -389,6 +434,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     BuildContext context,
     ExportOptions options, {
     required bool shareAfterSave,
+    bool offerShare = false,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final boundarySize = MediaQuery.of(context).size;
@@ -419,21 +465,17 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     final exportModule = numberWallCapture?.module ?? controller.module;
     final exportParams = numberWallCapture?.params ?? controller.params;
     final exportView = numberWallCapture?.view ?? controller.view;
-    final exportShareUrl = DeepLinkService.buildWebUri(
+    final exportShareUrl = buildViewerShareUri(
       moduleId: exportModule.id,
       params: exportParams,
       view: exportView,
+      controller: controller,
       transparentBackground: options.transparentBackground,
-      rotationLocked: controller.rotationLocked,
-      glowEnabled: controller.glowEnabled,
-      glowSigma: controller.glowSigma,
-      glowIntensity: controller.glowIntensity,
-      kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-      kaleidoscopeSectors: controller.kaleidoscopeSectors,
-      kaleidoscopeMirror: controller.kaleidoscopeMirror,
-      kaleidoscopeRotation: controller.kaleidoscopeRotation,
-      kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
     ).toString();
+    String shareCaption() => ViewerShareCaption.build(
+          fractalName: exportModule.displayName(l10n),
+          shareUrl: exportShareUrl,
+        );
     final fibonacciCapture = exportModule.id == 'fibonacci_complex_julia'
         ? FibonacciComplexExportCapture.fromBoundary(
             snapshot: FractalRenderSnapshot(
@@ -498,8 +540,8 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     try {
       if (numberWallCapture == null &&
           fibonacciCapture == null &&
-          options.transparentBackground) {
-        controller.setTransparentBackground(true);
+          options.transparentBackground != previousTransparency) {
+        controller.setTransparentBackground(options.transparentBackground);
         await Future.delayed(const Duration(milliseconds: 100));
       }
 
@@ -574,10 +616,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             try {
               await _exportService.shareExportResult(
                 result,
-                text: ViewerShareCaption.build(
-                  fractalName: exportModule.displayName(l10n),
-                  shareUrl: exportShareUrl,
-                ),
+                text: shareCaption(),
               );
             } on ExportCancelledException catch (error) {
               if (!committedNativeFile) rethrow;
@@ -611,6 +650,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             usedFallback: usedFallback,
             shareError: shareError,
           ),
+          shareCaption: offerShare ? shareCaption() : null,
         );
       }
     } on ExportCancelledException {
@@ -639,15 +679,43 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   void _showExportCompletionSnackBar(
     BuildContext context,
     AppLocalizations l10n,
-    ViewerExportFeedback feedback,
-  ) {
+    ViewerExportFeedback feedback, {
+    String? shareCaption,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    final shareExportResult = _exportService.shareExportResult;
+    final log = _log;
     final warning = feedback.shareFailed || feedback.result.galleryCopyFailed;
     final icon =
         warning ? Icons.warning_amber_rounded : Icons.check_circle_rounded;
     final iconColor = warning ? AppColors.warning : AppColors.success;
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
+        action: shareCaption == null
+            ? null
+            : SnackBarAction(
+                label: l10n.actionShare,
+                onPressed: () async {
+                  try {
+                    await shareExportResult(feedback.result,
+                        text: shareCaption);
+                  } catch (error) {
+                    log.warn(
+                      'export',
+                      'Share failed after export saved',
+                      data: {'error': error.toString()},
+                    );
+                    if (!messenger.mounted) return;
+                    messenger.showSnackBar(appFeedbackSnackBar(
+                      message: feedback.result.galleryCopyFailed
+                          ? l10n.exportSavedAppFolderOnlyShareFailed
+                          : l10n.exportSavedShareFailed,
+                      success: false,
+                    ));
+                  }
+                },
+              ),
         content: Row(
           children: [
             Icon(icon, color: iconColor),

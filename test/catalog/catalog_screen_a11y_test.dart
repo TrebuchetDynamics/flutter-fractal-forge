@@ -193,6 +193,39 @@ void main() {
       }
     }
 
+    for (final size in const [Size(914, 411), Size(360, 780), Size(914, 500)]) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('filter header scroll behavior on $size at ${scale}x',
+            (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          await _pumpCatalog(tester, size: size, textScale: scale);
+          final header = tester.renderObject<RenderSliver>(
+              find.byKey(const Key('catalogPinnedFilterBar')));
+          final scroll = find.byType(CustomScrollView);
+          expect(header.geometry!.paintExtent, greaterThan(0));
+
+          await tester.drag(scroll, const Offset(0, -600));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          if (size.height == 411) {
+            expect(header.geometry!.paintExtent, 0);
+            await tester.drag(scroll, const Offset(0, 60));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 500));
+            expect(
+                header.geometry!.paintExtent, header.geometry!.maxPaintExtent);
+          } else {
+            expect(
+                header.geometry!.paintExtent, header.geometry!.maxPaintExtent);
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     testWidgets('phone filter bar leaves room for the artwork', (tester) async {
       await _pumpCatalog(tester, size: const Size(360, 780));
       final header = tester.renderObject<RenderSliver>(

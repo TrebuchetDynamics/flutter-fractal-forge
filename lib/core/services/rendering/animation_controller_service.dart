@@ -263,16 +263,9 @@ class AnimatedFractalController extends ChangeNotifier {
   String? _currentModuleId;
   double _morphProgress = 1.0;
   Timer? _morphTimer;
-  Timer? _celebrationTimer;
 
-  bool _isCelebrating = false;
   bool _isTransitioning = false;
   bool _disposed = false;
-
-  // Interesting spot detection
-  int _interestingSpotCount = 0;
-  DateTime? _lastInterestingSpotTime;
-  final _interestingSpotController = StreamController<void>.broadcast();
 
   AnimatedFractalController({
     this.parameterDuration = const Duration(milliseconds: 250),
@@ -283,12 +276,6 @@ class AnimatedFractalController extends ChangeNotifier {
   void _notifyIfAlive() {
     if (!_disposed) notifyListeners();
   }
-
-  /// Stream that emits when an interesting spot is found.
-  Stream<void> get onInterestingSpot => _interestingSpotController.stream;
-
-  /// Whether a celebration effect should be shown.
-  bool get isCelebrating => _isCelebrating;
 
   /// Whether the controller is currently transitioning between states.
   bool get isTransitioning => _isTransitioning;
@@ -455,55 +442,6 @@ class AnimatedFractalController extends ChangeNotifier {
   /// Get the interpolated rotation value.
   Vector3? get interpolatedRotation => _animatedRotation?.currentValue;
 
-  /// Record when the user finds an interesting spot.
-  ///
-  /// Triggers celebration effects when multiple interesting spots
-  /// are found in quick succession.
-  void recordInterestingSpot() {
-    if (_disposed) return;
-    final now = DateTime.now();
-
-    if (_lastInterestingSpotTime != null) {
-      final elapsed = now.difference(_lastInterestingSpotTime!);
-      if (elapsed.inSeconds < 30) {
-        _interestingSpotCount++;
-
-        // Trigger celebration after finding 3 interesting spots quickly
-        if (_interestingSpotCount >= 3) {
-          _triggerCelebration();
-          _interestingSpotCount = 0;
-        }
-      } else {
-        _interestingSpotCount = 1;
-      }
-    } else {
-      _interestingSpotCount = 1;
-    }
-
-    _lastInterestingSpotTime = now;
-    _interestingSpotController.add(null);
-  }
-
-  void _triggerCelebration() {
-    if (_disposed) return;
-    _isCelebrating = true;
-    _notifyIfAlive();
-
-    // Reset celebration after animation. Keep the timer cancellable so a
-    // disposed controller cannot receive a delayed notifyListeners callback.
-    _celebrationTimer?.cancel();
-    _celebrationTimer = Timer(const Duration(milliseconds: 2500), () {
-      _celebrationTimer = null;
-      _isCelebrating = false;
-      _notifyIfAlive();
-    });
-  }
-
-  /// Manually trigger a celebration effect.
-  void celebrate() {
-    _triggerCelebration();
-  }
-
   void _finishMorphTransition() {
     _morphProgress = 1.0;
     _previousModuleId = null;
@@ -556,13 +494,6 @@ class AnimatedFractalController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _morphTimer?.cancel();
-    _celebrationTimer?.cancel();
-
-    // Close stream controller before disposing
-    if (!_interestingSpotController.isClosed) {
-      _interestingSpotController.close();
-    }
-
     super.dispose();
   }
 }

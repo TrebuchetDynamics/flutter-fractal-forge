@@ -1,0 +1,49 @@
+name: Flutter checks
+
+# The one check for a pull request: analyzer and the full test suite.
+# It publishes nothing. Releases stay in scripts/release.sh.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          # The migration tests read older revisions with `git show`.
+          fetch-depth: 0
+      - name: Install the pinned Flutter SDK
+        shell: bash
+        run: |
+          version="$(cat fdroid/flutter.version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
+      - name: Resolve dependencies from the lockfile
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        shell: bash
+        # The physical events oracle test refuses a shared TMPDIR: it wants
+        # a private one (mode 0700).
+        # dart_test.yaml keeps one test file at a time for local runs. The
+        # runner has four cores, so this step runs four files at a time.
+        run: |
+          export TMPDIR="$RUNNER_TEMP/private-tmp"
+          mkdir -m 700 -p "$TMPDIR"
+          nproc
+          flutter test --no-pub --concurrency=4

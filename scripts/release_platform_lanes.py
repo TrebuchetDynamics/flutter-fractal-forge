@@ -118,7 +118,7 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
         started = time.monotonic()
         try:
             run = subprocess.run(command, cwd=ROOT, env=_lane_environment("common"),
-                                 text=True, capture_output=True, timeout=1800)
+                                 text=True, capture_output=True, timeout=SHARED_CHECK_SECONDS[check])
         except (OSError, subprocess.SubprocessError) as error:
             _write_stage_log(stage_log_dir, check, command,
                              status="timeout" if isinstance(error, subprocess.TimeoutExpired) else "unavailable",
@@ -135,6 +135,12 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
         results[check] = "passed"
     results.update(source_integrity="passed", privacy_policy="passed")
     return results
+
+
+# Limits of the shared gate. The host suite took 49 minutes on a GitHub runner at
+# 411148d5 (3972 tests) and passed; a 1800-second limit stopped two 1.1.130
+# attempts at about test 2073, inside test/migration, with no failed test.
+SHARED_CHECK_SECONDS = {"flutter_analyze": 1800, "flutter_host_tests": 5400}
 
 
 def _host_unavailable(lane: str) -> str | None:
@@ -800,8 +806,9 @@ def _lane_environment(destination: str) -> dict[str, str]:
     environment = os.environ.copy()
     environment.pop("GITLAB_CI", None)
     credentials = {"ANDROID_KEYSTORE_BASE64", "ANDROID_KEY_PROPERTIES_FILE", "PLAY_SERVICE_ACCOUNT_JSON",
-                   "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "GH_TOKEN"}
-    allowed = {"common": set(), "github": {"GH_TOKEN"},
+                   "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "GH_TOKEN",
+                   "GITHUB_TOKEN", "GITLAB_TOKEN", "CI_JOB_TOKEN"}
+    allowed = {"common": set(), "github": {"GH_TOKEN", "GITHUB_TOKEN"},
                "web": {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL"},
                "play": {"PLAY_SERVICE_ACCOUNT_JSON"}}[destination]
     for key in credentials - allowed:

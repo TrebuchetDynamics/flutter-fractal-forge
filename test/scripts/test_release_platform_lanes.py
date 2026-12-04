@@ -32,6 +32,28 @@ class ReleasePlatformLanesTest(unittest.TestCase):
         allocation.start()
         self.addCleanup(allocation.stop)
 
+    def test_lane_environment_strips_tokens_except_for_github(self):
+        tokens = {"GITHUB_TOKEN": "a", "GITLAB_TOKEN": "b", "CI_JOB_TOKEN": "c", "GH_TOKEN": "d"}
+        with mock.patch.dict(os.environ, tokens):
+            self.assertEqual(set(tokens).intersection(LANES._lane_environment("common")), set())
+
+            github = LANES._lane_environment("github")
+            self.assertEqual(github.get("GITHUB_TOKEN"), tokens["GITHUB_TOKEN"])
+            self.assertEqual(github.get("GH_TOKEN"), tokens["GH_TOKEN"])
+            self.assertEqual({"GITLAB_TOKEN", "CI_JOB_TOKEN"}.intersection(github), set())
+
+            for destination in ("web", "play"):
+                with self.subTest(destination=destination):
+                    environment = LANES._lane_environment(destination)
+                    self.assertEqual({"GITHUB_TOKEN", "GITLAB_TOKEN", "CI_JOB_TOKEN"}.intersection(environment), set())
+
+    def test_host_test_limit_fits_the_measured_suite(self):
+        # 2026-12-02: 49 minutes on a GitHub runner; 1800 seconds stopped two releases.
+        self.assertGreaterEqual(LANES.SHARED_CHECK_SECONDS["flutter_host_tests"], 5400)
+        self.assertEqual(set(LANES.SHARED_CHECK_SECONDS), {"flutter_analyze", "flutter_host_tests"})
+        source = (ROOT / "scripts/release_platform_lanes.py").read_text()
+        self.assertIn("timeout=SHARED_CHECK_SECONDS[check]", source)
+
     def test_cli_prepare_records_all_lanes_and_stops_after_common_gate_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)

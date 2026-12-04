@@ -98,6 +98,46 @@ void main() {
       expect(find.byKey(const Key('catalogPinnedFilterBar')), findsOneWidget);
     });
 
+    for (final portrait in [true, false]) {
+      testWidgets(
+          'Apollonian catalog open and reset in '
+          '${portrait ? 'portrait' : 'landscape'}', (tester) async {
+        tester.view.devicePixelRatio = 2.625;
+        tester.view.physicalSize =
+            portrait ? const Size(1080, 2400) : const Size(2400, 1080);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+        await showSearch(tester);
+        await tester.enterText(
+            find.byKey(const Key('catalogSearchField')), 'Apollonian Sphere');
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
+        final card = moduleCard('apollonian_sphere_packing_3d');
+        expect(card.hitTestable(), findsOneWidget);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+        expect(find.byType(FractalViewerScreen), findsOneWidget);
+        expect(controller.module.id, 'apollonian_sphere_packing_3d');
+
+        final defaultView = controller.module.defaultPreset.view;
+        final expectedZoom = portrait ? 0.55 * 1080 / 2400 : 0.55;
+        expect(controller.view.zoom, closeTo(expectedZoom, 1e-6));
+        expect(controller.view.pan, defaultView.pan);
+        expect(controller.view.rotation, defaultView.rotation);
+
+        controller.updateZoom(1.5);
+        controller.updateRotation(defaultView.rotation * 2);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, closeTo(expectedZoom, 1e-6));
+        expect(controller.view.pan, defaultView.pan);
+        expect(controller.view.rotation, defaultView.rotation);
+      });
+    }
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
@@ -593,16 +633,33 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
+      final badge = find.text('Preview approximate');
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
+      // Seed the catalog session with no exact thumbnails so these cards
+      // deterministically use the fallback as each view is built.
+      CatalogRuntimeThumbnailCache.setManifestForTesting(const <String>{});
 
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
+      expect(badge, findsWidgets); // List
+
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
+      expect(badge, findsNothing);
 
-      final cards = visibleModuleCards();
+      const approximationMessage = 'Approximate preview; reduced quality';
+      final cards = visibleModuleCards().hitTestable();
       expect(cards, findsAtLeastNWidgets(5));
+      for (final card in cards.evaluate()) {
+        final tooltip = find.descendant(
+          of: find.byKey(card.widget.key!),
+          matching: find.byTooltip(approximationMessage),
+        );
+        expect(tooltip, findsOneWidget);
+        expect(tester.semantics.find(tooltip).getSemanticsData().tooltip,
+            approximationMessage);
+      }
       final firstRowY = tester.getTopLeft(cards.at(0)).dy;
       for (var i = 1; i < 4; i++) {
         expect(tester.getTopLeft(cards.at(i)).dy, firstRowY);
@@ -612,6 +669,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(
           prefs.getInt('catalog_view_mode'), CatalogViewMode.miniatures.index);
+
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+      expect(badge, findsWidgets); // Grid
     });
   });
 }
