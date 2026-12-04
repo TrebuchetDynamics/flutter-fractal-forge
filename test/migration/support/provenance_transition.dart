@@ -368,6 +368,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == batchExportContinueTask ||
           s['task'] == contactSheetMemoryTask ||
           s['task'] == exportWorkerExitTask ||
+          s['task'] == focalZoomClampTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
