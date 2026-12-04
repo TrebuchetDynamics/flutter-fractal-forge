@@ -391,6 +391,8 @@
   "presetDeepBloom": "Deep Bloom",
   "tooltipExpand": "Expand",
   "tooltipCollapse": "Collapse",
+  "tooltipPreviousParameter": "Previous parameter",
+  "tooltipNextParameter": "Next parameter",
   "errorOverlayNotReady": "Overlay not ready",
   "errorCameraNotReady": "Camera not ready",
   "shaderLoadFailed": "Failed to load shader",

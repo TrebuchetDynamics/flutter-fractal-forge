@@ -1184,6 +1184,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tooltipCollapse => 'Contraer';
 
   @override
+  String get tooltipPreviousParameter => 'Parámetro anterior';
+
+  @override
+  String get tooltipNextParameter => 'Parámetro siguiente';
+
+  @override
   String get errorOverlayNotReady => 'Superposición no lista';
 
   @override
