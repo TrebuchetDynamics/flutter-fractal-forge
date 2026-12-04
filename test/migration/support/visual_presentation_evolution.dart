@@ -461,6 +461,15 @@ const shareLinkLimitsPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const viewerShareLinksTask = 'VIEWER-SHARE-LINKS-237';
+const viewerShareLinksPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'lib/features/viewer/export/viewer_export_actions.dart',
+  'lib/features/viewer/export/viewer_export_session.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const controlsQualificationDisclosureTask =
     'CONTROLS-QUALIFICATION-DISCLOSURE-228';
 const controlsQualificationDisclosurePaths = [
@@ -950,6 +959,7 @@ void validateVisualStage(Map stage) {
     looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
     nonModalLooperTask => nonModalLooperPaths,
     shareLinkLimitsTask => shareLinkLimitsPaths,
+    viewerShareLinksTask => viewerShareLinksPaths,
     controlsQualificationDisclosureTask => controlsQualificationDisclosurePaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1136,6 +1146,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == looperIdenticalKeyframesTask ||
       stage['task'] == nonModalLooperTask ||
       stage['task'] == shareLinkLimitsTask ||
+      stage['task'] == viewerShareLinksTask ||
       stage['task'] == controlsQualificationDisclosureTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
