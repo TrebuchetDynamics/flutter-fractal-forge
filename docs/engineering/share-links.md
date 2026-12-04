@@ -39,7 +39,7 @@ GIF export captions can include `l`, an unpadded base64url-encoded JSON object `
 
 For example, consider a Julia link with `z=2`, `x=0.1`, and `p.juliaCReal=-0.7`. A payload of `{"d":9,"k":[{"z":4,"x":0.2},{"juliaCReal":-0.5}]}` adds a nine-second loop. B zooms to 4 and pans to X = 0.2 while keeping Julia's real constant at −0.7. C returns to A's zoom and pan and changes the constant to −0.5.
 
-The duration is a whole number from 1 to 15 seconds. A link can include at most eight keyframes (A plus seven deltas); `l` can be at most 1500 characters, and the entire link still has the 4096-character cap. If the loop does not fit, the caption links to A without `l` and says “The loop was too large for the link.” Remove keyframes or simplify them and export again to share a playable loop.
+The duration is a whole number from 1 to 15 seconds. A link can include at most eight keyframes (A plus seven deltas); `l` can be at most 1500 characters, string parameter values are still capped at 256 characters, and the entire link still has the 4096-character cap. If the loop does not fit, the caption links to A without `l` and says “The loop was too large for the link.” Remove keyframes or simplify them and export again to share a playable loop.
 
 Opening the link loads the loop paused. An invalid `l` opens A with no linked loop and no on-screen error; ask the sender to resend the original link. Duplicate `l` values reject the link. Modules without looper controls ignore `l`. Share-sheet and image-export links do not include it.
 

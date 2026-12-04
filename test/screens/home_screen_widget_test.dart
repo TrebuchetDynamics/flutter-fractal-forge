@@ -429,7 +429,8 @@ void main() {
       }
     });
 
-    testWidgets('a platform link wins before a restored viewer first builds',
+    testWidgets(
+        'a platform link and its loop win before a restored viewer builds',
         (tester) async {
       final links = await platformLinks();
       final store = await ViewerSessionStore.create();
@@ -442,7 +443,11 @@ void main() {
       await store.save(interrupted);
       // This frame pushes restoration's route, but has not built its viewer.
       await tester.pumpWidget(linkedApp(links, store));
-      await deliverLink(tester, 'type=julia&zoom=7');
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      final loop = base64Url
+          .encode(utf8.encode('{"d":9,"k":[{"z":8}]}'))
+          .replaceAll('=', '');
+      await deliverLink(tester, 'type=julia&zoom=7&l=$loop');
       final controller = tester
           .element(find.byType(FractalViewerScreen))
           .read<FractalController>();
@@ -450,6 +455,14 @@ void main() {
       expect(controller.view.zoom, 7);
       expect(find.byType(FractalViewerScreen, skipOffstage: false),
           findsOneWidget);
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.pumpAndSettle();
+      final looper =
+          tester.widget<LooperSheet>(find.byType(LooperSheet)).controller;
+      expect(looper.canLoop, isTrue);
+      expect(looper.duration, const Duration(seconds: 9));
+      expect(looper.points.last.view.zoom, 8);
+      expect(looper.isPlaying, isFalse);
     });
 
     testWidgets(
@@ -744,7 +757,8 @@ void main() {
       navigator.pop();
       ScaffoldMessenger.of(viewerContext).clearSnackBars();
       await tester.pumpAndSettle();
-      await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
+      await tester
+          .longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
       final export = find.byKey(const ValueKey('viewerOpenExportAction'));
       await tester.ensureVisible(export);
@@ -779,7 +793,8 @@ void main() {
           PathProviderPlatform.instance = previousPathProvider;
           await directory.delete(recursive: true);
         });
-        await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
+        await tester
+            .longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
         await tester.pumpAndSettle();
         final share = find.byKey(const ValueKey('viewerShareImageAction'));
         await tester.ensureVisible(share);

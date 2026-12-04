@@ -124,6 +124,7 @@ const _viewerExportStatePaths = [
 ];
 
 /// Maintenance policies in chain order (excluding archived entries in active use).
+/// Append source-only records with `python3 tool/provenance_stage.py add`.
 const maintenanceStages = <MaintenanceStage>[
   MaintenanceStage(shaderCacheRecoveryTask, [
     'lib/features/renderer/widgets/renderer/shaders/shader_loader.dart',
@@ -564,6 +565,9 @@ const maintenanceStages = <MaintenanceStage>[
   ]),
   MaintenanceStage(compactShareLinksTask, [
     'lib/core/services/platform/deep_link_codec.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('PROVENANCE-STAGE-TOOL-252', [
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
   MaintenanceStage(shareLinkCameraLoopTask, [

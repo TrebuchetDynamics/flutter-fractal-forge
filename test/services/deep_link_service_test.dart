@@ -149,6 +149,10 @@ void main() {
         for (final points in [
           List.filled(9, a),
           [a, withParams(longDelta)],
+          [
+            a,
+            withParams({'label': 'x' * 257})
+          ],
           [bigA, bigB]
         ]) {
           final link = build(points);

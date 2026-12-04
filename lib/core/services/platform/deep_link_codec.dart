@@ -1227,6 +1227,7 @@ class DeepLinkCodec {
         final value = _loopParamValue(entry.value);
         if (value != null &&
             value != _loopParamValue(first.params[entry.key])) {
+          if (value is String && value.length > maxStringLength) return null;
           delta[entry.key] = value;
         }
       }
