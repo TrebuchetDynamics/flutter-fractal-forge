@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -286,6 +288,85 @@ void main() {
       // The blurb explicitly overrode to textMuted at 3.70:1, which the
       // typography default fix could not reach.
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('opens the Flutter licence page from About after a retry',
+        (tester) async {
+      await _pumpScreen(tester);
+      await tester.tap(find.text('About').hitTestable().first);
+      await tester.pumpAndSettle();
+
+      final button = find.widgetWithText(TextButton, 'Licences and credits');
+      expect(button, findsOneWidget);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      // Keep the widget fixture below loadString's isolate threshold: fake
+      // time cannot wait for that isolate. The unit test loads the full asset.
+      final registry = File('THIRD_PARTY_NOTICES.md').readAsLinesSync();
+      final start = registry.indexOf('<!-- registry:start -->');
+      final notices = utf8.encode([
+        ...registry.sublist(start, start + 3),
+        registry
+            .singleWhere((line) => line.startsWith('| flutter-ink-sparkle |')),
+        '<!-- registry:end -->',
+      ].join('\n'));
+      var attempts = 0;
+      messenger.setMockMessageHandler('flutter/assets', (message) async {
+        expect(String.fromCharCodes(message!.buffer.asUint8List()),
+            'THIRD_PARTY_NOTICES.md');
+        if (++attempts == 1) return null;
+        messenger.setMockMessageHandler('flutter/assets', null);
+        return ByteData.sublistView(notices);
+      });
+      addTearDown(
+          () => messenger.setMockMessageHandler('flutter/assets', null));
+
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsNothing);
+      expect(button, findsNothing);
+      expect(
+        find.text('Unable to load licences and credits. Please try again.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('About').hitTestable().first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(attempts, 2);
+      expect(find.byType(LicensePage), findsOneWidget);
+      final page = tester.widget<LicensePage>(find.byType(LicensePage));
+      expect(page.applicationName, 'Fractal Forge');
+      expect(page.applicationVersion, kAppVersion);
+
+      final credit =
+          find.text('Ink sparkle fragment shader from the Flutter framework');
+      await tester.tap(credit.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The Flutter Authors'), findsOneWidget);
+      expect(find.textContaining('BSD-3-Clause'), findsOneWidget);
+    });
+
+    testWidgets('Spanish credits button is named and at least 48 by 48',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pumpScreen(tester, locale: const Locale('es'));
+      await tester.tap(find.text('Acerca de').hitTestable().first);
+      await tester.pumpAndSettle();
+
+      const label = 'Licencias y créditos';
+      final button = find.widgetWithText(TextButton, label);
+      expect(button, findsOneWidget);
+      final node = tester.getSemantics(button);
+      expect(node.label, label);
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(node.rect.width, greaterThanOrEqualTo(48));
+      expect(node.rect.height, greaterThanOrEqualTo(48));
       handle.dispose();
     });
 
