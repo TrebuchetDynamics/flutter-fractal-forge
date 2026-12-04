@@ -313,90 +313,20 @@ void validateProvenanceStage(Map stage) {
 }
 
 void verifySourceStages(String id, Map before, Map current,
-    {List<Map>? stages}) {
+    {List<Map>? stages, List<MaintenanceStage> policies = maintenanceStages}) {
   final selected = stages ?? [...readProvenanceStages(), ...readVisualStages()];
+  final maintenanceTasks = {for (final policy in policies) policy.task};
   final visual = selected
       .where((s) =>
           (s['task'] as String).startsWith('VISUAL-RICHNESS-') ||
-          s['task'] == shaderCacheRecoveryTask ||
-          s['task'] == viewerExportStateTask ||
-          s['task'] == presetBatchExportTask ||
-          s['task'] == viewerExportIntegrationTask ||
-          s['task'] == phoneSliderTask ||
-          s['task'] == directEditControlsTask ||
-          s['task'] == overlayHitTargetsTask ||
-          s['task'] == startupDeepLinksTask ||
-          s['task'] == cpuRenderParamsTask ||
-          s['task'] == stateMachineFixesTask ||
-          s['task'] == catalogAdditionSupportTask ||
+          maintenanceTasks.contains(s['task']) ||
           s['task'] == juliaUniformOrderTask ||
           s['task'] == escapeTimeUniformDefaultsTask ||
-          s['task'] == perturbationOrbitCacheKeyTask ||
-          s['task'] == historyReplayModuleIdTask ||
-          s['task'] == androidGallerySaveTask ||
           s['task'] == mandelbrotDf2Task ||
-          s['task'] == exportCaptureSizeLimitTask ||
-          s['task'] == diagnosticShareUtf8Task ||
-          s['task'] == contactSheetAspectTask ||
-          s['task'] == wallpaperStyleWorkerTask ||
-          s['task'] == unusedHelpersTask ||
           s['task'] == langtonAntTask ||
           s['task'] == langtonAntPlaybackTask ||
-          s['task'] == pascalUlamPrimesTask ||
-          s['task'] == apollonianGpuHangTask ||
-          s['task'] == foldRaymarchBudgetTask ||
-          s['task'] == renderConfirmFramesTask ||
-          s['task'] == lichtenbergGrowthBudgetTask ||
-          s['task'] == coralGrowthPositionsTask ||
-          s['task'] == viewerSessionDebounceTask ||
-          s['task'] == webReloadCrashGuardTask ||
           s['task'] == offsetDefaultViewsTask ||
-          s['task'] == sharedWebLinkViewPathTask ||
-          s['task'] == looperNumberWallsTask ||
-          s['task'] == numberWallGenerationTask ||
-          s['task'] == fluidWarpRetryTask ||
-          s['task'] == keepUnreadableEntriesTask ||
-          s['task'] == deadModulesTask ||
-          s['task'] == cpuFallbackFramingTask ||
-          s['task'] == cpuRefineAfterChangeTask ||
-          s['task'] == cpuSlowModePublishTask ||
-          s['task'] == cpuBlackFallbackTask ||
-          s['task'] == attractorTrajectoryPanTask ||
-          s['task'] == rootFinderDivergenceTask ||
-          s['task'] == batchExportGalleryTask ||
-          s['task'] == polyhedralIfsBudgetTask ||
-          s['task'] == batchExportContinueTask ||
-          s['task'] == contactSheetMemoryTask ||
-          s['task'] == exportWorkerExitTask ||
-          s['task'] == randomCategorySourceTask ||
-          s['task'] == polyhedralIfsWebIndexTask ||
-          s['task'] == uncertaintyLabIsolateTask ||
-          s['task'] == esFourierDisclaimerTask ||
-          s['task'] == uncertaintyPowerIterationTask ||
-          s['task'] == unusedRendererEffectsTask ||
-          s['task'] == editTapOpensControlsTask ||
-          s['task'] == cpuFallbackStatusTask ||
-          s['task'] == autoExploreVisibleStopTask ||
-          s['task'] == selfAffineCarpetTask ||
-          s['task'] == viewerStatusOffsetTask ||
-          s['task'] == gpuHealthInteriorTask ||
-          s['task'] == viewerToolsEffectStateTask ||
-          s['task'] == playStartsAutoExploreTask ||
-          s['task'] == oneHandedZoomTask ||
-          s['task'] == viewerQuickSaveTask ||
-          s['task'] == mixRandomActionsTask ||
-          s['task'] == portraitViewFramingTask ||
-          s['task'] == autoExploreDetailTask ||
-          s['task'] == controlsNextParameterTask ||
-          s['task'] == shortLandscapeLayoutTask ||
-          s['task'] == viewerFavoriteTask ||
-          s['task'] == paletteStripTask ||
-          s['task'] == looperIdenticalKeyframesTask ||
-          s['task'] == nonModalLooperTask ||
-          s['task'] == shareLinkLimitsTask ||
-          s['task'] == viewerShareLinksTask ||
           s['task'] == focalZoomClampTask ||
-          s['task'] == licencesAndCreditsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
@@ -440,7 +370,7 @@ void verifySourceStages(String id, Map before, Map current,
     pending.remove(stage);
   }
   if (visual.isNotEmpty) {
-    validateVisualSourceChain(id, cursor, current, visual);
+    validateVisualSourceChain(id, cursor, current, visual, policies: policies);
   } else {
     _require(_equal.equals(cursor, current),
         'complete current map mismatch for $id');
