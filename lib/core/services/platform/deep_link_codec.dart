@@ -7,6 +7,15 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:vector_math/vector_math_64.dart';
 
+/// A camera keyframe reconstructed against the link's main state.
+typedef DeepLinkKeyframe = ({
+  FractalViewState view,
+  Map<String, Object> params
+});
+
+/// The ordered camera points and duration carried by a share link.
+typedef DeepLinkLoop = ({Duration duration, List<DeepLinkKeyframe> points});
+
 /// Parsed deep link data containing fractal configuration.
 ///
 /// This class represents the configuration extracted from a deep link URL
@@ -19,6 +28,9 @@ class DeepLinkData {
 
   /// Explicit trajectory settings from the link, if present and valid.
   final OrbitTrajectorySettings? trajectory;
+
+  /// The camera loop, if the optional payload was present and valid.
+  late final DeepLinkLoop? loop;
 
   /// Zoom level (magnification).
   final double? zoom;
@@ -79,8 +91,9 @@ class DeepLinkData {
   final double? kaleidoscopeRotation;
   final int? kaleidoscopeMirrorMode;
 
-  const DeepLinkData({
+  DeepLinkData({
     required this.type,
+    String? loopPayload,
     this.trajectory,
     this.zoom,
     this.x,
@@ -107,7 +120,9 @@ class DeepLinkData {
     this.kaleidoscopeMirror,
     this.kaleidoscopeRotation,
     this.kaleidoscopeMirrorMode,
-  });
+  }) {
+    loop = DeepLinkCodec._decodeLoop(loopPayload, this);
+  }
 
   /// Creates a [FractalViewState] from the parsed deep link data.
   FractalViewState toViewState() {
@@ -280,6 +295,7 @@ class _DeepLinkQuery {
     'type',
     DeepLinkCodec._paramsPayloadName,
     DeepLinkCodec._trajectoryPayloadName,
+    DeepLinkCodec._loopPayloadName,
     for (final param in DeepLinkCodec._allQueryParams) param.name,
     ...aliases.keys,
   };
@@ -579,6 +595,17 @@ class DeepLinkCodec {
 
   static const String _paramsPayloadName = 'p';
   static const String _trajectoryPayloadName = 'tr';
+  static const String _loopPayloadName = 'l';
+  static const int _maxLoopPayloadLength = 1500;
+  static const int _maxLoopPoints = 8;
+  static const _loopCameraFields = {
+    'z': _zoomParam,
+    'x': _xParam,
+    'y': _yParam,
+    'rx': _rotXParam,
+    'ry': _rotYParam,
+    'rz': _rotZParam,
+  };
 
   static const List<_DeepLinkQueryParamContract> _allQueryParams = [
     _zoomParam,
@@ -690,6 +717,7 @@ class DeepLinkCodec {
 
     return DeepLinkData(
       type: type,
+      loopPayload: query[_loopPayloadName],
       trajectory: _decodeTrajectory(query[_trajectoryPayloadName], type),
       zoom: _zoomParam.parse(query),
       x: _xParam.parse(query),
@@ -1179,6 +1207,135 @@ class DeepLinkCodec {
     if (mantissa == '-0') mantissa = '0';
     if (exponentStart == -1) return mantissa;
     return '$mantissa${text.substring(exponentStart).replaceFirst('+', '')}';
+  }
+
+  /// Adds a loop relative to the base link's first keyframe. Returns null
+  /// when the loop does not fit, so the caller can still use the base link.
+  static Uri? tryAddLoop(Uri base, DeepLinkLoop loop) {
+    if (loop.points.isEmpty || loop.points.length > _maxLoopPoints) return null;
+    final first = loop.points.first;
+    final firstCamera = _compactLoopCamera(first.view);
+    final deltas = <Map<String, Object>>[];
+    for (final point in loop.points.skip(1)) {
+      final camera = _compactLoopCamera(point.view);
+      final delta = <String, Object>{
+        for (final entry in camera.entries)
+          if (entry.value != firstCamera[entry.key]) entry.key: entry.value,
+      };
+      for (final entry in point.params.entries) {
+        if (_loopCameraFields.containsKey(entry.key)) continue;
+        final value = _loopParamValue(entry.value);
+        if (value != null &&
+            value != _loopParamValue(first.params[entry.key])) {
+          if (value is String && value.length > maxStringLength) return null;
+          delta[entry.key] = value;
+        }
+      }
+      deltas.add(delta);
+    }
+    final payload = base64Url
+        .encode(utf8.encode(jsonEncode({
+          'd': loop.duration.inSeconds,
+          'k': deltas,
+        })))
+        .replaceAll('=', '');
+    if (payload.length > _maxLoopPayloadLength) return null;
+    final uri = base.replace(queryParameters: {
+      ...base.queryParameters,
+      _loopPayloadName: payload,
+    });
+    return uri.toString().length <= maxLinkLength ? uri : null;
+  }
+
+  static Map<String, num> _compactLoopCamera(FractalViewState view) {
+    final query = <String, String>{};
+    // Include defaults so a point can explicitly return to the default camera.
+    _addViewStateQueryParams(query, view, includeDefaults: true);
+    _roundCompactView(query, view);
+    return {
+      for (final entry in _loopCameraFields.entries)
+        if (query[entry.value.name] case final String text)
+          entry.key: num.parse(text),
+    };
+  }
+
+  static Object? _loopParamValue(Object? value) => switch (value) {
+        num v when v.isFinite => num.parse(_formatParameterNumber(v)),
+        bool v => v,
+        String v => v,
+        _ => null,
+      };
+
+  static DeepLinkLoop? _decodeLoop(String? value, DeepLinkData base) {
+    if (value == null) return null;
+    try {
+      _checkLimit(value.length, _maxLoopPayloadLength, 'loop payload length');
+      final json =
+          jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(value))));
+      if (json case {'d': final int seconds, 'k': final List<Object?> deltas}
+          when seconds >= 1 &&
+              seconds <= 15 &&
+              deltas.length < _maxLoopPoints) {
+        final view = base.toViewState();
+        final schema = _modulesById[base.type]?.parameters;
+        final params = Map<String, Object>.unmodifiable({
+          // Compact links omit ordinary schema defaults. Color palettes and
+          // strings are always explicit in generated links.
+          if (schema != null)
+            for (final param in schema)
+              if (param.id != 'colorScheme' && param.defaultValue is! String)
+                param.id: param.defaultValue,
+          ...base.toParams(),
+        });
+        return (
+          duration: Duration(seconds: seconds),
+          points: List<DeepLinkKeyframe>.unmodifiable([
+            (view: view, params: params),
+            for (final delta in deltas) _applyLoopDelta(delta, view, params),
+          ]),
+        );
+      }
+    } on FormatException {
+      // A broken optional payload must not prevent opening the main state.
+    }
+    AppLogger.instance.warn('deeplink', 'Ignored invalid camera loop');
+    return null;
+  }
+
+  static DeepLinkKeyframe _applyLoopDelta(
+    Object? delta,
+    FractalViewState baseView,
+    Map<String, Object> baseParams,
+  ) {
+    if (delta is! Map<String, Object?>) {
+      throw const FormatException('Expected a keyframe delta object');
+    }
+    final params = {...baseParams};
+    final camera = <String, double>{};
+    for (final entry in delta.entries) {
+      final field = _loopCameraFields[entry.key];
+      final value = entry.value;
+      if (field != null) {
+        if (value is! num || !value.isFinite) {
+          throw const FormatException('Expected a finite camera value');
+        }
+        camera[entry.key] = value.clamp(field.min, field.max).toDouble();
+      } else {
+        final param = _decodeParamValue(value);
+        if (param != null) params[entry.key] = param;
+      }
+    }
+    final pan = baseView.pan;
+    final rotation = baseView.rotation;
+    return (
+      view: baseView.copyWith(
+        zoom: camera['z'],
+        pan: Vector2(camera['x'] ?? pan.x, camera['y'] ?? pan.y),
+        rotation: Vector3(camera['rx'] ?? rotation.x,
+            camera['ry'] ?? rotation.y, camera['rz'] ?? rotation.z),
+      ),
+      params: Map.unmodifiable(params),
+    );
   }
 
   static String _encodeTrajectory(OrbitTrajectorySettings trajectory) {

@@ -4034,6 +4034,8 @@ void main() {
       _LooperExportService exportService, {
       bool previewBeforeExport = false,
       bool settleAfterExport = true,
+      int extraPoints = 0,
+      VoidCallback? afterPointA,
     }) async {
       await tester.pumpWidget(await buildTestWidget(
         locale: const Locale('es'),
@@ -4044,10 +4046,18 @@ void main() {
       await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+      afterPointA?.call();
       controller.updateZoom(2);
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('looperSetBButton')));
       await tester.pump();
+      for (var i = 0; i < extraPoints; i++) {
+        tester
+            .widget<LooperSheet>(find.byType(LooperSheet))
+            .controller
+            .addPointFromCurrent();
+        await tester.pump();
+      }
       final duration = find.byKey(const ValueKey('looperDurationSlider'));
       await tester.ensureVisible(duration);
       await tester.pump();
@@ -4157,8 +4167,7 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
-    testWidgets(
-        'looper export localizes feedback and shares the pre-export view',
+    testWidgets('looper export localizes feedback and shares keyframe A',
         (tester) async {
       controller
         ..selectModule(registry.byId('kaleidoscope_basic'), animate: false)
@@ -4173,7 +4182,11 @@ void main() {
           controller.kaleidoscopeMirrorMode,
         ));
       });
-      await exportLooper(tester, exportService);
+      final viewA = controller.view;
+      final paramsA = controller.params;
+      final zoomAtExport = await exportLooper(tester, exportService,
+          afterPointA: () => controller.updateParam('bailout', 5.0));
+      expect(zoomAtExport, isNot(viewA.zoom));
 
       expect(exportService.saveCalls, 1);
       final gif = img.decodeGif(exportService.savedBytes!);
@@ -4185,8 +4198,24 @@ void main() {
       final sharedUrl = exportService.sharedText!
           .split('\n')
           .firstWhere((line) => line.startsWith('https://'));
-      expect(Uri.parse(sharedUrl).queryParameters['z'], '2');
       final data = DeepLinkService.parseIncomingLink(sharedUrl)!;
+      expect(data.toViewState().zoom, closeTo(viewA.zoom, viewA.zoom * 5e-7));
+      expect((data.toViewState().pan - viewA.pan).length,
+          lessThan(0.01 / (viewA.zoom * 4096)));
+      expect(data.toViewState().rotation, viewA.rotation);
+      final loop = data.loop!;
+      expect(loop.duration, const Duration(seconds: 1));
+      expect(loop.points, hasLength(2));
+      expect(loop.points.first.view.zoom, data.toViewState().zoom);
+      expect(loop.points.last.view.zoom, 2);
+      expect(loop.points.last.params['bailout'], 5);
+      expect(controller.params['bailout'], 5);
+      expect(loop.points.first.params.keys, unorderedEquals(paramsA.keys));
+      for (final entry in paramsA.entries) {
+        final value = entry.value;
+        expect(loop.points.first.params[entry.key],
+            value is double ? closeTo(value, value.abs() * 5e-12) : value);
+      }
       expect(data.fluidModeEnabled, isTrue);
       expect(data.fluidStrength, 1.4);
       expect(data.kaleidoscopeSectors, 12);
@@ -4194,6 +4223,20 @@ void main() {
       expect(frameKaleidoscope, List.filled(gif.numFrames, (12, 2)));
       expect(controller.kaleidoscopeSectors, 12);
       expect(controller.kaleidoscopeMirrorMode, 2);
+      historyProvider.cancelPendingRecord();
+    });
+
+    testWidgets('an oversized GIF loop caption explains the omitted loop',
+        (tester) async {
+      final exportService = _LooperExportService();
+      await exportLooper(tester, exportService, extraPoints: 7);
+
+      expect(exportService.saveCalls, 1);
+      expect(exportService.sharedText!.split('\n').last,
+          'El bucle era demasiado grande para el enlace.');
+      final data = DeepLinkService.parseIncomingLink(
+          exportService.sharedText!.split('\n')[1])!;
+      expect(data.loop, isNull);
       historyProvider.cancelPendingRecord();
     });
 
