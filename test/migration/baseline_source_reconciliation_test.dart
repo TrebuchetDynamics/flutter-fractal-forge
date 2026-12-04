@@ -283,6 +283,7 @@ void main() {
       paletteStripTask,
       looperIdenticalKeyframesTask,
       nonModalLooperTask,
+      shareLinkLimitsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -453,6 +454,8 @@ void main() {
         .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
     final nonModalLooper =
         candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
+    final shareLinkLimits =
+        candidates.singleWhere((s) => s['task'] == shareLinkLimitsTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -548,6 +551,7 @@ void main() {
         paletteStrip,
         looperIdenticalKeyframes,
         nonModalLooper,
+        shareLinkLimits,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -573,7 +577,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            nonModalLooper['binding_maps'][id]['after'] as Map,
+            shareLinkLimits['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
