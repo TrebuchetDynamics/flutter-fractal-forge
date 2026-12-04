@@ -279,6 +279,7 @@ void main() {
       controlsNextParameterTask,
       shortLandscapeLayoutTask,
       viewerFavoriteTask,
+      paletteStripTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -443,6 +444,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
     final viewerFavorite =
         candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
+    final paletteStrip =
+        candidates.singleWhere((s) => s['task'] == paletteStripTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -535,6 +538,7 @@ void main() {
         controlsNextParameter,
         shortLandscapeLayout,
         viewerFavorite,
+        paletteStrip,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -560,7 +564,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            viewerFavorite['binding_maps'][id]['after'] as Map,
+            paletteStrip['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
