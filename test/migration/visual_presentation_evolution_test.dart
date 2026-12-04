@@ -18,20 +18,14 @@ void seal(Map stage) => stage['candidate_identity'] = visualHash({
       ])
         key: stage[key],
     });
+final _activeStages = orderedVisualStages(readVisualStages());
+
 Map stageFor(String task) {
-  final maintenance = task == shaderCacheRecoveryTask ||
-      task == presetBatchExportTask ||
-      task == phoneSliderTask ||
-      task == directEditControlsTask ||
-      task == overlayHitTargetsTask ||
-      task == startupDeepLinksTask ||
-      task == cpuRenderParamsTask ||
-      task == stateMachineFixesTask ||
-      task == catalogAdditionSupportTask ||
-      task == androidGallerySaveTask;
-  final prior = maintenance
-      ? orderedVisualStages(readVisualStages()).last['binding_maps'] as Map
-      : readProvenanceStages().last['binding_maps'] as Map;
+  if (maintenanceStages
+      .any((policy) => !policy.archived && policy.task == task)) {
+    return copy(_activeStages.singleWhere((s) => s['task'] == task));
+  }
+  final prior = readProvenanceStages().last['binding_maps'] as Map;
   final stage = <String, Object?>{
     'schema': 1,
     'task': task,
@@ -50,13 +44,8 @@ Map stageFor(String task) {
       ? 'lib/core/modules/fractals/mandelbulb_module.dart'
       : task == visualDefaultsTask
           ? 'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart'
-          : task == directEditControlsTask
-              ? 'lib/features/viewer/fractal_viewer_screen.dart'
-              : task == phoneSliderTask
-                  ? 'lib/features/viewer/chrome/fractal_controls_hud.dart'
-                  : 'test/migration/support/provenance_transition.dart';
-  (stage['binding_maps'] as Map)[maintenance ? 'physical-events' : 'presets']
-      ['after'][path] = 'a' * 64;
+          : 'test/migration/support/provenance_transition.dart';
+  (stage['binding_maps'] as Map)['presets']['after'][path] = 'a' * 64;
   seal(stage);
   return stage;
 }
@@ -67,23 +56,164 @@ int indexOf(Map document, String id) => (document['payload']['records'] as List)
     .indexWhere((r) => r['module_id'] == id);
 
 void main() {
-  for (final task in [
-    shaderCacheRecoveryTask,
-    presetBatchExportTask,
-    phoneSliderTask,
-    directEditControlsTask,
-    overlayHitTargetsTask,
-    startupDeepLinksTask,
-    cpuRenderParamsTask,
-    stateMachineFixesTask,
-    catalogAdditionSupportTask,
-    androidGallerySaveTask,
-  ]) {
-    test('$task is exact source-only maintenance with unchanged key sets', () {
-      final stage = stageFor(task);
-      validateVisualStage(stage);
+  test('active visual candidate order preserves all frozen stages', () {
+    // Future stages can append without editing the frozen order through #251.
+    const frozenOrder = [
+      'VISUAL-RICHNESS-PROOF',
+      'SHADER-CACHE-RECOVERY-01',
+      'PRESET-BATCH-EXPORT-26',
+      'PR24-VIEWER-EXPORT-INTEGRATION',
+      'PHONE-SINGLE-SLIDER-32',
+      'DIRECT-EDIT-CONTROLS-31',
+      'OVERLAY-HIT-TARGETS-34',
+      'STARTUP-DEEP-LINKS-51',
+      'CPU-RENDER-PARAMS-57',
+      'STATE-MACHINE-FIXES-49-60',
+      'CATALOG-ADDITION-SUPPORT-63',
+      'RECAMAN-ARCS-64',
+      'ZETA-CRITICAL-STRIP-65',
+      'JULIA-UNIFORM-ORDER-71',
+      'ESCAPE-TIME-UNIFORM-DEFAULTS-72',
+      'PERTURBATION-ORBIT-CACHE-KEY-74',
+      'HISTORY-REPLAY-MODULE-ID-75',
+      'VISUAL-RICHNESS-SCULPTURAL-SURFACE',
+      'ANDROID-GALLERY-SAVE-76',
+      'VISUAL-RICHNESS-CURATED-DEFAULTS',
+      'MANDELBROT-DF2-73',
+      'EXPORT-CAPTURE-SIZE-LIMIT-77',
+      'DIAGNOSTIC-SHARE-UTF8-78',
+      'CONTACT-SHEET-ASPECT-79',
+      'WALLPAPER-STYLE-WORKER-80',
+      'UNUSED-HELPERS-82',
+      'LANGTON-ANT-96',
+      'LANGTON-ANT-97',
+      'ULAM-SPIRAL-111',
+      'PASCAL-ULAM-PRIMES-112',
+      'SACKS-SPIRAL-113',
+      'APOLLONIAN-GPU-HANG',
+      'FOLD-RAYMARCH-BUDGET-124',
+      'RENDER-CONFIRM-FRAMES-127',
+      'LICHTENBERG-GROWTH-BUDGET-125',
+      'CORAL-GROWTH-POSITIONS-126',
+      'VIEWER-SESSION-DEBOUNCE-128',
+      'WEB-RELOAD-CRASH-GUARD-131',
+      'OFFSET-DEFAULT-VIEWS-139',
+      'SHARED-WEB-LINK-VIEW-PATH-133',
+      'LOOPER-NUMBER-WALLS-141',
+      'NUMBER-WALL-GENERATION-140',
+      'FLUID-WARP-RETRY-143',
+      'KEEP-UNREADABLE-ENTRIES-144',
+      'DEAD-MODULES-147',
+      'CPU-FALLBACK-FRAMING-150',
+      'CPU-REFINE-AFTER-CHANGE-149',
+      'CPU-SLOW-MODE-PUBLISH-152',
+      'CPU-BLACK-FALLBACK-153',
+      'ATTRACTOR-TRAJECTORY-PAN-151',
+      'FRACTAL-ART-GALLERIES-01',
+      'ROOT-FINDER-DIVERGENCE-154',
+      'BATCH-EXPORT-GALLERY-157',
+      'POLYHEDRAL-IFS-BUDGET-156',
+      'BATCH-EXPORT-CONTINUE-159',
+      'CONTACT-SHEET-MEMORY-158',
+      'EXPORT-WORKER-EXIT-161',
+      'RANDOM-CATEGORY-SOURCE-163',
+      'POLYHEDRAL-IFS-WEB-INDEX-156',
+      'UNCERTAINTY-LAB-ISOLATE-168',
+      'ES-FOURIER-DISCLAIMER-167',
+      'UNCERTAINTY-POWER-ITERATION-169',
+      'UNUSED-RENDERER-EFFECTS-180',
+      'EDIT-TAP-OPENS-CONTROLS-197',
+      'CPU-FALLBACK-STATUS-204',
+      'AUTO-EXPLORE-VISIBLE-STOP-207',
+      'SELF-AFFINE-CARPET-01',
+      'VIEWER-STATUS-OFFSET-227',
+      'GPU-HEALTH-INTERIOR-201',
+      'VIEWER-TOOLS-EFFECT-STATE-226',
+      'PLAY-STARTS-AUTO-EXPLORE-199',
+      'ONE-HANDED-ZOOM-208',
+      'VIEWER-QUICK-SAVE-206',
+      'MIX-RANDOM-ACTIONS-200',
+      'PORTRAIT-VIEW-FRAMING-202',
+      'AUTO-EXPLORE-DETAIL-212',
+      'MAINTENANCE-STAGE-TABLE-251',
+    ];
+    final tasks = _activeStages.map((s) => s['task']);
+    expect(tasks.take(frozenOrder.length), frozenOrder);
+  });
+
+  test('one maintenance record authorizes exactly its synthetic successor', () {
+    const task = 'SYNTHETIC-MAINTENANCE';
+    const id = 'physical-events';
+    const allowed = 'test/migration/support/provenance_transition.dart';
+    const undeclared = 'pubspec.lock';
+    final policies = [
+      ...maintenanceStages,
+      const MaintenanceStage(task, [allowed])
+    ];
+    final historical = readProvenanceStages();
+    final candidates = orderedVisualStages(readVisualStages());
+    final stage = copy(candidates.last)
+      ..['task'] = task
+      ..['semantic_deltas'] = <String, Object?>{}
+      ..['compiled_artifacts'] = [];
+    for (final record in (stage['binding_maps'] as Map).values) {
+      record['before'] = copy(record['after'] as Map);
+    }
+    final after = stage['binding_maps'][id]['after'] as Map;
+    expect(after, contains(allowed));
+    expect(after, contains(undeclared));
+    after[allowed] = 'a' * 64;
+    seal(stage);
+
+    validateVisualStage(stage, policies: policies);
+    expect(orderedVisualStages([stage, ...candidates], policies: policies),
+        [...candidates, stage]);
+    void verify(Map candidate) => verifySourceStages(
+        id,
+        historical.first['binding_maps'][id]['before'] as Map,
+        candidate['binding_maps'][id]['after'] as Map,
+        stages: [...historical, ...candidates, candidate],
+        policies: policies);
+    verify(stage);
+
+    final tampered = copy(stage);
+    tampered['binding_maps'][id]['after'][undeclared] = 'b' * 64;
+    seal(tampered);
+    expect(
+        () => verify(tampered),
+        throwsA(isA<StateError>().having((e) => e.message, 'message',
+            'Visual presentation: undeclared path $undeclared')));
+  });
+
+  for (final policy in maintenanceStages.where((s) => !s.archived)) {
+    test('${policy.task} is an exact source-only successor', () {
+      final stage = stageFor(policy.task);
+      final index = _activeStages.indexWhere((s) => s['task'] == policy.task);
+      final prior = _activeStages[index - 1];
+      final maps = stage['binding_maps'] as Map;
+      final changed = <String>{};
+      for (final entry in maps.entries) {
+        final before = entry.value['before'] as Map;
+        final after = entry.value['after'] as Map;
+        expect(before, prior['binding_maps'][entry.key]['after']);
+        expect(before.keys.toSet().difference(after.keys.toSet()),
+            policy.removedBindings[entry.key] ?? isEmpty);
+        expect(after.keys.toSet().difference(before.keys.toSet()),
+            policy.addedPaths[entry.key] ?? isEmpty);
+        changed.addAll(before.keys.cast<String>().where(
+            (path) => after.containsKey(path) && before[path] != after[path]));
+      }
+      expect(changed, policy.allowedPaths.toSet());
+      expect(stage['semantic_deltas'], isEmpty);
+      expect(stage['compiled_artifacts'], isEmpty);
       expect(evolveVisualDocument('presets', retained('presets'), [stage]),
           retained('presets'));
+
+      const helper = 'test/migration/support/provenance_transition.dart';
+      final unrelated = (maps['presets']['after'] as Map)
+          .keys
+          .cast<String>()
+          .firstWhere((path) => !policy.allowedPaths.contains(path));
       for (final mutation in [
         'semantic',
         'compiled',
@@ -103,12 +233,10 @@ void main() {
           case 'compiled':
             bad['compiled_artifacts'] = [{}];
           case 'unrelated':
-            record['after']['pubspec.lock'] = 'c' * 64;
+            record['after'][unrelated] = 'c' * 64;
           case 'add-allowed':
-            // This path is allowlisted but absent in this collector's map.
-            record['after'][
-                    'lib/features/renderer/widgets/renderer/shaders/shader_loader.dart'] =
-                'c' * 64;
+            // The helper is allowlisted but absent in the presets map.
+            record['after'][helper] = 'c' * 64;
           case 'remove':
             (record['after'] as Map).remove('pubspec.lock');
           case 'unknown':
@@ -116,9 +244,7 @@ void main() {
           case 'gap':
             record['before']['pubspec.lock'] = 'c' * 64;
           case 'stale':
-            bad['binding_maps']['physical-events']['after']
-                    ['test/migration/support/provenance_transition.dart'] =
-                'c' * 64;
+            bad['binding_maps']['physical-events']['after'][helper] = 'c' * 64;
         }
         seal(bad);
         if (mutation == 'identity') bad['candidate_identity'] = 'c' * 64;
@@ -145,31 +271,6 @@ void main() {
     expect(stage['compiled_artifacts'], isEmpty);
   });
 
-  test('Pascal/Ulam prime correction is adjacent and source-only', () {
-    final stages = orderedVisualStages(readVisualStages());
-    final prior = stages.singleWhere((s) => s['task'] == ulamSpiralTask);
-    final stage = stages.singleWhere((s) => s['task'] == pascalUlamPrimesTask);
-    expect(stages[stages.indexOf(stage) - 1], prior);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final maps = stage['binding_maps'] as Map;
-    expect(maps.length, 11);
-    final changed = <String>{};
-    for (final id in maps.keys) {
-      final before = maps[id]['before'] as Map;
-      final after = maps[id]['after'] as Map;
-      expect(before, prior['binding_maps'][id]['after'], reason: '$id');
-      expect(after.keys.toSet(), before.keys.toSet(), reason: '$id');
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, {
-      'shaders/number_theory/pascal_ulam_gpu.frag',
-      'test/migration/support/provenance_transition.dart',
-      'test/migration/support/visual_presentation_evolution.dart',
-    });
-  });
-
   test('Sacks Spiral is the catalog-only successor to Pascal/Ulam primes', () {
     final stages = orderedVisualStages(readVisualStages());
     final stage = stages.singleWhere((s) => s['task'] == sacksSpiralTask);
@@ -187,33 +288,6 @@ void main() {
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], fractalArtGalleryModuleIds);
     expect(stage['compiled_artifacts'], isEmpty);
-  });
-
-  test('Apollonian GPU hang fix is adjacent and source-only', () {
-    final stages = orderedVisualStages(readVisualStages());
-    final prior = stages.singleWhere((s) => s['task'] == sacksSpiralTask);
-    final stage = stages.singleWhere((s) => s['task'] == apollonianGpuHangTask);
-    expect(stages[stages.indexOf(stage) - 1], prior);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final maps = stage['binding_maps'] as Map;
-    expect(maps.length, 11);
-    final changed = <String>{};
-    for (final id in maps.keys) {
-      final before = maps[id]['before'] as Map;
-      final after = maps[id]['after'] as Map;
-      expect(before, prior['binding_maps'][id]['after'], reason: '$id');
-      expect(after.keys.toSet(), before.keys.toSet(), reason: '$id');
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, {
-      'lib/core/services/storage/viewer_session_store.dart',
-      'lib/features/viewer/fractal_viewer_screen.dart',
-      'shaders/3d_and_hypercomplex/raymarched_volumes/apollonian_sphere_packing_gpu.frag',
-      'test/migration/support/provenance_transition.dart',
-      'test/migration/support/visual_presentation_evolution.dart',
-    });
   });
 
   test('dead module cleanup is source-only and removes one re-export', () {
@@ -293,97 +367,6 @@ void main() {
     (tampered['semantic_deltas']['presets'] as List).first['after'] = 1.0;
     seal(tampered);
     expect(() => validateVisualStage(tampered), throwsStateError);
-  });
-
-  test('fold budget is a source-only successor to the Apollonian fix', () {
-    final stages = orderedVisualStages(readVisualStages());
-    final stage =
-        stages.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], apollonianGpuHangTask);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final record in (stage['binding_maps'] as Map).values) {
-      final before = record['before'] as Map;
-      final after = record['after'] as Map;
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, foldRaymarchBudgetPaths.toSet());
-  });
-
-  test('render confirmation is a source-only successor to the fold budget', () {
-    final stages = orderedVisualStages(readVisualStages());
-    final stage =
-        stages.singleWhere((s) => s['task'] == renderConfirmFramesTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], foldRaymarchBudgetTask);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final record in (stage['binding_maps'] as Map).values) {
-      final before = record['before'] as Map;
-      final after = record['after'] as Map;
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, renderConfirmFramesPaths.toSet());
-  });
-
-  test('Lichtenberg budget is a source-only successor to render confirmation',
-      () {
-    final stages = orderedVisualStages(readVisualStages());
-    final stage =
-        stages.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], renderConfirmFramesTask);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final record in (stage['binding_maps'] as Map).values) {
-      final before = record['before'] as Map;
-      final after = record['after'] as Map;
-      expect(after.keys.toSet(), before.keys.toSet());
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, lichtenbergGrowthBudgetPaths.toSet());
-  });
-
-  test('Coral position cache is source-only and follows Lichtenberg budget',
-      () {
-    final stages = orderedVisualStages(readVisualStages());
-    final stage =
-        stages.singleWhere((s) => s['task'] == coralGrowthPositionsTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], lichtenbergGrowthBudgetTask);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final record in (stage['binding_maps'] as Map).values) {
-      final before = record['before'] as Map;
-      final after = record['after'] as Map;
-      expect(after.keys.toSet(), before.keys.toSet());
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, coralGrowthPositionsPaths.toSet());
-  });
-
-  test('viewer session debounce is a source-only successor to Coral positions',
-      () {
-    final stages = orderedVisualStages(readVisualStages());
-    final stage =
-        stages.singleWhere((s) => s['task'] == viewerSessionDebounceTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], coralGrowthPositionsTask);
-    expect(stage['semantic_deltas'], isEmpty);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final record in (stage['binding_maps'] as Map).values) {
-      final before = record['before'] as Map;
-      final after = record['after'] as Map;
-      expect(after.keys.toSet(), before.keys.toSet());
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, viewerSessionDebouncePaths.toSet());
   });
 
   test('phone slider successor binds exactly HUD and provenance helpers', () {
