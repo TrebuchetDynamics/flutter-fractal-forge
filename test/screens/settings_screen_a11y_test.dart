@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Tristate;
 
@@ -170,13 +171,21 @@ void main() {
       final button = find.widgetWithText(TextButton, 'Licences and credits');
       expect(button, findsOneWidget);
       final messenger = tester.binding.defaultBinaryMessenger;
-      final notices = File('THIRD_PARTY_NOTICES.md').readAsBytesSync();
+      // Keep the widget fixture below loadString's isolate threshold: fake
+      // time cannot wait for that isolate. The unit test loads the full asset.
+      final registry = File('THIRD_PARTY_NOTICES.md').readAsLinesSync();
+      final start = registry.indexOf('<!-- registry:start -->');
+      final notices = utf8.encode([
+        ...registry.sublist(start, start + 3),
+        registry
+            .singleWhere((line) => line.startsWith('| flutter-ink-sparkle |')),
+        '<!-- registry:end -->',
+      ].join('\n'));
       var attempts = 0;
       messenger.setMockMessageHandler('flutter/assets', (message) async {
         expect(String.fromCharCodes(message!.buffer.asUint8List()),
             'THIRD_PARTY_NOTICES.md');
         if (++attempts == 1) return null;
-        // Only the credits read is mocked; let the viewer load package licences.
         messenger.setMockMessageHandler('flutter/assets', null);
         return ByteData.sublistView(notices);
       });
@@ -199,10 +208,18 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
 
+      expect(attempts, 2);
       expect(find.byType(LicensePage), findsOneWidget);
       final page = tester.widget<LicensePage>(find.byType(LicensePage));
       expect(page.applicationName, 'Fractal Forge');
       expect(page.applicationVersion, kAppVersion);
+
+      final credit =
+          find.text('Ink sparkle fragment shader from the Flutter framework');
+      await tester.tap(credit.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The Flutter Authors'), findsOneWidget);
+      expect(find.textContaining('BSD-3-Clause'), findsOneWidget);
     });
 
     testWidgets('Spanish credits button is named and at least 48 by 48',
