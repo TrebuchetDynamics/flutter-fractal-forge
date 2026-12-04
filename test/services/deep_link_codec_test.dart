@@ -14,7 +14,7 @@ void main() {
       (
         link: 'fractalforge://view?type=julia&zoom=1e-9'
             '&x=-0.743643887037151&juliaX=-0.7&iterations=120.5',
-        expected: const codec.DeepLinkData(
+        expected: codec.DeepLinkData(
           type: 'julia',
           zoom: 1e-9,
           x: -0.743643887037151,
@@ -26,7 +26,7 @@ void main() {
       (
         link: 'https://fractalforge.app/view/?t=julia&z=7'
             '&param.custom=0.125&param.enabled=true&param.label=%22blue%22',
-        expected: const codec.DeepLinkData(
+        expected: codec.DeepLinkData(
           type: 'julia',
           zoom: 7,
           extraParams: {'custom': 0.125, 'enabled': true, 'label': 'blue'},
@@ -35,12 +35,12 @@ void main() {
       ),
       (
         link: 'http://localhost:8880/?type=julia&zoom=7',
-        expected: const codec.DeepLinkData(type: 'julia', zoom: 7),
+        expected: codec.DeepLinkData(type: 'julia', zoom: 7),
         browserOnly: true,
       ),
       (
         link: 'fractalforge:view?type=julia&zoom=NaN&iterations=99999&p=!',
-        expected: const codec.DeepLinkData(type: 'julia', iterations: 10000),
+        expected: codec.DeepLinkData(type: 'julia', iterations: 10000),
         browserOnly: false,
       ),
       (

@@ -90,6 +90,7 @@ const cpuRefineAfterChangeRemovedPath =
 const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
 const shareLinkTrajectoryTask = 'SHARE-LINK-TRAJECTORY-238';
 const compactShareLinksTask = 'COMPACT-SHARE-LINKS-241';
+const shareLinkCameraLoopTask = 'SHARE-LINK-CAMERA-LOOP-242';
 
 /// Policy for one source-only stage; exceptions name exact keys per collector.
 class MaintenanceStage {
@@ -567,6 +568,17 @@ const maintenanceStages = <MaintenanceStage>[
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
   MaintenanceStage('PROVENANCE-STAGE-TOOL-252', [
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(shareLinkCameraLoopTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/looper/looper_controller.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
 ];

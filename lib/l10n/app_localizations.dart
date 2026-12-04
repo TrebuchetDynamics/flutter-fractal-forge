@@ -3507,6 +3507,12 @@ abstract class AppLocalizations {
   /// **'Export GIF'**
   String get looperExportGif;
 
+  /// No description provided for @looperShareLoopTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The loop was too large for the link.'**
+  String get looperShareLoopTooLarge;
+
   /// No description provided for @looperExportSuccess.
   ///
   /// In en, this message translates to:
