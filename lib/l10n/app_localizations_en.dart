@@ -1878,6 +1878,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get looperExportGif => 'Export GIF';
 
   @override
+  String get looperShareLoopTooLarge => 'The loop was too large for the link.';
+
+  @override
   String get looperExportSuccess => 'Looper GIF exported';
 
   @override

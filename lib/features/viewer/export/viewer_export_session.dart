@@ -1,24 +1,31 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
+import 'package:flutter_fractals/features/looper/looper_controller.dart';
 
 enum ViewerExportPhase { idle, sheetOpen, exporting }
 
 /// Links to the captured module, parameters and view with the viewer's effects.
 /// Image exports can override the viewer's background with the export option.
-Uri buildViewerShareUri({
+/// With [loop], [params] and [view] are keyframe A; `loopOmitted` in the
+/// result indicates the loop did not fit within the share-link limits.
+({Uri uri, bool loopOmitted}) buildViewerShareUri({
   required String moduleId,
   required Map<String, Object> params,
   required FractalViewState view,
   required FractalController controller,
   bool? transparentBackground,
   bool readable = kIsWeb,
+  LooperPlan? loop,
 }) {
-  return DeepLinkService.buildWebUri(
+  final base = DeepLinkService.buildWebUri(
     moduleId: moduleId,
     params: params,
-    view: view.copyWith(trajectory: controller.view.trajectory),
+    view: loop == null
+        ? view.copyWith(trajectory: controller.view.trajectory)
+        : view,
     transparentBackground:
         transparentBackground ?? controller.transparentBackground,
     rotationLocked: controller.rotationLocked,
@@ -35,6 +42,14 @@ Uri buildViewerShareUri({
     includeDefaults: readable,
     readable: readable,
   );
+  if (loop == null) return (uri: base, loopOmitted: false);
+  final uri = DeepLinkCodec.tryAddLoop(base, (
+    duration: loop.duration,
+    points: [
+      for (final point in loop.points) (view: point.view, params: point.params)
+    ],
+  ));
+  return (uri: uri ?? base, loopOmitted: uri == null);
 }
 
 class ViewerShareCaption {

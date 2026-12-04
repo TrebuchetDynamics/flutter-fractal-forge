@@ -13,7 +13,7 @@ void main() {
     addTearDown(controller.dispose);
 
     for (final readable in [false, true]) {
-      final uri = buildViewerShareUri(
+      final link = buildViewerShareUri(
         moduleId: controller.module.id,
         params: controller.params,
         view: FractalViewState.initial(),
@@ -21,7 +21,9 @@ void main() {
         transparentBackground: false,
         readable: readable,
       );
-      final query = uri.queryParameters;
+      expect(link.loopOmitted, isFalse);
+      final query = link.uri.queryParameters;
+      expect(query, isNot(contains('l')));
       expect(query['fluidModeEnabled'], 'true');
       expect(query['fluidStrength'], '1.4');
       expect(query['transparent'], readable ? 'false' : isNull);
