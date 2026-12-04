@@ -13,6 +13,12 @@ Share links reopen a fractal with its saved settings. Fractal Forge uses one vie
 
 The compact form uses a `p` payload and omits view and visual settings that equal their defaults. The readable form used on web, including in the address bar, keeps the defaults explicit and exposes module parameters as `param.*` values that can be inspected or edited and reloaded. Opening a link resets omitted visual settings to their link defaults instead of inheriting settings from the viewer already open. Dedicated kaleidoscope modules still require the kaleidoscope effect to be on.
 
+## Trajectory settings (`tr`)
+
+For trajectory modules such as Lorenz 2D, Thomas, and Four-Wing, both forms of share link include `tr` only when the view has non-default trajectory settings. The value is unpadded base64url JSON in the same format as a saved viewer session: version, system, seed, integrator, step size, burn-in steps, retained steps, and projection. The seed and step size use up to six decimal places, except that small positive step sizes keep their precision rather than rounding to zero. Modules without trajectory settings do not emit `tr`.
+
+If `tr` is missing (including in older links), invalid, or incompatible with the module, the link opens the module's default trajectory, not its legacy fixed portrait. Invalid values produce one `deeplink` warning and no on-screen error. A duplicate `tr` rejects the link. To recover a custom trajectory from a corrupted link, ask the sender to copy the original share link again.
+
 ## Limits
 
 | What is measured | Maximum |

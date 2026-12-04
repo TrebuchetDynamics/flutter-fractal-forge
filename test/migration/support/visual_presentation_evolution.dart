@@ -461,6 +461,13 @@ const shareLinkLimitsPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const shareLinkTrajectoryTask = 'SHARE-LINK-TRAJECTORY-238';
+const shareLinkTrajectoryPaths = [
+  'lib/core/services/platform/deep_link_codec.dart',
+  'lib/features/viewer/export/viewer_export_session.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const viewerShareLinksTask = 'VIEWER-SHARE-LINKS-237';
 const viewerShareLinksPaths = [
   'lib/core/services/platform/deep_link_codec.dart',
@@ -953,6 +960,7 @@ void validateVisualStage(Map stage) {
     nonModalLooperTask => nonModalLooperPaths,
     shareLinkLimitsTask => shareLinkLimitsPaths,
     viewerShareLinksTask => viewerShareLinksPaths,
+    shareLinkTrajectoryTask => shareLinkTrajectoryPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1138,7 +1146,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == looperIdenticalKeyframesTask ||
       stage['task'] == nonModalLooperTask ||
       stage['task'] == shareLinkLimitsTask ||
-      stage['task'] == viewerShareLinksTask;
+      stage['task'] == viewerShareLinksTask ||
+      stage['task'] == shareLinkTrajectoryTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;

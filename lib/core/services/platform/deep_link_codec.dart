@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:vector_math/vector_math_64.dart';
@@ -13,6 +14,9 @@ import 'package:vector_math/vector_math_64.dart';
 class DeepLinkData {
   /// The fractal module ID (e.g., 'mandelbrot', 'julia', 'mandelbulb').
   final String type;
+
+  /// Explicit trajectory settings from the link, if present and valid.
+  final OrbitTrajectorySettings? trajectory;
 
   /// Zoom level (magnification).
   final double? zoom;
@@ -75,6 +79,7 @@ class DeepLinkData {
 
   const DeepLinkData({
     required this.type,
+    this.trajectory,
     this.zoom,
     this.x,
     this.y,
@@ -108,6 +113,7 @@ class DeepLinkData {
       pan: Vector2(x ?? 0.0, y ?? 0.0),
       zoom: zoom ?? 1.0,
       rotation: Vector3(rotX ?? 0.0, rotY ?? 0.0, rotZ ?? 0.0),
+      trajectory: trajectory ?? OrbitTrajectorySettings.defaultsForOrNull(type),
     );
   }
 
@@ -271,6 +277,7 @@ class _DeepLinkQuery {
   static final recognizedNames = {
     'type',
     DeepLinkCodec._paramsPayloadName,
+    DeepLinkCodec._trajectoryPayloadName,
     for (final param in DeepLinkCodec._allQueryParams) param.name,
     ...aliases.keys,
   };
@@ -568,6 +575,7 @@ class DeepLinkCodec {
   static const double _rotationCompactTolerance = 5e-8;
 
   static const String _paramsPayloadName = 'p';
+  static const String _trajectoryPayloadName = 'tr';
 
   static const List<_DeepLinkQueryParamContract> _allQueryParams = [
     _zoomParam,
@@ -679,6 +687,7 @@ class DeepLinkCodec {
 
     return DeepLinkData(
       type: type,
+      trajectory: _decodeTrajectory(query[_trajectoryPayloadName], type),
       zoom: _zoomParam.parse(query),
       x: _xParam.parse(query),
       y: _yParam.parse(query),
@@ -710,7 +719,7 @@ class DeepLinkCodec {
   /// Builds a shareable deep link URL from the current fractal state.
   ///
   /// The [moduleId] specifies the fractal type, [params] contains the
-  /// fractal parameters, and [view] contains the camera/view state.
+  /// fractal parameters, and [view] contains the camera and trajectory state.
   static Uri buildUri({
     required String moduleId,
     required Map<String, Object> params,
@@ -739,6 +748,12 @@ class DeepLinkCodec {
       view,
       includeDefaults: includeDefaults,
     );
+    final trajectory = view.trajectory;
+    if (trajectory != null &&
+        trajectory.isCompatibleWith(moduleId) &&
+        trajectory != OrbitTrajectorySettings.defaultsForOrNull(moduleId)) {
+      queryParams[_trajectoryPayloadName] = _encodeTrajectory(trajectory);
+    }
 
     // Add readable aliases for common params unless the caller wants the
     // shortest replay URL. The compact `p` payload below already contains all
@@ -1066,6 +1081,44 @@ class DeepLinkCodec {
       for (final entry in queryParameters.entries)
         aliases[entry.key] ?? entry.key: entry.value,
     };
+  }
+
+  static String _encodeTrajectory(OrbitTrajectorySettings trajectory) {
+    final seed = trajectory.seed;
+    final stepSize = num.parse(_formatDouble(trajectory.stepSize));
+    final payload = {
+      ...trajectory.toJson(),
+      'seed': [
+        for (final coordinate in [seed.x, seed.y, seed.z])
+          num.parse(_formatDouble(coordinate))
+      ],
+      // A positive step below the compact precision must not become invalid.
+      'stepSize': stepSize == 0 ? trajectory.stepSize : stepSize,
+    };
+    return base64Url
+        .encode(utf8.encode(jsonEncode(payload)))
+        .replaceAll('=', '');
+  }
+
+  static OrbitTrajectorySettings? _decodeTrajectory(
+    String? value,
+    String moduleId,
+  ) {
+    if (value == null) return null;
+    try {
+      final json = utf8.decode(base64Url.decode(base64Url.normalize(value)));
+      final trajectory = decodeOrbitTrajectorySettings(jsonDecode(json));
+      if (trajectory != null && trajectory.isCompatibleWith(moduleId)) {
+        return trajectory;
+      }
+    } on FormatException {
+      // Invalid encoding or shape.
+    } on ArgumentError {
+      // Invalid settings rejected by the model.
+    }
+    AppLogger.instance.warn('deeplink', 'Ignored invalid trajectory settings',
+        data: {'parameter': _trajectoryPayloadName});
+    return null;
   }
 
   static void _addParamsPayload(
