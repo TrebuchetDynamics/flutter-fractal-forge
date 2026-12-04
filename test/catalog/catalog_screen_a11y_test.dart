@@ -18,7 +18,7 @@ Future<void> _pumpCatalog(
   WidgetTester tester, {
   double textScale = 1.0,
   Size? size,
-  Locale locale = const Locale('en'),
+  Locale? locale = const Locale('en'),
   String query = '',
   double keyboardInset = 0,
   ThemeData? theme,
@@ -331,6 +331,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(details, findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'open formula details update the preview warning on locale change',
+        (tester) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = [const Locale('en')];
+      addTearDown(dispatcher.clearLocalesTestValue);
+      await _pumpCatalog(tester, locale: null, query: 'Anti-Buddhabrot');
+
+      final details =
+          find.byKey(const Key('catalogMathDetails_core.anti_buddhabrot'));
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Approximate preview; reduced quality'), findsOneWidget);
+      dispatcher.localesTestValue = [const Locale('es')];
+      await tester.pumpAndSettle();
+      expect(find.text('Vista previa aproximada; calidad reducida'),
+          findsOneWidget);
     });
 
     testWidgets('card labels localize', (tester) async {

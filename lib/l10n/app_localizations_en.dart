@@ -2225,9 +2225,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hudPalette => 'Palette';
 
   @override
-  String get hudPreviousFractal => 'Previous fractal';
-
-  @override
   String get hudKaleidoscope => 'Kaleidoscope';
 
   @override
@@ -2593,7 +2590,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerFormulaDetails => 'Formula details';
 
   @override
-  String get viewerBackCompact => 'Back';
+  String get viewerUndo => 'Undo';
+
+  @override
+  String get viewerRedo => 'Redo';
 
   @override
   String get viewerPlayCompact => 'Play';

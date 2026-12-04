@@ -935,7 +935,6 @@
   "kaleidoscopeMirrorWedgesDescription": "Reflect each wedge for sharper radial symmetry.",
 
   "hudPalette": "Palette",
-  "hudPreviousFractal": "Previous fractal",
   "hudKaleidoscope": "Kaleidoscope",
   "hudRotation": "Rotation",
   "hudResetViewLabel": "Reset view",
@@ -1077,7 +1076,8 @@
   "recursiveSineSphereRaySteps": "Ray step budget",
   "recursiveSineSphereAnimate": "Animate phase",
   "viewerFormulaDetails": "Formula details",
-  "viewerBackCompact": "Back",
+  "viewerUndo": "Undo",
+  "viewerRedo": "Redo",
   "viewerPlayCompact": "Play",
   "viewerEditCompact": "Edit",
   "viewerColorCompact": "Color",

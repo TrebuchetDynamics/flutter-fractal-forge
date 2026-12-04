@@ -727,7 +727,7 @@ class _CatalogMathDetailsButton extends StatelessWidget {
                     module: entry.module, category: entry.category),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  l10n.catalogApproximatePreview,
+                  AppLocalizations.of(context)!.catalogApproximatePreview,
                   style: AppTypography.bodySmall,
                 ),
               ],
