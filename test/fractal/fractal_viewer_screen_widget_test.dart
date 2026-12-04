@@ -45,6 +45,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
+import '../helpers/viewer_test_app.dart';
+
 Uint8List _cameraBytes(FractalViewState view) {
   final bytes = ByteData(48);
   final values = [
@@ -708,7 +710,7 @@ void main() {
       rendererSettings.dispose();
     });
 
-    Widget buildTestWidget({
+    Future<Widget> buildTestWidget({
       CatalogFamily catalogFamily = CatalogFamily.core,
       Locale locale = const Locale('en'),
       ExportService? exportService,
@@ -719,32 +721,26 @@ void main() {
       AccessibilityService? accessibility,
       ThemeData? theme,
     }) {
-      return MultiProvider(
-        providers: [
-          Provider.value(value: registry),
-          if (accessibility != null)
-            ChangeNotifierProvider.value(value: accessibility),
-          ChangeNotifierProvider.value(value: controller),
+      return viewerTestApp(
+        controller: controller,
+        accessibility: accessibility,
+        rendererSettings: rendererSettings,
+        locale: locale,
+        theme: theme,
+        extraProviders: [
           Provider.value(value: presetStore),
-          ChangeNotifierProvider.value(value: rendererSettings),
           ChangeNotifierProvider.value(value: historyProvider),
           if (provideViewerSessionStore)
             Provider.value(value: viewerSessionStore),
         ],
-        child: MaterialApp(
-          theme: theme,
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: startAtCatalog
-              ? const Scaffold(body: Text('Catalog route'))
-              : FractalViewerScreen(
-                  catalogFamily: catalogFamily,
-                  exportService: exportService,
-                  wallpaperService: wallpaperService,
-                  restoreViewerSession: restoreViewerSession,
-                ),
-        ),
+        home: startAtCatalog
+            ? const Scaffold(body: Text('Catalog route'))
+            : FractalViewerScreen(
+                catalogFamily: catalogFamily,
+                exportService: exportService,
+                wallpaperService: wallpaperService,
+                restoreViewerSession: restoreViewerSession,
+              ),
       );
     }
 
@@ -776,7 +772,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         controller.applyPreset(registry.byId('mandelbrot').defaultPreset);
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
         expect(controller.view.zoom, 8.0);
         expect(controller.view.pan, Vector2(-0.747, 0.1));
@@ -813,7 +809,7 @@ void main() {
       addTearDown(accessibility.dispose);
       await accessibility.setZoomButtons(true);
       final exportService = _BlockingExportService();
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
           accessibility: accessibility, exportService: exportService));
       await tester.pumpAndSettle();
 
@@ -850,7 +846,8 @@ void main() {
       final accessibility = await AccessibilityService.create();
       addTearDown(accessibility.dispose);
       await accessibility.setZoomButtons(true);
-      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+      await tester
+          .pumpWidget(await buildTestWidget(accessibility: accessibility));
 
       final toolbar = find.byKey(const ValueKey('viewerFabColumn'));
       final zoomIn = find.byKey(const ValueKey('viewerZoomInButton'));
@@ -879,7 +876,7 @@ void main() {
         final accessibility = await AccessibilityService.create();
         addTearDown(accessibility.dispose);
         await accessibility.setLargeTargets(largeTargets);
-        await tester.pumpWidget(buildTestWidget(
+        await tester.pumpWidget(await buildTestWidget(
           accessibility: accessibility,
           startAtCatalog: true,
         ));
@@ -950,7 +947,7 @@ void main() {
 
     testWidgets('Try GPU schedules a fresh GPU health probe', (tester) async {
       await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       // The CPU renderer keeps refining, so the tree never settles.
       await tester.pump(const Duration(milliseconds: 600));
       final tryGpu = find.text('Try GPU');
@@ -986,7 +983,7 @@ void main() {
         addTearDown(tester.view.resetViewPadding);
 
         await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
-        await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+        await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
         tester.state<NavigatorState>(find.byType(Navigator)).push(
               MaterialPageRoute<void>(
                 builder: (_) =>
@@ -1023,7 +1020,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetPadding);
       addTearDown(tester.view.resetViewPadding);
-      await tester.pumpWidget(buildTestWidget(theme: AppTheme.dark));
+      await tester.pumpWidget(await buildTestWidget(theme: AppTheme.dark));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 600));
       final top = find.byKey(const Key('viewerStatusBarSurface'));
@@ -1045,7 +1042,7 @@ void main() {
 
     testWidgets('viewer title has an opaque surface and readable two-line copy',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget(theme: AppTheme.dark));
+      await tester.pumpWidget(await buildTestWidget(theme: AppTheme.dark));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 600));
       final title = find.byKey(const Key('viewerTitleChip'));
@@ -1075,7 +1072,7 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           controller.selectModule(registry.byId('lorenz_2d'), animate: false);
-          await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+          await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
           tester.state<NavigatorState>(find.byType(Navigator)).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const FractalViewerScreen(
@@ -1106,7 +1103,7 @@ void main() {
           await tester.binding.setSurfaceSize(Size(width, 800));
           addTearDown(() => tester.binding.setSurfaceSize(null));
           await tester.pumpWidget(
-            buildTestWidget(locale: locale, startAtCatalog: true),
+            await buildTestWidget(locale: locale, startAtCatalog: true),
           );
           final navigator =
               tester.state<NavigatorState>(find.byType(Navigator));
@@ -1171,7 +1168,7 @@ void main() {
                   final accessibility = await AccessibilityService.create();
                   addTearDown(accessibility.dispose);
                   await accessibility.setLargeTargets(largeTargets);
-                  await tester.pumpWidget(buildTestWidget(
+                  await tester.pumpWidget(await buildTestWidget(
                     locale: locale,
                     startAtCatalog: true,
                     accessibility: accessibility,
@@ -1303,7 +1300,7 @@ void main() {
         (tester) async {
       final accessibility = await AccessibilityService.create();
       addTearDown(accessibility.dispose);
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
         startAtCatalog: true,
         accessibility: accessibility,
       ));
@@ -1346,7 +1343,7 @@ void main() {
       testWidgets(
           '${systemBack ? 'system' : 'catalog'} Back with the controls HUD open',
           (tester) async {
-        await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+        await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
         tester.state<NavigatorState>(find.byType(Navigator)).push(
               MaterialPageRoute<void>(
                 builder: (_) => const FractalViewerScreen(),
@@ -1376,7 +1373,7 @@ void main() {
     testWidgets('catalog Back is disabled until system Back cancels export',
         (tester) async {
       final exportService = _BlockingExportService();
-      await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+      await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
       tester.state<NavigatorState>(find.byType(Navigator)).push(
             MaterialPageRoute<void>(
               builder: (_) => FractalViewerScreen(exportService: exportService),
@@ -1408,7 +1405,7 @@ void main() {
     });
 
     testWidgets('catalog Back stays hidden in capture mode', (tester) async {
-      await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+      await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
       tester.state<NavigatorState>(find.byType(Navigator)).push(
             MaterialPageRoute<void>(
               builder: (_) => const FractalViewerScreen(captureMode: true),
@@ -1431,7 +1428,7 @@ void main() {
         final preferences = await countSessionWrites();
         controller.selectModule(registry.byId(moduleId), animate: false);
         await tester
-            .pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+            .pumpWidget(await buildTestWidget(provideViewerSessionStore: true));
         await tester.pump();
         final baseline = preferences.sessionWrites;
         final before = controller.view.pan.x;
@@ -1453,7 +1450,8 @@ void main() {
     testWidgets('opening export does not drop the pending viewer session',
         (tester) async {
       final preferences = await countSessionWrites();
-      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester
+          .pumpWidget(await buildTestWidget(provideViewerSessionStore: true));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -1478,7 +1476,8 @@ void main() {
     testWidgets('closing with a pending save leaves the viewer inactive',
         (tester) async {
       final preferences = await countSessionWrites();
-      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester
+          .pumpWidget(await buildTestWidget(provideViewerSessionStore: true));
       await tester.pump();
       final baseline = preferences.sessionWrites;
       final savedZoom = viewerSessionStore.load()!.view.zoom;
@@ -1497,7 +1496,7 @@ void main() {
         (tester) async {
       final preferences = await countSessionWrites();
       await tester.pumpWidget(
-        buildTestWidget(provideViewerSessionStore: true),
+        await buildTestWidget(provideViewerSessionStore: true),
       );
       await tester.pumpAndSettle();
       final baseline = preferences.sessionWrites;
@@ -1568,7 +1567,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        buildTestWidget(provideViewerSessionStore: true),
+        await buildTestWidget(provideViewerSessionStore: true),
       );
 
       expect(moduleAtFirstPostFrame, 'julia');
@@ -1615,7 +1614,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        buildTestWidget(provideViewerSessionStore: true),
+        await buildTestWidget(provideViewerSessionStore: true),
       );
       await tester.pump(const Duration(milliseconds: 600));
 
@@ -1650,7 +1649,8 @@ void main() {
         fullscreenUnobtrusive: false,
         viewerActive: true,
       ));
-      await tester.pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+      await tester
+          .pumpWidget(await buildTestWidget(provideViewerSessionStore: true));
       expect(controller.numberWallPending, isTrue);
       await controller.loadState(
           moduleId: 'julia',
@@ -1698,7 +1698,7 @@ void main() {
           viewerActive: true,
         ));
         await tester
-            .pumpWidget(buildTestWidget(provideViewerSessionStore: true));
+            .pumpWidget(await buildTestWidget(provideViewerSessionStore: true));
         expect(controller.numberWallPending, isTrue);
         final release = Completer<void>();
         Future<void>? exporting;
@@ -1773,7 +1773,7 @@ void main() {
         animateModule: false,
       );
 
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
         provideViewerSessionStore: true,
         restoreViewerSession: false,
       ));
@@ -1786,7 +1786,7 @@ void main() {
     });
 
     testWidgets('displays current module name in app bar', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('Mandelbrot'), findsOneWidget);
@@ -1795,7 +1795,7 @@ void main() {
     });
 
     testWidgets('does not show renderer status chip', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('viewerStatusChip')), findsNothing);
@@ -1805,7 +1805,7 @@ void main() {
     });
 
     testWidgets('back FAB is not shown', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.byTooltip('Back'), findsNothing);
@@ -1814,7 +1814,7 @@ void main() {
     });
 
     testWidgets('fullscreen action is discoverable in More', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await revealMoreAction(tester, 'viewerFullscreenButton');
@@ -1835,7 +1835,7 @@ void main() {
         await tester.binding.setSurfaceSize(configuration.size);
         tester.platformDispatcher.textScaleFactorTestValue =
             configuration.textScale;
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
 
         for (final key in const [
@@ -1892,7 +1892,7 @@ void main() {
 
     testWidgets('auto-explore is reachable from the viewer chrome',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       final autoExplore =
@@ -1922,7 +1922,7 @@ void main() {
         final largeTargets = locale.languageCode == 'es';
         await accessibility.setLargeTargets(largeTargets);
         await tester.pumpWidget(
-          buildTestWidget(locale: locale, accessibility: accessibility),
+          await buildTestWidget(locale: locale, accessibility: accessibility),
         );
         final pill = find.byKey(explorePill);
         final stop = find.byKey(exploreStop);
@@ -1983,7 +1983,8 @@ void main() {
       final accessibility = await AccessibilityService.create();
       addTearDown(accessibility.dispose);
       expect(accessibility.reducedMotionEnabled, isTrue);
-      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+      await tester
+          .pumpWidget(await buildTestWidget(accessibility: accessibility));
       await tester.pump(const Duration(seconds: 1));
       final service = tester
           .element(find.byType(FractalViewControls))
@@ -2007,7 +2008,7 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final insets =
             EdgeInsets.fromLTRB(size.width > size.height ? 44 : 0, 24, 0, 24);
-        await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+        await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
         tester.state<NavigatorState>(find.byType(Navigator)).push(
               MaterialPageRoute<void>(
                 builder: (context) => MediaQuery(
@@ -2042,7 +2043,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.binding.setSurfaceSize(const Size(630, 390));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
@@ -2074,7 +2075,8 @@ void main() {
       final accessibility = await AccessibilityService.create();
       addTearDown(accessibility.dispose);
       await accessibility.setZoomButtons(true);
-      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+      await tester
+          .pumpWidget(await buildTestWidget(accessibility: accessibility));
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
@@ -2102,7 +2104,8 @@ void main() {
     testWidgets('auto-explore pill clears the CPU banner in a short window',
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpWidget(buildTestWidget(locale: const Locale('es')));
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
       await tester
           .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
       await tester.pumpAndSettle();
@@ -2132,7 +2135,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.binding.setSurfaceSize(const Size(844, 390));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
@@ -2156,7 +2159,7 @@ void main() {
     testWidgets('auto-explore pill can stop a run after switching modules',
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
@@ -2200,7 +2203,7 @@ void main() {
       final accessibility = await AccessibilityService.create();
       addTearDown(accessibility.dispose);
       await accessibility.setLargeTargets(true);
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
           locale: const Locale('es'), accessibility: accessibility));
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService?>()!;
@@ -2236,7 +2239,7 @@ void main() {
         tester.binding
             .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         final exports = _BatchDirectoryExportService();
-        await tester.pumpWidget(buildTestWidget(
+        await tester.pumpWidget(await buildTestWidget(
           exportService: exports,
           provideViewerSessionStore: true,
         ));
@@ -2316,7 +2319,7 @@ void main() {
     testWidgets('hidden auto-explore waits for explicit visible Resume',
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       // Build the initial hidden viewer without enabling normal app frames.
       tester.binding.scheduleForcedFrame();
       await tester.pumpAndSettle();
@@ -2383,7 +2386,8 @@ void main() {
             .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         final exportService =
             _BlockingPublicationExportService(ExportCoordinator());
-        await tester.pumpWidget(buildTestWidget(exportService: exportService));
+        await tester
+            .pumpWidget(await buildTestWidget(exportService: exportService));
         await tester.pumpAndSettle();
         final button =
             await revealMoreAction(tester, 'viewerAutoExploreButton');
@@ -2446,7 +2450,7 @@ void main() {
     testWidgets('primary viewer actions expose explicit semantic and tab order',
         (tester) async {
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       const orderedKeys = [
@@ -2497,7 +2501,7 @@ void main() {
     testWidgets('promoted actions expose localized labels and hints',
         (tester) async {
       for (final locale in const [Locale('en'), Locale('es')]) {
-        await tester.pumpWidget(buildTestWidget(locale: locale));
+        await tester.pumpWidget(await buildTestWidget(locale: locale));
         await tester.pumpAndSettle();
 
         await revealMoreAction(tester, 'viewerFourierFab');
@@ -2541,7 +2545,7 @@ void main() {
         'backgrounding stops the loop and foregrounding does not restart it',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       await buildLoop(tester);
       await tester.tap(find.byKey(const ValueKey('viewerPlayButton')));
@@ -2564,7 +2568,8 @@ void main() {
       addTearDown(accessibility.dispose);
       await accessibility.setReducedMotion(true);
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget(accessibility: accessibility));
+      await tester
+          .pumpWidget(await buildTestWidget(accessibility: accessibility));
       await tester.pumpAndSettle();
       await buildLoop(tester);
       final play = find.byKey(const ValueKey('viewerPlayButton'));
@@ -2585,7 +2590,7 @@ void main() {
         (tester) async {
       final preferences = await countSessionWrites();
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
           provideViewerSessionStore: true, restoreViewerSession: false));
       await tester.pumpAndSettle();
       await buildLoop(tester);
@@ -2611,7 +2616,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // The stacked column must not overflow its parent.
@@ -2648,7 +2653,7 @@ void main() {
       }
 
       try {
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle(
           const Duration(milliseconds: 100),
           EnginePhase.sendSemanticsUpdate,
@@ -2707,7 +2712,7 @@ void main() {
         (module) => module.id != 'mandelbrot' && module.id != 'perron_tree',
       );
       try {
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle(
           const Duration(milliseconds: 100),
           EnginePhase.sendSemanticsUpdate,
@@ -2742,7 +2747,7 @@ void main() {
     });
 
     testWidgets('camera FAB is not shown (feature removed)', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.camera_rounded), findsNothing);
@@ -2752,7 +2757,7 @@ void main() {
 
     testWidgets('fullscreen FAB collapses controls and restores them',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(
@@ -2783,7 +2788,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
 
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       final tools = find.byKey(const ValueKey('viewerToolsButton'));
@@ -2809,7 +2814,8 @@ void main() {
         if (!gate.isCompleted) gate.complete();
       });
       final exportService = _ScreenSizeExportService()..saveGate = gate;
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
 
       final save = find.byKey(const ValueKey('viewerSaveShareButton'));
@@ -2851,7 +2857,7 @@ void main() {
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
       final exportService = _ScreenSizeExportService()..failShare = true;
-      await tester.pumpWidget(buildTestWidget(startAtCatalog: true));
+      await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       navigator.push(MaterialPageRoute<void>(
         builder: (_) => FractalViewerScreen(exportService: exportService),
@@ -2883,7 +2889,7 @@ void main() {
           tester.platformDispatcher.textScaleFactorTestValue = 3.0;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         }
-        await tester.pumpWidget(buildTestWidget(
+        await tester.pumpWidget(await buildTestWidget(
           locale: Locale(fromTools ? 'es' : 'en'),
         ));
         await tester.pumpAndSettle();
@@ -2912,7 +2918,8 @@ void main() {
     testWidgets('quick save recovers when the directory picker fails',
         (tester) async {
       final exportService = _LooperExportService(pickerThrows: true);
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       final save = find.byKey(const ValueKey('viewerSaveShareButton'));
       await tester.tap(save);
@@ -2934,7 +2941,8 @@ void main() {
         pickerDelay: const Duration(milliseconds: 250),
         pickerResult: false,
       );
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
 
       final combined = find.byKey(const ValueKey('viewerExportButton'));
@@ -2962,7 +2970,8 @@ void main() {
       addTearDown(tester.view.reset);
       final exportService = _ScreenSizeExportService();
 
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3011,7 +3020,8 @@ void main() {
         'oversized custom export shows the size error before the picker or capture',
         (tester) async {
       final exportService = _CountingCaptureExportService();
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
 
       await submitCustomImageExport(tester, '10000', '10000');
@@ -3031,7 +3041,8 @@ void main() {
       tester.view.physicalSize = const Size(412, 915);
       addTearDown(tester.view.reset);
       final exportService = _FallbackScreenSizeExportService();
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
 
       await submitCustomImageExport(tester, '4096', '1024');
@@ -3049,7 +3060,8 @@ void main() {
       addTearDown(tester.view.reset);
       final exportService = _FallbackScreenSizeExportService();
 
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3065,7 +3077,8 @@ void main() {
     testWidgets('PNG fallback passes cancellation through its save boundary',
         (tester) async {
       final exportService = _CommitBoundaryExportService(forceFallback: true);
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3087,7 +3100,8 @@ void main() {
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
       final exportService = _CommitBoundaryExportService(forceFallback: false);
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3105,7 +3119,7 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
         exportService: _ScreenSizeExportService(galleryCopyFailed: true),
       ));
       await tester.pumpAndSettle();
@@ -3124,7 +3138,8 @@ void main() {
         (tester) async {
       final exportService = _CancelledExportService();
 
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3142,7 +3157,8 @@ void main() {
       final coordinator = ExportCoordinator();
       final exportService = _BlockingFallbackExportService(coordinator);
 
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3173,7 +3189,8 @@ void main() {
       final coordinator = ExportCoordinator();
       final exportService = _BlockingPublicationExportService(coordinator);
 
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3202,7 +3219,7 @@ void main() {
       ExportService exportService,
       WallpaperService wallpaperService,
     ) async {
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
         exportService: exportService,
         wallpaperService: wallpaperService,
       ));
@@ -3314,7 +3331,8 @@ void main() {
         (tester) async {
       final exportService = _BlockingExportService();
 
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await tester.pumpAndSettle();
@@ -3336,7 +3354,7 @@ void main() {
     testWidgets('performance family route hides core viewer chrome',
         (tester) async {
       await tester.pumpWidget(
-        buildTestWidget(catalogFamily: CatalogFamily.performance),
+        await buildTestWidget(catalogFamily: CatalogFamily.performance),
       );
       await tester.pumpAndSettle();
 
@@ -3355,7 +3373,7 @@ void main() {
     });
 
     testWidgets('displays fractal renderer surface', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // Test surface is rendered in test mode
@@ -3365,7 +3383,7 @@ void main() {
     });
 
     testWidgets('updates title when module changes', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('Mandelbrot'), findsOneWidget);
@@ -3379,7 +3397,7 @@ void main() {
 
     testWidgets('displays Julia module correctly', (tester) async {
       controller.selectModule(registry.byId('julia'));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('Julia'), findsOneWidget);
@@ -3389,7 +3407,7 @@ void main() {
 
     testWidgets('displays Burning Ship module correctly', (tester) async {
       controller.selectModule(registry.byId('burning_ship'));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('Burning Ship'), findsOneWidget);
@@ -3399,7 +3417,7 @@ void main() {
 
     testWidgets('displays Phoenix module correctly', (tester) async {
       controller.selectModule(registry.byId('phoenix'));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('Phoenix'), findsOneWidget);
@@ -3409,7 +3427,7 @@ void main() {
 
     testWidgets('displays Mandelbulb module correctly', (tester) async {
       controller.selectModule(registry.byId('mandelbulb'));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('Mandelbulb'), findsOneWidget);
@@ -3418,7 +3436,7 @@ void main() {
     });
 
     testWidgets('controls FAB is shown', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(
@@ -3428,7 +3446,7 @@ void main() {
 
     testWidgets('Edit tap opens Controls and keeps the parameters',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final before = Map<String, dynamic>.of(controller.params);
 
@@ -3449,7 +3467,7 @@ void main() {
     testWidgets(
         'Random parameters keeps HUD closed and Tools still opens Controls',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await tester
@@ -3478,7 +3496,7 @@ void main() {
     testWidgets('controls HUD supports modules without core params',
         (tester) async {
       controller.selectModule(registry.byId('test_minimal'));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
@@ -3492,7 +3510,7 @@ void main() {
     });
 
     testWidgets('keyboard arrow keys pan view', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       final initialX = controller.view.pan.x;
@@ -3504,7 +3522,7 @@ void main() {
     });
 
     testWidgets('keyboard plus and minus keys adjust zoom', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       final initialZoom = controller.view.zoom;
@@ -3524,7 +3542,7 @@ void main() {
     testWidgets('keyboard R keeps the neutral reset for unlisted 2D modules',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       controller.updatePan(Vector2(0.5, -0.25));
@@ -3545,7 +3563,7 @@ void main() {
     testWidgets(
         'keyboard arrow keys pan in screen-relative direction on a rotated '
         'view', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
       // A 90-degree view rotation swaps which world axis "screen-right"
@@ -3567,7 +3585,7 @@ void main() {
 
     testWidgets('looper sheet preview pauses running auto-explore',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final service = tester
           .element(find.byType(FractalViewControls))
@@ -3610,7 +3628,7 @@ void main() {
       bool previewBeforeExport = false,
       bool settleAfterExport = true,
     }) async {
-      await tester.pumpWidget(buildTestWidget(
+      await tester.pumpWidget(await buildTestWidget(
         locale: const Locale('es'),
         exportService: exportService,
       ));
@@ -3651,7 +3669,8 @@ void main() {
           expect(looper.addRandomPoint(), isFalse);
         },
       );
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
       await tester.pumpAndSettle();
@@ -3858,7 +3877,8 @@ void main() {
     testWidgets('quick share recovers when the directory picker fails',
         (tester) async {
       final exportService = _LooperExportService(pickerThrows: true);
-      await tester.pumpWidget(buildTestWidget(exportService: exportService));
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
       await tester.pumpAndSettle();
 
       for (var attempt = 1; attempt <= 2; attempt++) {
@@ -3927,7 +3947,7 @@ void main() {
     testWidgets('Play starts and pauses auto-explore when no loop is saved',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final play = find.byKey(const ValueKey('viewerPlayButton'));
       final service = tester.element(play).read<AutoExploreService>();
@@ -3962,7 +3982,7 @@ void main() {
     testWidgets('Play resumes auto-explore from a temporary yield',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final play = find.byKey(const ValueKey('viewerPlayButton'));
       final service = tester.element(play).read<AutoExploreService>();
@@ -3983,7 +4003,7 @@ void main() {
     testWidgets('Play runs the camera looper and long press edits it',
         (tester) async {
       controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final play = find.byKey(const ValueKey('viewerPlayButton'));
       final service = tester.element(play).read<AutoExploreService>();
@@ -4024,7 +4044,7 @@ void main() {
     });
 
     testWidgets('Color randomizes and long press opens picker', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final palette = find.byKey(const ValueKey('viewerPaletteButton'));
       final before = controller.params['colorScheme'];
@@ -4044,7 +4064,7 @@ void main() {
 
     testWidgets('random category filter limits later random picks',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       await tester
           .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
@@ -4102,7 +4122,8 @@ void main() {
 
     testWidgets('random category labels use the Spanish catalog translation',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget(locale: const Locale('es')));
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
       await tester.pumpAndSettle();
       await tester
           .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
@@ -4124,7 +4145,7 @@ void main() {
         controller.dispose();
         final controlled = _ControlledReplayController(registry);
         controller = controlled;
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
         historyProvider.cancelPendingRecord();
         await historyProvider.clearHistory();
@@ -4150,7 +4171,7 @@ void main() {
         } else if (outcome == 'controller') {
           controller = FractalController(registry);
           addTearDown(controlled.dispose);
-          await tester.pumpWidget(buildTestWidget());
+          await tester.pumpWidget(await buildTestWidget());
         }
         controlled.gate!.complete();
         await tester.pumpAndSettle();
@@ -4165,7 +4186,7 @@ void main() {
 
     testWidgets('previous fractal returns to the earlier history entry',
         (tester) async {
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 600));
       historyProvider.cancelPendingRecord();
