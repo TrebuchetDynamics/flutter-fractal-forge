@@ -46,12 +46,12 @@ Future<void> openViewerTools(WidgetTester tester) async {
       find.byKey(const ValueKey('viewerRandomOptionsAction')), findsOneWidget);
 }
 
-/// Open the parameter HUD directly by holding Edit.
+/// Open the parameter HUD directly by tapping Edit.
 Future<void> openViewerControlsHud(WidgetTester tester) async {
   final controls = find.byKey(const ValueKey('viewerControlsButton'));
   await tester.ensureVisible(controls);
   await pumpForUiTransition(tester);
-  await tester.longPress(controls);
+  await tester.tap(controls);
   await pumpForUiTransition(tester);
 }
 
@@ -63,7 +63,7 @@ Future<void> openSaveShareTools(WidgetTester tester) async {
   await tester.ensureVisible(saveShare);
   await pumpForUiTransition(tester);
   expect(saveShare.hitTestable(), findsOneWidget);
-  await tester.tap(saveShare);
+  await tester.longPress(saveShare);
   await pumpForUiTransition(tester);
   expect(find.byKey(const ValueKey('viewerOpenExportAction')), findsOneWidget);
 }

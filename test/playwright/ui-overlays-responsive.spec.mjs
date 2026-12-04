@@ -175,8 +175,12 @@ async function openSurface(page, row, c) {
     if (row.inputs.height < 500) await reveal(page, action, b('controlsTitle'));
     await action.click();
   };
-  const save = () => b('viewerActionSectionSaveShare').click();
-  const long = (key) => b(key).click({ delay: 650 });
+  const save = async () => {
+    await tools();
+    const action = b('viewerActionSectionSaveShare');
+    await reveal(page, action, b('controlsTitle'));
+    await action.click();
+  };
   switch (row.state) {
     case 'edit-menu':
       await tools();
@@ -239,12 +243,23 @@ async function openSurface(page, row, c) {
         actions: [b('shareViewLinkCopy'), b('shareViewLinkShare')] });
     case 'looper-empty':
     case 'looper-ready': {
-      await long('tooltipPlayLooper');
-      if (row.state === 'looper-empty') return surface('looperTitle', { marker: t('looperSetStartHint') });
+      // There is no loop on entry. Hold the Play hit target rather than
+      // triggering the semantics node's short-press auto-explore action.
+      const play = b('tooltipStartExplore');
+      await expect(play).toBeInViewport();
+      const { x, y, width, height } = await play.boundingBox();
+      await page.mouse.click(x + width / 2, y + height / 2, { delay: 750 });
+      if (row.state === 'looper-empty') return surface('looperTitle', { marker: t('looperSetStartHint'), inlinePanel: true });
       await activateByKey(b('looperSetA'));
+      // Move the exposed canvas so B does not duplicate A.
+      const canvasX = row.inputs.width * 0.75;
+      await page.mouse.move(canvasX, 24);
+      await page.mouse.down();
+      await page.mouse.move(canvasX + 40, 44, { steps: 8 });
+      await page.mouse.up();
       await activateByKey(b('looperSetB'));
       return surface('looperTitle', { marker: t(c.name('looperReadyStatus').replace('{count}', '2')),
-        actions: [b('looperExportGif')], scrollActions: true });
+        actions: [b('looperExportGif')], scrollActions: true, inlinePanel: true });
     }
     case 'fourier-settings':
       await tool('viewerActionSettingsFourier');
@@ -256,14 +271,12 @@ async function openSurface(page, row, c) {
       await tool('randomOptionsTitle');
       return surface('randomOptionsTitle');
     case 'random-categories': {
-      // A held semantic pointer click fires the primary (randomizing) action
-      // in this browser. Try the advertised secondary shortcut without tapping.
+      // Hold the physical hit target instead of activating the semantic tap.
       const random = b('tooltipRandomFractal');
-      for (let step = 0; step < 12 && !(await random.evaluate((node) => node === document.activeElement)); step++) {
-        await page.keyboard.press('Tab');
-      }
-      await expect(random, 'Reach the Random Fractal secondary action by keyboard').toBeFocused();
-      await page.keyboard.press('Shift+Enter');
+      await expect(random).toBeInViewport();
+      const { x, y, width, height } = await random.boundingBox();
+      await page.mouse.click(x + width / 2, y + height / 2, { delay: 750 });
+      await b('randomCategoriesTitle').click();
       return surface('randomCategoriesTitle', { marker: page.getByRole('checkbox', { checked: true }).first() });
     }
     case 'auto-explore-settings':
@@ -365,6 +378,12 @@ async function capture(page, browser, row, result, metadata) {
   assert.deepEqual([metrics.width, metrics.height, metrics.dpr, result.runtime.textScale, metrics.reducedMotion],
     [width, height, 1, 1, true]);
   const surface = await openSurface(page, row, c);
+  let expectedViewState = before;
+  if (row.state === 'looper-ready') {
+    await expect.poll(async () => (await viewerState(page)).view.pan).not.toEqual(before.view.pan);
+    const { view: { pan } } = await viewerState(page);
+    expectedViewState = { ...before, view: { ...before.view, pan } };
+  }
   const checkBounds = (box, label) => {
     const tolerance = manifest.rounding_tolerance;
     assert.ok(box && box.width > 0 && box.height > 0 && box.x >= -tolerance && box.y >= -tolerance &&
@@ -429,7 +448,7 @@ async function capture(page, browser, row, result, metadata) {
       await reveal(page, action, surface.marker, { action: false });
       result.terminalPng = await png(page, `${row.id}--terminal`);
     }
-    if (surface.scrollActions && action === surface.dismiss) {
+    if (surface.scrollActions && action === surface.dismiss && !surface.inlinePanel) {
       await reveal(page, surface.dismiss, surface.actions[0], { delta: -10_000, action: false });
     }
     const observation = { label: await action.ariaSnapshot({ timeout: 1000 }), box: null };
@@ -437,7 +456,15 @@ async function capture(page, browser, row, result, metadata) {
     await expect(action).toBeInViewport({ ratio: 0.98 });
     observation.box = await action.boundingBox();
     try {
-      await action.click({ trial: true, timeout: 1500 });
+      if (surface.inlinePanel) {
+        // CanvasKit's viewport-wide semantics node receives the DOM event and
+        // forwards it to Flutter's hit test. Check the rendered mouse target.
+        const { x, y, width, height } = observation.box;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await expect(page.locator('flutter-view')).toHaveCSS('cursor', 'pointer');
+      } else {
+        await action.click({ trial: true, timeout: 1500 });
+      }
     } catch (error) {
       observation.pointerError = error.message;
       reachErrors.push(error);
@@ -445,7 +472,10 @@ async function capture(page, browser, row, result, metadata) {
     checkBounds(observation.box, 'Action');
   }
   if (result.internalLayout.actions.at(-1).pointerError) await page.keyboard.press('Escape');
-  else await surface.dismiss.click();
+  else if (surface.inlinePanel) {
+    const { x, y, width, height } = result.internalLayout.actions.at(-1).box;
+    await page.mouse.click(x + width / 2, y + height / 2);
+  } else await surface.dismiss.click();
   await expect(row.state === 'save-share' ? surface.marker : surface.title).toBeHidden();
   if (surface.parentDismiss) {
     await reveal(page, surface.parentDismiss, surface.parentAnchor, { delta: -10_000 });
@@ -456,7 +486,7 @@ async function capture(page, browser, row, result, metadata) {
   } else {
     await expect(back).toBeVisible();
     await expect(viewer).toBeFocused();
-    await expect.poll(() => viewerState(page)).toEqual(before);
+    await expect.poll(() => viewerState(page)).toEqual(expectedViewState);
   }
   result.internalLayout.focusAfterDismiss = await page.evaluate(() => ({
     tag: document.activeElement?.tagName, label: document.activeElement?.getAttribute('aria-label'),

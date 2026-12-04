@@ -11,13 +11,13 @@ import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/overflow_guard.dart';
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   group('palette picker', () {
@@ -51,31 +51,22 @@ void main() {
       if (!paletteDisposed) paletteService.dispose();
     });
 
-    Widget buildTestWidget({
+    Future<Widget> buildTestWidget({
       double textScale = 1.0,
       ThemeData? theme,
       Locale locale = const Locale('en'),
     }) =>
-        MultiProvider(
-          providers: [
-            Provider.value(value: registry),
-            ChangeNotifierProvider.value(value: controller),
+        viewerTestApp(
+          controller: controller,
+          rendererSettings: rendererSettings,
+          locale: locale,
+          theme: theme,
+          textScale: textScale,
+          extraProviders: [
             Provider.value(value: presetStore),
-            ChangeNotifierProvider.value(value: rendererSettings),
             ChangeNotifierProvider.value(value: historyProvider),
           ],
-          child: MaterialApp(
-            theme: theme,
-            locale: locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(textScale)),
-              child: child!,
-            ),
-            home: const FractalViewerScreen(),
-          ),
+          home: const FractalViewerScreen(),
         );
 
     Future<void> openPicker(
@@ -85,7 +76,8 @@ void main() {
       Locale locale = const Locale('en'),
     }) async {
       await tester.pumpWidget(
-        buildTestWidget(textScale: textScale, theme: theme, locale: locale),
+        await buildTestWidget(
+            textScale: textScale, theme: theme, locale: locale),
       );
       await tester.pumpAndSettle();
       final palette = find.byKey(const ValueKey('viewerPaletteButton'));
@@ -101,6 +93,77 @@ void main() {
       await tester.longPress(palette);
       await tester.pumpAndSettle();
     }
+
+    final row = find.byKey(const ValueKey('palettePickerScroll'));
+    final scrollable =
+        find.descendant(of: row, matching: find.byType(Scrollable));
+    Finder choice(int value) => find.byKey(ValueKey('paletteChoice$value'));
+    Finder swatch(Finder tile) => find.descendant(
+          of: tile,
+          matching: find.byWidgetPredicate((widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).gradient is LinearGradient),
+        );
+
+    void expectInside(Rect inner, Rect outer) {
+      expect(inner.left, greaterThanOrEqualTo(outer.left - 0.01));
+      expect(inner.right, lessThanOrEqualTo(outer.right + 0.01));
+      expect(inner.top, greaterThanOrEqualTo(outer.top - 0.01));
+      expect(inner.bottom, lessThanOrEqualTo(outer.bottom + 0.01));
+    }
+
+    for (final size in const [Size(411, 914), Size(360, 640)]) {
+      testWidgets('palette strip leaves at least 64% of $size visible',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        await openPicker(tester, theme: AppTheme.dark);
+
+        final top = tester.getTopLeft(find.byType(AppBottomSheet)).dy;
+        expect(top.round(), greaterThanOrEqualTo((size.height * 0.64).round()),
+            reason: 'sheet top at y=$top on $size');
+      });
+    }
+
+    testWidgets(
+        'Tools palette settings keeps Close and title pinned during a drag',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(411, 914));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final tools = find.byKey(const ValueKey('viewerToolsButton'));
+      await tester.ensureVisible(tools);
+      await tester.pumpAndSettle();
+      expect(tools.hitTestable(), findsOneWidget);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      final settings =
+          find.byKey(const ValueKey('viewerColorCycleButtonOptions'));
+      await tester.ensureVisible(settings);
+      await tester.pumpAndSettle();
+      expect(settings.hitTestable(), findsOneWidget);
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      final title = find.text('Color Scheme');
+      final close = find.byTooltip('Close');
+      final titleBounds = tester.getRect(title);
+      final closeBounds = tester.getRect(close);
+
+      await tester.drag(row, const Offset(-20000, 0));
+      await tester.pumpAndSettle();
+      expect(choice(63).hitTestable(), findsOneWidget);
+      expectInside(tester.getRect(choice(63)), tester.getRect(row));
+      expect(tester.getRect(title), titleBounds);
+      expect(tester.getRect(close), closeBounds);
+      expect(title.hitTestable(), findsOneWidget);
+      expect(close.hitTestable(), findsOneWidget);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+    });
 
     testWidgets('normal initial selection retains visible title and close',
         (tester) async {
@@ -137,11 +200,8 @@ void main() {
 
       await openPicker(tester);
 
-      expect(
-        find.byIcon(Icons.check_circle_rounded),
-        findsOneWidget,
-        reason: 'the selected palette starts outside the lazy grid viewport',
-      );
+      expect(choice(63).hitTestable(), findsOneWidget);
+      expectInside(tester.getRect(choice(63)), tester.getRect(row));
     });
 
     testWidgets(
@@ -157,13 +217,8 @@ void main() {
       });
       controller.updateParam('colorScheme', 31);
       await openPicker(tester, theme: AppTheme.dark);
-      final selected = find.byIcon(Icons.check_circle_rounded);
-      expect(selected, findsOneWidget);
-      final grid =
-          tester.getRect(find.byKey(const ValueKey('palettePickerScroll')));
-      final marker = tester.getRect(selected);
-      expect(marker.top, greaterThanOrEqualTo(grid.top));
-      expect(marker.bottom, lessThanOrEqualTo(grid.bottom));
+      expect(choice(31).hitTestable(), findsOneWidget);
+      expectInside(tester.getRect(choice(31)), tester.getRect(row));
     });
     testWidgets('sheet and selection follow the active color system',
         (tester) async {
@@ -206,8 +261,15 @@ void main() {
     testWidgets('marks exactly one palette as selected for screen readers',
         (tester) async {
       final handle = tester.ensureSemantics();
+      controller.updateParam('colorScheme', 13);
       await openPicker(tester);
-      expect(find.byKey(const ValueKey('palettePickerScroll')), findsOneWidget);
+      final target = choice(14);
+      await tester.scrollUntilVisible(target, 150, scrollable: scrollable);
+      await tester.pump();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(controller.params['colorScheme'], 14);
+      expect(row, findsOneWidget);
 
       final selected = <String>[];
       void walk(SemanticsNode node) {
@@ -235,49 +297,80 @@ void main() {
         hasLength(1),
         reason: 'the active palette carries no selected state',
       );
-      expect(selected.single, isNotEmpty, reason: 'selected tile is unnamed');
-
+      final label = find.descendant(of: target, matching: find.byType(Text));
+      expect(selected.single, tester.widget<Text>(label).data);
       handle.dispose();
     });
 
     for (final locale in const [Locale('en'), Locale('es')]) {
-      for (final width in [320.0, 360.0, 390.0]) {
+      for (final size in const [
+        Size(320, 480),
+        Size(320, 568),
+        Size(411, 914),
+        Size(568, 320),
+        Size(1280, 720)
+      ]) {
         for (final scale in [1.0, 2.0, 3.0]) {
-          testWidgets('full palette labels fit ${width}px ${scale}x $locale',
+          testWidgets(
+              'full palette labels fit ${size.width}x${size.height} ${scale}x $locale',
               (tester) async {
-            await tester.binding.setSurfaceSize(Size(width, 720));
-            addTearDown(() => tester.binding.setSurfaceSize(null));
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = size;
+            tester.view.viewPadding = switch (size) {
+              const Size(320, 480) =>
+                const FakeViewPadding(top: 24, bottom: 48),
+              const Size(320, 568) => const FakeViewPadding(bottom: 34),
+              const Size(568, 320) =>
+                const FakeViewPadding(left: 30, top: 24, right: 30, bottom: 48),
+              _ => const FakeViewPadding(),
+            };
+            tester.view.padding = tester.view.viewPadding;
+            addTearDown(tester.view.reset);
             controller.updateParam('colorScheme', 13);
             await openPicker(tester,
                 textScale: scale, locale: locale, theme: AppTheme.highContrast);
-            final grid = tester.widget<SliverGrid>(find.byType(SliverGrid));
-            final delegate =
-                grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-            if (width == 320 && scale >= 2) {
-              expect(delegate.crossAxisCount, 1,
-                  reason:
-                      'measure width and scaled label needs, not fixed scale breakpoints');
+            if (scale == 1 && size.width < size.height) {
+              final top = tester.getTopLeft(find.byType(AppBottomSheet)).dy;
+              expect(top, greaterThanOrEqualTo(size.height * 0.64 - 0.01));
             }
-            final selected = find.byKey(const ValueKey('paletteChoice13'));
-            expect(selected.hitTestable(), findsOneWidget);
-            final label =
-                find.descendant(of: selected, matching: find.byType(Text));
-            expect(tester.widget<Text>(label).maxLines, isNull,
-                reason: 'palette names must not be ellipsized');
-            final paragraph = tester.renderObject<RenderParagraph>(label);
-            final text = tester.widget<Text>(label).data!;
-            for (final word in RegExp(r'\S+').allMatches(text)) {
-              expect(
-                  paragraph
-                      .getBoxesForSelection(TextSelection(
-                          baseOffset: word.start, extentOffset: word.end))
-                      .length,
-                  1,
-                  reason: 'No mid-word breaks in $text');
+            final position = tester.state<ScrollableState>(scrollable).position;
+            expect(position.axis, Axis.horizontal);
+            expectInside(tester.getRect(choice(13)), tester.getRect(row));
+            position.jumpTo(0);
+            await tester.pumpAndSettle();
+            for (var value = 0; value < 64; value++) {
+              final tile = choice(value);
+              await tester.scrollUntilVisible(tile, 150,
+                  scrollable: scrollable);
+              await tester.pump();
+              final label =
+                  find.descendant(of: tile, matching: find.byType(Text));
+              final bounds = tester.getRect(tile);
+              expectInside(bounds, tester.getRect(row));
+              expectInside(tester.getRect(label), bounds);
+              expect(tester.getSize(swatch(tile)).height, greaterThan(0));
+              expect(bounds.width, greaterThanOrEqualTo(48));
+              expect(bounds.height, greaterThanOrEqualTo(48));
+              expect(tester.widget<Text>(label).maxLines, isNull,
+                  reason: 'palette names must not be ellipsized');
+              final paragraph = tester.renderObject<RenderParagraph>(label);
+              final text = tester.widget<Text>(label).data!;
+              for (final word in RegExp(r'\S+').allMatches(text)) {
+                final boxes = paragraph.getBoxesForSelection(TextSelection(
+                    baseOffset: word.start, extentOffset: word.end));
+                expect(boxes, isNotEmpty, reason: 'Missing word in $text');
+                if (value == 13) {
+                  expect(boxes, hasLength(1),
+                      reason: 'No mid-word breaks in $text');
+                }
+                for (final box in boxes) {
+                  expectInside(box.toRect(), Offset.zero & paragraph.size);
+                }
+              }
             }
-            final target = tester.getSize(selected);
-            expect(target.width, greaterThanOrEqualTo(48));
-            expect(target.height, greaterThanOrEqualTo(48));
+            expect(choice(63).hitTestable(), findsOneWidget);
+            expect(
+                find.byIcon(Icons.close_rounded).hitTestable(), findsOneWidget);
             expect(tester.takeException(), isNull);
           });
         }
@@ -293,6 +386,7 @@ void main() {
           scrollable: find.descendant(
               of: find.byKey(const ValueKey('palettePickerScroll')),
               matching: find.byType(Scrollable)));
+      await tester.pump();
       await tester.tap(target);
       await tester.pumpAndSettle();
       expect(controller.params['colorScheme'], 14);
@@ -359,35 +453,32 @@ void main() {
     for (final language in ['en', 'es']) {
       testWidgets('short landscape retains final palette and close ($language)',
           (tester) async {
-        await tester.binding.setSurfaceSize(const Size(640, 320));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(568, 320);
+        tester.view.viewPadding =
+            const FakeViewPadding(left: 30, top: 24, bottom: 48, right: 30);
+        tester.view.padding = tester.view.viewPadding;
+        addTearDown(tester.view.reset);
         controller.updateParam('colorScheme', 63);
         await openPicker(tester,
             textScale: 3,
             locale: Locale(language),
             theme: AppTheme.highContrast);
-        final grid = find.byKey(const ValueKey('palettePickerScroll'));
-        final finalTile = find.byKey(const ValueKey('paletteChoice63'));
-        expect(finalTile, findsOneWidget);
+        final finalTile = choice(63);
+        expect(finalTile.hitTestable(), findsOneWidget);
+        expectInside(tester.getRect(finalTile), tester.getRect(row));
         final label =
             find.descendant(of: finalTile, matching: find.byType(Text));
-        await tester.ensureVisible(label);
-        await tester.pumpAndSettle();
-        expect(label.hitTestable(), findsOneWidget);
-        expect(tester.getRect(label).bottom,
-            lessThanOrEqualTo(tester.getRect(grid).bottom));
-        expect(tester.getRect(label).top,
-            greaterThanOrEqualTo(tester.getRect(grid).top));
-        // Select through the visible label when the enlarged tile is taller
-        // than this landscape viewport.
+        expectInside(tester.getRect(label), tester.getRect(finalTile));
+        final check = find.descendant(
+            of: finalTile, matching: find.byIcon(Icons.check_circle_rounded));
+        expect(check.hitTestable(), findsOneWidget);
+        expectInside(tester.getRect(check), tester.getRect(swatch(finalTile)));
         controller.updateParam('colorScheme', 0);
         await tester.pumpAndSettle();
-        await tester.tap(label);
+        await tester.tap(finalTile);
         await tester.pumpAndSettle();
         expect(controller.params['colorScheme'], 63);
-        final scroll = tester.widget<CustomScrollView>(grid).controller!;
-        scroll.jumpTo(0);
-        await tester.pumpAndSettle();
         final close = find.byIcon(Icons.close_rounded);
         expect(close.hitTestable(), findsOneWidget);
         expect(
@@ -399,7 +490,7 @@ void main() {
             greaterThanOrEqualTo(48));
         await tester.tap(close);
         await tester.pumpAndSettle();
-        expect(grid, findsNothing);
+        expect(row, findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -416,8 +507,12 @@ void main() {
         controller.updateParam('colorScheme', 2);
         await openPicker(tester, locale: locale);
 
-        Finder choice(int value) => find.byKey(ValueKey('paletteChoice$value'));
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
         for (var value = 0; value <= max; value++) {
+          await tester.scrollUntilVisible(choice(value), 150,
+              scrollable: scrollable);
+          await tester.pump();
           expect(choice(value).hitTestable(), findsOneWidget);
         }
         expect(choice(max + 1), findsNothing);
@@ -433,6 +528,9 @@ void main() {
         await tester.tap(sculpture);
         await tester.pumpAndSettle();
         expect(controller.params['colorScheme'], max);
+        await tester.scrollUntilVisible(choice(2), -150,
+            scrollable: scrollable);
+        await tester.pump();
         await tester.tap(choice(2));
         await tester.pumpAndSettle();
         expect(controller.params['colorScheme'], 2);
@@ -448,7 +546,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(1200, 900));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         controller.selectModule(registry.byId(id), animate: false);
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
         final palette = find.byKey(const ValueKey('viewerPaletteButton'));
         expect(palette.hitTestable(), findsOneWidget);
@@ -495,8 +593,8 @@ void main() {
           isTrue);
     });
 
-    for (final scale in const [1.0, 1.5, 2.0]) {
-      testWidgets('picker grid survives a ${scale}x text scale',
+    for (final scale in const [1.0, 1.5, 2.0, 3.0]) {
+      testWidgets('picker strip survives a ${scale}x text scale',
           (tester) async {
         await tester.binding.setSurfaceSize(const Size(360, 640));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -505,6 +603,9 @@ void main() {
           () => openPicker(tester, textScale: scale),
           reason: 'at $scale x',
         );
+        expectInside(
+            tester.getRect(choice(controller.params['colorScheme'] as int)),
+            tester.getRect(row));
       });
     }
   });

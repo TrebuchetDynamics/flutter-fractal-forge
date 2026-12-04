@@ -17,7 +17,7 @@ SPEC.loader.exec_module(MODULE)
     [
         ('<hierarchy><node content-desc="Interactive fractal canvas&#10;Julia"/></hierarchy>', True),
         ('<hierarchy><node content-desc="Interactive fractal canvas&#10;Julia"/></hierarchy>\nUI hierarchy dumped to: /dev/tty', True),
-        ('<hierarchy><node content-desc="Julia fractal, 2D"/><node text="Edit fractal"/></hierarchy>', False),
+        ('<hierarchy><node content-desc="Julia fractal, 2D"/><node text="Tools"/></hierarchy>', False),
         ('<hierarchy><node content-desc="Interactive fractal canvas&#10;Mandelbrot"/><node text="Julia"/></hierarchy>', False),
         ('<hierarchy><node content-desc="Interactive fractal canvas&#10;Julia Triplex"/></hierarchy>', False),
         ('<hierarchy><node text="Julia"/></hierarchy>', False),

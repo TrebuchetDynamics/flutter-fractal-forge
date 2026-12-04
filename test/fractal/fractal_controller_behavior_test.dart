@@ -8,6 +8,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('FractalController', () {
+    test('resetView without a viewport retains the neutral camera', () {
+      final controller = FractalController(ModuleRegistry());
+      addTearDown(controller.dispose);
+      controller.updateZoom(5);
+
+      controller.resetView();
+
+      expect(controller.view.zoom, 1.0);
+      expect(controller.view.pan.x, 0.0);
+      expect(controller.view.pan.y, 0.0);
+      expect(controller.view.rotation.length, 0.0);
+    });
+
     test('updateZoom clamps to [1e-9, 1e12]', () {
       final controller = FractalController(ModuleRegistry());
 

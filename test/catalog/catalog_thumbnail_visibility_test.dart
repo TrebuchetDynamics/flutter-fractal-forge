@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   testWidgets(
@@ -17,19 +16,9 @@ void main() {
       final registry = ModuleRegistry();
 
       await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<ModuleRegistry>.value(value: registry),
-            ChangeNotifierProvider<FractalController>(
-              create: (_) => FractalController(registry),
-            ),
-          ],
-          child: const MaterialApp(
-            locale: Locale('en'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: FractalCatalogScreen()),
-          ),
+        await viewerTestApp(
+          registry: registry,
+          home: const Scaffold(body: FractalCatalogScreen()),
         ),
       );
       await tester.pump();

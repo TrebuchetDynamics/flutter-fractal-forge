@@ -16,6 +16,23 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _requiredTools = [
+  ValueKey('viewerEditParametersAction'),
+  ValueKey('viewerRandomOptionsAction'),
+  ValueKey('viewerAutoExploreButton'),
+  ValueKey('viewerAutoExploreButtonOptions'),
+  ValueKey('viewerColorCycleButton'),
+  ValueKey('viewerColorCycleButtonOptions'),
+  ValueKey('viewerKaleidoscopeFab'),
+  ValueKey('viewerKaleidoscopeFabOptions'),
+  ValueKey('viewerFourierFab'),
+  ValueKey('viewerFourierFabOptions'),
+  ValueKey('viewerTextOverlayFab'),
+  ValueKey('viewerTextOverlayFabOptions'),
+  ValueKey('viewerFullscreenButton'),
+  ValueKey('viewerReportFractalFab'),
+];
+
 void main() {
   late ModuleRegistry registry;
   late FractalController controller;
@@ -114,7 +131,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tools);
     } else {
-      await tester.longPress(controls);
+      await tester.tap(controls);
     }
     await tester.pumpAndSettle();
     return toolbar;
@@ -122,7 +139,7 @@ void main() {
 
   for (final size in [const Size(360, 780), const Size(1200, 800)]) {
     for (final locale in const [Locale('en'), Locale('es')]) {
-      testWidgets('Edit hold preserves parameters and stays open $size $locale',
+      testWidgets('Edit tap preserves parameters and stays open $size $locale',
           (tester) async {
         final before = Map<String, dynamic>.of(controller.params);
         final controls = await open(tester, size: size, locale: locale);
@@ -192,7 +209,10 @@ void main() {
           await reveal(tester, reset);
           await tester.tap(reset);
           await tester.pumpAndSettle();
-          expect(controller.view.zoom, 1);
+          // In this landscape viewport, the 2.5-unit height limits the fit.
+          expect(controller.view.zoom, closeTo(1 / 2.5 / 1.1, 1e-9));
+          expect(controller.view.pan.x, -0.75);
+          expect(controller.view.pan.y, 0);
           await reveal(tester, collapse);
           await tester.tap(collapse);
           await tester.pumpAndSettle();
@@ -224,7 +244,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           await reveal(tester, controls);
-          await tester.longPress(controls);
+          await tester.tap(controls);
           await tester.pumpAndSettle();
           expect(find.byType(FractalControlsHud), findsOneWidget);
           await tester.binding.handlePopRoute();
@@ -276,8 +296,8 @@ void main() {
           final sheet = find.byType(BottomSheet);
           final buttons = find.descendant(
               of: sheet, matching: find.byType(FloatingActionButtonWidget));
-          expect(buttons.evaluate().length, greaterThanOrEqualTo(15));
           final actions = buttons.evaluate().map((e) => e.widget.key!).toList();
+          expect(actions, containsAll(_requiredTools));
           expect(actions.first, const ValueKey('viewerEditParametersAction'));
           expect(actions.last, const ValueKey('viewerReportFractalFab'));
           for (final key in actions) {
@@ -306,14 +326,21 @@ void main() {
           final kaleidoscope = tester.widget<FloatingActionButtonWidget>(
               find.byKey(const ValueKey('viewerKaleidoscopeFab')));
           final labels = AppLocalizations.of(tester.element(sheet))!;
+          expect(kaleidoscope.tooltip, labels.hudKaleidoscope);
+          expect(kaleidoscope.toggled, large);
+          final effectRow = find
+              .ancestor(
+                of: find.byKey(const ValueKey('viewerKaleidoscopeFab')),
+                matching: find.byType(Stack),
+              )
+              .first;
           expect(
-              kaleidoscope.tooltip,
-              large
-                  ? labels.tooltipKaleidoscopeOn
-                  : labels.tooltipKaleidoscopeOff);
-          expect(kaleidoscope.selected, large);
-          if (large)
-            expect(find.byIcon(Icons.check_box_outlined), findsOneWidget);
+              find.descendant(
+                  of: effectRow,
+                  matching: find.byIcon(large
+                      ? Icons.toggle_on_outlined
+                      : Icons.toggle_off_outlined)),
+              findsOneWidget);
           final close = find.byTooltip(
               MaterialLocalizations.of(tester.element(sheet))
                   .closeButtonTooltip);
@@ -326,7 +353,7 @@ void main() {
           expect(find.byType(BottomSheet), findsNothing);
           final reopen = find.byKey(const ValueKey('viewerSaveShareButton'));
           await reveal(tester, reopen);
-          await tester.tap(reopen);
+          await tester.longPress(reopen);
           await tester.pumpAndSettle();
           final export = find.byKey(const ValueKey('viewerOpenExportAction'));
           await reveal(tester, export);
@@ -378,7 +405,7 @@ void main() {
               .evaluate()
               .map((element) => element.widget.key!)
               .toList();
-          expect(actions.length, greaterThanOrEqualTo(15));
+          expect(actions, containsAll(_requiredTools));
           for (final key in actions) {
             final action = find.byKey(key);
             await reveal(tester, action);

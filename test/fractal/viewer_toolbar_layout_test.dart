@@ -29,7 +29,7 @@ const _orderedTools = [
 const _tapCallbacks = {
   'viewerPreviousFractalButton': 'viewerPreviousFractalButton',
   'viewerPlayButton': 'viewerPlayButton',
-  'viewerControlsButton': 'viewerRandomParamsButton',
+  'viewerControlsButton': 'viewerControlsButton',
   'viewerPaletteButton': 'viewerPaletteRandom',
   'viewerRandomFractalFab': 'viewerRandomFractalFab',
 };
@@ -111,8 +111,7 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
                 ),
                 presentation: ViewerPresentationCommands(
                   openControls: () => onAction?.call('viewerControlsButton'),
-                  randomizeParams: () =>
-                      onAction?.call('viewerRandomParamsButton'),
+                  randomizeParams: () => onAction?.call('randomizeParams'),
                   openRandomFractal: () =>
                       onAction?.call('viewerRandomFractalFab'),
                   toggleFullscreen: () =>
@@ -190,10 +189,10 @@ void main() {
           onAutoExploreSettings: () {},
           onAction: calls.add);
       await _openMore(tester);
-      final random = tester.getRect(_tool('viewerRandomParamsButton'));
-      final settings = tester.getRect(_tool('viewerRandomParamsButtonOptions'));
-      expect(settings.center.dy, random.center.dy);
-      expect(settings.left, greaterThanOrEqualTo(random.right));
+      final color = tester.getRect(_tool('viewerColorCycleButton'));
+      final settings = tester.getRect(_tool('viewerColorCycleButtonOptions'));
+      expect(settings.center.dy, color.center.dy);
+      expect(settings.left, greaterThanOrEqualTo(color.right));
       expect(settings.width, greaterThanOrEqualTo(48));
       expect(settings.height, greaterThanOrEqualTo(48));
       final controls = tester.getRect(_tool('viewerEditParametersAction'));
@@ -214,7 +213,7 @@ void main() {
           image.dispose();
         });
       }
-      await tester.tap(_tool('viewerRandomParamsButtonOptions'));
+      await tester.tap(_tool('viewerEditParametersAction'));
       await tester.pumpAndSettle();
       expect(calls, ['viewerControlsButton']);
       expect(find.byType(BottomSheet), findsNothing);
@@ -246,9 +245,10 @@ void main() {
       Size(390, 780),
       Size(640, 240)
     ]) {
+      final sideRail = viewport == const Size(640, 240);
       for (final scale in [1.0, 2.0, 3.0]) {
         testWidgets(
-            'whole primary labels ${locale.languageCode} $viewport x$scale',
+            'primary tools and captions ${locale.languageCode} $viewport x$scale',
             (tester) async {
           final calls = <String>[];
           await _pumpToolbar(tester,
@@ -287,8 +287,9 @@ void main() {
                 .first;
             final caption =
                 find.descendant(of: cell, matching: find.text(captions[key]!));
-            expect(caption, findsOneWidget, reason: key);
-            {
+            expect(caption, sideRail ? findsNothing : findsOneWidget,
+                reason: key);
+            if (!sideRail) {
               final paragraph = tester.renderObject<RenderParagraph>(caption);
               expect(paragraph.didExceedMaxLines, isFalse, reason: key);
               final labelRect = tester.getRect(caption);
@@ -301,8 +302,8 @@ void main() {
           // Full localized names remain in tooltips and semantics.
           for (final entry in {
             'viewerPreviousFractalButton': l10n.viewerUndo,
-            'viewerPlayButton': l10n.tooltipPlayLooper,
-            'viewerControlsButton': l10n.hudRandomizeTooltip,
+            'viewerPlayButton': l10n.tooltipStartExplore,
+            'viewerControlsButton': l10n.tooltipOpenControls,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,
             'viewerRandomFractalFab': l10n.tooltipRandomFractal,
           }.entries) {
@@ -318,17 +319,17 @@ void main() {
             expect(calls, [entry.value], reason: entry.key);
             calls.clear();
           }
-          // Long press keeps the settings surfaces reachable.
-          for (final entry in {
-            'viewerPaletteButton': 'viewerPaletteButton',
-            'viewerRandomFractalFab': 'viewerRandomCategories',
-          }.entries) {
-            await tester.ensureVisible(_tool(entry.key));
-            await tester.longPress(_tool(entry.key));
-            await tester.pumpAndSettle();
-            expect(calls, [entry.value], reason: '${entry.key} long press');
-            calls.clear();
-          }
+          // Color still opens its picker command; Mix opens the options sheet.
+          await tester.ensureVisible(_tool('viewerPaletteButton'));
+          await tester.longPress(_tool('viewerPaletteButton'));
+          await tester.pumpAndSettle();
+          expect(calls, ['viewerPaletteButton']);
+          calls.clear();
+          await tester.ensureVisible(_tool('viewerRandomFractalFab'));
+          await tester.longPress(_tool('viewerRandomFractalFab'));
+          await tester.pumpAndSettle();
+          expect(calls, isEmpty);
+          expect(find.text(l10n.randomOptionsTitle), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }
@@ -336,6 +337,36 @@ void main() {
   }
 
   for (final locale in const [Locale('en'), Locale('es')]) {
+    testWidgets(
+        'Play labels idle and active auto-explore ${locale.languageCode}',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        for (final active in [false, true]) {
+          final service = await _pumpToolbar(tester,
+              viewport: const Size(360, 900),
+              locale: locale,
+              configurePlayback: active ? (service) => service.start() : null);
+          final play = _tool('viewerPlayButton');
+          final l10n = AppLocalizations.of(tester.element(play))!;
+          final label =
+              active ? l10n.tooltipPauseExplore : l10n.tooltipStartExplore;
+          expect(
+              tester.widget<FloatingActionButtonWidget>(play).tooltip, label);
+          expect(tester.getSemantics(play).label, label);
+          await _openMore(tester);
+          final explore = _tool('viewerAutoExploreButton');
+          expect(tester.widget<FloatingActionButtonWidget>(explore).tooltip,
+              label);
+          expect(tester.getSemantics(explore).label, label);
+          service.stop();
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      } finally {
+        semantics.dispose();
+      }
+    });
+
     testWidgets(
         'More has localized hierarchy and contextual settings ${locale.languageCode}',
         (tester) async {
@@ -384,7 +415,6 @@ void main() {
       await tester.pumpAndSettle();
       await _openMore(tester);
       final settings = {
-        'viewerRandomParamsButtonOptions': l10n.viewerActionSettingsControls,
         'viewerColorCycleButtonOptions': l10n.viewerActionSettingsPalette,
         'viewerKaleidoscopeFabOptions': l10n.viewerActionSettingsKaleidoscope,
         'viewerFourierFabOptions': l10n.viewerActionSettingsFourier,
@@ -480,12 +510,16 @@ void main() {
                   reason: key);
               expect(tool.hitTestable(), findsOneWidget, reason: key);
             }
-            expect(tester.getSize(_tool('viewerFabColumn')).width,
-                viewport.width == 1200 ? 720 : lessThanOrEqualTo(720));
+            final toolbar = tester.getSize(_tool('viewerFabColumn'));
+            if (viewport == const Size(1200, 400)) {
+              expect(toolbar.height, greaterThan(toolbar.width));
+            } else {
+              expect(toolbar.width, lessThanOrEqualTo(720));
+            }
             await _openMore(tester);
             for (final key in [
               ..._orderedTools.where((key) => !visible.contains(key)),
-              'viewerRandomParamsButton',
+              'viewerRandomOptionsAction',
               'viewerColorCycleButton',
               'viewerAutoExploreButton',
               'viewerKaleidoscopeFab',
@@ -589,7 +623,7 @@ void main() {
       expect(_tool(key), findsNothing);
     }
     expect(_tool('viewerColorCycleButton'), findsOneWidget);
-    expect(_tool('viewerRandomParamsButton'), findsOneWidget);
+    expect(_tool('viewerRandomOptionsAction'), findsOneWidget);
   });
 
   testWidgets('AutoExplore offers settings by long press and explicit Options',
@@ -639,9 +673,8 @@ void main() {
               findsOneWidget);
           expect(button.tooltip, 'Resume');
         }
-        final data = tester
-            .getSemantics(find.bySemanticsLabel(button.tooltip))
-            .getSemanticsData();
+        final data = tester.getSemantics(tool).getSemanticsData();
+        expect(data.label, button.tooltip);
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         final size = tester.getSize(tool);
         final gesture =

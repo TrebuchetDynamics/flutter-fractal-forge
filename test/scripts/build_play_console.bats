@@ -178,3 +178,22 @@ EOF_WRONG_FLUTTER
   [ "$status" -eq 0 ]
   grep -q -- 'build appbundle --release' "$FAKE_FLUTTER_LOG"
 }
+
+@test "pub get enforces the lockfile and clean uses FLUTTER_BIN" {
+  pinned_flutter="$FAKE_HOME/pinned-flutter"
+  cp "$FAKE_HOME/.local/bin/flutter" "$pinned_flutter"
+  cat > "$FAKE_HOME/.local/bin/flutter" <<'EOF_WRONG_FLUTTER'
+#!/usr/bin/env bash
+printf 'PATH flutter must not be used when FLUTTER_BIN is set\n' >&2
+exit 99
+EOF_WRONG_FLUTTER
+  chmod +x "$FAKE_HOME/.local/bin/flutter" "$pinned_flutter"
+
+  FLUTTER_BIN="$pinned_flutter" run run_script --output-dir "$PROJECT_UNDER_TEST/out"
+
+  [ "$status" -eq 0 ]
+  mapfile -t flutter_calls < "$FAKE_FLUTTER_LOG"
+  [ "${flutter_calls[0]}" = 'clean' ]
+  [ "${flutter_calls[1]}" = 'pub get --enforce-lockfile' ]
+  [[ "${flutter_calls[2]}" == 'build appbundle --release '* ]]
+}
