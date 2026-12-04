@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/visual_presentation_evolution.dart';
 
+final _visualStages = readVisualStages();
+final _orderedVisualStages = orderedVisualStages(_visualStages);
+
 Map copy(Map value) => jsonDecode(jsonEncode(value)) as Map;
 void seal(Map stage) => stage['candidate_identity'] = visualHash({
       for (final key in [
@@ -47,7 +50,7 @@ void main() {
   test('archived viewer retains exact historical policy and changed hashes',
       () {
     final stage = archived();
-    final stages = readVisualStages();
+    final stages = _visualStages;
     final recovery =
         stages.singleWhere((s) => s['task'] == shaderCacheRecoveryTask);
     const hashes = {
@@ -125,7 +128,7 @@ void main() {
 
   test('viewer export successor binds only the exact maintenance source delta',
       () {
-    final allStages = orderedVisualStages(readVisualStages());
+    final allStages = _orderedVisualStages;
     final stages =
         allStages.takeWhile((s) => s['task'] != phoneSliderTask).toList();
     final stage = stages.last;
@@ -201,7 +204,7 @@ void main() {
   test(
       'viewer export policy rejects self-consistent broadened and stale claims',
       () {
-    final stages = orderedVisualStages(readVisualStages())
+    final stages = _orderedVisualStages
         .takeWhile((s) => s['task'] != phoneSliderTask)
         .toList();
     final stage = stages.last;
