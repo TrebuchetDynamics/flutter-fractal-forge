@@ -9,17 +9,15 @@ import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
-import 'package:flutter_fractals/core/services/storage/exploration_stats_service.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/overflow_guard.dart';
+import '../../helpers/viewer_test_app.dart';
 import '../semantics/interactive_name_audit.dart';
 import '../shared/a11y_test_helpers.dart';
 
@@ -92,32 +90,16 @@ void main() {
       controller.dispose();
     });
 
-    Widget buildApp(
+    Future<Widget> buildApp(
         {double textScale = 1.0, Locale locale = const Locale('en')}) {
-      return MultiProvider(
-        providers: [
-          ChangeNotifierProvider<FractalController>.value(value: controller),
-          Provider<ModuleRegistry>.value(value: registry),
-          ChangeNotifierProvider<AccessibilityService>.value(
-            value: accessibilityService,
-          ),
-          ChangeNotifierProvider<RendererSettingsService>.value(
-            value: rendererSettingsService,
-          ),
-          Provider<ExplorationStatsService?>.value(value: null),
-        ],
-        child: MaterialApp(
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.dark,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
-          ),
-          home: FractalViewerScreen(exportService: exportService),
-        ),
+      return viewerTestApp(
+        controller: controller,
+        accessibility: accessibilityService,
+        rendererSettings: rendererSettingsService,
+        locale: locale,
+        theme: AppTheme.dark,
+        textScale: textScale,
+        home: FractalViewerScreen(exportService: exportService),
       );
     }
 
@@ -128,7 +110,8 @@ void main() {
       Locale locale = const Locale('en'),
       String reportLabel = 'Report',
     }) async {
-      await tester.pumpWidget(buildApp(textScale: textScale, locale: locale));
+      await tester
+          .pumpWidget(await buildApp(textScale: textScale, locale: locale));
       await pumpAccessibilityTestFrames(tester);
 
       final report = find.widgetWithText(OutlinedButton, reportLabel);
@@ -253,7 +236,7 @@ void main() {
           await tester.binding.setSurfaceSize(size);
           addTearDown(() => tester.binding.setSurfaceSize(null));
 
-          await tester.pumpWidget(buildApp(textScale: scale));
+          await tester.pumpWidget(await buildApp(textScale: scale));
           await pumpAccessibilityTestFrames(tester);
 
           final report = find.widgetWithText(OutlinedButton, 'Report');

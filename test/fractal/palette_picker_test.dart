@@ -11,13 +11,13 @@ import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/overflow_guard.dart';
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   group('palette picker', () {
@@ -51,31 +51,22 @@ void main() {
       if (!paletteDisposed) paletteService.dispose();
     });
 
-    Widget buildTestWidget({
+    Future<Widget> buildTestWidget({
       double textScale = 1.0,
       ThemeData? theme,
       Locale locale = const Locale('en'),
     }) =>
-        MultiProvider(
-          providers: [
-            Provider.value(value: registry),
-            ChangeNotifierProvider.value(value: controller),
+        viewerTestApp(
+          controller: controller,
+          rendererSettings: rendererSettings,
+          locale: locale,
+          theme: theme,
+          textScale: textScale,
+          extraProviders: [
             Provider.value(value: presetStore),
-            ChangeNotifierProvider.value(value: rendererSettings),
             ChangeNotifierProvider.value(value: historyProvider),
           ],
-          child: MaterialApp(
-            theme: theme,
-            locale: locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(textScale)),
-              child: child!,
-            ),
-            home: const FractalViewerScreen(),
-          ),
+          home: const FractalViewerScreen(),
         );
 
     Future<void> openPicker(
@@ -85,7 +76,8 @@ void main() {
       Locale locale = const Locale('en'),
     }) async {
       await tester.pumpWidget(
-        buildTestWidget(textScale: textScale, theme: theme, locale: locale),
+        await buildTestWidget(
+            textScale: textScale, theme: theme, locale: locale),
       );
       await tester.pumpAndSettle();
       final palette = find.byKey(const ValueKey('viewerPaletteButton'));
@@ -140,7 +132,7 @@ void main() {
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(411, 914));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final tools = find.byKey(const ValueKey('viewerToolsButton'));
       await tester.ensureVisible(tools);
@@ -554,7 +546,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(1200, 900));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         controller.selectModule(registry.byId(id), animate: false);
-        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpWidget(await buildTestWidget());
         await tester.pumpAndSettle();
         final palette = find.byKey(const ValueKey('viewerPaletteButton'));
         expect(palette.hitTestable(), findsOneWidget);

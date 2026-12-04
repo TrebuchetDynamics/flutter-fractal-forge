@@ -334,6 +334,10 @@ void main() {
             ...trajectory.toJson(),
             'stepSize': 0,
           }))),
+          // A native int can overflow when the model sums both step counts.
+          base64Url.encode(utf8.encode(jsonEncode(trajectory.toJson())
+              .replaceFirst('"burnInSteps":${trajectory.burnInSteps}',
+                  '"burnInSteps":9223372036854775807'))),
           base64Url.encode(utf8.encode(jsonEncode(
               OrbitTrajectorySettings.defaultsFor('four_wing').toJson()))),
         ]) {

@@ -610,6 +610,8 @@ Consumers append a separate schema-1 stage under `migration/oracles/visual-prese
 - `compiled_artifacts` entries contain `asset`, `source_sha256`, `compiled_sha256`, `backend_sha256`; source must match the candidate reference map and the actual current compiled artifact is checked during readback on that backend. No entries are preapproved by the proof stage.
 - `candidate_identity` is the SHA-256 of canonical JSON of `{binding_maps, semantic_deltas, compiled_artifacts}` (sorted object keys, preserved list order, trailing newline). Empty source-change approvals fail. Run **both** original and candidate checks after appending; never edit an original oracle/clock sidecar to fix a rejection.
 
+A source-only maintenance stage needs one `MaintenanceStage` record at the end of the [`maintenanceStages` table](../../test/migration/support/visual_presentation_evolution.dart) and one schema-1 JSON file in the [visual presentation oracle directory](../../migration/oracles/visual-presentation/). List only the stage's changed paths and any exact per-map additions or removals. Use the terminal active candidate's `after` maps as `before`, seal the updated `after` maps, and keep `semantic_deltas` empty (`{}`) and `compiled_artifacts` empty (`[]`). Archived records are not active predecessors.
+
 Failures begin `Visual presentation:` and distinguish undeclared semantics/paths, stale bindings and broken adjacency. Repair by correcting the bounded change and appending its exact final-source stage, not by blessing altered history. The host count regression also requires the concrete incomplete-capture error and repair instruction; a missing plugin or skipped shader cannot become a green run.
 
 ### Five-ID production-path capture and timing entry point

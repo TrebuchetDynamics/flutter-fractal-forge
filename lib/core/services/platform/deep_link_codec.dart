@@ -1108,7 +1108,11 @@ class DeepLinkCodec {
     try {
       final json = utf8.decode(base64Url.decode(base64Url.normalize(value)));
       final trajectory = decodeOrbitTrajectorySettings(jsonDecode(json));
-      if (trajectory != null && trajectory.isCompatibleWith(moduleId)) {
+      // Check the work cap without adding untrusted counts, which can overflow.
+      if (trajectory != null &&
+          trajectory.burnInSteps <=
+              OrbitTrajectorySettings.maximumSteps - trajectory.retainedSteps &&
+          trajectory.isCompatibleWith(moduleId)) {
         return trajectory;
       }
     } on FormatException {

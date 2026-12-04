@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   for (final collection in ['@favorites', '@recent']) {
@@ -20,19 +20,11 @@ void main() {
       final controller = FractalController(registry);
       addTearDown(controller.dispose);
       var opened = false;
-      await tester.pumpWidget(MultiProvider(
-        providers: [
-          Provider.value(value: registry),
-          ChangeNotifierProvider.value(value: controller),
-        ],
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: FractalCatalogScreen(
-              onOpenViewer: (duration, family) => opened = true,
-            ),
+      await tester.pumpWidget(await viewerTestApp(
+        controller: controller,
+        home: Scaffold(
+          body: FractalCatalogScreen(
+            onOpenViewer: (duration, family) => opened = true,
           ),
         ),
       ));
