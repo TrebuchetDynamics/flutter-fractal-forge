@@ -489,6 +489,11 @@ class DeepLinkCodec {
   static const double defaultKaleidoscopeRotation = 0.0;
   static const int defaultKaleidoscopeMirrorMode = 0;
 
+  static const int maxLinkLength = 4096;
+  static const int maxPayloadLength = 3000;
+  static const int maxParameterCount = 128;
+  static const int maxStringLength = 256;
+
   static const _zoomParam = _BoundedDoubleQueryParam(
     'zoom',
     _DeepLinkViewQueryBounds.minReplayableZoom,
@@ -599,12 +604,12 @@ class DeepLinkCodec {
     Object? link, {
     List<String>? validFractalTypes,
   }) {
-    if (link is! String || link.isEmpty) {
+    if (link is! String || link.isEmpty || !_acceptLinkLength(link.length)) {
       return null;
     }
 
     try {
-      return parseUri(
+      return _parseUri(
         Uri.parse(link),
         validFractalTypes: validFractalTypes,
       );
@@ -619,8 +624,9 @@ class DeepLinkCodec {
   /// Parses the address of this web app, including localhost/preview hosts.
   /// Native/universal-link inputs still go through the strict host allowlist.
   static DeepLinkData? parseBrowserUri(Uri uri) {
-    if (uri.scheme != 'https' && uri.scheme != 'http') return parseUri(uri);
-    return parseUri(Uri(scheme: scheme, host: host, query: uri.query));
+    if (!_acceptLinkLength(uri.toString().length)) return null;
+    if (uri.scheme != 'https' && uri.scheme != 'http') return _parseUri(uri);
+    return _parseUri(Uri(scheme: scheme, host: host, query: uri.query));
   }
 
   /// Parses a URI into [DeepLinkData].
@@ -628,6 +634,18 @@ class DeepLinkCodec {
   /// Returns null if the URI is not a valid fractalforge deep link or
   /// if the fractal type is not recognized.
   static DeepLinkData? parseUri(Uri uri, {List<String>? validFractalTypes}) {
+    if (!_acceptLinkLength(uri.toString().length)) return null;
+    return _parseUri(uri, validFractalTypes: validFractalTypes);
+  }
+
+  static bool _acceptLinkLength(int length) {
+    if (length <= maxLinkLength) return true;
+    AppLogger.instance
+        .warn('deeplink', 'Deep link exceeds maxLinkLength ($maxLinkLength)');
+    return false;
+  }
+
+  static DeepLinkData? _parseUri(Uri uri, {List<String>? validFractalTypes}) {
     final route = _DeepLinkRoute.fromUri(uri);
     if (!route.isAccepted) {
       return null;
@@ -643,18 +661,19 @@ class DeepLinkCodec {
     }
 
     final type = query['type'];
-
-    if (type == null || type.isEmpty) {
+    // Reject missing or unsafe type strings (defense-in-depth).
+    if (type == null || !_DeepLinkModuleId.isSafe(type)) {
       return null;
     }
-
-    // Reject type strings with unsafe characters (defense-in-depth).
-    if (!_DeepLinkModuleId.isSafe(type)) {
-      return null;
-    }
-
-    // Validate fractal type if validation list provided
     if (validFractalTypes != null && !validFractalTypes.contains(type)) {
+      return null;
+    }
+
+    final Map<String, Object> extraParams;
+    try {
+      extraParams = _decodeModuleParams(query);
+    } on FormatException catch (e) {
+      AppLogger.instance.warn('deeplink', e.message);
       return null;
     }
 
@@ -672,10 +691,7 @@ class DeepLinkCodec {
       power: _powerParam.parse(query),
       juliaX: _juliaXParam.parse(query),
       juliaY: _juliaYParam.parse(query),
-      extraParams: {
-        ..._decodeParamsPayload(query[_paramsPayloadName]),
-        ..._decodeReadableParams(query),
-      },
+      extraParams: extraParams,
       transparentBackground: _transparentParam.parse(query),
       rotationLocked: _rotationLockedParam.parse(query),
       glowEnabled: _glowEnabledParam.parse(query),
@@ -1085,48 +1101,65 @@ class DeepLinkCodec {
     for (final entry in _payloadKeyAliases.entries) entry.value: entry.key,
   };
 
-  static Map<String, Object> _decodeReadableParams(_DeepLinkQuery query) {
+  static Map<String, Object> _decodeModuleParams(_DeepLinkQuery query) {
+    final readable = query._params.entries.where(
+        (entry) => entry.key.startsWith('param.') && entry.key.length > 6);
+    final readableCount = readable.length;
+    _checkLimit(readableCount, maxParameterCount, 'maxParameterCount');
+    final compact = _decodeParamsPayload(query[_paramsPayloadName]);
+    // Count both encodings before filtering values or applying overrides.
+    _checkLimit(
+        readableCount + compact.length, maxParameterCount, 'maxParameterCount');
+
     final result = <String, Object>{};
-    for (final entry in query._params.entries) {
-      if (!entry.key.startsWith('param.') || entry.key.length == 6) continue;
+    for (final entry in compact.entries) {
+      final value = _decodeParamValue(entry.value);
+      if (value != null) {
+        result[_payloadKeyAliasesReversed[entry.key] ?? entry.key] = value;
+      }
+    }
+    for (final entry in readable) {
+      final Object? decoded;
       try {
-        final value = jsonDecode(entry.value);
-        if (value is bool ||
-            value is int ||
-            value is String ||
-            (value is double && value.isFinite)) {
-          result[entry.key.substring(6)] = value;
-        }
+        decoded = jsonDecode(entry.value);
       } on FormatException {
         // Ignore malformed values just like the legacy compact payload.
+        continue;
       }
+      final value = _decodeParamValue(decoded);
+      if (value != null) result[entry.key.substring(6)] = value;
     }
     return result;
   }
 
-  static Map<String, Object> _decodeParamsPayload(String? value) {
+  static Map<String, Object?> _decodeParamsPayload(String? value) {
     if (value == null || value.isEmpty) return const {};
+    _checkLimit(value.length, maxPayloadLength, 'maxPayloadLength');
     try {
       final padded =
           value.padRight(value.length + (4 - value.length % 4) % 4, '=');
       final decoded = jsonDecode(utf8.decode(base64Url.decode(padded)));
-      if (decoded is! Map) return const {};
-      final params = <String, Object>{};
-      for (final entry in decoded.entries) {
-        if (entry.key is! String) continue;
-        final key =
-            _payloadKeyAliasesReversed[entry.key] ?? entry.key as String;
-        final paramValue = entry.value;
-        if (paramValue is bool || paramValue is int || paramValue is String) {
-          params[key] = paramValue;
-        } else if (paramValue is double && paramValue.isFinite) {
-          params[key] = paramValue;
-        }
-      }
-      return params;
+      return decoded is Map<String, Object?> ? decoded : const {};
     } catch (_) {
       return const {};
     }
+  }
+
+  static Object? _decodeParamValue(Object? value) {
+    if (value is String) {
+      _checkLimit(value.length, maxStringLength, 'maxStringLength');
+      return value;
+    }
+    return switch (value) {
+      bool v => v,
+      int v => v,
+      double v when v.isFinite => v,
+      _ => null,
+    };
+  }
+
+  static void _checkLimit(int length, int max, String name) {
+    if (length > max) throw FormatException('Deep link exceeds $name ($max)');
   }
 
   static double? _parseBoundedDouble(
