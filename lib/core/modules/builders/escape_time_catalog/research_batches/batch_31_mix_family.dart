@@ -197,11 +197,9 @@ EscapeTimeConfig _mixEntry({
         'shaders/escape_time_family/families/mix/mandelbrot_mix_gpu.frag',
     defaultIterations: 160,
     defaultBailout: 6,
-    defaultColorScheme: 0,
     defaultCenterX: 0,
     defaultCenterY: 0,
     defaultZoom: zoom,
-    maxIterations: 500,
     category: 'Complex Dynamics',
     extraParams: [
       _floatParam(id: 'mixA', label: 'Term A Amplitude', min: -2, max: 2, step: 0.05, defaultValue: a),
@@ -240,7 +238,6 @@ EscapeTimeConfig _juliaMixEntry({
     defaultCenterX: 0,
     defaultCenterY: 0,
     defaultZoom: 0.9,
-    maxIterations: 500,
     category: 'Complex Dynamics',
     extraParams: [
       _floatParam(id: 'mixA', label: 'Term A Amplitude', min: -2, max: 2, step: 0.05, defaultValue: a),

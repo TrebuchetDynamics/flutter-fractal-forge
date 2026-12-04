@@ -89,7 +89,6 @@ final List<EscapeTimeConfig> _lyapunovCatalog = [
     defaultIterations: 260,
     defaultCenterX: 0.25,
     defaultCenterY: 0.0,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'gauss_map',

@@ -8,7 +8,6 @@ final List<EscapeTimeConfig> _batch18WebResearchedCatalog = [
     name: 'Damped Newton',
     shaderAsset: 'shaders/root_finding/damped_newton_gpu.frag',
     category: 'Convergent & Root-Finding',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     defaultZoom: 0.7,
     extraParams: [
@@ -145,7 +144,6 @@ final List<EscapeTimeConfig> _batch18WebResearchedCatalog = [
     name: 'Ehrlich-Aberth',
     shaderAsset: 'shaders/root_finding/ehrlich_aberth_gpu.frag',
     category: 'Convergent & Root-Finding',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     defaultZoom: 0.85,
     extraParams: [
@@ -404,7 +402,6 @@ final List<EscapeTimeConfig> _batch18WebResearchedCatalog = [
     category: 'IFS / Geometric Fractals',
     defaultIterations: 140,
     defaultBailout: 8.0,
-    defaultZoom: 1.0,
     maxIterations: 200,
     extraParams: [
       FractalParameter(
@@ -484,8 +481,6 @@ final List<EscapeTimeConfig> _batch18WebResearchedCatalog = [
         'shaders/cellular_and_stochastic/dielectric_breakdown_gpu.frag',
     category: 'Cellular & Stochastic Growth',
     defaultIterations: 30,
-    defaultBailout: 4.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     extraParams: [
       FractalParameter(
@@ -562,8 +557,6 @@ final List<EscapeTimeConfig> _batch18WebResearchedCatalog = [
     animationCapability: FractalAnimationCapability.timeDriven,
     category: 'Cellular & Stochastic Growth',
     defaultIterations: 30,
-    defaultBailout: 4.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     extraParams: [
       FractalParameter(
