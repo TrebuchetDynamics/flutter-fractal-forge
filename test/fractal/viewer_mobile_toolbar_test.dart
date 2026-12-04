@@ -123,7 +123,7 @@ void main() {
     await pumpToolbar(tester,
         onRandomize: () => randomized++, onControls: () => opened++);
     for (final caption in [
-      'Back',
+      'Undo',
       'Play',
       'Edit',
       'Color',

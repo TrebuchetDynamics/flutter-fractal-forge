@@ -27,6 +27,12 @@ For example, the 433-character legacy Mix Julia link becomes 317 characters. Its
 https://fractal.trebuchetdynamics.com/view?t=mix_julia_2_3&z=0.3250739&x=0.097527&y=0.062581&rz=-0.203367&p.bailout=6.73072&p.colorScheme=1&p.iterations=446&p.juliaImag=-0.232864&p.juliaMode=0&p.juliaReal=-0.817736&p.mixA=0.87772&p.mixB=-2.54504&p.mixD=-0.3&p.mixF=4.59064&p.mixG=0.55496&p.mixH=0.47624&p.mixK=1.34208
 ```
 
+## Trajectory settings (`tr`)
+
+For trajectory modules such as Lorenz 2D, Thomas, and Four-Wing, both forms of share link include `tr` only when the view has non-default trajectory settings. The value is unpadded base64url JSON in the same format as a saved viewer session: version, system, seed, integrator, step size, burn-in steps, retained steps, and projection. The seed and step size use up to six decimal places, except that small positive step sizes keep their precision rather than rounding to zero. Modules without trajectory settings do not emit `tr`.
+
+If `tr` is missing (including in older links), invalid, or incompatible with the module, the link opens the module's default trajectory, not its legacy fixed portrait. Invalid values produce one `deeplink` warning and no on-screen error. A duplicate `tr` rejects the link. To recover a custom trajectory from a corrupted link, ask the sender to copy the original share link again.
+
 ## Limits
 
 | What is measured | Maximum |

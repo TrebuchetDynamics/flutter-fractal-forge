@@ -88,6 +88,8 @@ const cpuRefineAfterChangePaths = [
 const cpuRefineAfterChangeRemovedPath =
     'lib/features/renderer/validation/convergence_detector.dart';
 const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
+const shareLinkTrajectoryTask = 'SHARE-LINK-TRAJECTORY-238';
+const compactShareLinksTask = 'COMPACT-SHARE-LINKS-241';
 
 /// Policy for one source-only stage; exceptions name exact keys per collector.
 class MaintenanceStage {
@@ -541,7 +543,21 @@ const maintenanceStages = <MaintenanceStage>[
     ..._maintenanceHelpers,
   ]),
   MaintenanceStage('MAINTENANCE-STAGE-TABLE-251', _maintenanceHelpers),
-  MaintenanceStage('COMPACT-SHARE-LINKS-241', [
+  MaintenanceStage(viewerUndoRedoTask, [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(shareLinkTrajectoryTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(compactShareLinksTask, [
     'lib/core/services/platform/deep_link_codec.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
@@ -566,6 +582,7 @@ const focalZoomClampPaths = [
 const _focalZoomClampDeltaHash =
     '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
 const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
+const viewerUndoRedoTask = 'VIEWER-UNDO-REDO-198';
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
