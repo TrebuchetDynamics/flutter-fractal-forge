@@ -526,6 +526,13 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/platform/deep_link_codec.dart',
     ..._maintenanceHelpers,
   ]),
+  MaintenanceStage('VIEWER-SHARE-LINKS-237', [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
   MaintenanceStage('MAINTENANCE-STAGE-TABLE-251', _maintenanceHelpers),
 ];
 
