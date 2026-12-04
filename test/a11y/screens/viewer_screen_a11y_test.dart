@@ -2,20 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
-import 'package:flutter_fractals/core/services/storage/exploration_stats_service.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/widgets/app_tool_button.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/overflow_guard.dart';
+import '../../helpers/viewer_test_app.dart';
 import '../semantics/interactive_name_audit.dart';
 import '../shared/a11y_test_helpers.dart';
 
@@ -39,54 +37,41 @@ void main() {
       controller.dispose();
     });
 
-    Widget buildApp({double textScale = 1.0}) {
-      return MultiProvider(
-        providers: [
-          ChangeNotifierProvider<FractalController>.value(value: controller),
-          Provider<ModuleRegistry>.value(value: registry),
-          ChangeNotifierProvider<AccessibilityService>.value(
-            value: accessibilityService,
-          ),
-          ChangeNotifierProvider<RendererSettingsService>.value(
-            value: rendererSettingsService,
-          ),
-          Provider<ExplorationStatsService?>.value(value: null),
-        ],
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.dark,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
-          ),
-          home: const FractalViewerScreen(),
-        ),
+    Future<Widget> buildApp({
+      double textScale = 1.0,
+      Locale locale = const Locale('en'),
+    }) {
+      return viewerTestApp(
+        controller: controller,
+        accessibility: accessibilityService,
+        rendererSettings: rendererSettingsService,
+        locale: locale,
+        theme: AppTheme.dark,
+        textScale: textScale,
+        home: const FractalViewerScreen(),
       );
     }
 
     testWidgets('meets Android tap target guideline', (tester) async {
-      await tester.pumpWidget(buildApp());
+      await tester.pumpWidget(await buildApp());
       await expectMeetsAccessibilityGuideline(
           tester, androidTapTargetGuideline);
     });
 
     testWidgets('meets labeled tap target guideline', (tester) async {
-      await tester.pumpWidget(buildApp());
+      await tester.pumpWidget(await buildApp());
       await expectMeetsAccessibilityGuideline(
           tester, labeledTapTargetGuideline);
     });
 
     testWidgets('meets text contrast guideline', (tester) async {
-      await tester.pumpWidget(buildApp());
+      await tester.pumpWidget(await buildApp());
       await expectMeetsAccessibilityGuideline(tester, textContrastGuideline);
     });
 
     testWidgets('every control is named exactly once', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(buildApp());
+      await tester.pumpWidget(await buildApp());
       await pumpAccessibilityTestFrames(tester);
 
       final root = semanticsRoot(tester);
@@ -95,12 +80,13 @@ void main() {
               'guidelines above would pass vacuously');
       const toolbarNames = {
         'viewerPreviousFractalButton': 'Previous fractal',
-        'viewerPlayButton': 'Play camera loop',
-        'viewerControlsButton': 'Randomize parameters',
+        'viewerPlayButton': 'Start auto-explore',
+        'viewerControlsButton': 'Controls',
         'viewerPaletteButton':
             'Randomize palette. Long press for palette settings',
         'viewerRandomFractalFab': 'Random Fractal',
-        'viewerSaveShareButton': 'Save & share',
+        'viewerSaveShareButton':
+            'Save image. Long press for save and share options',
         'viewerToolsButton': 'Tools',
       };
       final visible = toolbarNames.entries.where((entry) {
@@ -126,22 +112,37 @@ void main() {
       await disposeAccessibilityTestWidget(tester);
     });
 
+    testWidgets('Save has exactly one localized operable node in Spanish',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(await buildApp(locale: const Locale('es')));
+      await pumpAccessibilityTestFrames(tester);
+      const label = 'Guardar imagen. Mantén presionado para ver las opciones '
+          'de guardado y uso compartido';
+      expect(find.byTooltip(label), findsOneWidget);
+      expect(
+          operableControlNames(semanticsRoot(tester))
+              .where((name) => name == label),
+          hasLength(1));
+      handle.dispose();
+      await disposeAccessibilityTestWidget(tester);
+    });
+
     testWidgets('Controls HUD removes the overlapping toolbar and semantics',
         (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(buildApp());
+      await tester.pumpWidget(await buildApp());
       await pumpAccessibilityTestFrames(tester);
 
-      // A long press opens Controls directly.
-      await tester
-          .longPress(find.byKey(const ValueKey('viewerControlsButton')));
+      // A tap opens Controls directly.
+      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
       await pumpAccessibilityTestFrames(tester);
 
       expect(find.byType(FractalControlsHud), findsOneWidget);
       expect(find.byKey(const ValueKey('viewerControlsButton')), findsNothing);
       expect(find.bySemanticsLabel('More'), findsNothing);
       expect(find.byKey(const ValueKey('viewerFourierFab')), findsNothing);
-      expect(find.bySemanticsLabel('Fourier view off'), findsNothing);
+      expect(find.bySemanticsLabel('Fourier view'), findsNothing);
 
       handle.dispose();
       await disposeAccessibilityTestWidget(tester);
@@ -154,7 +155,7 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(320, 568));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final handle = tester.ensureSemantics();
-        await tester.pumpWidget(buildApp(textScale: scale));
+        await tester.pumpWidget(await buildApp(textScale: scale));
         await pumpAccessibilityTestFrames(tester);
         Future<void> audit(Iterable<MapEntry<String, String>> entries) async {
           for (final entry in entries) {
@@ -192,7 +193,7 @@ void main() {
         await tester
             .ensureVisible(find.byKey(const ValueKey('viewerSaveShareButton')));
         await pumpAccessibilityTestFrames(tester);
-        await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+        await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
         await pumpAccessibilityTestFrames(tester);
         await audit(const {
           'viewerOpenExportAction': 'Export',
@@ -209,19 +210,18 @@ void main() {
 
         final tools = {
           'viewerRandomOptionsAction': 'Random options',
-          'viewerRandomParamsButton': 'Randomize. Long press for Controls',
-          'viewerRandomParamsButtonOptions': 'Parameter controls',
           'viewerColorCycleButton': 'Next palette',
           'viewerColorCycleButtonOptions': 'Palette settings',
           'viewerAutoExploreButton': 'Start auto-explore',
           'viewerAutoExploreButtonOptions': 'Exploration settings',
-          'viewerKaleidoscopeFab': 'Kaleidoscope off',
+          'viewerKaleidoscopeFab': 'Kaleidoscope',
           'viewerKaleidoscopeFabOptions': 'Kaleidoscope settings',
-          'viewerFourierFab': 'Fourier view off',
+          'viewerFourierFab': 'Fourier view',
           'viewerFourierFabOptions': 'Fourier settings',
-          'viewerTextOverlayFab': 'Text overlay off. Tap to add text.',
+          'viewerTextOverlayFab': 'Text overlay',
           'viewerTextOverlayFabOptions': 'Edit text overlay',
           'viewerFullscreenButton': 'Fullscreen view',
+          'viewerSaveShareOptions': 'Save & share',
         };
         // Suppressed primaries are also single, fully named menu stops.
         for (final button in tester.widgetList<FloatingActionButtonWidget>(
@@ -242,7 +242,7 @@ void main() {
     /// a different branch of FloatingActionButtonWidget than the column does.
     testWidgets('fullscreen-unobtrusive mode stays accessible', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(buildApp());
+      await tester.pumpWidget(await buildApp());
       await pumpAccessibilityTestFrames(tester);
 
       await tester
@@ -277,12 +277,14 @@ void main() {
         Size(568, 320),
       ]) {
         testWidgets('no overflow at ${scale}x on $size', (tester) async {
-          await tester.binding.setSurfaceSize(size);
-          addTearDown(() => tester.binding.setSurfaceSize(null));
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
 
           await expectNoOverflow(
             () async {
-              await tester.pumpWidget(buildApp(textScale: scale));
+              await tester.pumpWidget(await buildApp(textScale: scale));
               await pumpAccessibilityTestFrames(tester);
             },
             reason: '$scale x on $size',
@@ -299,7 +301,7 @@ void main() {
 
       await expectNoOverflow(
         () async {
-          await tester.pumpWidget(buildApp(textScale: 3.0));
+          await tester.pumpWidget(await buildApp(textScale: 3.0));
           await pumpAccessibilityTestFrames(tester);
           final palette = find.byKey(const ValueKey('viewerPaletteButton'));
           if (palette.evaluate().isEmpty) {
@@ -315,17 +317,21 @@ void main() {
         },
         reason: 'Palette menu at 3.0x on Size(320, 568)',
       );
-      expect(find.byType(SliverGrid), findsOneWidget);
-      expect(find.byType(CustomScrollView), findsOneWidget);
+      final strip = find.byKey(const ValueKey('palettePickerScroll'));
+      expect(strip.hitTestable(), findsOneWidget);
+      expect(tester.widget<ListView>(strip).scrollDirection, Axis.horizontal);
+      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
       await disposeAccessibilityTestWidget(tester);
     });
 
     for (final size in const [Size(360, 640), Size(640, 360)]) {
       testWidgets('meets guidelines at 2.0x on $size', (tester) async {
-        await tester.binding.setSurfaceSize(size);
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
         final handle = tester.ensureSemantics();
-        await tester.pumpWidget(buildApp(textScale: 2.0));
+        await tester.pumpWidget(await buildApp(textScale: 2.0));
         await pumpAccessibilityTestFrames(tester);
 
         await expectLater(tester, meetsGuideline(textContrastGuideline));

@@ -307,7 +307,20 @@ class AndroidEmulatorMarkerCatalog {
   }
 }
 
-Future<bool> detectAndroidEmulator() async {
+Future<bool>? _androidEmulatorDetection;
+
+/// Shares the Android emulator probe across viewer instances.
+Future<bool> detectAndroidEmulator({
+  @visibleForTesting Future<bool> Function()? probe,
+}) =>
+    _androidEmulatorDetection ??= (probe ?? _probeAndroidEmulator)();
+
+@visibleForTesting
+void resetAndroidEmulatorDetectionForTest() {
+  _androidEmulatorDetection = null;
+}
+
+Future<bool> _probeAndroidEmulator() async {
   if (kIsWeb || !Platform.isAndroid) return false;
 
   var signals = const AndroidEmulatorSignals();

@@ -11,11 +11,12 @@ import 'package:flutter_fractals/core/services/storage/renderer_settings_service
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/viewer/export/viewer_export_overlay.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 
 Future<FractalController> _pumpViewer(
@@ -36,21 +37,16 @@ Future<FractalController> _pumpViewer(
     renderer.dispose();
     await tester.binding.setSurfaceSize(null);
   });
-  await tester.pumpWidget(MultiProvider(
-    providers: [
-      Provider.value(value: registry),
-      ChangeNotifierProvider.value(value: controller),
+  await tester.pumpWidget(await viewerTestApp(
+    controller: controller,
+    rendererSettings: renderer,
+    extraProviders: [
       Provider.value(value: presets),
-      ChangeNotifierProvider.value(value: renderer),
       ChangeNotifierProvider.value(value: history),
     ],
-    child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: FractalViewerScreen(
-        restoreViewerSession: false,
-        exportService: ExportService(capture: capture),
-      ),
+    home: FractalViewerScreen(
+      restoreViewerSession: false,
+      exportService: ExportService(capture: capture),
     ),
   ));
   await tester.pumpAndSettle();
@@ -60,7 +56,7 @@ Future<FractalController> _pumpViewer(
 Future<void> _openShare(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(const ValueKey('viewerSaveShareButton')));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
+  await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
   await tester.pumpAndSettle();
   final linkAction = find.byKey(const ValueKey('viewerShareLinkAction'));
   await tester.ensureVisible(linkAction);

@@ -20,7 +20,6 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
-import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
@@ -50,6 +49,7 @@ import 'package:flutter_fractals/features/renderer/models/fractal_render_snapsho
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -205,6 +205,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   @override
   final GlobalKey _fractalKeyA = GlobalKey();
   final GlobalKey _fractalKeyB = GlobalKey();
+  final GlobalKey _fractalViewportKey = GlobalKey();
   @override
   ExportService get _exportService =>
       widget.exportService ?? const ExportService();
@@ -230,6 +231,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Visual simplification state
   bool _fullscreenUnobtrusive = false;
   bool _showControlsHud = false;
+  bool _showLooperEditor = false;
   bool _gaussianWalk = false;
   final TextOverlayController _textOverlay = TextOverlayController();
   bool _fourierEnabled = false;
@@ -306,6 +308,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   final AppLogger _log = AppLogger.instance;
   final FocusNode _keyboardFocusNode =
       FocusNode(debugLabel: 'fractal-viewer-keyboard-focus');
+  final FocusScopeNode _looperFocus =
+      FocusScopeNode(debugLabel: 'looper-editor');
 
   @override
   void initState() {
@@ -403,8 +407,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
       // Initialize auto-explore service
       _autoExploreService?.dispose();
-      _autoExploreService = AutoExploreService(controller: controller)
-        ..setAppVisible(_appVisible);
+      _autoExploreService = AutoExploreService(
+        controller: controller,
+        frameSampler: _sampleAutoExploreFrame,
+      )
+        ..setAppVisible(_appVisible)
+        ..addListener(_onAutoExploreChanged);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
       _looperWasPlaying = false;
@@ -418,6 +426,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       }
     }
   }
+
+  // The running indicator and the chrome need to lay out together.
+  void _onAutoExploreChanged() => setState(() {});
 
   void _onLooperChanged() {
     if (!mounted) return;
@@ -441,8 +452,22 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     if (!looper.canLoop) {
-      // No saved plan yet: open the editor so the loop can be built.
-      _openLooper(context);
+      final service = _autoExploreService;
+      if (service == null) return;
+      final status = AutoExploreControlStatus.fromPlayback(
+        isExploring: service.isExploring,
+        isPaused: service.isPaused,
+        pausedByUserCorrection: service.pausedByUserCorrection,
+      );
+      if (status.resumesFromTemporaryYield) {
+        service.resume();
+      } else {
+        service.toggle();
+      }
+      final l10n = AppLocalizations.of(context)!;
+      AccessibilityService.announce(status.isMotionActive
+          ? l10n.tooltipPauseExplore
+          : l10n.tooltipStartExplore);
       return;
     }
     _autoExploreService?.pause();
@@ -591,6 +616,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     bool shouldCommit() =>
         mounted &&
         (route?.isCurrent ?? true) &&
+        !_showLooperEditor &&
         !isNavigationBlocked &&
         !ExportCoordinator.shared.isBusy;
     _viewerSessionRestorePending = true;
@@ -705,6 +731,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _looperController?.removeListener(_onLooperChanged);
     _looperController?.dispose();
     _compareController?.dispose();
+    _looperFocus.dispose();
     _keyboardFocusNode.dispose();
     super.dispose();
   }
@@ -719,6 +746,26 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         pauseMotion: () => _looperController?.stop(),
       );
 
+  void _openLooper(BuildContext context) {
+    final looper = _looperController;
+    if (looper == null ||
+        _activeController(context).module.id == 'langton_ant') {
+      return;
+    }
+    _log.info('action', 'Open looper');
+    looper.stop();
+    final wasShowingControls = _showControlsHud;
+    setState(() {
+      _showControlsHud = false;
+      _showLooperEditor = true;
+    });
+    // Autofocus alone won't take focus from the already-mounted viewer.
+    _looperFocus.requestFocus();
+    if (wasShowingControls) _persistViewerSession();
+  }
+
+  void _closeLooper() => setState(() => _showLooperEditor = false);
+
   void _openControlsHud() {
     if (_showControlsHud || _exportFlowActive) return;
     _toggleControlsHud();
@@ -727,6 +774,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _toggleControlsHud() {
     _looperController?.stop();
     setState(() {
+      _showLooperEditor = false;
       _showControlsHud = !_showControlsHud;
     });
     if (_showControlsHud) {
@@ -1070,6 +1118,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _exportService.cancelActiveExport();
       return;
     }
+    if (_showLooperEditor) {
+      _closeLooper();
+      return;
+    }
     if (_showControlsHud) {
       setState(() => _showControlsHud = false);
       _persistViewerSession();
@@ -1128,30 +1180,68 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return _fractalKeyA;
   }
 
+  Future<AutoExploreFrameSample?> _sampleAutoExploreFrame() async {
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_appVisible || isNavigationBlocked) return null;
+
+    final boundary = _activeBoundaryKey().currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary ||
+        !boundary.hasSize ||
+        boundary.size.isEmpty) {
+      return null;
+    }
+
+    final size = boundary.size;
+    final pixelRatio = math.min(1.0, 32 / size.longestSide);
+    // OffsetLayer rounds up. Only score fully covered cells so transparent
+    // padding along a fractional edge cannot make a flat frame look detailed.
+    final width = (size.width * pixelRatio).floor();
+    final height = (size.height * pixelRatio).floor();
+    if (width == 0 || height == 0) return null;
+
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    try {
+      if (!mounted || !_appVisible || isNavigationBlocked) return null;
+      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (rgba == null || !mounted || !_appVisible || isNavigationBlocked) {
+        return null;
+      }
+      return AutoExploreFrameSample(
+        width: width,
+        height: height,
+        brightness: List.generate(width * height, (i) {
+          final offset = ((i ~/ width) * image.width + i % width) * 4;
+          return (0.2126 * rgba.getUint8(offset) +
+                  0.7152 * rgba.getUint8(offset + 1) +
+                  0.0722 * rgba.getUint8(offset + 2)) /
+              255;
+        }),
+      );
+    } finally {
+      image.dispose();
+    }
+  }
+
+  void _resetView(FractalController controller) {
+    // The capture boundary may not exist yet while a shader is loading.
+    final viewport = _activeBoundaryKey().currentContext?.size ??
+        _fractalViewportKey.currentContext?.size;
+    controller.resetView(viewport: viewport);
+  }
+
   void _toggleKaleidoscope(BuildContext context) {
     final controller = _activeController(context);
     controller.setKaleidoscopeEnabled(!controller.kaleidoscopeEnabled);
   }
 
+  @override
   Uri _shareUriFor(FractalController controller) {
-    return DeepLinkService.buildWebUri(
+    return buildViewerShareUri(
       moduleId: controller.module.id,
       params: controller.params,
       view: controller.view,
-      transparentBackground: controller.transparentBackground,
-      rotationLocked: controller.rotationLocked,
-      glowEnabled: controller.glowEnabled,
-      glowSigma: controller.glowSigma,
-      glowIntensity: controller.glowIntensity,
-      fluidModeEnabled: controller.fluidModeEnabled,
-      fluidStrength: controller.fluidStrength,
-      kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-      kaleidoscopeSectors: controller.kaleidoscopeSectors,
-      kaleidoscopeMirror: controller.kaleidoscopeMirror,
-      kaleidoscopeRotation: controller.kaleidoscopeRotation,
-      kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
-      includeDefaults: true,
-      readable: kIsWeb,
+      controller: controller,
     );
   }
 
@@ -1542,30 +1632,47 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final selectedIndex =
         options.indexWhere((option) => option.value == current);
     ScrollController? paletteScrollController;
-    final headerKey = GlobalKey();
-    var initialRevealScheduled = false;
 
     _overlayFlow
         .present<void>(
           builder: (sheetContext) =>
               LayoutBuilder(builder: (context, constraints) {
-            final textScaler = MediaQuery.textScalerOf(context);
-            // Width and scaled text both constrain the grid. At phone widths even
-            // 2x text needs one column; fixed scale-only breakpoints made four
-            // cramped columns at normal scale and clipped enlarged palette names.
-            final availableWidth = constraints.maxWidth - AppSpacing.md * 2;
-            final minTileWidth =
-                math.max(140.0, textScaler.scale(12) / 12 * 140);
-            final columnCount = ((availableWidth + AppSpacing.sm) /
-                    (minTileWidth + AppSpacing.sm))
-                .floor()
-                .clamp(1, 4);
-            final tileWidth =
-                (availableWidth - AppSpacing.sm * (columnCount - 1)) /
-                    columnCount;
+            final media = MediaQuery.of(context);
+            final textScaler = media.textScaler;
+            final labelScale = textScaler.scale(12) / 12;
+            final isPortrait = media.orientation == Orientation.portrait;
+            final maxSheetHeight = isPortrait && labelScale <= 1.0
+                ? media.size.height * 0.36
+                : constraints.maxHeight;
+            // Short sheets have room for fewer lines, so trade some horizontal
+            // space for wider tiles rather than shrinking the palette names.
+            final bottomInset = math.max(
+                media.viewPadding.bottom, media.systemGestureInsets.bottom);
+            final contentHeight =
+                math.min(maxSheetHeight, constraints.maxHeight) -
+                    math.max(AppSpacing.xl, bottomInset);
+            // Keep the title and Close at their normal size; in the tightest
+            // sheets, let the subtitle ellipsize and give the names more width.
+            final tightHeight = contentHeight <
+                (isPortrait ? 20 + 130 * labelScale : 160 + 50 * labelScale);
+            final compactPortrait = isPortrait && contentHeight < 196;
+            final compactHeader = tightHeight ||
+                compactPortrait ||
+                (!isPortrait && constraints.maxHeight <= 360 && labelScale > 1);
+            final rowTopPadding = compactHeader ? 0.0 : AppSpacing.sm;
+            final maxTileWidth =
+                constraints.maxWidth - AppSpacing.md * 2 - AppSpacing.sm;
+            final tileWidth = tightHeight
+                ? maxTileWidth
+                : math.min(
+                    (compactPortrait ? 192 : 140) * math.max(1.0, labelScale),
+                    maxTileWidth,
+                  );
+            final tileVerticalPadding = tightHeight ? AppSpacing.xs : 8.0;
+            final labelGap = tightHeight ? AppSpacing.xs : AppSpacing.sm;
             final labelStyle = AppTypography.labelSmall.copyWith(
               fontSize: 12,
-              height: 1.2,
+              height: compactHeader ? 1.0 : 1.2,
               fontWeight: FontWeight.w700,
             );
             var labelHeight = 0.0;
@@ -1578,100 +1685,107 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               labelHeight = math.max(labelHeight, painter.height);
               painter.dispose();
             }
-            final tileHeight = 16 + 56 + 8 + labelHeight.ceilToDouble();
-            final selectedRow = math.max(0, selectedIndex ~/ columnCount);
+            final tileHeight = 2 * tileVerticalPadding +
+                56 +
+                labelGap +
+                labelHeight.ceilToDouble();
+            final itemExtent = tileWidth + AppSpacing.sm;
+            // Move the strip only as far as needed to reveal the selected tile.
+            // Count both side insets and the trailing gap, just like the list.
+            final selectedEnd =
+                (selectedIndex + 1) * itemExtent + AppSpacing.md * 2;
             paletteScrollController ??= ScrollController(
-                initialScrollOffset:
-                    selectedRow * (tileHeight + AppSpacing.sm));
-            if (!initialRevealScheduled) {
-              initialRevealScheduled = true;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                final scroll = paletteScrollController;
-                final header = headerKey.currentContext?.findRenderObject();
-                if (scroll == null ||
-                    !scroll.hasClients ||
-                    header is! RenderBox) {
-                  return;
-                }
-                // Header height depends on localization and text scaling. Reveal
-                // the selected row using its actual laid-out height, retaining the
-                // header on screen when both it and the selection fit together.
-                final position = scroll.position;
-                final selectedTop = header.size.height +
-                    AppSpacing.sm +
-                    selectedRow * (tileHeight + AppSpacing.sm);
-                final offset = tileHeight > position.viewportDimension
-                    ? selectedTop
-                    : math.max(0.0,
-                        selectedTop + tileHeight - position.viewportDimension);
-                scroll.jumpTo(offset.clamp(0.0, position.maxScrollExtent));
-              });
-            }
+              initialScrollOffset:
+                  math.max(0.0, selectedEnd - constraints.maxWidth),
+            );
+            final scrollBehavior = ScrollConfiguration.of(context);
             return StatefulBuilder(
               builder: (context, setSheetState) {
                 final current = controller.params['colorScheme'];
-                return AppBottomSheet(
-                  maxHeightFactor: 0.68,
-                  children: [
-                    Flexible(
-                      // Header and grid share one viewport: a large translated
-                      // header must never consume the entire palette scroll area.
-                      child: CustomScrollView(
-                        key: const ValueKey('palettePickerScroll'),
-                        controller: paletteScrollController,
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: AppBottomSheetHeader(
-                              key: headerKey,
-                              icon: Icons.palette_rounded,
-                              title: l10n.paramColorScheme,
-                              subtitle: l10n.palettePickerSubtitle,
-                              onClose: () => Navigator.of(context).pop(),
+                final header = AppBottomSheetHeader(
+                  icon: Icons.palette_rounded,
+                  title: l10n.paramColorScheme,
+                  subtitle: l10n.palettePickerSubtitle,
+                  onClose: () => Navigator.of(context).pop(),
+                  compact: tightHeight,
+                );
+                final theme = Theme.of(context);
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: maxSheetHeight,
+                  ),
+                  child: AppBottomSheet(
+                    maxHeightFactor: 1.0,
+                    showHandle: !tightHeight,
+                    children: [
+                      if (compactHeader)
+                        Theme(
+                          // Keep the enlarged text, but use tighter line spacing
+                          // to leave room for swatches in short viewports.
+                          data: theme.copyWith(
+                            textTheme: theme.textTheme.copyWith(
+                              titleMedium: theme.textTheme.titleMedium!
+                                  .copyWith(height: 1),
+                              bodySmall: theme.textTheme.bodySmall!
+                                  .copyWith(height: 1),
                             ),
                           ),
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.md,
-                              AppSpacing.sm,
-                              AppSpacing.md,
-                              AppSpacing.lg,
+                          child: header,
+                        )
+                      else
+                        header,
+                      Flexible(
+                        child: SizedBox(
+                          height: tileHeight + rowTopPadding,
+                          child: ScrollConfiguration(
+                            behavior: scrollBehavior.copyWith(
+                              dragDevices: {
+                                ...scrollBehavior.dragDevices,
+                                PointerDeviceKind.mouse,
+                              },
                             ),
-                            sliver: SliverGrid(
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columnCount,
-                                mainAxisSpacing: AppSpacing.sm,
-                                crossAxisSpacing: AppSpacing.sm,
-                                mainAxisExtent: tileHeight,
+                            child: ListView.builder(
+                              key: const ValueKey('palettePickerScroll'),
+                              controller: paletteScrollController,
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.fromLTRB(
+                                AppSpacing.md,
+                                rowTopPadding,
+                                AppSpacing.md,
+                                0,
                               ),
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final option = options[index];
-                                  final selected = option.value == current;
-                                  return _PaletteChoiceTile(
+                              itemExtent: itemExtent,
+                              itemCount: options.length,
+                              itemBuilder: (context, index) {
+                                final option = options[index];
+                                return Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      end: AppSpacing.sm),
+                                  child: _PaletteChoiceTile(
                                     key: ValueKey(
                                         'paletteChoice${option.value}'),
                                     label: option.label(l10n),
+                                    labelStyle: labelStyle,
+                                    compact: tightHeight,
                                     value: option.value,
                                     showPreview: moduleId != 'mandelbox' &&
                                         !(moduleId == 'mandelbulb' &&
                                             option.value == 4),
-                                    selected: selected,
+                                    selected: option.value == current,
                                     onTap: () {
                                       controller.updateParam(
                                           'colorScheme', option.value);
                                       setSheetState(() {});
                                     },
-                                  );
-                                },
-                                childCount: options.length,
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             );
@@ -1723,7 +1837,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _ensureCompareController(context);
     }
 
+    final looper = _looperController;
     final handlesBack = _exporting ||
+        _showLooperEditor ||
         _showControlsHud ||
         (_fullscreenUnobtrusive && !widget.captureMode);
     return PopScope(
@@ -1732,12 +1848,21 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       child: Focus(
         autofocus: true,
         focusNode: _keyboardFocusNode,
-        // While editing an ant rule, R and the arrow keys belong to the HUD,
-        // not to the viewer's reset/pan shortcuts.
-        onKeyEvent: (node, event) => _gaussianWalk ||
-                (controller.module.id == 'langton_ant' && _showControlsHud)
-            ? KeyEventResult.ignored
-            : _onKeyEvent(context, event),
+        onKeyEvent: (node, event) {
+          if (_showLooperEditor) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape) {
+              _closeLooper();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          }
+          // R and the arrows belong to the HUD while editing an ant rule.
+          return _gaussianWalk ||
+                  (controller.module.id == 'langton_ant' && _showControlsHud)
+              ? KeyEventResult.ignored
+              : _onKeyEvent(context, event);
+        },
         child: Scaffold(
           key: const Key('fractalViewerRoot'),
           extendBody: true,
@@ -1767,6 +1892,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               final activeController = _activeController(context);
               final landscape = constraints.maxWidth > constraints.maxHeight;
               final media = MediaQuery.of(context);
+              final sideRail = isShortLandscape(media.size);
               final safeInsets = EdgeInsets.fromLTRB(
                 math.max(math.max(media.padding.left, media.viewPadding.left),
                     media.systemGestureInsets.left),
@@ -1808,18 +1934,46 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               // belongs to [ViewerChromeLayout]. The screen only supplies the
               // inputs and draws the regions the layout names.
               final hudMetrics = ControlsHudMetrics.of(context);
-              final compactRowHeight = math.max(
-                  hudMetrics.touchTarget,
-                  media.textScaler.scale(Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.fontSize ??
-                              12) *
-                          (Theme.of(context).textTheme.labelMedium?.height ??
-                              1.4) *
-                          2 +
-                      // Icon, caption gap, padding, margin and border.
-                      52);
+              final showZoomButtons =
+                  context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
+                      false;
+              final zoomButtonsHeight = showZoomButtons
+                  ? hudMetrics.touchTarget + safeInsets.bottom + 8
+                  : 0.0;
+              final compactRowHeight = zoomButtonsHeight +
+                  math.max(
+                      hudMetrics.touchTarget,
+                      media.textScaler.scale(Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.fontSize ??
+                                  12) *
+                              (Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.height ??
+                                  1.4) *
+                              2 +
+                          // Icon, caption gap, padding, margin and border.
+                          52);
+              final autoExplore = _autoExploreService;
+              // A canvas gesture only yields camera control; the run is still active.
+              final explorePill = !widget.captureMode &&
+                      autoExplore != null &&
+                      autoExplore.isExploring &&
+                      !autoExplore.isPaused
+                  ? _ViewerAutoExplorePill(
+                      service: autoExplore, touchTarget: hudMetrics.touchTarget)
+                  : null;
+              final statusStyle = Theme.of(context).textTheme.bodyMedium;
+              final explorePillHeight = explorePill == null
+                  ? 0.0
+                  : math.max(
+                      hudMetrics.touchTarget,
+                      (media.textScaler.scale(statusStyle?.fontSize ?? 14) *
+                              (statusStyle?.height ?? 1.4))
+                          .ceilToDouble(),
+                    );
               final viewerChrome = ViewerChromeLayout.compute(
                 viewportHeight: constraints.maxHeight,
                 topInset: topInset,
@@ -1828,13 +1982,70 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 normalHudHeight: normalHudHeight,
                 minimumUsableHudHeight: hudMetrics.minimumUsableHeight,
                 compactRowHeight: compactRowHeight,
+                railMinimumHeight: sideRail
+                    ? hudMetrics.touchTarget + 32 + zoomButtonsHeight
+                    : null,
+                autoExplorePillHeight: explorePillHeight,
                 usesCoreChrome: _usesCoreViewerChrome,
                 showsCoreChrome: _showCoreViewerChrome,
                 controlsVisible: _showControlsHud,
-                hasTools: _autoExploreService != null,
+                hasTools: _autoExploreService != null && !_showLooperEditor,
                 canPop: Navigator.of(context).canPop(),
                 captureMode: widget.captureMode,
               );
+              final fixedBottomTools =
+                  !sideRail && viewerChrome.tools == ViewerChromeSlot.fixed;
+              final toolsClearance =
+                  fixedBottomTools ? compactRowHeight + 16 : 0.0;
+              final railStatusClearance = sideRail && explorePill != null
+                  ? explorePillHeight + 2 * ViewerOverlaySlots.statusPadding
+                  : 0.0;
+              // Keep renderer status text beside the rail, not behind it.
+              final railClearance =
+                  sideRail && viewerChrome.tools != ViewerChromeSlot.hidden
+                      ? hudMetrics.touchTarget +
+                          20 // Rail padding and outer margin.
+                      : 0.0;
+              final indicatorOffset =
+                  Offset(safeInsets.left + railClearance + 12, overlayTop);
+              final hudTop = explorePill == null
+                  ? constraints.maxHeight - viewerChrome.hudHeight
+                  : viewerChrome.header == ViewerChromeSlot.fixed
+                      ? overlayTop
+                      : topInset;
+              const statusPadding = ViewerOverlaySlots.statusPadding;
+              // Keep the scrollable CPU banner above the pill's painted row.
+              final statusBannerBottom = explorePill == null
+                  ? constraints.maxHeight -
+                      safeInsets.bottom -
+                      (fixedBottomTools ? compactRowHeight : 0) -
+                      12
+                  : viewerChrome.hudVisible
+                      ? math.max(
+                            hudTop,
+                            constraints.maxHeight -
+                                viewerChrome.hudHeight -
+                                explorePillHeight -
+                                2 * statusPadding,
+                          ) +
+                          statusPadding
+                      : constraints.maxHeight -
+                          safeInsets.bottom -
+                          toolsClearance -
+                          statusPadding -
+                          explorePillHeight;
+              // On a fixed rail the optional zoom row still sits at the
+              // bottom right, directly below the CPU banner.
+              final bannerBottom = sideRail &&
+                      showZoomButtons &&
+                      viewerChrome.tools == ViewerChromeSlot.fixed
+                  ? math.min(
+                      statusBannerBottom,
+                      constraints.maxHeight -
+                          railStatusClearance -
+                          zoomButtonsHeight,
+                    )
+                  : statusBannerBottom;
               final chromeHeader = _viewerBuildChromeHeader(
                 context, controller,
                 showTitle: _showCoreViewerChrome,
@@ -1843,6 +2054,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 // Catalog Back leaves the route; system Back still
                 // dismisses the controls before leaving.
                 onBack: _exporting ? null : () => Navigator.of(context).pop(),
+                favoriteCatalogId: widget.captureMode
+                    ? null
+                    : widget.catalogFamily.catalogIdFor(activeController.module),
+                canFavorite: !_exporting,
                 extra: controller.module.id == 'gaussian_prime_lattice'
                     ? FilledButton(
                         style: FilledButton.styleFrom(
@@ -1859,6 +2074,41 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       )
                     : null,
               );
+              final zoomButtons = showZoomButtons &&
+                      viewerChrome.tools != ViewerChromeSlot.hidden
+                  ? SizedBox(
+                      height: zoomButtonsHeight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: safeInsets.left + 12,
+                          right: safeInsets.right + 12,
+                          bottom: safeInsets.bottom + 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            for (final zoomIn in [true, false])
+                              FloatingActionButtonWidget(
+                                key: ValueKey(zoomIn
+                                    ? 'viewerZoomInButton'
+                                    : 'viewerZoomOutButton'),
+                                icon: zoomIn ? Icons.add : Icons.remove,
+                                tooltip: zoomIn
+                                    ? l10n.navDockZoomInTooltip
+                                    : l10n.navDockZoomOutTooltip,
+                                onPressed: () {
+                                  if (isNavigationBlocked) return;
+                                  final zoom = activeController.view.zoom;
+                                  activeController.updateZoom(
+                                      zoomIn ? zoom * 1.2 : zoom / 1.2);
+                                  _onAutoExploreUserCorrection();
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null;
               final viewerControls = _autoExploreService == null
                   ? null
                   : ChangeNotifierProvider<AutoExploreService>.value(
@@ -1866,6 +2116,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       child: FractalViewControls(
                         compactViewport: viewerChrome.toolsScrolled,
                         fabController: _fabController,
+                        bottomRow: zoomButtons,
                         supportsAuxiliaryTools:
                             !activeController.module.hidesEffectControls,
                         isExporting: _exportFlowActive,
@@ -1875,6 +2126,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             activeController.kaleidoscopeSectors,
                         kaleidoscopeMirror: activeController.kaleidoscopeMirror,
                         looperPlaying: _looperController?.isPlaying ?? false,
+                        looperHasLoop: _looperController?.canLoop ?? false,
                         looperAvailable: _looperController != null &&
                             !activeController.module.hidesEffectControls,
                         canGoPreviousFractal:
@@ -1890,10 +2142,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         commands: ViewerCommands(
                           motion: ViewerMotionCommands(
                             toggleLooper: () => _toggleLooper(context),
-                            openLooper: () {
-                              _looperController?.stop();
-                              _openLooper(context);
-                            },
+                            openLooper: () => _openLooper(context),
                             pauseMotion: () {
                               _looperController?.stop();
                             },
@@ -1945,6 +2194,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 _openRandomCategories(context),
                           ),
                           share: ViewerShareCommands(
+                            quickSave: () => _saveCurrentImage(context),
                             openExport: () => _openExport(context),
                             shareLink: () => _openShareLink(context),
                             shareImage: () => _shareCurrentImage(context),
@@ -1959,6 +2209,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 children: [
                   // Fractal renderer (single or compare)
                   Positioned(
+                    key: _fractalViewportKey,
                     left: 0,
                     top: 0,
                     right: _fourierEnabled &&
@@ -1997,6 +2248,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         : (_backendDecision.backend == RendererBackend.cpu &&
                                 controller.module.shaderAsset.isNotEmpty
                             ? FractalRenderer(
+                                indicatorOffset: indicatorOffset,
                                 renderPlan: _currentRendererPlan(controller),
                                 animationEnabled: _liveRenderingEnabled,
                                 onOpenControls: _usesCoreViewerChrome
@@ -2008,6 +2260,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 onOpenExport: _usesCoreViewerChrome
                                     ? () => _openExport(context)
                                     : null,
+                                onResetView: () => _resetView(controller),
                                 onUserInteraction: _onAutoExploreUserCorrection,
                                 onUserInteractionStart:
                                     _onAutoExploreUserInteractionStart,
@@ -2027,6 +2280,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               )
                             : FractalRenderer(
                                 boundaryKey: _fractalKeyA,
+                                indicatorOffset: indicatorOffset,
                                 renderPlan: _currentRendererPlan(controller),
                                 animationEnabled: _liveRenderingEnabled,
                                 renderSnapshotSink: _fourierRenderSnapshotSink,
@@ -2039,6 +2293,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 onOpenExport: _usesCoreViewerChrome
                                     ? () => _openExport(context)
                                     : null,
+                                onResetView: () => _resetView(controller),
                                 onUserInteraction: _onAutoExploreUserCorrection,
                                 onUserInteractionStart:
                                     _onAutoExploreUserInteractionStart,
@@ -2139,15 +2394,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       // the viewport but covered by the bottom toolbar.
                       ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxHeight: math.max(
-                              0,
-                              constraints.maxHeight -
-                                  overlayTop -
-                                  safeInsets.bottom -
-                                  (viewerChrome.tools == ViewerChromeSlot.fixed
-                                      ? compactRowHeight
-                                      : 0) -
-                                  12),
+                          maxHeight: math.max(0, bannerBottom - overlayTop),
                         ),
                         child: SingleChildScrollView(
                           child: CpuFallbackBanner(
@@ -2168,7 +2415,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           ),
                         ),
                       ),
-                      maxWidth: math.min(constraints.maxWidth - 24,
+                      maxWidth: math.min(
+                          math.max(
+                              0,
+                              constraints.maxWidth -
+                                  24 -
+                                  (railClearance == 0
+                                      ? 0
+                                      : safeInsets.left + railClearance)),
                           media.textScaler.scale(240)),
                     ),
 
@@ -2215,6 +2469,16 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       service: _autoExploreService,
                     ),
                   ),
+
+                  if (explorePill != null &&
+                      !viewerChrome.hudVisible &&
+                      !viewerChrome.toolsScrolled)
+                    overlaySlots.bottomLeading(
+                      explorePill,
+                      toolsClearance: toolsClearance,
+                      trailingButtonWidth:
+                          _fullscreenUnobtrusive ? hudMetrics.touchTarget : 0,
+                    ),
 
                   // Art must not determine system-icon contrast. These
                   // surfaces are outside the renderer's export boundary.
@@ -2263,40 +2527,50 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                   ],
 
-                  // Compact labeled toolbar. It owns safe-area padding.
-                  // Bound the region vertically (top + bottom) so the inner
-                  // SingleChildScrollView gets a finite height and can actually
-                  // scroll. Without a `top`, the column of buttons was given
-                  // unbounded height and overflowed off the top of short
-                  // viewports (landscape phones / small web windows), pushing
-                  // the upper buttons off-screen and over the status chips.
+                  // Let the header scroll away only when the tools cannot fit
+                  // below it. Otherwise bound the toolbar (row or rail) below
+                  // the fixed header so the inner scroll view has room to work.
                   if (viewerChrome.tools == ViewerChromeSlot.scrolled)
                     Positioned(
                       top: topInset,
                       left: 0,
                       right: 0,
                       bottom: safeInsets.bottom,
-                      child: SingleChildScrollView(
-                        child: Column(children: [
-                          Padding(
-                            padding: EdgeInsets.only(
-                                left: safeInsets.left + 12,
-                                right: safeInsets.right + 12),
-                            child: chromeHeader,
+                      child: Column(children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Column(children: [
+                              Padding(
+                                padding: EdgeInsets.only(
+                                    left: safeInsets.left + 12,
+                                    right: safeInsets.right + 12),
+                                child: chromeHeader,
+                              ),
+                              // Let the rail, zoom buttons and header share
+                              // the scroll view when a fixed rail won't fit.
+                              if (sideRail)
+                                viewerControls!
+                              else
+                                SizedBox(
+                                  height: math.max(
+                                    constraints.maxHeight - topInset,
+                                    showZoomButtons ? compactRowHeight : 0,
+                                  ),
+                                  child: viewerControls!,
+                                ),
+                            ]),
                           ),
-                          SizedBox(
-                            height: constraints.maxHeight - topInset,
-                            child: viewerControls!,
-                          ),
-                        ]),
-                      ),
+                        ),
+                        if (explorePill != null)
+                          overlaySlots.leadingStatus(explorePill),
+                      ]),
                     ),
                   if (viewerChrome.tools == ViewerChromeSlot.fixed)
                     Positioned(
                       top: overlayTop,
                       left: 0,
                       right: 0,
-                      bottom: 0,
+                      bottom: railStatusClearance,
                       child: viewerControls!,
                     ),
 
@@ -2306,19 +2580,69 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      height: viewerChrome.hudHeight,
-                      child: ChangeNotifierProvider.value(
-                        value: controller,
-                        child: FractalControlsHud(
-                          leading: viewerChrome.hudFullHeight &&
-                                  !widget.captureMode &&
-                                  Navigator.of(context).canPop()
-                              ? _viewerBuildBackButton(context,
-                                  onPressed: _exporting
-                                      ? null
-                                      : () => Navigator.of(context).pop())
-                              : null,
-                          onClose: _toggleControlsHud,
+                      top: hudTop,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Reserve canvas space even when the HUD would
+                          // normally fill the viewport.
+                          if (explorePill != null)
+                            overlaySlots.leadingStatus(explorePill),
+                          Flexible(
+                            child: SizedBox(
+                              height: viewerChrome.hudHeight,
+                              child: ChangeNotifierProvider.value(
+                                value: controller,
+                                child: FractalControlsHud(
+                                  leading: viewerChrome.hudFullHeight &&
+                                          !widget.captureMode &&
+                                          Navigator.of(context).canPop()
+                                      ? _viewerBuildBackButton(context,
+                                          onPressed: _exporting
+                                              ? null
+                                              : () =>
+                                                  Navigator.of(context).pop())
+                                      : null,
+                                  onClose: _toggleControlsHud,
+                                  onResetView: () => _resetView(controller),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  if (_showLooperEditor && looper != null)
+                    Positioned(
+                      left: safeInsets.left,
+                      right: safeInsets.right,
+                      bottom: 0,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          // On short phones, reserve room for a body action
+                          // below the fixed header, but keep at least half the
+                          // canvas exposed once half-height fits that budget.
+                          maxHeight: landscape
+                              ? constraints.maxHeight * 0.85
+                              : math.min(432.0, media.textScaler.scale(144))
+                                  .clamp(
+                                    constraints.maxHeight * 0.5,
+                                    constraints.maxHeight * 0.75,
+                                  ),
+                        ),
+                        child: FocusScope(
+                          node: _looperFocus,
+                          child: LooperSheet(
+                            controller: looper,
+                            isExporting: _exporting,
+                            onClose: _closeLooper,
+                            onExportGif: () {
+                              _closeLooper();
+                              _exportLooperGif(context);
+                            },
+                          ),
                         ),
                       ),
                     ),
@@ -2417,6 +2741,8 @@ class _TextOverlayEditorSheetState extends State<_TextOverlayEditorSheet> {
 
 class _PaletteChoiceTile extends StatelessWidget {
   final String label;
+  final TextStyle labelStyle;
+  final bool compact;
   final Object value;
   final bool showPreview;
   final bool selected;
@@ -2425,6 +2751,8 @@ class _PaletteChoiceTile extends StatelessWidget {
   const _PaletteChoiceTile({
     super.key,
     required this.label,
+    required this.labelStyle,
+    required this.compact,
     required this.value,
     required this.showPreview,
     required this.selected,
@@ -2451,7 +2779,8 @@ class _PaletteChoiceTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: AnimatedContainer(
               duration: AppAnimations.fast,
-              padding: const EdgeInsets.all(6),
+              padding: EdgeInsets.symmetric(
+                  horizontal: 6, vertical: compact ? 2 : 6),
               decoration: BoxDecoration(
                 color: selected
                     ? colorScheme.primaryContainer
@@ -2479,37 +2808,48 @@ class _PaletteChoiceTile extends StatelessWidget {
                         ),
                         if (gradient == null)
                           Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
                               child: Icon(Icons.palette_outlined,
-                                  color: colorScheme.onSurfaceVariant)),
+                                  color: colorScheme.onSurfaceVariant),
+                            ),
+                          ),
                         if (selected)
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colorScheme.surface,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.check_circle_rounded,
-                                size: 24,
-                                color: colorScheme.primary,
+                          // A capped sheet lets the swatch yield height to text.
+                          Positioned.fill(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                  top: compact ? 0 : 4, right: 4),
+                              child: Align(
+                                alignment: Alignment.topRight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.surface,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 24,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? AppSpacing.xs : AppSpacing.sm),
                   Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AppTypography.labelSmall.copyWith(
+                    style: labelStyle.copyWith(
                       color: selected
                           ? colorScheme.onPrimaryContainer
                           : colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                      height: 1.2,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),

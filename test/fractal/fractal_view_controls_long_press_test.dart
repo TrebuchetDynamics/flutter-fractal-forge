@@ -10,8 +10,7 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('long-pressing random FAB asks for category selection',
-      (tester) async {
+  testWidgets('long-pressing Mix offers category selection', (tester) async {
     var categories = 0;
     await _pumpHarness(tester, onRandomCategories: () => categories++);
 
@@ -19,8 +18,13 @@ void main() {
         .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
     await tester.pumpAndSettle();
 
+    expect(categories, 0);
+    expect(find.text('Random options'), findsOneWidget);
+    final option = find.byKey(const ValueKey('randomOption_categories'));
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
     expect(categories, 1);
-    // The viewer supplies a real category sheet; no stale two-action sheet.
     expect(find.text('Random options'), findsNothing);
   });
 
@@ -38,11 +42,10 @@ void main() {
     await tester
         .ensureVisible(find.byKey(const ValueKey('viewerTextOverlayFab')));
     await tester.pumpAndSettle();
-    final tooltip = find.byTooltip('Text overlay off. Tap to add text.');
+    final tooltip = find.byTooltip('Text overlay');
     final fab = find.byKey(const ValueKey('viewerTextOverlayFab'));
     expect(fab, findsOneWidget);
-    final semantics =
-        find.bySemanticsLabel('Text overlay off. Tap to add text.');
+    final semantics = find.bySemanticsLabel('Text overlay');
     expect(semantics, findsOneWidget);
     expect(
       tester.getSemantics(semantics).getSemanticsData().hint,
@@ -267,6 +270,7 @@ void main() {
     // secondary action instead of opening a sheet.
     for (final entry in const {
       'viewerFullscreenButton': true,
+      'viewerSaveShareOptions': true,
     }.entries) {
       await _pumpHarness(tester);
       if (entry.value) await _revealTool(tester, entry.key);
@@ -278,7 +282,12 @@ void main() {
           find.byType(BottomSheet), entry.value ? findsOneWidget : findsNothing,
           reason: entry.key);
       if (entry.value) {
-        expect(find.text('Edit fractal'), findsOneWidget, reason: entry.key);
+        expect(
+            find.descendant(
+                of: find.byKey(const ValueKey('viewerShortMoreViewport')),
+                matching: find.text('Tools')),
+            findsOneWidget,
+            reason: entry.key);
         await tester.ensureVisible(find.byTooltip('Close'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Close'));
@@ -321,6 +330,12 @@ void main() {
 
     await tester
         .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
+    await tester.pumpAndSettle();
+    expect(categories, 0);
+    expect(find.text('Opciones aleatorias'), findsOneWidget);
+    final option = find.byKey(const ValueKey('randomOption_categories'));
+    await tester.ensureVisible(option);
+    await tester.tap(option);
     await tester.pumpAndSettle();
     expect(categories, 1);
     expect(find.text('Opciones aleatorias'), findsNothing);

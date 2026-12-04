@@ -136,7 +136,7 @@ class AutoExploreSettingsSheet extends StatelessWidget {
           _AutoExploreInfoCard(
             icon: Icons.zoom_in_map_rounded,
             text: l10n?.autoExploreZoomOnlyDescription ??
-                'Zoom-only mode. Auto Explore leaves panning in your control.',
+                'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.',
           ),
           const SizedBox(height: AppSpacing.lg),
           LayoutBuilder(

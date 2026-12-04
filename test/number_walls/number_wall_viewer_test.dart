@@ -135,6 +135,54 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+  for (final size in const [Size(1280, 720), Size(360, 800)]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+          'Number Walls status clears the viewer header at $size/$scale',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final harness = MainAppA11yHarness();
+        await harness.setUp();
+        await harness.rendererSettingsService.setBackendMode(
+          RendererBackendMode.cpuOnly,
+        );
+        await tester.pumpWidget(harness.buildApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('catalogSearchField')),
+          'Number Walls',
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
+        await tester
+            .tap(find.byKey(const Key('catalogModuleCard_core.number_wall')));
+        await tester.pumpAndSettle();
+
+        final plot = find.byKey(const Key('numberWallExactPlot'));
+        expect(plot, findsOneWidget);
+        expect(tester.element(plot).read<FractalController>().numberWallGrid,
+            isNotNull);
+        final status = find.text('Exact integer field · Canvas display');
+        expect(status, findsOneWidget);
+        final rect = tester.getRect(status);
+        for (final key in ['viewerBackToCatalogButton', 'viewerTitleChip']) {
+          final header = tester.getRect(find.byKey(Key(key)));
+          expect(rect.top, greaterThanOrEqualTo(header.bottom),
+              reason: 'Number Walls status $rect must clear $key $header');
+        }
+        expect(rect.right, lessThanOrEqualTo(size.width));
+        expect(rect.bottom, lessThanOrEqualTo(size.height));
+      });
+    }
+  }
+
   testWidgets('Number Walls hides unsupported effects in the controls HUD',
       (tester) async {
     final controller = FractalController(ModuleRegistry());
@@ -270,9 +318,7 @@ void main() {
                           width: 160,
                           height: 80,
                           child: NumberWallExactRenderer(
-                              boundaryKey: key,
-                              backendMode: mode,
-                              showIndicator: false)))),
+                              boundaryKey: key, backendMode: mode)))),
             )));
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
@@ -284,6 +330,13 @@ void main() {
       }
       await tester.pump();
       expect(key.currentContext, isNotNull);
+      final capture = find.byKey(key);
+      final status = find.text(mode == RendererBackendMode.cpuOnly
+          ? 'Exact integer field · Canvas display'
+          : 'Exact integer field · GPU display');
+      expect(tester.getTopLeft(status) - tester.getTopLeft(capture),
+          const Offset(8, 8));
+      expect(find.descendant(of: capture, matching: status), findsNothing);
       final boundary =
           key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       return (await tester.runAsync(() async {

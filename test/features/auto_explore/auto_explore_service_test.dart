@@ -5,6 +5,7 @@ import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart
 import 'package:flutter_fractals/features/viewer/export/viewer_export_session.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 /// Captures the first changed zoom, not whichever phase is active after a sleep.
 Future<double> nextZoomChange(FractalController controller) {
@@ -22,6 +23,192 @@ Future<double> nextZoomChange(FractalController controller) {
 }
 
 void main() {
+  final detailed = AutoExploreFrameSample(
+    width: 32,
+    height: 32,
+    brightness: List.generate(32 * 32, (i) {
+      final x = i % 32;
+      final y = i ~/ 32;
+      return x >= 20 && x < 28 && y >= 4 && y < 12
+          ? ((x + y) % 2).toDouble()
+          : 0.5;
+    }),
+  );
+  final uniform = AutoExploreFrameSample(
+    width: 32,
+    height: 32,
+    brightness: List.filled(32 * 32, 0.5),
+  );
+
+  group('AutoExploreService detail seeking', () {
+    testWidgets('zooms and moves toward the sampled world point',
+        (tester) async {
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry)
+        ..selectModule(registry.byId('apollonian_gasket'), animate: false);
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () => detailed,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      final start = controller.view;
+      final target = detailed.detailTarget()!;
+      final world = start.pan + Vector2(target.x, target.y) / start.zoom;
+
+      service.start();
+      await tester.pump(const Duration(seconds: 2));
+      expect(controller.view.zoom, greaterThan(start.zoom));
+      expect((controller.view.pan - world).length,
+          lessThan((start.pan - world).length));
+      service.stop();
+    });
+
+    testWidgets('backs out without changing pan when initially flat',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(4);
+      final service = AutoExploreService(
+          controller: controller, frameSampler: () => uniform);
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      final start = controller.view;
+      controller.addListener(() {
+        expectSync(controller.view.zoom, lessThanOrEqualTo(start.zoom));
+        expectSync(controller.view.pan, start.pan);
+      });
+
+      service.start();
+      await tester.pump(const Duration(seconds: 2));
+      expect(controller.view.zoom, lessThan(start.zoom));
+      service.stop();
+    });
+
+    testWidgets('a flat view below the explore floor stays still',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(0.1);
+      var samples = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () {
+          samples++;
+          return uniform;
+        },
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      var writes = 0;
+      controller.addListener(() => writes++);
+
+      service.start();
+      await tester.pump(const Duration(milliseconds: 999));
+      expect(samples, 1);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(samples, 2);
+      expect(writes, 0);
+      service.stop();
+    });
+
+    for (final mode in ['no sampler', 'missing frame', 'failed read', '3D']) {
+      testWidgets('$mode keeps zoom-only behaviour', (tester) async {
+        final registry = ModuleRegistry();
+        final controller = FractalController(registry);
+        if (mode == '3D') {
+          controller.selectModule(registry.byId('mandelbulb'), animate: false);
+        }
+        var samples = 0;
+        final service = AutoExploreService(
+          controller: controller,
+          frameSampler: mode == 'no sampler'
+              ? null
+              : () {
+                  samples++;
+                  if (mode == 'failed read') throw StateError('read failed');
+                  return mode == '3D' ? detailed : null;
+                },
+        );
+        addTearDown(controller.dispose);
+        addTearDown(service.dispose);
+        final start = controller.view;
+        controller
+            .addListener(() => expectSync(controller.view.pan, start.pan));
+
+        service.start();
+        await tester.pump(const Duration(seconds: 2));
+        expect(controller.view.zoom, greaterThan(start.zoom));
+        if (mode == '3D') expect(samples, 0);
+        service.stop();
+      });
+    }
+
+    testWidgets(
+        'samples at one-second intervals and backs out when detail is lost',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(4);
+      var samples = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () async {
+          if (++samples == 2) throw StateError('read failed');
+          return samples < 3 ? detailed : uniform;
+        },
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      await tester.pump(const Duration(milliseconds: 999));
+      expect(samples, 1);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(samples, 2);
+      await tester.pump(const Duration(seconds: 1));
+      expect(samples, 3);
+      final turn = controller.view;
+      await tester.pump(const Duration(seconds: 1));
+      expect(samples, 3);
+      expect(controller.view.zoom, lessThan(turn.zoom));
+      expect(controller.view.pan, turn.pan);
+      service.stop();
+    });
+
+    for (final (name, interrupt)
+        in <(String, void Function(AutoExploreService))>[
+      ('pause', (service) => service.pause()),
+      ('gesture', (service) => service.onUserInteractionStart()),
+      ('hidden', (service) => service.setAppVisible(false)),
+    ]) {
+      testWidgets(
+          '$name cancels detail seeking and ignores an in-flight sample',
+          (tester) async {
+        final controller = FractalController(ModuleRegistry());
+        final pending = Completer<AutoExploreFrameSample>();
+        var samples = 0;
+        final service = AutoExploreService(
+          controller: controller,
+          frameSampler: () async {
+            if (++samples == 1) return detailed;
+            return pending.future;
+          },
+        );
+        addTearDown(controller.dispose);
+        addTearDown(service.dispose);
+        service.start();
+        await tester.pump(const Duration(seconds: 1));
+        expect(samples, 2);
+        expect(service.debugHasPendingAnimation, isTrue);
+        var writes = 0;
+        controller.addListener(() => writes++);
+
+        interrupt(service);
+        pending.complete(uniform);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(service.debugHasPendingAnimation, isFalse);
+        await tester.pump(const Duration(seconds: 2));
+        expect(writes, 0);
+        expect(samples, 2);
+        service.stop();
+      });
+    }
+  });
+
   group('AutoExploreService', () {
     testWidgets('export during a gesture stays paused until explicit Resume',
         (tester) async {

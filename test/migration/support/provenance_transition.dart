@@ -371,6 +371,31 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == randomCategorySourceTask ||
           s['task'] == polyhedralIfsWebIndexTask ||
           s['task'] == uncertaintyLabIsolateTask ||
+          s['task'] == esFourierDisclaimerTask ||
+          s['task'] == uncertaintyPowerIterationTask ||
+          s['task'] == unusedRendererEffectsTask ||
+          s['task'] == editTapOpensControlsTask ||
+          s['task'] == cpuFallbackStatusTask ||
+          s['task'] == autoExploreVisibleStopTask ||
+          s['task'] == selfAffineCarpetTask ||
+          s['task'] == viewerStatusOffsetTask ||
+          s['task'] == gpuHealthInteriorTask ||
+          s['task'] == viewerToolsEffectStateTask ||
+          s['task'] == playStartsAutoExploreTask ||
+          s['task'] == oneHandedZoomTask ||
+          s['task'] == viewerQuickSaveTask ||
+          s['task'] == mixRandomActionsTask ||
+          s['task'] == portraitViewFramingTask ||
+          s['task'] == autoExploreDetailTask ||
+          s['task'] == controlsNextParameterTask ||
+          s['task'] == shortLandscapeLayoutTask ||
+          s['task'] == viewerFavoriteTask ||
+          s['task'] == paletteStripTask ||
+          s['task'] == looperIdenticalKeyframesTask ||
+          s['task'] == nonModalLooperTask ||
+          s['task'] == shareLinkLimitsTask ||
+          s['task'] == viewerShareLinksTask ||
+          s['task'] == focalZoomClampTask ||
           s['task'] == catalogStartHereTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

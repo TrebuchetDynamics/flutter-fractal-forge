@@ -86,6 +86,26 @@ run_script() {
   test -f "$PROJECT_UNDER_TEST/out/LAST_BUILD_NUMBER.txt"
 }
 
+@test "keytool receives passwords through the environment, not argv" {
+  cat > "$FAKE_HOME/.local/bin/keytool" <<'EOF_KEYTOOL'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$TMP_TEST_DIR/keytool-argv.log"
+printf '%s\n' "$STORE_PASS" "$KEY_PASS" > "$TMP_TEST_DIR/keytool-env.log"
+printf 'Certificate fingerprints:\n'
+printf '         SHA1: AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD\n'
+EOF_KEYTOOL
+
+  run run_script --skip-pub-get --output-dir "$PROJECT_UNDER_TEST/out"
+
+  [ "$status" -eq 0 ]
+  argv=$'\n'"$(cat "$TMP_TEST_DIR/keytool-argv.log")"$'\n'
+  [[ "$argv" != *store-secret* ]]
+  [[ "$argv" != *key-secret* ]]
+  [[ "$argv" == *$'\n-storepass:env\nSTORE_PASS\n'* ]]
+  [[ "$argv" == *$'\n-keypass:env\nKEY_PASS\n'* ]]
+  [[ "$(cat "$TMP_TEST_DIR/keytool-env.log")" == $'store-secret\nkey-secret' ]]
+}
+
 @test "auto build increments from previous output marker" {
   mkdir -p "$PROJECT_UNDER_TEST/out"
   printf '41\n' > "$PROJECT_UNDER_TEST/out/LAST_BUILD_NUMBER.txt"
@@ -157,4 +177,23 @@ EOF_WRONG_FLUTTER
 
   [ "$status" -eq 0 ]
   grep -q -- 'build appbundle --release' "$FAKE_FLUTTER_LOG"
+}
+
+@test "pub get enforces the lockfile and clean uses FLUTTER_BIN" {
+  pinned_flutter="$FAKE_HOME/pinned-flutter"
+  cp "$FAKE_HOME/.local/bin/flutter" "$pinned_flutter"
+  cat > "$FAKE_HOME/.local/bin/flutter" <<'EOF_WRONG_FLUTTER'
+#!/usr/bin/env bash
+printf 'PATH flutter must not be used when FLUTTER_BIN is set\n' >&2
+exit 99
+EOF_WRONG_FLUTTER
+  chmod +x "$FAKE_HOME/.local/bin/flutter" "$pinned_flutter"
+
+  FLUTTER_BIN="$pinned_flutter" run run_script --output-dir "$PROJECT_UNDER_TEST/out"
+
+  [ "$status" -eq 0 ]
+  mapfile -t flutter_calls < "$FAKE_FLUTTER_LOG"
+  [ "${flutter_calls[0]}" = 'clean' ]
+  [ "${flutter_calls[1]}" = 'pub get --enforce-lockfile' ]
+  [[ "${flutter_calls[2]}" == 'build appbundle --release '* ]]
 }

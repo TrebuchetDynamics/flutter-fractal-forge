@@ -56,6 +56,11 @@ import 'package:vector_math/vector_math_64.dart';
 class FractalController extends ChangeNotifier {
   static const _curated2DPilotIds = {'mandelbrot', 'burning_ship', 'newton_z3'};
 
+  // Whole-shape Reset framing, independent of the curated opening presets.
+  static const _wholeShapeBounds = {
+    'mandelbrot': Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
+  };
+
   bool _notificationsSuppressed = false;
 
   void runWithoutNotifications(VoidCallback mutation) {
@@ -107,13 +112,6 @@ class FractalController extends ChangeNotifier {
   Timer? _paramLerpTimer;
   // Mutable target of the running parameter animation; null when idle.
   Map<String, Object>? _paramLerpTarget;
-  bool _isCelebrating = false;
-  Timer? _celebrationTimer;
-
-  // Interesting spot tracking for celebrations
-  int _consecutiveInterestingSpots = 0;
-  DateTime? _lastInterestingSpotTime;
-  final _celebrationController = StreamController<void>.broadcast();
   double _lastAdaptiveZoom = 1.0;
   int _numberWallIngressGeneration = 0;
   NumberWallFrame? _numberWallFrame;
@@ -165,12 +163,6 @@ class FractalController extends ChangeNotifier {
 
   /// The previous module ID during a morph transition.
   String? get previousModuleId => _previousModuleId;
-
-  /// Whether a celebration effect should be shown.
-  bool get isCelebrating => _isCelebrating;
-
-  /// Stream that emits when a celebration should be triggered.
-  Stream<void> get onCelebration => _celebrationController.stream;
 
   /// The currently selected fractal module.
   ///
@@ -572,19 +564,28 @@ class FractalController extends ChangeNotifier {
     _logChange('stateChange', 'reset', 'Reset params to default');
   }
 
-  /// Resets the view state to initial values.
+  /// Resets the camera without changing fractal parameters.
   ///
-  /// Sets zoom to 1.0, pan to center, and rotation to zero.
-  /// Does not affect fractal parameters.
-  void resetView() {
+  /// With a [viewport], fits known 2D bounds or the 3D default camera.
+  /// Otherwise, resets to centered pan, 1.0 zoom, and zero rotation.
+  void resetView({Size? viewport}) {
     cancelNumberWallRequest();
-    _resetViewState();
+    FractalViewState? fitted;
+    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
+      final bounds = _wholeShapeBounds[_module.id];
+      if (bounds != null) {
+        fitted = fitPlaneBounds(bounds, viewport);
+      } else if (_module.dimension == FractalDimension.threeD) {
+        fitted = _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
+      }
+    }
+    _resetViewState(fitted);
     notifyListeners();
     _logChange('stateChange', 'reset', 'Reset view');
   }
 
-  void _resetViewState() {
-    _view = FractalViewState.initial();
+  void _resetViewState([FractalViewState? view]) {
+    _view = view ?? FractalViewState.initial();
     _viewJumpRevision++;
     _lastAdaptiveZoom = _view.zoom;
   }
@@ -974,67 +975,11 @@ class FractalController extends ChangeNotifier {
     }
   }
 
-  /// Records finding an interesting spot in the fractal.
-  ///
-  /// When multiple interesting spots are found in quick succession,
-  /// triggers a celebration effect.
-  void recordInterestingSpot() {
-    final now = DateTime.now();
-
-    if (_lastInterestingSpotTime != null) {
-      final elapsed = now.difference(_lastInterestingSpotTime!);
-      if (elapsed.inSeconds < 30) {
-        _consecutiveInterestingSpots++;
-
-        // Trigger celebration after finding 3 interesting spots quickly
-        if (_consecutiveInterestingSpots >= 3) {
-          celebrate();
-          _consecutiveInterestingSpots = 0;
-        }
-      } else {
-        _consecutiveInterestingSpots = 1;
-      }
-    } else {
-      _consecutiveInterestingSpots = 1;
-    }
-
-    _lastInterestingSpotTime = now;
-    _logChange('userAction', 'discovery', 'Found interesting spot');
-  }
-
-  /// Manually triggers a celebration effect.
-  void celebrate() {
-    if (_isCelebrating) return;
-
-    _isCelebrating = true;
-    if (!_isTest) {
-      HapticFeedback.mediumImpact();
-    }
-    _celebrationController.add(null);
-    notifyListeners();
-
-    // Skip timer in test mode
-    if (_isTest) {
-      _isCelebrating = false;
-      return;
-    }
-
-    _celebrationTimer?.cancel();
-    _celebrationTimer = Timer(const Duration(milliseconds: 2500), () {
-      _isCelebrating = false;
-      notifyListeners();
-    });
-
-    _logChange('event', 'celebration', 'Celebration triggered');
-  }
-
   @override
   void dispose() {
     _numberWallIngressGeneration++;
     _morphTimer?.cancel();
     _paramLerpTimer?.cancel();
-    _celebrationTimer?.cancel();
-    _celebrationController.close();
     super.dispose();
   }
 

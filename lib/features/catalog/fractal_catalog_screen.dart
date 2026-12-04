@@ -15,6 +15,7 @@ import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dar
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_entry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_search_debouncer.dart';
@@ -26,10 +27,13 @@ import 'package:flutter_fractals/features/catalog/data/featured_launch_set.dart'
 import 'package:flutter_fractals/core/widgets/animated_widgets.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/features/viewer/chrome/viewer_chrome_layout.dart'
+    show isShortLandscape;
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/utils/slugify.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
+import 'package:flutter_fractals/shared/widgets/app_feedback_snack_bar.dart';
 
 part 'widgets/catalog_widgets.dart';
 
@@ -133,7 +137,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   static const _collectionPrefKey = 'catalog_browse_collection';
   static const _dimensionPrefKey = 'catalog_browse_dimension';
   static const _scrollOffsetPrefKey = 'catalog_browse_scroll_offset';
-  static const _favoritesPrefKey = 'catalog_favorite_ids';
   static const _recentPrefKey = 'catalog_recent_ids';
   static const _favoritesCategory = '@favorites';
   static const _recentCategory = '@recent';
@@ -152,9 +155,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   String? _selectedCategory;
   String? _selectedCollection;
   CatalogDimensionFilter _dimensionFilter = CatalogDimensionFilter.all;
-  // Replace these collections on update so their identity represents the
-  // membership (and, for Recent, order) used by the filter cache.
-  Set<String> _favoriteCatalogIds = const <String>{};
+  late final CatalogFavoritesStore _favorites;
+  late final bool _ownsFavorites;
+  Set<String> get _favoriteCatalogIds => _favorites.ids;
+  // Replace recents when membership or order changes to invalidate the cache.
   List<String> _recentCatalogIds = const <String>[];
   final Set<String> _collapsedCategories = <String>{};
 
@@ -183,6 +187,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     _focusNode.addListener(_onSearchFocusChanged);
     _scrollController.addListener(_onCatalogScrolled);
     _attachToolbarController();
+    final favorites = context.read<CatalogFavoritesStore?>();
+    _ownsFavorites = favorites == null;
+    _favorites = favorites ?? CatalogFavoritesStore();
+    _favorites.addListener(_onFavoritesChanged);
     _loadViewPreference();
     _loadBrowsingState();
   }
@@ -227,8 +235,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             dimensionIndex < CatalogDimensionFilter.values.length
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
-    final favorites =
-        prefs.getStringList(_favoritesPrefKey) ?? const <String>[];
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
     final offset = prefs.getDouble(_scrollOffsetPrefKey) ?? 0.0;
     final changed = revision != _browseStateRevision;
@@ -242,7 +248,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                 ? collection
                 : null;
         _dimensionFilter = dimension;
-        _favoriteCatalogIds = favorites.toSet();
         _recentCatalogIds = recent;
       });
       _publishToolbarState();
@@ -253,9 +258,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         );
       });
     } else if (mounted) {
-      // Keep newer refinements, but don't discard lists we hadn't loaded yet.
+      // Keep newer refinements, but don't discard recents we hadn't loaded.
       setState(() {
-        _favoriteCatalogIds = {...favorites, ..._favoriteCatalogIds};
         _recentCatalogIds = {..._recentCatalogIds, ...recent}.take(20).toList();
       });
     }
@@ -280,7 +284,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final category = _selectedCategory;
     final collection = _selectedCollection;
     final dimension = _dimensionFilter.index;
-    final favorites = _favoriteCatalogIds.toList(growable: false);
     final recent = _recentCatalogIds.toList(growable: false);
     final offset =
         _scrollController.hasClients ? _scrollController.offset : null;
@@ -302,7 +305,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     } else {
       await prefs.setString(_categoryPrefKey, category);
     }
-    await prefs.setStringList(_favoritesPrefKey, favorites);
     await prefs.setStringList(_recentPrefKey, recent);
   }
 
@@ -313,6 +315,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       if (nextQuery == _debouncedQuery) return;
       _browseStateRevision++;
       setState(() => _debouncedQuery = nextQuery);
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
       unawaited(_persistBrowsingState());
     });
   }
@@ -327,6 +330,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   void _clearSearchInput() {
     _browseStateRevision++;
     setState(_resetSearchInputState);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
     unawaited(_persistBrowsingState());
   }
 
@@ -340,6 +344,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   void dispose() {
     widget.toolbarController?.detach();
     _shimmerController.dispose();
+    _favorites.removeListener(_onFavoritesChanged);
+    if (_ownsFavorites) _favorites.dispose();
     _searchDebouncer.dispose();
     _scrollSaveDebounce?.cancel();
     unawaited(_persistBrowsingState());
@@ -405,7 +411,14 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       );
 
   void _toggleSearch() {
-    if (_isSearchFocused) {
+    // Search from Home also returns to the top of a scrolled landscape
+    // catalog, where the field is reachable even if it already had focus.
+    if (isShortLandscape(MediaQuery.sizeOf(context)) &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
+      _scrollController.jumpTo(0);
+      _focusNode.requestFocus();
+    } else if (_isSearchFocused) {
       _focusNode.unfocus();
     } else {
       _focusNode.requestFocus();
@@ -504,16 +517,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     unawaited(_persistBrowsingState());
   }
 
-  void _toggleFavorite(String catalogId) {
-    _browseStateRevision++;
-    setState(() {
-      final favorites = {..._favoriteCatalogIds};
-      if (!favorites.add(catalogId)) {
-        favorites.remove(catalogId);
-      }
-      _favoriteCatalogIds = favorites;
-    });
-    unawaited(_persistBrowsingState());
+  // The store replaces its snapshot, invalidating the Favorites filter key
+  // without treating it as a change to the separate persisted browsing state.
+  void _onFavoritesChanged() => setState(() {});
+
+  Future<void> _toggleFavorite(String catalogId) async {
+    if (await _favorites.toggle(catalogId) != null || !mounted) return;
+    final message = AppLocalizations.of(context)!.catalogFavoriteSaveFailed;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(appFeedbackSnackBar(message: message, success: false));
+    AccessibilityService.announce(message);
   }
 
   void _recordRecentlyViewed(String catalogId) {
@@ -677,6 +691,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       );
     }
     final filterResult = filteredCatalog.result;
+    final floating = isShortLandscape(MediaQuery.sizeOf(context));
     return GestureDetector(
       key: const Key('catalogCategorySwipeArea'),
       behavior: HitTestBehavior.opaque,
@@ -691,8 +706,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           slivers: [
             SliverPersistentHeader(
               key: const Key('catalogPinnedFilterBar'),
-              pinned: true,
-              delegate: _PinnedHeaderDelegate(
+              pinned: !floating,
+              floating: floating,
+              delegate: _FilterHeaderDelegate(
+                vsync: floating ? this : null,
                 height: _pinnedFilterBarHeight(context),
                 child: _buildPinnedTopBar(context, l10n, filterResult),
               ),
@@ -1048,8 +1065,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ? null
                   : IconButton(
                       key: const ValueKey('clear'),
-                      tooltip:
-                          MaterialLocalizations.of(context).deleteButtonTooltip,
+                      tooltip: l10n.actionClearSearch,
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: _clearSearchInput,
                     ),
@@ -1285,7 +1301,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     if (heroTag != null) _recordRecentlyViewed(heroTag);
     final controller = context.read<FractalController>();
     controller.selectModule(module, animate: false);
-    controller.applyPreset(module.defaultPreset);
+    final preset = module.defaultPreset;
+    controller.applyPreset(module.dimension == FractalDimension.threeD
+        ? preset.copyWith(
+            view: preset.view.fitRayMarchedPortrait(MediaQuery.sizeOf(context)))
+        : preset);
     final viewOverride =
         heroTag == null ? null : CatalogThumbnailCache.viewOverrideFor(heroTag);
     if (viewOverride != null) {
@@ -1304,6 +1324,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         (MediaQuery.of(context).disableAnimations
             ? Duration.zero
             : normalDuration);
+    // Do not restore search focus (and the keyboard) on return.
+    _focusNode.unfocus();
     final onOpenViewer = widget.onOpenViewer;
     if (onOpenViewer != null) {
       onOpenViewer(duration, catalogFamily);

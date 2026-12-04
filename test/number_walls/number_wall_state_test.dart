@@ -264,6 +264,8 @@ void main() {
       ]) {
         final before = controller.numberWallGrid;
         final beforeGlow = controller.glowEnabled;
+        final beforeStatus = controller.numberWallStatus;
+        final oversizedLink = ingress == 'link' && candidate.length > 256;
         final params = {...defaults, 'prime': candidate, 'primeVerified': true};
         switch (ingress) {
           case 'import':
@@ -281,13 +283,18 @@ void main() {
             final link = DeepLinkService.parseUri(DeepLinkService.buildUri(
                 moduleId: 'number_wall',
                 params: params,
-                view: wall.defaultPreset.view))!;
-            expect(link.toParams()['prime'], candidate);
-            await controller.loadState(
-                moduleId: link.type,
-                params: link.toParams(),
-                view: link.toViewState(),
-                onCommitted: () => controller.setGlowEnabled(true));
+                view: wall.defaultPreset.view));
+            if (oversizedLink) {
+              expect(link, isNull, reason: 'refuse before replay');
+            } else {
+              expect(link, isNotNull);
+              expect(link!.toParams()['prime'], candidate);
+              await controller.loadState(
+                  moduleId: link.type,
+                  params: link.toParams(),
+                  view: link.toViewState(),
+                  onCommitted: () => controller.setGlowEnabled(true));
+            }
           case 'history':
             final entry = HistoryEntry.fromJson(HistoryEntry(
                     id: 'restored',
@@ -336,6 +343,11 @@ void main() {
             reason: '$ingress: $candidate');
         expect(controller.numberWallGrid, same(before),
             reason: 'invalid or same field retains immutable grid');
+        if (oversizedLink) {
+          expect(controller.numberWallStatus, beforeStatus,
+              reason: 'refused links do not reach prime validation');
+          continue;
+        }
         expect(
             controller.numberWallStatus,
             candidate == '00097'

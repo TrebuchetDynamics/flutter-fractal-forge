@@ -276,14 +276,22 @@ class _ScrollEdgeFade extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Pinned filter bar
+// Catalog filter bar
 // ---------------------------------------------------------------------------
 
-class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
+class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double height;
   final Widget child;
 
-  const _PinnedHeaderDelegate({required this.height, required this.child});
+  @override
+  final TickerProvider? vsync;
+
+  const _FilterHeaderDelegate(
+      {required this.height, required this.child, this.vsync});
+
+  @override
+  FloatingHeaderSnapConfiguration? get snapConfiguration =>
+      vsync == null ? null : FloatingHeaderSnapConfiguration();
 
   @override
   double get minExtent => height;
@@ -298,8 +306,10 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_PinnedHeaderDelegate oldDelegate) {
-    return height != oldDelegate.height || child != oldDelegate.child;
+  bool shouldRebuild(_FilterHeaderDelegate oldDelegate) {
+    return height != oldDelegate.height ||
+        child != oldDelegate.child ||
+        vsync != oldDelegate.vsync;
   }
 }
 
@@ -585,6 +595,7 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                           module: widget.entry.module,
                           category: widget.entry.category,
                           layout: thumbnailLayout,
+                          showApproximateLabel: !widget.miniatures,
                           shimmerController: widget.shimmerController,
                         ),
                         if (widget.miniatures)
@@ -1138,6 +1149,7 @@ class _PreviewThumbnail extends StatefulWidget {
   final FractalModule module;
   final String category;
   final CatalogThumbnailLayout layout;
+  final bool showApproximateLabel;
   final _GlobalShimmerController? shimmerController;
 
   const _PreviewThumbnail({
@@ -1145,6 +1157,7 @@ class _PreviewThumbnail extends StatefulWidget {
     required this.module,
     required this.category,
     required this.layout,
+    this.showApproximateLabel = true,
     this.shimmerController,
   });
 
@@ -1465,7 +1478,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                   ),
 
                 // "Preview approximate" label
-                if (isApproximate)
+                if (isApproximate && widget.showApproximateLabel)
                   Positioned(
                     bottom: 4,
                     left: 4,

@@ -2,12 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 /// 1x1 transparent PNG - decodes fine, keeps the test hermetic.
 final Uint8List kTinyPng = Uint8List.fromList(<int>[
@@ -82,19 +82,9 @@ final Uint8List kTinyPng = Uint8List.fromList(<int>[
 
 Future<void> pumpCatalog(WidgetTester tester, ModuleRegistry registry) async {
   await tester.pumpWidget(
-    MultiProvider(
-      providers: [
-        Provider<ModuleRegistry>.value(value: registry),
-        ChangeNotifierProvider<FractalController>(
-          create: (_) => FractalController(registry),
-        ),
-      ],
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: FractalCatalogScreen()),
-      ),
+    await viewerTestApp(
+      registry: registry,
+      home: const Scaffold(body: FractalCatalogScreen()),
     ),
   );
   await tester.pump();
@@ -103,6 +93,7 @@ Future<void> pumpCatalog(WidgetTester tester, ModuleRegistry registry) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   tearDown(() {
     CatalogThumbnailCache.clearForTesting();

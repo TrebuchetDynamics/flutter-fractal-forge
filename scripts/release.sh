@@ -935,8 +935,9 @@ stage_website() {
     grep -Fxq -- "$archive_path" <<< "$assets_output" ||
       die "Web archive is not listed in the release manifest: $archive"
     verify_artifact_provenance "$archive" "$(release_version)" "$(release_build_number)" "$(git rev-parse HEAD)"
+    rm -rf build/web
     mkdir -p build/web
-    tar -xzf "$archive" -C build/web
+    tar -xzf "$archive" -C build/web --strip-components=1
   else
     "$SCRIPT_DIR/build-web-preview.sh" / --build-name="$(release_build_name)" \
       --build-number="$(release_build_number)"

@@ -1,5 +1,21 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:vector_math/vector_math_64.dart';
 import 'attractor_trajectory_settings.dart';
+
+/// Fits non-empty plane [bounds] in a non-empty [viewport] with 10% padding.
+/// The 2D shader maps the viewport's shorter side to `1 / zoom` plane units.
+FractalViewState fitPlaneBounds(Rect bounds, Size viewport) {
+  final shortSide = viewport.shortestSide;
+  final zoom = math.min(viewport.width / (shortSide * bounds.width),
+      viewport.height / (shortSide * bounds.height));
+  return FractalViewState(
+    pan: Vector2(bounds.center.dx, bounds.center.dy),
+    zoom: zoom / 1.1,
+    rotation: Vector3.zero(),
+  );
+}
 
 /// Represents the view/camera state for fractal rendering.
 ///
@@ -79,6 +95,17 @@ class FractalViewState {
         zoom = 1.0,
         trajectory = null,
         _rotation = Vector3.zero();
+
+  /// Compensates for the narrower horizontal field of a height-scaled 3D
+  /// shader in portrait, without changing the recorded camera orientation.
+  FractalViewState fitRayMarchedPortrait(Size viewport) {
+    if (viewport.isEmpty ||
+        !viewport.isFinite ||
+        viewport.width >= viewport.height) {
+      return this;
+    }
+    return copyWith(zoom: zoom * viewport.width / viewport.height);
+  }
 
   /// Creates a copy of this view state with the given fields replaced.
   ///
