@@ -727,9 +727,7 @@ class _CatalogMathDetailsButton extends StatelessWidget {
                     module: entry.module, category: entry.category),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  Localizations.localeOf(context).languageCode == 'es'
-                      ? 'Vista previa aproximada; calidad reducida'
-                      : 'Approximate preview; reduced quality',
+                  AppLocalizations.of(context)!.catalogApproximatePreview,
                   style: AppTypography.bodySmall,
                 ),
               ],
@@ -754,10 +752,10 @@ class _CatalogFavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isSpanish = Localizations.localeOf(context).languageCode == 'es';
+    final l10n = AppLocalizations.of(context)!;
     final label = isFavorite
-        ? (isSpanish ? 'Quitar de favoritos' : 'Remove from favorites')
-        : (isSpanish ? 'Añadir a favoritos' : 'Add to favorites');
+        ? l10n.viewerRemoveFromFavorites
+        : l10n.viewerAddToFavorites;
     return Semantics(
       toggled: isFavorite,
       child: IconButton(
@@ -1030,9 +1028,7 @@ class _ModuleCardState extends State<_ModuleCard>
                           category: widget.entry.category,
                           compact: true),
                       Text(
-                        Localizations.localeOf(context).languageCode == 'es'
-                            ? 'Vista previa aproximada; calidad reducida'
-                            : 'Approximate preview; reduced quality',
+                        widget.l10n.catalogApproximatePreview,
                         style: AppTypography.labelSmall
                             .copyWith(color: AppColors.textSecondary),
                       ),
@@ -1343,9 +1339,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: Localizations.localeOf(context).languageCode == 'es'
-          ? 'Vista previa aproximada; calidad reducida'
-          : 'Approximate preview; reduced quality',
+      message: AppLocalizations.of(context)!.catalogApproximatePreview,
       child: FutureBuilder<Set<String>>(
         future: _PreviewThumbnail._thumbnailAssetIds,
         initialData: _PreviewThumbnail._cachedThumbnailAssetIds,

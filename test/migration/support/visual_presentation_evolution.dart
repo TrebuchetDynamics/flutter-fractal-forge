@@ -581,6 +581,14 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('LANGUAGE-LITERAL-STRINGS-256', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/provenance_transition.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('ESCAPE-TIME-CATALOG-DEFAULTS-254', [
     'lib/core/modules/builders/escape_time_catalog.dart',
     'lib/core/modules/builders/escape_time_catalog/families/cellular_stochastic.dart',
