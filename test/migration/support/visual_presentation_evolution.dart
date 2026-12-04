@@ -557,6 +557,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/export/viewer_export_session.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CONTROLS-QUALIFICATION-DISCLOSURE-228', [
+    'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage(compactShareLinksTask, [
     'lib/core/services/platform/deep_link_codec.dart',
     'test/migration/support/visual_presentation_evolution.dart',
