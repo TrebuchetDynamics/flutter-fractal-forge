@@ -394,6 +394,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == looperIdenticalKeyframesTask ||
           s['task'] == nonModalLooperTask ||
           s['task'] == shareLinkLimitsTask ||
+          s['task'] == viewerShareLinksTask ||
           s['task'] == licencesAndCreditsTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
