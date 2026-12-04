@@ -459,6 +459,22 @@ void main() {
         });
       }
 
+      testWidgets('silently ignores an oversized startup address',
+          (tester) async {
+        final links = await platformLinks();
+        final store = await ViewerSessionStore.create();
+        DeepLinkService.debugInitialBrowserUri = Uri.parse(
+            'https://preview.example/?type=julia&zoom=7&unused=${'a' * 4097}');
+        addTearDown(() => DeepLinkService.debugInitialBrowserUri = null);
+        await tester.pumpWidget(linkedApp(links, store));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FractalCatalogScreen), findsOneWidget);
+        expect(find.byType(FractalViewerScreen, skipOffstage: false),
+            findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+
       testWidgets('opens directly without an unconfirmed render',
           (tester) async {
         final links = await platformLinks();
