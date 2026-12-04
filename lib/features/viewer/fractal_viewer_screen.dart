@@ -50,6 +50,7 @@ import 'package:flutter_fractals/features/renderer/models/fractal_render_snapsho
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -1840,6 +1841,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               final activeController = _activeController(context);
               final landscape = constraints.maxWidth > constraints.maxHeight;
               final media = MediaQuery.of(context);
+              final sideRail = isShortLandscape(media.size);
               final safeInsets = EdgeInsets.fromLTRB(
                 math.max(math.max(media.padding.left, media.viewPadding.left),
                     media.systemGestureInsets.left),
@@ -1866,7 +1868,6 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   (compactHeader
                       ? titleHeight + gaussianHeight + 8
                       : math.max(80.0, titleHeight + gaussianHeight + 20));
-              final indicatorOffset = Offset(safeInsets.left + 12, overlayTop);
               // Overlay layers name a slot; the anchors live in one value type.
               final overlaySlots = ViewerOverlaySlots(
                 insets: safeInsets,
@@ -1930,6 +1931,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 normalHudHeight: normalHudHeight,
                 minimumUsableHudHeight: hudMetrics.minimumUsableHeight,
                 compactRowHeight: compactRowHeight,
+                railMinimumHeight: sideRail
+                    ? hudMetrics.touchTarget + 32 + zoomButtonsHeight
+                    : null,
                 autoExplorePillHeight: explorePillHeight,
                 usesCoreChrome: _usesCoreViewerChrome,
                 showsCoreChrome: _showCoreViewerChrome,
@@ -1938,10 +1942,21 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 canPop: Navigator.of(context).canPop(),
                 captureMode: widget.captureMode,
               );
+              final fixedBottomTools =
+                  !sideRail && viewerChrome.tools == ViewerChromeSlot.fixed;
               final toolsClearance =
-                  viewerChrome.tools == ViewerChromeSlot.fixed
-                      ? compactRowHeight + 16
+                  fixedBottomTools ? compactRowHeight + 16 : 0.0;
+              final railStatusClearance = sideRail && explorePill != null
+                  ? explorePillHeight + 2 * ViewerOverlaySlots.statusPadding
+                  : 0.0;
+              // Keep renderer status text beside the rail, not behind it.
+              final railClearance =
+                  sideRail && viewerChrome.tools != ViewerChromeSlot.hidden
+                      ? hudMetrics.touchTarget +
+                          20 // Rail padding and outer margin.
                       : 0.0;
+              final indicatorOffset =
+                  Offset(safeInsets.left + railClearance + 12, overlayTop);
               final hudTop = explorePill == null
                   ? constraints.maxHeight - viewerChrome.hudHeight
                   : viewerChrome.header == ViewerChromeSlot.fixed
@@ -1949,12 +1964,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       : topInset;
               const statusPadding = ViewerOverlaySlots.statusPadding;
               // Keep the scrollable CPU banner above the pill's painted row.
-              final bannerBottom = explorePill == null
+              final statusBannerBottom = explorePill == null
                   ? constraints.maxHeight -
                       safeInsets.bottom -
-                      (viewerChrome.tools == ViewerChromeSlot.fixed
-                          ? compactRowHeight
-                          : 0) -
+                      (fixedBottomTools ? compactRowHeight : 0) -
                       12
                   : viewerChrome.hudVisible
                       ? math.max(
@@ -1970,6 +1983,18 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           toolsClearance -
                           statusPadding -
                           explorePillHeight;
+              // On a fixed rail the optional zoom row still sits at the
+              // bottom right, directly below the CPU banner.
+              final bannerBottom = sideRail &&
+                      showZoomButtons &&
+                      viewerChrome.tools == ViewerChromeSlot.fixed
+                  ? math.min(
+                      statusBannerBottom,
+                      constraints.maxHeight -
+                          railStatusClearance -
+                          zoomButtonsHeight,
+                    )
+                  : statusBannerBottom;
               final chromeHeader = _viewerBuildChromeHeader(
                 context, controller,
                 showTitle: _showCoreViewerChrome,
@@ -1978,6 +2003,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 // Catalog Back leaves the route; system Back still
                 // dismisses the controls before leaving.
                 onBack: _exporting ? null : () => Navigator.of(context).pop(),
+                favoriteCatalogId: widget.captureMode
+                    ? null
+                    : widget.catalogFamily.catalogIdFor(activeController.module),
+                canFavorite: !_exporting,
                 extra: controller.module.id == 'gaussian_prime_lattice'
                     ? FilledButton(
                         style: FilledButton.styleFrom(
@@ -2338,7 +2367,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           ),
                         ),
                       ),
-                      maxWidth: math.min(constraints.maxWidth - 24,
+                      maxWidth: math.min(
+                          math.max(
+                              0,
+                              constraints.maxWidth -
+                                  24 -
+                                  (railClearance == 0
+                                      ? 0
+                                      : safeInsets.left + railClearance)),
                           media.textScaler.scale(240)),
                     ),
 
@@ -2443,13 +2479,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                   ],
 
-                  // Compact labeled toolbar. It owns safe-area padding.
-                  // Bound the region vertically (top + bottom) so the inner
-                  // SingleChildScrollView gets a finite height and can actually
-                  // scroll. Without a `top`, the column of buttons was given
-                  // unbounded height and overflowed off the top of short
-                  // viewports (landscape phones / small web windows), pushing
-                  // the upper buttons off-screen and over the status chips.
+                  // Let the header scroll away only when the tools cannot fit
+                  // below it. Otherwise bound the toolbar (row or rail) below
+                  // the fixed header so the inner scroll view has room to work.
                   if (viewerChrome.tools == ViewerChromeSlot.scrolled)
                     Positioned(
                       top: topInset,
@@ -2466,13 +2498,18 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                     right: safeInsets.right + 12),
                                 child: chromeHeader,
                               ),
-                              SizedBox(
-                                height: math.max(
-                                  constraints.maxHeight - topInset,
-                                  showZoomButtons ? compactRowHeight : 0,
+                              // Let the rail, zoom buttons and header share
+                              // the scroll view when a fixed rail won't fit.
+                              if (sideRail)
+                                viewerControls!
+                              else
+                                SizedBox(
+                                  height: math.max(
+                                    constraints.maxHeight - topInset,
+                                    showZoomButtons ? compactRowHeight : 0,
+                                  ),
+                                  child: viewerControls!,
                                 ),
-                                child: viewerControls!,
-                              ),
                             ]),
                           ),
                         ),
@@ -2485,7 +2522,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       top: overlayTop,
                       left: 0,
                       right: 0,
-                      bottom: 0,
+                      bottom: railStatusClearance,
                       child: viewerControls!,
                     ),
 

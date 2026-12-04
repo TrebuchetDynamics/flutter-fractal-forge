@@ -277,6 +277,8 @@ void main() {
       portraitViewFramingTask,
       autoExploreDetailTask,
       controlsNextParameterTask,
+      shortLandscapeLayoutTask,
+      viewerFavoriteTask,
       looperIdenticalKeyframesTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -438,6 +440,10 @@ void main() {
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
     final controlsNextParameter =
         candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
+    final shortLandscapeLayout =
+        candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
+    final viewerFavorite =
+        candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
     final looperIdenticalKeyframes = candidates
         .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
     expect(
@@ -530,6 +536,8 @@ void main() {
         portraitViewFraming,
         autoExploreDetail,
         controlsNextParameter,
+        shortLandscapeLayout,
+        viewerFavorite,
         looperIdenticalKeyframes,
       ]);
       for (final id in maps.keys.cast<String>()) {

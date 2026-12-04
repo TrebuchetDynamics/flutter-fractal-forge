@@ -388,6 +388,8 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == portraitViewFramingTask ||
           s['task'] == autoExploreDetailTask ||
           s['task'] == controlsNextParameterTask ||
+          s['task'] == shortLandscapeLayoutTask ||
+          s['task'] == viewerFavoriteTask ||
           s['task'] == looperIdenticalKeyframesTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
