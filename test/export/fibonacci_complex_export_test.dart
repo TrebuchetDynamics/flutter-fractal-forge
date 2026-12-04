@@ -18,7 +18,6 @@ import 'package:flutter_fractals/features/renderer/cpu/cpu_fractal_renderer.dart
 import 'package:flutter_fractals/features/viewer/rendering/cpu_fallback_pane.dart';
 import 'package:flutter_fractals/features/viewer/export/fibonacci_complex_export.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
@@ -26,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 import '../helpers/fibonacci_complex_render.dart';
+import '../helpers/viewer_test_app.dart';
 
 FractalRenderSnapshot snapshot(
         FractalModule module, Map<String, Object> params, bool transparent) =>
@@ -250,19 +250,16 @@ void main() {
       history.dispose();
     });
     for (final locale in const [Locale('en'), Locale('es')]) {
-      await tester.pumpWidget(MultiProvider(
-          providers: [
-            Provider.value(value: registry),
-            ChangeNotifierProvider.value(value: controller),
-            ChangeNotifierProvider.value(value: settings),
-            Provider.value(value: presets),
-            ChangeNotifierProvider.value(value: history),
-          ],
-          child: MaterialApp(
-              locale: locale,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: const FractalViewerScreen(restoreViewerSession: false))));
+      await tester.pumpWidget(await viewerTestApp(
+        controller: controller,
+        rendererSettings: settings,
+        locale: locale,
+        extraProviders: [
+          Provider.value(value: presets),
+          ChangeNotifierProvider.value(value: history),
+        ],
+        home: const FractalViewerScreen(restoreViewerSession: false),
+      ));
       await settleUi();
       await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
       await settleUi();

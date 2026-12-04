@@ -2,15 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
-import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/settings/settings_screen.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
-import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -24,22 +24,11 @@ void main() {
 
   Future<void> pumpScreen(WidgetTester tester, Widget screen,
       RendererSettingsService settings) async {
-    final registry = ModuleRegistry();
-    final controller = FractalController(registry);
     final presets = await PresetStore.create();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        Provider.value(value: registry),
-        Provider.value(value: presets),
-        ChangeNotifierProvider.value(value: controller),
-        ChangeNotifierProvider.value(value: settings),
-      ],
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: screen,
-      ),
+    await tester.pumpWidget(await viewerTestApp(
+      rendererSettings: settings,
+      extraProviders: [Provider.value(value: presets)],
+      home: screen,
     ));
     await tester.pumpAndSettle();
   }
