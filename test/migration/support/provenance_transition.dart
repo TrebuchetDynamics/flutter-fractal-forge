@@ -392,6 +392,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == viewerFavoriteTask ||
           s['task'] == paletteStripTask ||
           s['task'] == looperIdenticalKeyframesTask ||
+          s['task'] == nonModalLooperTask ||
           s['task'] == viewerShareLinksTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

@@ -281,6 +281,7 @@ void main() {
       viewerFavoriteTask,
       paletteStripTask,
       looperIdenticalKeyframesTask,
+      nonModalLooperTask,
       viewerShareLinksTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -450,6 +451,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == paletteStripTask);
     final looperIdenticalKeyframes = candidates
         .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
+    final nonModalLooper =
+        candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
     final viewerShareLinks =
         candidates.singleWhere((s) => s['task'] == viewerShareLinksTask);
     expect(
@@ -546,6 +549,7 @@ void main() {
         viewerFavorite,
         paletteStrip,
         looperIdenticalKeyframes,
+        nonModalLooper,
         viewerShareLinks,
       ]);
       for (final id in maps.keys.cast<String>()) {
