@@ -276,14 +276,22 @@ class _ScrollEdgeFade extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Pinned filter bar
+// Catalog filter bar
 // ---------------------------------------------------------------------------
 
-class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
+class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double height;
   final Widget child;
 
-  const _PinnedHeaderDelegate({required this.height, required this.child});
+  @override
+  final TickerProvider? vsync;
+
+  const _FilterHeaderDelegate(
+      {required this.height, required this.child, this.vsync});
+
+  @override
+  FloatingHeaderSnapConfiguration? get snapConfiguration =>
+      vsync == null ? null : FloatingHeaderSnapConfiguration();
 
   @override
   double get minExtent => height;
@@ -298,8 +306,10 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_PinnedHeaderDelegate oldDelegate) {
-    return height != oldDelegate.height || child != oldDelegate.child;
+  bool shouldRebuild(_FilterHeaderDelegate oldDelegate) {
+    return height != oldDelegate.height ||
+        child != oldDelegate.child ||
+        vsync != oldDelegate.vsync;
   }
 }
 

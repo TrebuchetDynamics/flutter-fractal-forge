@@ -25,6 +25,8 @@ import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_plan.da
 import 'package:flutter_fractals/core/widgets/animated_widgets.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/features/viewer/chrome/viewer_chrome_layout.dart'
+    show isShortLandscape;
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/utils/slugify.dart';
@@ -406,7 +408,14 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       );
 
   void _toggleSearch() {
-    if (_isSearchFocused) {
+    // Search from Home also returns to the top of a scrolled landscape
+    // catalog, where the field is reachable even if it already had focus.
+    if (isShortLandscape(MediaQuery.sizeOf(context)) &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
+      _scrollController.jumpTo(0);
+      _focusNode.requestFocus();
+    } else if (_isSearchFocused) {
       _focusNode.unfocus();
     } else {
       _focusNode.requestFocus();
@@ -664,6 +673,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       );
     }
     final filterResult = filteredCatalog.result;
+    final floating = isShortLandscape(MediaQuery.sizeOf(context));
     return GestureDetector(
       key: const Key('catalogCategorySwipeArea'),
       behavior: HitTestBehavior.opaque,
@@ -678,8 +688,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           slivers: [
             SliverPersistentHeader(
               key: const Key('catalogPinnedFilterBar'),
-              pinned: true,
-              delegate: _PinnedHeaderDelegate(
+              pinned: !floating,
+              floating: floating,
+              delegate: _FilterHeaderDelegate(
+                vsync: floating ? this : null,
                 height: _pinnedFilterBarHeight(context),
                 child: _buildPinnedTopBar(context, l10n, filterResult),
               ),

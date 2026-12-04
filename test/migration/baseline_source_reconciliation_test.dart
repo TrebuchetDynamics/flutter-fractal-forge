@@ -276,6 +276,8 @@ void main() {
       mixRandomActionsTask,
       portraitViewFramingTask,
       autoExploreDetailTask,
+      controlsNextParameterTask,
+      shortLandscapeLayoutTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -434,6 +436,10 @@ void main() {
         candidates.singleWhere((s) => s['task'] == portraitViewFramingTask);
     final autoExploreDetail =
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
+    final controlsNextParameter =
+        candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
+    final shortLandscapeLayout =
+        candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -523,6 +529,8 @@ void main() {
         mixRandomActions,
         portraitViewFraming,
         autoExploreDetail,
+        controlsNextParameter,
+        shortLandscapeLayout,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -548,7 +556,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            autoExploreDetail['binding_maps'][id]['after'] as Map,
+            shortLandscapeLayout['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
