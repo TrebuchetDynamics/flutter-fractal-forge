@@ -480,6 +480,15 @@ const focalZoomClampPaths = [
 // rotation, pan is (50, -30) / 240 * (1/10 - 1/1e12), not (50, -30) / 240 / 10.
 const _focalZoomClampDeltaHash =
     '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
+const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
+const licencesAndCreditsPaths = [
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'pubspec.yaml',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -964,6 +973,7 @@ void validateVisualStage(Map stage) {
     shareLinkLimitsTask => shareLinkLimitsPaths,
     viewerShareLinksTask => viewerShareLinksPaths,
     focalZoomClampTask => focalZoomClampPaths,
+    licencesAndCreditsTask => licencesAndCreditsPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1149,7 +1159,8 @@ void validateVisualStage(Map stage) {
       stage['task'] == looperIdenticalKeyframesTask ||
       stage['task'] == nonModalLooperTask ||
       stage['task'] == shareLinkLimitsTask ||
-      stage['task'] == viewerShareLinksTask;
+      stage['task'] == viewerShareLinksTask ||
+      stage['task'] == licencesAndCreditsTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -1590,11 +1601,29 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'Art galleries add only their shader registrations and bump the count');
     }
+    const noticesRegistration = '    - THIRD_PARTY_NOTICES.md\n';
+    for (final stage
+        in ordered.where((s) => s['task'] == licencesAndCreditsTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      const assets = '  assets:\n';
+      final after = before.replaceFirst(assets, '$assets$noticesRegistration');
+      visualRequire(
+          before.contains(assets) &&
+              !before.contains(noticesRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'licences and credits adds only its notices asset');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
-    // Reverse the exact spiral and gallery additions for these historical
-    // prefix checks.
-    var pubspec = File('pubspec.yaml').readAsStringSync();
+    // Reverse the notices asset and the exact spiral and gallery additions
+    // for these historical prefix checks.
+    var pubspec = File('pubspec.yaml')
+        .readAsStringSync()
+        .replaceFirst(noticesRegistration, '');
     if (pubspec.contains(galleryRegistrations)) {
       pubspec = pubspec
           .replaceFirst(galleryRegistrations, '')

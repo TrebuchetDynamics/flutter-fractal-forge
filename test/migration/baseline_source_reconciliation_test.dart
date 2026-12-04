@@ -286,6 +286,7 @@ void main() {
       shareLinkLimitsTask,
       viewerShareLinksTask,
       focalZoomClampTask,
+      licencesAndCreditsTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -462,6 +463,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == viewerShareLinksTask);
     final focalZoomClamp =
         candidates.singleWhere((s) => s['task'] == focalZoomClampTask);
+    final licencesAndCredits =
+        candidates.singleWhere((s) => s['task'] == licencesAndCreditsTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -560,6 +563,7 @@ void main() {
         shareLinkLimits,
         viewerShareLinks,
         focalZoomClamp,
+        licencesAndCredits,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -585,10 +589,36 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            focalZoomClamp['binding_maps'][id]['after'] as Map,
+            licencesAndCredits['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }
+  });
+
+  test('licences stage rejects a resealed pubspec with a second asset', () {
+    final stage = readVisualStages()
+        .singleWhere((s) => s['task'] == licencesAndCreditsTask);
+    final maps = stage['binding_maps'] as Map;
+    final record = maps['shader-contracts'] as Map;
+    final manifest = File('pubspec.yaml').readAsStringSync().replaceFirst(
+        '    - THIRD_PARTY_NOTICES.md\n',
+        '    - THIRD_PARTY_NOTICES.md\n    - unexpected.md\n');
+    record['after']['pubspec.yaml'] =
+        sha256.convert(utf8.encode(manifest)).toString();
+    stage['candidate_identity'] = visualHash({
+      'binding_maps': maps,
+      'semantic_deltas': stage['semantic_deltas'],
+      'compiled_artifacts': stage['compiled_artifacts'],
+    });
+    expect(
+      () => validateVisualSourceChain('shader-contracts',
+          record['before'] as Map, record['after'] as Map, [stage]),
+      throwsA(isA<StateError>().having(
+        (error) => error.message,
+        'message',
+        contains('licences and credits adds only its notices asset'),
+      )),
+    );
   });
 
   test('preset batch successor binds only the changed export sources', () {
