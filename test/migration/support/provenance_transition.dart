@@ -389,6 +389,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == autoExploreDetailTask ||
           s['task'] == controlsNextParameterTask ||
           s['task'] == shortLandscapeLayoutTask ||
+          s['task'] == viewerFavoriteTask ||
           s['task'] == paletteStripTask ||
           isCatalogAdditionTask(s['task']))
       .toList();

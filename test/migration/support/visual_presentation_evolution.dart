@@ -416,6 +416,19 @@ const shortLandscapeLayoutPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const viewerFavoriteTask = 'VIEWER-FAVORITE-211';
+const _catalogFavoritesStorePath =
+    'lib/features/catalog/data/catalog_favorites_store.dart';
+const viewerFavoritePaths = [
+  _catalogFavoritesStorePath,
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/overlays/viewer_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const paletteStripTask = 'PALETTE-STRIP-233';
 const paletteStripPaths = [
   'lib/features/viewer/fractal_viewer_screen.dart',
@@ -900,6 +913,7 @@ void validateVisualStage(Map stage) {
     autoExploreDetailTask => autoExploreDetailPaths,
     controlsNextParameterTask => controlsNextParameterPaths,
     shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
+    viewerFavoriteTask => viewerFavoritePaths,
     paletteStripTask => paletteStripPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1081,6 +1095,7 @@ void validateVisualStage(Map stage) {
       stage['task'] == autoExploreDetailTask ||
       stage['task'] == controlsNextParameterTask ||
       stage['task'] == shortLandscapeLayoutTask ||
+      stage['task'] == viewerFavoriteTask ||
       stage['task'] == paletteStripTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -1177,6 +1192,9 @@ void validateVisualStage(Map stage) {
         const {
           'lib/core/services/storage/preset_store.dart',
           'lib/core/services/storage/preset_storage_slot.dart',
+        },
+      viewerFavoriteTask when entry.key == 'physical-events' => const {
+          _catalogFavoritesStorePath,
         },
       _ => const <String>{},
     };

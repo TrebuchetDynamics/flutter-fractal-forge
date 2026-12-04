@@ -50,6 +50,7 @@ import 'package:flutter_fractals/features/renderer/models/fractal_render_snapsho
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -2026,6 +2027,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 // Catalog Back leaves the route; system Back still
                 // dismisses the controls before leaving.
                 onBack: _exporting ? null : () => Navigator.of(context).pop(),
+                favoriteCatalogId: widget.captureMode
+                    ? null
+                    : widget.catalogFamily.catalogIdFor(activeController.module),
+                canFavorite: !_exporting,
                 extra: controller.module.id == 'gaussian_prime_lattice'
                     ? FilledButton(
                         style: FilledButton.styleFrom(

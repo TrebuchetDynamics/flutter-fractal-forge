@@ -278,6 +278,7 @@ void main() {
       autoExploreDetailTask,
       controlsNextParameterTask,
       shortLandscapeLayoutTask,
+      viewerFavoriteTask,
       paletteStripTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
@@ -441,6 +442,8 @@ void main() {
         candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
     final shortLandscapeLayout =
         candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
+    final viewerFavorite =
+        candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
     final paletteStrip =
         candidates.singleWhere((s) => s['task'] == paletteStripTask);
     expect(
@@ -534,6 +537,7 @@ void main() {
         autoExploreDetail,
         controlsNextParameter,
         shortLandscapeLayout,
+        viewerFavorite,
         paletteStrip,
       ]);
       for (final id in maps.keys.cast<String>()) {
