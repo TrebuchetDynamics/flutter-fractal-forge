@@ -19,22 +19,6 @@ mixin _ViewerDialogsMixin on State<FractalViewerScreen>, _ExportActionsMixin {
     );
   }
 
-  void _openLooper(BuildContext context) {
-    _log.info('action', 'Open looper');
-    final looper = _looperController;
-    if (looper == null || _activeController(context).module.id == 'langton_ant') {
-      return;
-    }
-    _showViewerBottomSheet<void>(
-      context,
-      builder: (_) => LooperSheet(
-        controller: looper,
-        isExporting: _exporting,
-        onExportGif: () => _exportLooperGif(context),
-      ),
-    );
-  }
-
   void _openPresets(BuildContext context) {
     _log.info('action', 'Open presets');
     final controller = _activeController(context);

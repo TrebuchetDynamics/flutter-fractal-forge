@@ -628,16 +628,33 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
+      final badge = find.text('Preview approximate');
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
+      // Seed the catalog session with no exact thumbnails so these cards
+      // deterministically use the fallback as each view is built.
+      CatalogRuntimeThumbnailCache.setManifestForTesting(const <String>{});
 
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
+      expect(badge, findsWidgets); // List
+
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
+      expect(badge, findsNothing);
 
-      final cards = visibleModuleCards();
+      const approximationMessage = 'Approximate preview; reduced quality';
+      final cards = visibleModuleCards().hitTestable();
       expect(cards, findsAtLeastNWidgets(5));
+      for (final card in cards.evaluate()) {
+        final tooltip = find.descendant(
+          of: find.byKey(card.widget.key!),
+          matching: find.byTooltip(approximationMessage),
+        );
+        expect(tooltip, findsOneWidget);
+        expect(tester.semantics.find(tooltip).getSemanticsData().tooltip,
+            approximationMessage);
+      }
       final firstRowY = tester.getTopLeft(cards.at(0)).dy;
       for (var i = 1; i < 4; i++) {
         expect(tester.getTopLeft(cards.at(i)).dy, firstRowY);
@@ -647,6 +664,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(
           prefs.getInt('catalog_view_mode'), CatalogViewMode.miniatures.index);
+
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+      expect(badge, findsWidgets); // Grid
     });
   });
 }

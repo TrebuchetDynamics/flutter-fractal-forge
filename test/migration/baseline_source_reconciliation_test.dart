@@ -276,6 +276,12 @@ void main() {
       mixRandomActionsTask,
       portraitViewFramingTask,
       autoExploreDetailTask,
+      controlsNextParameterTask,
+      shortLandscapeLayoutTask,
+      viewerFavoriteTask,
+      paletteStripTask,
+      looperIdenticalKeyframesTask,
+      nonModalLooperTask,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
@@ -434,6 +440,18 @@ void main() {
         candidates.singleWhere((s) => s['task'] == portraitViewFramingTask);
     final autoExploreDetail =
         candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
+    final controlsNextParameter =
+        candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
+    final shortLandscapeLayout =
+        candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
+    final viewerFavorite =
+        candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
+    final paletteStrip =
+        candidates.singleWhere((s) => s['task'] == paletteStripTask);
+    final looperIdenticalKeyframes = candidates
+        .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
+    final nonModalLooper =
+        candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -523,6 +541,12 @@ void main() {
         mixRandomActions,
         portraitViewFraming,
         autoExploreDetail,
+        controlsNextParameter,
+        shortLandscapeLayout,
+        viewerFavorite,
+        paletteStrip,
+        looperIdenticalKeyframes,
+        nonModalLooper,
       ]);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
@@ -548,7 +572,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            autoExploreDetail['binding_maps'][id]['after'] as Map,
+            nonModalLooper['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }

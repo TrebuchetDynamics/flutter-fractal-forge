@@ -47,7 +47,9 @@ Future<Widget> viewerTestApp({
         )
       else
         ChangeNotifierProvider(create: (_) => RendererSettingsService(prefs!)),
-      Provider<ExplorationStatsService?>.value(value: explorationStats),
+      ChangeNotifierProvider<ExplorationStatsService?>.value(
+        value: explorationStats,
+      ),
       ...extraProviders,
     ],
     child: localizedMaterialApp(

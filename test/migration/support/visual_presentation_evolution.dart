@@ -399,6 +399,62 @@ const autoExploreDetailPaths = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
+const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
+const controlsNextParameterPaths = [
+  'lib/features/viewer/chrome/fractal_controls_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const shortLandscapeLayoutTask = 'SHORT-LANDSCAPE-LAYOUT-210';
+const shortLandscapeLayoutPaths = [
+  'lib/features/viewer/chrome/fractal_view_controls.dart',
+  'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const viewerFavoriteTask = 'VIEWER-FAVORITE-211';
+const _catalogFavoritesStorePath =
+    'lib/features/catalog/data/catalog_favorites_store.dart';
+const viewerFavoritePaths = [
+  _catalogFavoritesStorePath,
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/features/viewer/overlays/viewer_hud.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const paletteStripTask = 'PALETTE-STRIP-233';
+const paletteStripPaths = [
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/shared/widgets/app_bottom_sheet.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const looperIdenticalKeyframesTask = 'LOOPER-IDENTICAL-KEYFRAMES-235';
+const looperIdenticalKeyframesPaths = [
+  'lib/features/looper/looper_controller.dart',
+  'lib/features/looper/looper_sheet.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+const nonModalLooperTask = 'NON-MODAL-LOOPER-234';
+const nonModalLooperPaths = [
+  'lib/features/looper/looper_sheet.dart',
+  'lib/features/viewer/dialogs/viewer_dialogs.dart',
+  'lib/features/viewer/fractal_viewer_screen.dart',
+  'lib/shared/widgets/app_bottom_sheet.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -874,6 +930,12 @@ void validateVisualStage(Map stage) {
     mixRandomActionsTask => mixRandomActionsPaths,
     portraitViewFramingTask => portraitViewFramingPaths,
     autoExploreDetailTask => autoExploreDetailPaths,
+    controlsNextParameterTask => controlsNextParameterPaths,
+    shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
+    viewerFavoriteTask => viewerFavoritePaths,
+    paletteStripTask => paletteStripPaths,
+    looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
+    nonModalLooperTask => nonModalLooperPaths,
     escapeTimeUniformDefaultsTask => const [
         'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
         'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1051,7 +1113,13 @@ void validateVisualStage(Map stage) {
       stage['task'] == viewerQuickSaveTask ||
       stage['task'] == mixRandomActionsTask ||
       stage['task'] == portraitViewFramingTask ||
-      stage['task'] == autoExploreDetailTask;
+      stage['task'] == autoExploreDetailTask ||
+      stage['task'] == controlsNextParameterTask ||
+      stage['task'] == shortLandscapeLayoutTask ||
+      stage['task'] == viewerFavoriteTask ||
+      stage['task'] == paletteStripTask ||
+      stage['task'] == looperIdenticalKeyframesTask ||
+      stage['task'] == nonModalLooperTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
@@ -1147,6 +1215,9 @@ void validateVisualStage(Map stage) {
         const {
           'lib/core/services/storage/preset_store.dart',
           'lib/core/services/storage/preset_storage_slot.dart',
+        },
+      viewerFavoriteTask when entry.key == 'physical-events' => const {
+          _catalogFavoritesStorePath,
         },
       _ => const <String>{},
     };
