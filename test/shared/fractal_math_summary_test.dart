@@ -34,7 +34,9 @@ void main() {
       final family = locale.languageCode == 'es'
           ? 'Dinámica compleja'
           : 'Complex dynamics';
-      expect(find.text(qualification), findsOneWidget);
+      final qualificationText =
+          find.byKey(const Key('currentMathematicalQualification'));
+      expect(qualificationText, findsNothing);
       expect(find.textContaining(family), findsNothing);
       final formula = find.byKey(const Key('currentMathematicalFormula'));
       expect(formula, findsOneWidget);
@@ -54,7 +56,8 @@ void main() {
       await tester.tap(details);
       await tester.pumpAndSettle();
       expect(find.text(startingName), findsOneWidget);
-      expect(find.text(qualification), findsOneWidget);
+      expect(qualificationText, findsOneWidget);
+      expect(tester.widget<Text>(qualificationText).data, qualification);
       expect(find.textContaining(family), findsOneWidget);
       expect(formula, findsOneWidget);
       expect(tester.widget<Text>(formula).maxLines, isNull);
