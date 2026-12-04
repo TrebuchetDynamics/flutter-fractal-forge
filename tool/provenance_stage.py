@@ -70,10 +70,7 @@ def warn_import_change(path, base):
         # Ignore comments like the closure collector. Compare whole directives,
         # including conditional imports that continue on another line.
         source = re.sub(rb"/\*[\s\S]*?\*/|//[^\n]*", b"", source)
-        return re.findall(
-            rb"""(?:^|(?<=;))[ \t]*(import\s+['"][^'"]+['"][^;]*;)""",
-            source, re.MULTILINE,
-        )
+        return re.findall(rb"""\bimport\s+['"][^'"]+['"][^;]*;""", source)
 
     detail = f"could not compare import lines with {base}"
     try:
@@ -108,7 +105,8 @@ def add_stage(task, base, drops, before, hashes, changed, tasks):
     if missing:
         raise ValueError(f"missing bound files: {', '.join(missing)}; restore them or pass --drop PATH")
 
-    original = TABLE.read_text(encoding="utf-8")
+    original_bytes = TABLE.read_bytes()
+    original = original_bytes.decode("utf-8").replace("\r\n", "\n")
     # Include tasks registered via Dart constants (e.g. the archived policy),
     # without loading archived JSON as active stages.
     literal = re.escape(dart_string(task))
@@ -135,8 +133,9 @@ def add_stage(task, base, drops, before, hashes, changed, tasks):
     else:
         record.append("  ]),")
 
-    TABLE.write_text(original[:end] + "\n" + "\n".join(record) + original[end:], encoding="utf-8")
+    created = False
     try:
+        TABLE.write_text(original[:end] + "\n" + "\n".join(record) + original[end:], encoding="utf-8")
         # The policy itself is bound: hash its final text, not the old table.
         if table_path in hashes:
             hashes[table_path] = sha256(TABLE.read_bytes())
@@ -156,9 +155,14 @@ def add_stage(task, base, drops, before, hashes, changed, tasks):
             "candidate_identity": sha256(canonical_json(payload)),
         })
         with output.open("xb") as file:
+            created = True
             file.write(data)
     except OSError:
-        TABLE.write_text(original, encoding="utf-8")
+        try:
+            if created:
+                output.unlink()
+        finally:
+            TABLE.write_bytes(original_bytes)
         raise
     print(output)
 

@@ -89,6 +89,7 @@ const cpuRefineAfterChangeRemovedPath =
     'lib/features/renderer/validation/convergence_detector.dart';
 const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
 const shareLinkTrajectoryTask = 'SHARE-LINK-TRAJECTORY-238';
+const compactShareLinksTask = 'COMPACT-SHARE-LINKS-241';
 
 /// Policy for one source-only stage; exceptions name exact keys per collector.
 class MaintenanceStage {
@@ -559,6 +560,10 @@ const maintenanceStages = <MaintenanceStage>[
   ]),
   MaintenanceStage('CONTROLS-QUALIFICATION-DISCLOSURE-228', [
     'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(compactShareLinksTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
   MaintenanceStage('PROVENANCE-STAGE-TOOL-252', [

@@ -186,6 +186,24 @@ void main() {
         }
       });
 
+      test('counts p.* with both legacy parameter encodings', () {
+        final atLimit = {
+          'p': encodePayload('{"k0":1}'),
+          'param.k0': '3',
+          for (var i = 0; i < 126; i++) 'p.k$i': '2',
+        };
+        expect(DeepLinkService.parseUri(linkWith(atLimit))?.extraParams,
+            hasLength(126));
+        expectRefusal(
+            () => DeepLinkService.parseUri(
+                linkWith({...atLimit, 'p.k126': '[]'})),
+            'maxParameterCount');
+        expectRefusal(
+            () => DeepLinkService.parseUri(
+                linkWith({'p.prime': jsonEncode('7' * 257)})),
+            'maxStringLength');
+      });
+
       test('caps decoded string values in either parameter encoding', () {
         for (final compact in [false, true]) {
           DeepLinkData? parse(String prime, {bool override = false}) =>
@@ -226,7 +244,16 @@ void main() {
                 ? DeepLinkService.parseBrowserUri(uri)
                 : DeepLinkService.parseUri(uri);
             expect(parsed?.type, module.id, reason: reason);
-            expect(parsed!.extraParams, preset.params, reason: reason);
+            if (readable) {
+              expect(parsed!.extraParams, preset.params, reason: reason);
+            } else {
+              _expectParameterReplay({
+                for (final param in module.parameters)
+                  if (preset.params.containsKey(param.id))
+                    param.id: param.defaultValue,
+                ...parsed!.extraParams,
+              }, preset.params, reason: reason);
+            }
             expect(parsed.extraParams.length, lessThanOrEqualTo(128),
                 reason: reason);
             for (final value in parsed.extraParams.values.whereType<String>()) {
@@ -662,38 +689,37 @@ void main() {
         expect(parsed.toParams()['colorScheme'], 2);
       });
 
-      test('web share URL keeps params only in compact payload', () {
+      test('web share URL keeps params only in compact p.* fields', () {
+        final view = FractalViewState(
+          pan: Vector2(0.01360885426402092, -0.11394243687391281),
+          zoom: 0.47309564631537143,
+          rotation: Vector3.zero(),
+        );
+        const params = {
+          'iterations': 181,
+          'bailout': 4.25,
+          'colorScheme': 0,
+          'power': 7.5,
+        };
         final uri = DeepLinkService.buildWebUri(
           moduleId: 'f0100_multibrot_d_6_5',
-          params: const {
-            'iterations': 180,
-            'bailout': 4.0,
-            'colorScheme': 0,
-            'power': 6.5,
-          },
-          view: FractalViewState(
-            pan: Vector2(0.01360885426402092, -0.11394243687391281),
-            zoom: 0.47309564631537143,
-            rotation: Vector3.zero(),
-          ),
+          params: params,
+          view: view,
         );
 
         expect(uri.queryParameters['t'], 'f0100_multibrot_d_6_5');
-        expect(uri.queryParameters['z'], '0.47309564631537143');
+        expect(uri.queryParameters['z'], '0.4730956');
         expect(uri.queryParameters['type'], isNull);
         expect(uri.queryParameters['zoom'], isNull);
-        expect(uri.queryParameters['p'], isNotEmpty);
-        expect(uri.queryParameters['p']!.length, lessThan(70));
-        expect(uri.queryParameters, isNot(contains('iterations')));
-        expect(uri.queryParameters, isNot(contains('bailout')));
-        expect(uri.queryParameters, isNot(contains('colorScheme')));
-        expect(uri.queryParameters, isNot(contains('power')));
+        expect(uri.queryParameters['p'], isNull);
+        for (final entry in params.entries) {
+          expect(uri.queryParameters[entry.key], isNull);
+          expect(uri.queryParameters['p.${entry.key}'], '${entry.value}');
+        }
 
         final parsed = DeepLinkService.parseUri(uri)!;
-        expect(parsed.toParams()['iterations'], 180);
-        expect(parsed.toParams()['bailout'], 4.0);
-        expect(parsed.toParams()['colorScheme'], 0);
-        expect(parsed.toParams()['power'], 6.5);
+        _expectParameterReplay(parsed.toParams(), params);
+        _expectCompactViewReplay(parsed.toViewState(), view);
       });
 
       test('includes controller-only visual state', () {
@@ -758,7 +784,8 @@ void main() {
 
         final parsed = DeepLinkService.parseUri(uri)!;
         expect(parsed.toParams()['iterations'], 500);
-        expect(parsed.toParams()['bailout'], 4.0);
+        expect(
+            parsed.toParams(), isNot(contains('bailout'))); // Schema default.
         expect(parsed.toParams()['colorScheme'], 14);
         expect(parsed.toViewState().zoom, 1.0);
         expect(parsed.transparentBackground, isFalse);
@@ -962,6 +989,191 @@ void main() {
     });
 
     group('buildWebUri', () {
+      test('compacts and replays the owner’s legacy Mix Julia link', () {
+        const legacyUrl = 'https://fractal.trebuchetdynamics.com/'
+            '?t=mix_julia_2_3&z=0.3250739192503873&x=0.09752664471279832'
+            '&y=0.06258142281285735&rz=-0.20336745728842753'
+            '&p=eyJ-YiI6Ni43MzA3MiwifmMiOjEsIn5pIjo0NDYsImp1bGlhSW1hZyI6LTAuMjMyODY0MDAwMDAwMDAwMDIsImp1bGlhTW9kZSI6MC4wLCJqdWxpYVJlYWwiOi0wLjgxNzczNiwibWl4QSI6MC44Nzc3MiwibWl4QiI6LTIuNTQ1MDQsIm1peEQiOi0wLjMsIm1peEYiOjQuNTkwNjQsIm1peEciOjAuNTU0OTYsIm1peEgiOjAuNDc2MjQsIm1peEsiOjEuMzQyMDgwMDAwMDAwMDAwMn0';
+        final original = DeepLinkService.parseIncomingLink(legacyUrl)!;
+        final params = original.toParams();
+        expect(original.type, 'mix_julia_2_3');
+        expect(params, {
+          'bailout': 6.73072,
+          'colorScheme': 1,
+          'iterations': 446,
+          'juliaImag': -0.23286400000000002,
+          'juliaMode': 0.0,
+          'juliaReal': -0.817736,
+          'mixA': 0.87772,
+          'mixB': -2.54504,
+          'mixD': -0.3,
+          'mixF': 4.59064,
+          'mixG': 0.55496,
+          'mixH': 0.47624,
+          'mixK': 1.3420800000000002,
+        });
+        final view = original.toViewState();
+        final uri = DeepLinkService.buildWebUri(
+          moduleId: original.type,
+          params: params,
+          view: view,
+        );
+        expect(uri.toString().length, lessThanOrEqualTo(320));
+        expect(uri.queryParameters['p'], isNull);
+        expect(uri.queryParameters['p.juliaImag'], '-0.232864');
+        expect(uri.queryParameters['p.juliaMode'], '0');
+        expect(uri.queryParameters['x'], '0.097527');
+        expect(uri.queryParameters['y'], '0.062581');
+        expect(uri.queryParameters['rz'], '-0.203367');
+        final parsed = DeepLinkService.parseUri(uri)!;
+        expect(parsed.type, original.type);
+        _expectParameterReplay(parsed.toParams(), params);
+        _expectCompactViewReplay(parsed.toViewState(), view);
+      });
+
+      test('omits rounded schema defaults but always writes colorScheme', () {
+        final registry = ModuleRegistry();
+        for (final id in ['mandelbrot', 'burning_ship', 'newton_z3']) {
+          final defaults = {
+            for (final param in registry.byId(id).parameters)
+              param.id: param.defaultValue,
+          };
+          final iterations = defaults['iterations']! as num;
+          final bailout = defaults['bailout']! as num;
+          for (final edited in [false, true]) {
+            final uri = DeepLinkService.buildWebUri(
+              moduleId: id,
+              params: {
+                ...defaults,
+                if (edited) ...{
+                  'iterations': iterations + 1,
+                  'bailout': bailout + 1e-13,
+                },
+              },
+              view: FractalViewState.initial(),
+            );
+            expect(uri.queryParameters['p'], isNull, reason: id);
+            expect(uri.queryParameters.keys.where((k) => k.startsWith('p.')),
+                unorderedEquals(['p.colorScheme', if (edited) 'p.iterations']),
+                reason: id);
+            expect(DeepLinkService.parseUri(uri)!.toParams(), {
+              'colorScheme': defaults['colorScheme'],
+              if (edited) 'iterations': iterations + 1,
+            });
+          }
+        }
+      });
+
+      test('always writes a default string and round-trips a changed bool', () {
+        final module = ModuleRegistry().byId('number_wall');
+        final defaults = {
+          for (final param in module.parameters) param.id: param.defaultValue,
+        };
+        for (final edited in [false, true]) {
+          final uri = DeepLinkService.buildWebUri(
+            moduleId: module.id,
+            params: {...defaults, if (edited) 'showGrid': true},
+            view: FractalViewState.initial(),
+          );
+          expect(uri.queryParameters['p.prime'], jsonEncode(defaults['prime']));
+          expect(uri.queryParameters['p.showGrid'], edited ? 'true' : isNull);
+          expect(DeepLinkService.parseUri(uri)!.toParams(), {
+            'colorScheme': defaults['colorScheme'],
+            'prime': defaults['prime'],
+            'source': defaults['source'],
+            if (edited) 'showGrid': true,
+          });
+        }
+      });
+
+      test('compact web pan keeps full precision at zoom 1e12', () {
+        final view = FractalViewState(
+          pan: Vector2(-0.7436438870371512, 0.13182590420533016),
+          zoom: 1e12,
+          rotation: Vector3.zero(),
+        );
+        final uri = DeepLinkService.buildWebUri(
+          moduleId: 'mandelbrot',
+          params: const {},
+          view: view,
+        );
+        expect(uri.queryParameters['x'], '-0.7436438870371512');
+        expect(uri.queryParameters['y'], '0.13182590420533016');
+        _expectCompactViewReplay(
+            DeepLinkService.parseUri(uri)!.toViewState(), view);
+      });
+
+      test('compact view keeps shorter text and can round pan to whole units',
+          () {
+        for (final zoom in [1e-9, 2e-7]) {
+          final view = FractalViewState(
+            pan: Vector2(120.45, 1e-9),
+            zoom: zoom,
+            rotation: Vector3(1e-7, 0, 0),
+          );
+          final uri = DeepLinkService.buildWebUri(
+            moduleId: 'mandelbrot',
+            params: const {},
+            view: view,
+          );
+          expect(uri.queryParameters['z'], zoom.toString());
+          expect(uri.queryParameters['x'], '120');
+          expect(uri.queryParameters['y'], '0');
+          _expectCompactViewReplay(
+              DeepLinkService.parseUri(uri)!.toViewState(), view);
+        }
+      });
+
+      test('prefixed scalars are typed and not clamped by the codec', () {
+        const base = 'https://fractal.trebuchetdynamics.com/view?';
+        const params = {
+          'power': -8,
+          'iterations': 20000,
+          'c': false,
+          'd': 'blue & gold',
+        };
+        for (final prefix in ['p.', 'param.']) {
+          final uri = Uri.parse('${base}t=julia&z=2').replace(
+            queryParameters: {
+              't': 'julia',
+              'z': '2',
+              for (final e in params.entries)
+                '$prefix${e.key}': jsonEncode(e.value),
+              '${prefix}k': '[]',
+            },
+          );
+          final parsed = DeepLinkService.parseUri(uri)!;
+          expect(parsed.type, 'julia');
+          expect(parsed.zoom, 2);
+          expect(parsed.toParams(), params);
+        }
+        final long = DeepLinkService.parseIncomingLink(
+          '${base}type=julia&zoom=2&rotZ=0.25&iterations=190&juliaX=-0.4',
+        )!;
+        expect(long.type, 'julia');
+        expect(long.zoom, 2);
+        expect(long.rotZ, 0.25);
+        expect(long.toParams(), {'iterations': 190, 'juliaCReal': -0.4});
+      });
+
+      test('explicit parameters override p; readable spelling wins ties', () {
+        const base = 'https://fractal.trebuchetdynamics.com/view?t=julia';
+        final payload = base64Url.encode(utf8.encode('{"~i":100}'));
+        for (final order in [
+          'p.iterations=200&param.iterations=300',
+          'param.iterations=300&p.iterations=200',
+        ]) {
+          final parsed =
+              DeepLinkService.parseIncomingLink('$base&$order&p=$payload');
+          expect(parsed?.toParams(), {'iterations': 300});
+        }
+        final parsed = DeepLinkService.parseIncomingLink(
+          '$base&p=$payload&p.iterations=200&param.iterations=null',
+        );
+        expect(parsed?.toParams(), {'iterations': 200});
+        expect(DeepLinkService.parseIncomingLink('$base&p.a=1&p.a=2'), isNull);
+      });
+
       test('readable web URLs preserve every parameter and visual setting', () {
         final params = <String, Object>{
           'iterations': 321,
@@ -1466,4 +1678,29 @@ void expectNoKeys(Map<String, Object?> values, Iterable<String> names) {
   for (final name in names) {
     expect(values.containsKey(name), isFalse, reason: name);
   }
+}
+
+void _expectParameterReplay(
+  Map<String, Object> actual,
+  Map<String, Object> expected, {
+  String? reason,
+}) {
+  expect(actual.keys, unorderedEquals(expected.keys), reason: reason);
+  for (final entry in expected.entries) {
+    final value = entry.value;
+    expect(actual[entry.key],
+        value is num ? closeTo(value, value.abs() * 1e-11) : value,
+        reason: '${reason ?? 'compact replay'}: ${entry.key}');
+  }
+}
+
+void _expectCompactViewReplay(
+    FractalViewState actual, FractalViewState expected) {
+  expect(actual.zoom, closeTo(expected.zoom, expected.zoom * 1e-6));
+  final tolerance = 0.01 / (expected.zoom * 4096);
+  expect(actual.pan.x, closeTo(expected.pan.x, tolerance));
+  expect(actual.pan.y, closeTo(expected.pan.y, tolerance));
+  expect(actual.rotation.x, closeTo(expected.rotation.x, 1e-6));
+  expect(actual.rotation.y, closeTo(expected.rotation.y, 1e-6));
+  expect(actual.rotation.z, closeTo(expected.rotation.z, 1e-6));
 }

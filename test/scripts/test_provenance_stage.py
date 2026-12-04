@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 
@@ -143,6 +144,35 @@ def test_add_refuses(checkout, task, options, change, error):
     assert (checkout / TABLE).read_bytes() == table
 
 
+def test_add_rolls_back_when_stage_write_fails(checkout, monkeypatch, capsys):
+    (checkout / "a.txt").write_text("changed\n")
+    table = (checkout / TABLE).read_bytes()
+    output = checkout / STAGES / "fixture-1.json"
+    actual_open = Path.open
+
+    def open_path(path, mode="r", *args, **kwargs):
+        file = actual_open(path, mode, *args, **kwargs)
+        if path.name == output.name and mode == "xb":
+            original_write = file.write
+
+            def write_partial(data):
+                original_write(data[:10])
+                raise OSError("simulated disk full")
+
+            file.write = write_partial
+        return file
+
+    monkeypatch.chdir(checkout)
+    monkeypatch.setattr(Path, "open", open_path)
+    monkeypatch.setattr(sys, "argv", [str(TOOL), "add", "FIXTURE-1", "--base", BASE])
+    with pytest.raises(SystemExit) as error:
+        runpy.run_path(str(TOOL), run_name="__main__")
+    assert error.value.code == 2
+    assert "simulated disk full" in capsys.readouterr().err
+    assert not output.exists()
+    assert (checkout / TABLE).read_bytes() == table
+
+
 def test_add_drops_bindings_only_where_present(checkout):
     (checkout / "a.txt").unlink()
     (checkout / "b.txt").unlink()
@@ -167,6 +197,8 @@ def test_add_drops_bindings_only_where_present(checkout):
     ("import 'old.dart';\n", "import 'new.dart';\n"),
     ("import\n  'old.dart';\n", "import\n  'new.dart';\n"),
     ("library; import 'old.dart';\n", "library; import 'new.dart';\n"),
+    ("@pragma('fixture') import 'old.dart';\n",
+     "@pragma('fixture') import 'new.dart';\n"),
     ("import 'stub.dart'\n    if (dart.library.io) 'old.dart';\n",
      "import 'stub.dart'\n    if (dart.library.io) 'new.dart';\n"),
     ("import 'old.dart';\n", "/*\nimport 'old.dart';\n*/\n"),
