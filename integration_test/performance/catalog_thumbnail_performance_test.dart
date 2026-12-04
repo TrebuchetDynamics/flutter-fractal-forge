@@ -58,35 +58,41 @@ void main() {
     // Freeze identities before waiting for completion. Include partially visible
     // previews, but not off-screen children mounted in the sliver cache extent.
     final viewport = tester.getRect(scrollable);
-    final visibleCatalogIds = <String>[];
+    final visiblePreviews = <String, Finder>{};
     for (final element in catalogModuleCards().evaluate()) {
-      final catalogId = (element.widget.key! as ValueKey<String>)
-          .value
-          .replaceFirst(
-              RegExp(r'^catalog(?:StartHereCard|ModuleCard|GridTile)_'), '');
-      final preview = find.byWidgetPredicate((widget) =>
-          widget.key == Key('catalogRuntimeThumbnail_$catalogId') ||
-          widget.key == Key('catalogCachedThumbnail_$catalogId'));
+      final key = element.widget.key! as ValueKey<String>;
+      final catalogId = key.value.replaceFirst(
+        RegExp(r'^catalog(?:StartHereCard|ModuleCard|GridTile)_'),
+        '',
+      );
+      final card = find.byKey(key);
+      final cachedKey = Key('catalogCachedThumbnail_$catalogId');
+      final runtimeKey = Key('catalogRuntimeThumbnail_$catalogId');
+      // Start here and family cards can share a thumbnail ID.
+      final preview = find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (widget) => widget.key == runtimeKey || widget.key == cachedKey,
+        ),
+      );
       expect(preview, findsOneWidget);
       if (tester.getRect(preview).overlaps(viewport)) {
-        visibleCatalogIds.add(catalogId);
+        visiblePreviews[key.value] =
+            find.descendant(of: card, matching: find.byKey(cachedKey));
       }
     }
-    expect(visibleCatalogIds.length, greaterThanOrEqualTo(2));
+    expect(visiblePreviews.length, greaterThanOrEqualTo(2));
     debugPrint(
       '[catalog-thumbnail-gate] scroll_ms=${scrollTimer.elapsedMilliseconds} '
       'distance_px=${position.pixels - startOffset} target_px=$targetDistance '
-      'visible_cards=${visibleCatalogIds.length}',
+      'visible_cards=${visiblePreviews.length}',
     );
     while (scrollTimer.elapsed < const Duration(seconds: 5)) {
-      final rendered = visibleCatalogIds.where((catalogId) {
-        return find
-            .byKey(Key('catalogCachedThumbnail_$catalogId'))
-            .evaluate()
-            .isNotEmpty;
-      }).length;
+      final rendered = visiblePreviews.values
+          .where((preview) => preview.evaluate().isNotEmpty)
+          .length;
       // Wait for both the snapshotted visible cards and full-grid telemetry.
-      if (rendered == visibleCatalogIds.length &&
+      if (rendered == visiblePreviews.length &&
           CatalogThumbnailTelemetry
                   .instance.snapshot.visibleGridCompletionTime !=
               null) {
@@ -96,11 +102,11 @@ void main() {
     }
     scrollTimer.stop();
 
-    for (final catalogId in visibleCatalogIds) {
+    for (final entry in visiblePreviews.entries) {
       expect(
-        find.byKey(Key('catalogCachedThumbnail_$catalogId')),
+        entry.value,
         findsOneWidget,
-        reason: '$catalogId did not replace its rapid-scroll placeholder',
+        reason: '${entry.key} did not replace its rapid-scroll placeholder',
       );
     }
     final metrics = CatalogThumbnailTelemetry.instance.snapshot;
@@ -109,7 +115,7 @@ void main() {
     expect(metrics.visibleGridCompletionTime, isNotNull);
     expect(scrollTimer.elapsed, lessThan(const Duration(seconds: 5)));
     debugPrint(
-      '[catalog-thumbnail-gate] visible_cards=${visibleCatalogIds.length} '
+      '[catalog-thumbnail-gate] visible_cards=${visiblePreviews.length} '
       'rapid_scroll_ms=${scrollTimer.elapsedMilliseconds} '
       'first_thumbnail_ms=${metrics.timeToFirstThumbnail!.inMilliseconds} '
       'visible_grid_ms=${metrics.visibleGridCompletionTime!.inMilliseconds} '
