@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -277,6 +278,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
+  ModalRoute<dynamic>? _explorationRoute;
+  Duration? _reminderInterval;
+  // Flutter's sampling clock keeps the stopwatch in sync with widget-test timers.
+  late final _explorationTime =
+      GestureBinding.instance.samplingClock.stopwatch();
+  DateTime? _explorationHiddenAt;
+  Duration _nextReminderAt = Duration.zero;
+  Timer? _reminderTimer;
+  int? _shownReminderMinutes;
   ViewerSessionStore? _viewerSessionStore;
   Timer? _viewerSessionSaveTimer;
   ViewerSessionSnapshot? _pendingViewerSession;
@@ -357,6 +367,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _exportSession = _exportSession.withoutAutoExploreResume();
       }
     });
+    _syncExplorationReminder();
     if (visible && _fourierEnabled && _fourierController != null) {
       _startFourierCaptureTimer();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -365,9 +376,68 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
+  void _syncExplorationReminder() {
+    final interval = _reminderInterval;
+    if (interval == null) return;
+    final clock = GestureBinding.instance.samplingClock;
+    if (!_appVisible || _explorationRoute?.isCurrent == false) {
+      _explorationHiddenAt ??= clock.now();
+      _explorationTime.stop();
+      _reminderTimer?.cancel();
+      _shownReminderMinutes = null;
+      return;
+    }
+    if (_explorationTime.isRunning) return;
+    final hiddenAt = _explorationHiddenAt;
+    if (hiddenAt != null &&
+        clock.now().difference(hiddenAt) >= const Duration(minutes: 5)) {
+      _explorationTime.reset();
+      _nextReminderAt = interval;
+    }
+    _explorationHiddenAt = null;
+    _explorationTime.start();
+    _scheduleExplorationReminder(interval);
+  }
+
+  void _scheduleExplorationReminder(Duration interval) {
+    _reminderTimer = Timer(_nextReminderAt - _explorationTime.elapsed, () {
+      if (!_appVisible || _explorationRoute?.isCurrent == false) {
+        // A route can be covered before the dependency change is built.
+        setState(_syncExplorationReminder);
+        return;
+      }
+      // If the callback was delayed, show at most one note, not a backlog.
+      final elapsedMinutes = math.max(
+        _nextReminderAt.inMinutes,
+        _explorationTime.elapsed.inMinutes,
+      );
+      final minutes = elapsedMinutes ~/ interval.inMinutes * interval.inMinutes;
+      setState(() => _shownReminderMinutes = minutes);
+      _nextReminderAt = Duration(minutes: minutes + interval.inMinutes);
+      _scheduleExplorationReminder(interval);
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _explorationRoute = ModalRoute.of(context);
+    final settings = Provider.of<RendererSettingsService?>(context);
+    final interval =
+        !widget.captureMode && settings?.explorationReminderEnabled == true
+            ? Duration(minutes: settings!.explorationReminderMinutes)
+            : null;
+    if (_reminderInterval != interval) {
+      _reminderInterval = interval;
+      _reminderTimer?.cancel();
+      _explorationTime
+        ..stop()
+        ..reset();
+      _explorationHiddenAt = null;
+      _nextReminderAt = interval ?? Duration.zero;
+      _shownReminderMinutes = null;
+    }
+    _syncExplorationReminder();
     _viewerSessionStore ??= context.read<ViewerSessionStore?>();
     _historyProvider ??= context.read<HistoryProvider?>();
     final controller = context.read<FractalController>();
@@ -725,6 +795,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   void dispose() {
+    _reminderTimer?.cancel();
     _renderConfirmTimer?.cancel();
     _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
@@ -1858,6 +1929,44 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         onPressed: onPressed,
       );
 
+  Widget _buildExplorationReminder(AppLocalizations l10n, int minutes) {
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.all(AppSpacing.sm),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      liveRegion: true,
+                      child: Text(l10n.viewerExplorationReminder(minutes)),
+                    ),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    onPressed: () =>
+                        setState(() => _shownReminderMinutes = null),
+                    child: Text(l10n.actionDismiss),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _browserUrlSync?.schedule();
@@ -1875,6 +1984,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
 
     final looper = _looperController;
+    final reminderMinutes = _shownReminderMinutes;
     final handlesBack = _exporting ||
         _showLooperEditor ||
         _showControlsHud ||
@@ -1903,6 +2013,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         child: Scaffold(
           key: const Key('fractalViewerRoot'),
           extendBody: true,
+          bottomNavigationBar: reminderMinutes == null
+              ? null
+              : _buildExplorationReminder(l10n, reminderMinutes),
           body: LayoutBuilder(
             builder: (context, constraints) {
               if (_gaussianWalk &&

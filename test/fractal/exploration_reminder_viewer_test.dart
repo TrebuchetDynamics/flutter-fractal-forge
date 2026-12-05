@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart';
+import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
+import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/viewer_test_app.dart';
+
+void main() {
+  const minute = Duration(minutes: 1);
+  const thirtyMinutes = Duration(minutes: 30);
+  final firstNote = find.text('You have been exploring for 30 minutes.');
+  final secondNote = find.text('You have been exploring for 60 minutes.');
+
+  Future<void> openViewer(WidgetTester tester, {bool enabled = true}) async {
+    SharedPreferences.setMockInitialValues({
+      if (enabled) 'exploration_reminder_enabled': true,
+      'exploration_reminder_minutes': 30,
+    });
+    await tester.pumpWidget(await viewerTestApp(
+      home: const FractalViewerScreen(restoreViewerSession: false),
+    ));
+    // Settle the route at the same clock time used to start counting.
+    await tester.pump();
+  }
+
+  testWidgets('Opt-out never shows a reminder, even after 60 minutes',
+      (tester) async {
+    await openViewer(tester, enabled: false);
+    await tester.pump(thirtyMinutes);
+    expect(firstNote, findsNothing);
+    await tester.pump(thirtyMinutes);
+    expect(find.textContaining('You have been exploring'), findsNothing);
+  });
+
+  testWidgets('Reminder repeats, is announced and dismissible without pausing',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openViewer(tester);
+    await tester.pump(thirtyMinutes - const Duration(seconds: 1));
+    expect(firstNote, findsNothing);
+
+    final play = find.byKey(const ValueKey('viewerPlayButton'));
+    final autoExplore = tester.element(play).read<AutoExploreService>();
+    await tester.tap(play);
+    await tester.pump(const Duration(seconds: 1));
+    expect(firstNote, findsOneWidget);
+    expect(find.bySemanticsLabel('You have been exploring for 30 minutes.'),
+        findsOneWidget);
+    expect(
+      find.ancestor(
+        of: firstNote,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.liveRegion == true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+        tester
+            .widget<FractalRenderer>(find.byType(FractalRenderer))
+            .animationEnabled,
+        isTrue);
+    expect(autoExplore.isExploring, isTrue);
+    expect(autoExplore.isPaused, isFalse);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Dismiss'));
+    await tester.pump();
+    expect(firstNote, findsNothing);
+    expect(autoExplore.isPaused, isFalse);
+
+    // Avoid simulating every auto-explore frame across the next half hour.
+    autoExplore.pause();
+    await tester.pump(thirtyMinutes - const Duration(seconds: 1));
+    expect(secondNote, findsNothing);
+    autoExplore.resume();
+    await tester.pump(const Duration(seconds: 1));
+    expect(secondNote, findsOneWidget);
+    expect(autoExplore.isExploring, isTrue);
+    expect(autoExplore.isPaused, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
+  });
+
+  testWidgets('Five minutes in background reset the viewing countdown',
+      (tester) async {
+    await openViewer(tester);
+    await tester.pump(const Duration(minutes: 29));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(minutes: 5));
+    expect(firstNote, findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(minutes: 29));
+    expect(firstNote, findsNothing);
+    await tester.pump(minute);
+    expect(firstNote, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('A briefly covered route pauses rather than resetting the timer',
+      (tester) async {
+    await openViewer(tester);
+    await tester.pump(const Duration(minutes: 29));
+    final navigator =
+        Navigator.of(tester.element(find.byType(FractalViewerScreen)));
+    navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold()));
+    await tester.pump();
+    await tester.pump(const Duration(minutes: 4));
+    expect(firstNote, findsNothing);
+
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(minute - const Duration(seconds: 1));
+    expect(firstNote, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(firstNote, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
