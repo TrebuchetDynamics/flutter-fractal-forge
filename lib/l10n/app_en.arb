@@ -115,6 +115,7 @@
   "batchExportContactSheet": "Contact sheet",
   "batchExportCancel": "Cancel",
   "actionClose": "Close",
+  "actionDismiss": "Dismiss",
   "actionCancel": "Cancel",
   "actionApply": "Apply",
   "builtInPresets": "Built-in",
@@ -634,6 +635,12 @@
   "autoExploreSubtitle": "Automatically discover interesting areas",
   "autoExplorePausedUserCorrection": "Auto-pilot paused while you adjust the view.",
   "autoExploreZoomOnlyDescription": "Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.",
+  "autoExploreContinueTitle": "Continue to next fractal",
+  "autoExploreContinueSubtitle": "Explore a random fractal after each dive.",
+  "autoExploreTourLength": "Tour length",
+  "autoExploreEndlessTour": "Endless",
+  "autoExploreTourFinished": "Tour finished",
+  "autoExploreContinueTour": "Continue",
   "actionResume": "Resume",
   "tooltipStartExplore": "Start auto-explore",
   "tooltipPauseExplore": "Pause auto-explore",
@@ -970,6 +977,16 @@
   "settingsFormulaLabSubtitle": "Write & preview custom FRM formulas",
   "settingsDebugMode": "Debug mode",
   "settingsDebugModeSubtitle": "Show the Report fractal button in the viewer",
+  "settingsExplorationReminder": "Exploration time reminder",
+  "settingsExplorationReminderInterval": "Reminder interval",
+  "settingsExplorationReminderMinutes": "{minutes} minutes",
+  "@settingsExplorationReminderMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "viewerExplorationReminder": "You have been exploring for {minutes} minutes.",
+  "@viewerExplorationReminder": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
   "settingsAbout": "About",
   "settingsVersion": "Version {version}",
   "@settingsVersion": {

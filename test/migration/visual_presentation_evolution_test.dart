@@ -58,6 +58,96 @@ Map retained(String name) =>
 int indexOf(Map document, String id) => (document['payload']['records'] as List)
     .indexWhere((r) => r['module_id'] == id);
 
+void _expectExactSourceOnlySuccessor(MaintenanceStage policy) {
+  final stage = stageFor(policy.task);
+  final index =
+      _orderedVisualStages.indexWhere((s) => s['task'] == policy.task);
+  final prior = _orderedVisualStages[index - 1];
+  final maps = stage['binding_maps'] as Map;
+  final changed = <String>{};
+  for (final entry in maps.entries) {
+    final before = entry.value['before'] as Map;
+    final after = entry.value['after'] as Map;
+    expect(before, prior['binding_maps'][entry.key]['after']);
+    expect(before.keys.toSet().difference(after.keys.toSet()),
+        policy.removedBindings[entry.key] ?? isEmpty);
+    final added = after.keys.toSet().difference(before.keys.toSet());
+    expect(added, policy.addedPaths[entry.key] ?? isEmpty);
+    changed.addAll(before.keys.cast<String>().where(
+        (path) => after.containsKey(path) && before[path] != after[path]));
+    // A binding addition can also be named in the path allowlist.
+    changed.addAll(added.cast<String>().where(policy.allowedPaths.contains));
+  }
+  expect(changed, policy.allowedPaths.toSet());
+  expect(stage['semantic_deltas'], isEmpty);
+  expect(stage['compiled_artifacts'], isEmpty);
+  expect(evolveVisualDocument('presets', retained('presets'), [stage]),
+      retained('presets'));
+
+  final presets = maps['presets'] as Map;
+  final beforePresets = presets['before'] as Map;
+  final afterPresets = presets['after'] as Map;
+  final unrelated = beforePresets.keys
+      .cast<String>()
+      .where((path) =>
+          afterPresets.containsKey(path) && !policy.allowedPaths.contains(path))
+      .firstOrNull;
+  final unbound = policy.allowedPaths
+      .where((path) =>
+          !beforePresets.containsKey(path) && !afterPresets.containsKey(path))
+      .firstOrNull;
+  for (final mutation in [
+    'semantic',
+    'compiled',
+    if (unrelated != null) 'unrelated',
+    if (unbound != null) 'add-allowed',
+    'remove',
+    'unknown',
+    'gap',
+    'identity',
+  ]) {
+    final bad = copy(stage);
+    final record = bad['binding_maps']['presets'] as Map;
+    switch (mutation) {
+      case 'semantic':
+        bad['semantic_deltas']['presets'] = [];
+      case 'compiled':
+        bad['compiled_artifacts'] = [{}];
+      case 'unrelated':
+        record['after'][unrelated] = 'c' * 64;
+      case 'add-allowed':
+        record['after'][unbound] = 'c' * 64;
+      case 'remove':
+        (record['after'] as Map).remove(afterPresets.keys.first);
+      case 'unknown':
+        bad['task'] = 'SHADER-CACHE-RECOVERY-02';
+      case 'gap':
+        record['before'][beforePresets.keys.first] = 'c' * 64;
+    }
+    seal(bad);
+    if (mutation == 'identity') bad['candidate_identity'] = 'c' * 64;
+    expect(() {
+      for (final name in (stage['binding_maps'] as Map).keys.cast<String>()) {
+        validateVisualSourceChain(
+            name,
+            stage['binding_maps'][name]['before'] as Map,
+            stage['binding_maps'][name]['after'] as Map,
+            [bad]);
+      }
+    }, throwsStateError, reason: mutation);
+  }
+  final changedMap = maps.entries.firstWhere((entry) =>
+      visualHash(entry.value['before']) != visualHash(entry.value['after']));
+  final stale = changedMap.value['before'] as Map;
+  expect(
+      () => validateVisualSourceChain(
+          changedMap.key as String, stale, stale, [stage]),
+      throwsA(isA<StateError>().having((e) => e.message, 'message',
+          'Visual presentation: stale candidate bindings ${changedMap.key}')));
+}
+
+const _performanceStageTask = 'MIGRATION-TEST-PERFORMANCE-359';
+
 void main() {
   test('active visual candidate order preserves all frozen stages', () {
     // Future stages can append without editing the frozen order through #251.
@@ -152,6 +242,22 @@ void main() {
     ];
     final tasks = _orderedVisualStages.map((s) => s['task']);
     expect(tasks.take(frozenOrder.length), frozenOrder);
+
+    expect(readVisualStages(), same(_visualStages));
+    expect(orderedVisualStages(_visualStages), same(_orderedVisualStages));
+    expect(() => _visualStages.clear(), throwsUnsupportedError);
+    expect(() => _orderedVisualStages.clear(), throwsUnsupportedError);
+    final stage = _orderedVisualStages.first;
+    expect(() => stage['task'] = 'changed', throwsUnsupportedError);
+    expect(() => stage['compiled_artifacts'].add({}), throwsUnsupportedError);
+    expect(
+        () => stage['binding_maps']['modules']['before']['pubspec.yaml'] =
+            'a' * 64,
+        throwsUnsupportedError);
+
+    // Keep the migration test inventory unchanged when binding this refactor.
+    _expectExactSourceOnlySuccessor(maintenanceStages
+        .singleWhere((policy) => policy.task == _performanceStageTask));
   });
 
   test('one maintenance record authorizes exactly its synthetic successor', () {
@@ -207,98 +313,9 @@ void main() {
   });
 
   for (final policy in maintenanceStages.where((s) => !s.archived)) {
-    test('${policy.task} is an exact source-only successor', () {
-      final stage = stageFor(policy.task);
-      final index =
-          _orderedVisualStages.indexWhere((s) => s['task'] == policy.task);
-      final prior = _orderedVisualStages[index - 1];
-      final maps = stage['binding_maps'] as Map;
-      final changed = <String>{};
-      for (final entry in maps.entries) {
-        final before = entry.value['before'] as Map;
-        final after = entry.value['after'] as Map;
-        expect(before, prior['binding_maps'][entry.key]['after']);
-        expect(before.keys.toSet().difference(after.keys.toSet()),
-            policy.removedBindings[entry.key] ?? isEmpty);
-        final added = after.keys.toSet().difference(before.keys.toSet());
-        expect(added, policy.addedPaths[entry.key] ?? isEmpty);
-        changed.addAll(before.keys.cast<String>().where(
-            (path) => after.containsKey(path) && before[path] != after[path]));
-        // A binding addition can also be named in the path allowlist.
-        changed
-            .addAll(added.cast<String>().where(policy.allowedPaths.contains));
-      }
-      expect(changed, policy.allowedPaths.toSet());
-      expect(stage['semantic_deltas'], isEmpty);
-      expect(stage['compiled_artifacts'], isEmpty);
-      expect(evolveVisualDocument('presets', retained('presets'), [stage]),
-          retained('presets'));
-
-      final presets = maps['presets'] as Map;
-      final beforePresets = presets['before'] as Map;
-      final afterPresets = presets['after'] as Map;
-      final unrelated = beforePresets.keys
-          .cast<String>()
-          .where((path) =>
-              afterPresets.containsKey(path) &&
-              !policy.allowedPaths.contains(path))
-          .firstOrNull;
-      final unbound = policy.allowedPaths
-          .where((path) =>
-              !beforePresets.containsKey(path) &&
-              !afterPresets.containsKey(path))
-          .firstOrNull;
-      for (final mutation in [
-        'semantic',
-        'compiled',
-        if (unrelated != null) 'unrelated',
-        if (unbound != null) 'add-allowed',
-        'remove',
-        'unknown',
-        'gap',
-        'identity',
-      ]) {
-        final bad = copy(stage);
-        final record = bad['binding_maps']['presets'] as Map;
-        switch (mutation) {
-          case 'semantic':
-            bad['semantic_deltas']['presets'] = [];
-          case 'compiled':
-            bad['compiled_artifacts'] = [{}];
-          case 'unrelated':
-            record['after'][unrelated] = 'c' * 64;
-          case 'add-allowed':
-            record['after'][unbound] = 'c' * 64;
-          case 'remove':
-            (record['after'] as Map).remove(afterPresets.keys.first);
-          case 'unknown':
-            bad['task'] = 'SHADER-CACHE-RECOVERY-02';
-          case 'gap':
-            record['before'][beforePresets.keys.first] = 'c' * 64;
-        }
-        seal(bad);
-        if (mutation == 'identity') bad['candidate_identity'] = 'c' * 64;
-        expect(() {
-          for (final name
-              in (stage['binding_maps'] as Map).keys.cast<String>()) {
-            validateVisualSourceChain(
-                name,
-                stage['binding_maps'][name]['before'] as Map,
-                stage['binding_maps'][name]['after'] as Map,
-                [bad]);
-          }
-        }, throwsStateError, reason: mutation);
-      }
-      final changedMap = maps.entries.firstWhere((entry) =>
-          visualHash(entry.value['before']) !=
-          visualHash(entry.value['after']));
-      final stale = changedMap.value['before'] as Map;
-      expect(
-          () => validateVisualSourceChain(
-              changedMap.key as String, stale, stale, [stage]),
-          throwsA(isA<StateError>().having((e) => e.message, 'message',
-              'Visual presentation: stale candidate bindings ${changedMap.key}')));
-    });
+    if (policy.task == _performanceStageTask) continue;
+    test('${policy.task} is an exact source-only successor',
+        () => _expectExactSourceOnlySuccessor(policy));
   }
 
   test('Ulam Spiral is the catalog-only successor to Langton Ant playback', () {
@@ -989,7 +1006,7 @@ void main() {
     for (final name in (defaults['binding_maps'] as Map).keys) {
       final after = proof['binding_maps'][name]['after'] as Map;
       defaults['binding_maps'][name] = {
-        'before': copy(after),
+        'before': Map.fromEntries(after.entries.toList().reversed),
         'after': copy(after),
       };
     }
@@ -997,17 +1014,26 @@ void main() {
         'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart';
     defaults['binding_maps']['parameters']['after'][path] = 'b' * 64;
     seal(defaults);
-    expect(orderedVisualStages([defaults, proof]), [proof, defaults]);
+    final input = [defaults, proof];
+    expect(orderedVisualStages(input), [proof, defaults]);
 
     // Presets order proof -> defaults, but parameters order defaults -> proof.
     // Each map alone looked valid; there is no adjacent complete bundle.
-    final crossed = copy(defaults);
+    final crossed = defaults;
     final parameters = crossed['binding_maps']['parameters'] as Map;
     final original = parameters['before'][path];
     parameters['before'][path] = parameters['after'][path];
     parameters['after'][path] = original;
+    expect(
+        () => validateVisualStage(crossed),
+        throwsA(isA<StateError>().having((e) => e.message, 'message',
+            'Visual presentation: candidate identity')));
     seal(crossed);
     validateVisualStage(crossed);
+    expect(
+        () => orderedVisualStages(input),
+        throwsA(isA<StateError>().having((e) => e.message, 'message',
+            'Visual presentation: broken/ambiguous candidate bundle root')));
     for (final name in ['presets', 'parameters']) {
       final initial = name == 'parameters'
           ? crossed['binding_maps'][name]['before'] as Map

@@ -39,10 +39,24 @@ enum ViewerTool {
 class RendererSettingsService extends ChangeNotifier {
   static const String _keyBackendMode = 'renderer_backend_mode';
   static const String _keyDebugMode = 'debug_mode_enabled';
+  static const _keyExplorationReminder = 'exploration_reminder_enabled';
+  static const _keyExplorationReminderMinutes = 'exploration_reminder_minutes';
+
+  /// Available exploration reminder intervals, in minutes.
+  static const explorationReminderIntervals = [30, 45, 60];
 
   static const _keyDragSensitivity = 'drag_sensitivity';
   static const _keyDoubleTapZoom = 'double_tap_zoom_enabled';
   static const _keyViewerToolOrder = 'viewer_tool_order';
+  static const _keyAutoExploreContinue = 'auto_explore_continue_to_next';
+  static const _keyAutoExploreTourLength = 'auto_explore_tour_length';
+
+  /// The choice for continuous exploration without a tour stop.
+  static const endlessAutoExploreTour = 0;
+
+  /// Available lengths for continuous auto-explore, in fractals.
+  static const autoExploreTourLengths = [5, 10, 20, endlessAutoExploreTour];
+
   static const _keyHiddenViewerTools = 'viewer_hidden_tools';
 
   static const defaultDragSensitivity = 1.0;
@@ -61,8 +75,12 @@ class RendererSettingsService extends ChangeNotifier {
 
   RendererBackendMode _backendMode;
   bool _debugModeEnabled;
+  bool _explorationReminderEnabled;
+  int _explorationReminderMinutes;
   double _dragSensitivity;
   bool _doubleTapZoomEnabled;
+  bool _autoExploreContinueToNext;
+  int _autoExploreTourLength;
   List<ViewerTool> _viewerToolOrder;
   Set<ViewerTool> _hiddenViewerTools;
   bool _disposed = false;
@@ -74,10 +92,18 @@ class RendererSettingsService extends ChangeNotifier {
   RendererSettingsService(this._prefs)
       : _backendMode = _decode(_prefs.get(_keyBackendMode)),
         _debugModeEnabled = _prefs.getBool(_keyDebugMode) ?? false,
+        _explorationReminderEnabled =
+            _prefs.get(_keyExplorationReminder) == true,
+        _explorationReminderMinutes = _decodeExplorationReminderMinutes(
+            _prefs.get(_keyExplorationReminderMinutes)),
         _dragSensitivity = _validSensitivity(_prefs.get(_keyDragSensitivity))
             ? _prefs.get(_keyDragSensitivity) as double
             : defaultDragSensitivity,
         _doubleTapZoomEnabled = _prefs.get(_keyDoubleTapZoom) != false,
+        _autoExploreContinueToNext =
+            _prefs.get(_keyAutoExploreContinue) == true,
+        _autoExploreTourLength =
+            _decodeAutoExploreTourLength(_prefs.get(_keyAutoExploreTourLength)),
         _viewerToolOrder = _decodeOrder(_prefs.get(_keyViewerToolOrder)),
         _hiddenViewerTools = Set.unmodifiable(
             _decodeRailTools(_prefs.get(_keyHiddenViewerTools)) ?? const []);
@@ -97,6 +123,32 @@ class RendererSettingsService extends ChangeNotifier {
     await _prefs.setBool(_keyDebugMode, enabled);
     _notifyIfAlive();
   }
+
+  /// Whether to show periodic notes during an exploration session.
+  bool get explorationReminderEnabled => _explorationReminderEnabled;
+
+  /// The chosen interval, in minutes, even when reminders are off.
+  int get explorationReminderMinutes => _explorationReminderMinutes;
+
+  /// Persists whether exploration reminders are enabled.
+  Future<void> setExplorationReminderEnabled(bool enabled) async {
+    if (_explorationReminderEnabled == enabled) return;
+    _explorationReminderEnabled = enabled;
+    await _prefs.setBool(_keyExplorationReminder, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Persists an interval from [explorationReminderIntervals].
+  Future<void> setExplorationReminderMinutes(int minutes) async {
+    if (!explorationReminderIntervals.contains(minutes) ||
+        _explorationReminderMinutes == minutes) return;
+    _explorationReminderMinutes = minutes;
+    await _prefs.setInt(_keyExplorationReminderMinutes, minutes);
+    _notifyIfAlive();
+  }
+
+  static int _decodeExplorationReminderMinutes(Object? raw) =>
+      raw is int && explorationReminderIntervals.contains(raw) ? raw : 45;
 
   Future<void> setBackendMode(RendererBackendMode mode) async {
     if (_backendMode == mode) return;
@@ -125,6 +177,32 @@ class RendererSettingsService extends ChangeNotifier {
     await _prefs.setBool(_keyDoubleTapZoom, enabled);
     _notifyIfAlive();
   }
+
+  /// Whether auto-explore should pick another fractal after a dive.
+  bool get autoExploreContinueToNext => _autoExploreContinueToNext;
+
+  /// Saves the user's opt-in to continuous auto-explore.
+  Future<void> setAutoExploreContinueToNext(bool enabled) async {
+    if (_autoExploreContinueToNext == enabled) return;
+    _autoExploreContinueToNext = enabled;
+    await _prefs.setBool(_keyAutoExploreContinue, enabled);
+    _notifyIfAlive();
+  }
+
+  /// The saved tour length, even when continuous auto-explore is off.
+  int get autoExploreTourLength => _autoExploreTourLength;
+
+  /// Saves a length from [autoExploreTourLengths].
+  Future<void> setAutoExploreTourLength(int length) async {
+    if (!autoExploreTourLengths.contains(length) ||
+        _autoExploreTourLength == length) return;
+    _autoExploreTourLength = length;
+    await _prefs.setInt(_keyAutoExploreTourLength, length);
+    _notifyIfAlive();
+  }
+
+  static int _decodeAutoExploreTourLength(Object? raw) =>
+      raw is int && autoExploreTourLengths.contains(raw) ? raw : 10;
 
   Future<void> setViewerToolOrder(List<ViewerTool> order) async {
     if (!_validOrder(order) || listEquals(_viewerToolOrder, order)) return;

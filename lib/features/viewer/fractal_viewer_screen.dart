@@ -1,3 +1,4 @@
+// Third-party: schull-addiction-by-design, see THIRD_PARTY_NOTICES.md.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -5,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +18,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector2;
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
+import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -240,6 +243,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   bool _fullscreenUnobtrusive = false;
   bool _showControlsHud = false;
   bool _showLooperEditor = false;
+  static const _chromeIdleDelay = Duration(seconds: 4);
+  // Non-null while auto-hide is armed, even after the timer fires.
+  Timer? _chromeIdleTimer;
+  bool _chromeHidden = false;
   bool _gaussianWalk = false;
   final TextOverlayController _textOverlay = TextOverlayController();
   bool _fourierEnabled = false;
@@ -270,6 +277,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Auto-explore service
   @override
   AutoExploreService? _autoExploreService;
+  int _tourFractalsVisited = 1;
+  bool _tourFinished = false;
+  late final _autoExploreFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 400),
+  );
   @override
   LooperController? _looperController;
   bool _looperWasPlaying = false;
@@ -277,6 +290,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
+  ModalRoute<dynamic>? _explorationRoute;
+  Duration? _reminderInterval;
+  // Flutter's sampling clock keeps the stopwatch in sync with widget-test timers.
+  late final _explorationTime =
+      GestureBinding.instance.samplingClock.stopwatch();
+  DateTime? _explorationHiddenAt;
+  Duration _nextReminderAt = Duration.zero;
+  Timer? _reminderTimer;
+  int? _shownReminderMinutes;
   ViewerSessionStore? _viewerSessionStore;
   Timer? _viewerSessionSaveTimer;
   ViewerSessionSnapshot? _pendingViewerSession;
@@ -325,6 +347,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _appVisible = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addEarlyKeyEventHandler(_onChromeKeyEvent);
     if (widget.captureMode) {
       // Open chrome-free: hide chips/banners/FAB column for clean stills.
       _fullscreenUnobtrusive = true;
@@ -357,6 +380,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _exportSession = _exportSession.withoutAutoExploreResume();
       }
     });
+    _syncExplorationReminder();
     if (visible && _fourierEnabled && _fourierController != null) {
       _startFourierCaptureTimer();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -365,9 +389,69 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
+  void _syncExplorationReminder() {
+    final interval = _reminderInterval;
+    if (interval == null) return;
+    final clock = GestureBinding.instance.samplingClock;
+    if (!_appVisible || _explorationRoute?.isCurrent == false) {
+      _explorationHiddenAt ??= clock.now();
+      _explorationTime.stop();
+      _reminderTimer?.cancel();
+      _shownReminderMinutes = null;
+      return;
+    }
+    if (_explorationTime.isRunning) return;
+    final hiddenAt = _explorationHiddenAt;
+    // Use wall time for the break so it includes time spent with the device asleep.
+    if (hiddenAt != null &&
+        clock.now().difference(hiddenAt) >= const Duration(minutes: 5)) {
+      _explorationTime.reset();
+      _nextReminderAt = interval;
+    }
+    _explorationHiddenAt = null;
+    _explorationTime.start();
+    _scheduleExplorationReminder(interval);
+  }
+
+  void _scheduleExplorationReminder(Duration interval) {
+    _reminderTimer = Timer(_nextReminderAt - _explorationTime.elapsed, () {
+      if (!_appVisible || _explorationRoute?.isCurrent == false) {
+        // A route can be covered before the dependency change is built.
+        setState(_syncExplorationReminder);
+        return;
+      }
+      // If the callback was delayed, show at most one note, not a backlog.
+      final elapsedMinutes = math.max(
+        _nextReminderAt.inMinutes,
+        _explorationTime.elapsed.inMinutes,
+      );
+      final minutes = elapsedMinutes ~/ interval.inMinutes * interval.inMinutes;
+      setState(() => _shownReminderMinutes = minutes);
+      _nextReminderAt = Duration(minutes: minutes + interval.inMinutes);
+      _scheduleExplorationReminder(interval);
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _explorationRoute = ModalRoute.of(context);
+    final settings = Provider.of<RendererSettingsService?>(context);
+    final interval =
+        !widget.captureMode && settings?.explorationReminderEnabled == true
+            ? Duration(minutes: settings!.explorationReminderMinutes)
+            : null;
+    if (_reminderInterval != interval) {
+      _reminderInterval = interval;
+      _reminderTimer?.cancel();
+      _explorationTime
+        ..stop()
+        ..reset();
+      _explorationHiddenAt = null;
+      _nextReminderAt = interval ?? Duration.zero;
+      _shownReminderMinutes = null;
+    }
+    _syncExplorationReminder();
     _viewerSessionStore ??= context.read<ViewerSessionStore?>();
     _historyProvider ??= context.read<HistoryProvider?>();
     final controller = context.read<FractalController>();
@@ -414,10 +498,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _detectEmulatorProfile();
 
       // Initialize auto-explore service
+      _tourFractalsVisited = 1;
+      _tourFinished = false;
       _autoExploreService?.dispose();
       _autoExploreService = AutoExploreService(
         controller: controller,
         frameSampler: _sampleAutoExploreFrame,
+        onDiveComplete: _onAutoExploreDiveComplete,
       )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
@@ -435,6 +522,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _flushViewerSession();
       }
     }
+    final continuous = settings?.autoExploreContinueToNext ?? false;
+    _autoExploreService?.diveReportingEnabled = continuous;
+    if (!continuous) {
+      _tourFractalsVisited = 1;
+      _tourFinished = false;
+    }
   }
 
   @override
@@ -451,7 +544,84 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   }
 
   // The running indicator and the chrome need to lay out together.
-  void _onAutoExploreChanged() => setState(() {});
+  void _onAutoExploreChanged() {
+    final service = _autoExploreService!;
+    setState(() {
+      if (!service.isExploring ||
+          service.isPaused ||
+          service.pausedByUserCorrection) {
+        // A restart (including after a gesture yield) begins on this fractal.
+        _tourFractalsVisited = 1;
+      } else {
+        _tourFinished = false;
+      }
+    });
+  }
+
+  void _syncChromeIdle() {
+    final explore = _autoExploreService;
+    final continuous =
+        context.watch<RendererSettingsService?>()?.autoExploreContinueToNext ??
+            false;
+    final canAutoHide = continuous &&
+        explore != null &&
+        explore.isExploring &&
+        !explore.isPaused &&
+        !explore.pausedByUserCorrection &&
+        _appVisible &&
+        !widget.captureMode &&
+        !_showControlsHud &&
+        !_showLooperEditor &&
+        !isNavigationBlocked &&
+        !MediaQuery.accessibleNavigationOf(context) &&
+        ModalRoute.isCurrentOf(context) != false;
+    if (canAutoHide) {
+      _chromeIdleTimer ??= Timer(_chromeIdleDelay, _hideChrome);
+    } else {
+      _chromeIdleTimer?.cancel();
+      _chromeIdleTimer = null;
+      _chromeHidden = false;
+    }
+  }
+
+  void _hideChrome() => setState(() => _chromeHidden = true);
+
+  void _onChromeInput(PointerEvent _) => _revealChrome();
+
+  void _revealChrome() {
+    final timer = _chromeIdleTimer;
+    if (timer == null) return;
+    timer.cancel();
+    _chromeIdleTimer = Timer(_chromeIdleDelay, _hideChrome);
+    if (_chromeHidden) setState(() => _chromeHidden = false);
+  }
+
+  KeyEventResult _onChromeKeyEvent(KeyEvent event) {
+    // Observe even keys consumed by a focused toolbar button or shortcut.
+    if (_keyboardFocusNode.hasFocus) _revealChrome();
+    return KeyEventResult.ignored;
+  }
+
+  Future<void>? _onAutoExploreDiveComplete(bool Function() isCurrent) {
+    final categories = _randomCategoryFilter;
+    final settings = context.read<RendererSettingsService?>();
+    bool canContinue() =>
+        mounted &&
+        isCurrent() &&
+        !isNavigationBlocked &&
+        categories == _randomCategoryFilter &&
+        settings?.autoExploreContinueToNext == true;
+
+    if (!canContinue() || !_autoExploreFade.isDismissed) return null;
+    final length = settings!.autoExploreTourLength;
+    if (length != RendererSettingsService.endlessAutoExploreTour &&
+        _tourFractalsVisited >= length) {
+      _tourFinished = true;
+      _autoExploreService!.stop();
+      return null;
+    }
+    return _jumpToRandomFractal(context, canContinue: canContinue);
+  }
 
   void _onLooperChanged() {
     if (!mounted) return;
@@ -549,7 +719,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (!exportOwnsController) _recordHistory(context);
     if (controller.module.id == 'number_wall' ||
         controller.module.id == 'langton_ant') {
-      _autoExploreService?.stop();
+      // A continuous run can visit these entries without enabling ordinary
+      // Play, the looper, or unsupported effects on them.
+      if (_autoExploreService?.isExploring != true ||
+          context.read<RendererSettingsService?>()?.autoExploreContinueToNext !=
+              true) {
+        _autoExploreService?.stop();
+      }
       _looperController?.stop();
       if (_fourierEnabled) _disableFourier();
     }
@@ -725,6 +901,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_onChromeKeyEvent);
+    _chromeIdleTimer?.cancel();
+    _chromeIdleTimer = null;
+    _reminderTimer?.cancel();
     _renderConfirmTimer?.cancel();
     _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
@@ -747,6 +927,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
     _lastGpuSnapshot?.dispose();
     _fabController.dispose();
+    _autoExploreFade.dispose();
     _debugRunner?.dispose();
     _autoExploreService?.dispose();
     // Detach before disposing: LooperController.stop() notifies, and a
@@ -1837,9 +2018,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _ensureCompareController(BuildContext context) =>
       _viewerEnsureCompareController(this, context);
 
-  void _jumpToRandomFractal(BuildContext context) =>
+  Future<void>? _jumpToRandomFractal(BuildContext context,
+          {bool Function()? canContinue}) =>
       _viewerJumpToRandomFractal(this, context,
-          allowedCategories: _randomCategoryFilter);
+          allowedCategories: _randomCategoryFilter, canContinue: canContinue);
 
   void _onRandomFractalFab(BuildContext context) =>
       _viewerOnRandomFractalFab(this, context);
@@ -1858,6 +2040,69 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         onPressed: onPressed,
       );
 
+  Widget _buildViewerNote(
+    String message,
+    String action,
+    VoidCallback? onPressed,
+  ) {
+    final media = MediaQuery.of(context);
+    return SafeArea(
+      top: false,
+      minimum: EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        math.max(AppSpacing.sm, media.systemGestureInsets.bottom),
+      ),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 440,
+            // Keep the note from taking over short views at large text scales.
+            maxHeight: math.max(48.0, media.size.height / 3),
+          ),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Flex(
+                  direction: constraints.maxWidth < media.textScaler.scale(170)
+                      ? Axis.vertical
+                      : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Semantics(
+                        container: true,
+                        liveRegion: true,
+                        label: message,
+                        child: SingleChildScrollView(
+                          child: ExcludeSemantics(child: Text(message)),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: onPressed,
+                      child: Text(action),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _browserUrlSync?.schedule();
@@ -1875,11 +2120,30 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
 
     final looper = _looperController;
+    final reminderMinutes = _shownReminderMinutes;
+    final systemPadding = MediaQuery.paddingOf(context);
     final handlesBack = _exporting ||
         _showLooperEditor ||
         _showControlsHud ||
         (_fullscreenUnobtrusive && !widget.captureMode);
-    return PopScope(
+    _syncChromeIdle();
+    final chromeOpacity = _chromeHidden ? 0.0 : 1.0;
+    final reducedMotion =
+        context.watch<AccessibilityService?>()?.reducedMotionEnabled == true ||
+            MediaQuery.disableAnimationsOf(context);
+    Widget chrome(Widget child) {
+      const key = Key('viewerAmbientChrome');
+      return reducedMotion
+          ? Opacity(key: key, opacity: chromeOpacity, child: child)
+          : AnimatedOpacity(
+              key: key,
+              opacity: chromeOpacity,
+              duration: const Duration(milliseconds: 150),
+              child: child,
+            );
+    }
+
+    final viewer = PopScope(
       canPop: !handlesBack,
       onPopInvokedWithResult: (didPop, result) => _handleViewerBack(didPop),
       child: Focus(
@@ -1903,6 +2167,19 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         child: Scaffold(
           key: const Key('fractalViewerRoot'),
           extendBody: true,
+          bottomNavigationBar: _tourFinished
+              ? _buildViewerNote(
+                  l10n.autoExploreTourFinished,
+                  l10n.autoExploreContinueTour,
+                  isNavigationBlocked ? null : _autoExploreService!.start,
+                )
+              : reminderMinutes == null
+                  ? null
+                  : _buildViewerNote(
+                      l10n.viewerExplorationReminder(reminderMinutes),
+                      l10n.actionDismiss,
+                      () => setState(() => _shownReminderMinutes = null),
+                    ),
           body: LayoutBuilder(
             builder: (context, constraints) {
               if (_gaussianWalk &&
@@ -1930,6 +2207,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               final landscape = constraints.maxWidth > constraints.maxHeight;
               final media = MediaQuery.of(context);
               final sideRail = isShortLandscape(media.size);
+              // extendBody includes the reminder in padding.bottom for chrome
+              // placement. Only the actual system inset needs an opaque surface.
+              final systemBottomInset = math.max(
+                math.max(systemPadding.bottom, media.viewPadding.bottom),
+                media.systemGestureInsets.bottom,
+              );
+              final looperBottom =
+                  reminderMinutes == null ? 0.0 : media.padding.bottom;
               final safeInsets = EdgeInsets.fromLTRB(
                 math.max(math.max(media.padding.left, media.viewPadding.left),
                     media.systemGestureInsets.left),
@@ -1937,9 +2222,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     media.systemGestureInsets.top),
                 math.max(math.max(media.padding.right, media.viewPadding.right),
                     media.systemGestureInsets.right),
-                math.max(
-                    math.max(media.padding.bottom, media.viewPadding.bottom),
-                    media.systemGestureInsets.bottom),
+                math.max(media.padding.bottom, systemBottomInset),
               );
               final topInset = safeInsets.top;
               final compactHeader = constraints.maxHeight < 320;
@@ -2093,7 +2376,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 onBack: _exporting ? null : () => Navigator.of(context).pop(),
                 favoriteCatalogId: widget.captureMode
                     ? null
-                    : widget.catalogFamily.catalogIdFor(activeController.module),
+                    : widget.catalogFamily
+                        .catalogIdFor(activeController.module),
                 canFavorite: !_exporting,
                 extra: controller.module.id == 'gaussian_prime_lattice'
                     ? FilledButton(
@@ -2393,6 +2677,16 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                     ),
 
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: FadeTransition(
+                        key: const Key('autoExploreFade'),
+                        opacity: _autoExploreFade,
+                        child: const ColoredBox(color: Colors.black),
+                      ),
+                    ),
+                  ),
+
                   if (_activeQuoteText != null)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -2418,14 +2712,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     ),
 
                   if (_fullscreenUnobtrusive && !widget.captureMode)
-                    overlaySlots.bottomTrailing(_buildTopFab(
+                    overlaySlots.bottomTrailing(chrome(_buildTopFab(
                       icon: Icons.fullscreen_exit_rounded,
                       tooltip: l10n.tooltipExitFullscreen,
                       onPressed: _toggleFullscreenUnobtrusive,
-                    )),
+                    ))),
 
                   if (viewerChrome.header == ViewerChromeSlot.fixed)
-                    overlaySlots.topFullWidth(chromeHeader),
+                    overlaySlots.topFullWidth(chrome(chromeHeader)),
 
                   if (_showCoreViewerChrome &&
                       activeController.module.shaderAsset.isNotEmpty &&
@@ -2433,7 +2727,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     overlaySlots.topTrailing(
                       // Reserve the tools region too: a button can be inside
                       // the viewport but covered by the bottom toolbar.
-                      ConstrainedBox(
+                      chrome(ConstrainedBox(
                         constraints: BoxConstraints(
                           maxHeight: math.max(0, bannerBottom - overlayTop),
                         ),
@@ -2455,7 +2749,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             onReport: () => _shareGpuDebugReport(context),
                           ),
                         ),
-                      ),
+                      )),
                       maxWidth: math.min(
                           math.max(
                               0,
@@ -2475,7 +2769,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       maxWidth: null,
                       // A real button: keyboard focus, a 48 px hit area and
                       // the localized caption as its accessible name.
-                      FilledButton.icon(
+                      chrome(FilledButton.icon(
                         key: const ValueKey('viewerDeepZoomCpuButton'),
                         style: FilledButton.styleFrom(
                           backgroundColor:
@@ -2502,7 +2796,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         icon: const Icon(Icons.precision_manufacturing_rounded,
                             size: 16),
                         label: Text(l10n.deepZoomCpuFallback),
-                      ),
+                      )),
                     ),
 
                   Positioned.fill(
@@ -2515,7 +2809,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       !viewerChrome.hudVisible &&
                       !viewerChrome.toolsScrolled)
                     overlaySlots.bottomLeading(
-                      explorePill,
+                      chrome(explorePill),
                       toolsClearance: toolsClearance,
                       trailingButtonWidth:
                           _fullscreenUnobtrusive ? hudMetrics.touchTarget : 0,
@@ -2553,12 +2847,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           ),
                         ),
                       ),
-                    if (safeInsets.bottom > 0)
+                    if (systemBottomInset > 0)
                       Positioned(
                         bottom: 0,
                         left: 0,
                         right: 0,
-                        height: safeInsets.bottom,
+                        height: systemBottomInset,
                         child: IgnorePointer(
                           child: ColoredBox(
                             key: const Key('viewerNavigationBarSurface'),
@@ -2577,7 +2871,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: safeInsets.bottom,
-                      child: Column(children: [
+                      child: chrome(Column(children: [
                         Expanded(
                           child: SingleChildScrollView(
                             child: Column(children: [
@@ -2604,7 +2898,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         ),
                         if (explorePill != null)
                           overlaySlots.leadingStatus(explorePill),
-                      ]),
+                      ])),
                     ),
                   if (viewerChrome.tools == ViewerChromeSlot.fixed)
                     Positioned(
@@ -2612,7 +2906,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: railStatusClearance,
-                      child: viewerControls!,
+                      child: chrome(viewerControls!),
                     ),
 
                   // Controls HUD overlay (replaces bottom sheet modal)
@@ -2659,19 +2953,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     Positioned(
                       left: safeInsets.left,
                       right: safeInsets.right,
-                      bottom: 0,
+                      // With extendBody, Scaffold reports the reminder's
+                      // height as bottom padding. Keep sheet actions above it.
+                      bottom: looperBottom,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           // On short phones, reserve room for a body action
                           // below the fixed header, but keep at least half the
                           // canvas exposed once half-height fits that budget.
-                          maxHeight: landscape
-                              ? constraints.maxHeight * 0.85
-                              : math.min(432.0, media.textScaler.scale(144))
-                                  .clamp(
-                                    constraints.maxHeight * 0.5,
-                                    constraints.maxHeight * 0.75,
-                                  ),
+                          maxHeight: math.min(
+                            math.max(0, constraints.maxHeight - looperBottom),
+                            landscape
+                                ? constraints.maxHeight * 0.85
+                                : math
+                                    .min(432.0, media.textScaler.scale(144))
+                                    .clamp(
+                                      constraints.maxHeight * 0.5,
+                                      constraints.maxHeight * 0.75,
+                                    ),
+                          ),
                         ),
                         child: FocusScope(
                           node: _looperFocus,
@@ -2702,6 +3002,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             },
           ),
         ),
+      ),
+    );
+    return Listener(
+      onPointerDown: _onChromeInput,
+      onPointerUp: _onChromeInput,
+      onPointerHover: _onChromeInput,
+      onPointerMove: _onChromeInput,
+      onPointerSignal: _onChromeInput,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          viewer,
+          // Hit testing is fixed on pointer down, so the whole revealing tap
+          // stays off the canvas and buttons, even after the shield is gone.
+          if (_chromeHidden)
+            const Positioned.fill(
+              child: AbsorbPointer(child: SizedBox.expand()),
+            ),
+        ],
       ),
     );
   }

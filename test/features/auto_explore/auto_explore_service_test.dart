@@ -617,6 +617,123 @@ void main() {
     });
   });
 
+  group('dive completion', () {
+    const shortLegs =
+        AutoExploreConfig(travelDuration: Duration(milliseconds: 1));
+
+    Future<void> finishLeg(WidgetTester tester) async {
+      await tester.pump(const Duration(milliseconds: 1)); // Start the leg.
+      // Zoom legs use monotonic wall time; the fallback uses a fake timer.
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 10),
+          ));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    testWidgets('completes repeated legs without notifying when opted out',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(1);
+      final initialModule = controller.module;
+      var completions = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        config: shortLegs,
+        onDiveComplete: (_) => completions++,
+      )..diveReportingEnabled = false;
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+
+      for (var dive = 0; dive < 3; dive++) {
+        await finishLeg(tester);
+        expect(controller.view.zoom, 120);
+        await finishLeg(tester);
+        expect(controller.view.zoom, AutoExploreConfig.defaultMinZoom);
+        expect(controller.module, same(initialModule));
+        expect(completions, 0);
+      }
+      service.stop();
+    });
+
+    testWidgets('reports each in/out pair without selecting a module',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(1);
+      final initialModule = controller.module;
+      final completions = <double>[];
+      final service = AutoExploreService(
+        controller: controller,
+        config: shortLegs,
+        onDiveComplete: (_) => completions.add(controller.view.zoom),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+
+      for (var dive = 0; dive < 3; dive++) {
+        await finishLeg(tester);
+        expect(completions, hasLength(dive));
+        await finishLeg(tester);
+        expect(completions, hasLength(dive + 1));
+      }
+      expect(completions, everyElement(AutoExploreConfig.defaultMinZoom));
+      expect(controller.module, same(initialModule));
+      service.stop();
+    });
+
+    for (final (name, interrupt)
+        in <(String, void Function(AutoExploreService))>[
+      ('pause', (service) => service.pause()),
+      ('stop', (service) => service.stop()),
+      ('gesture', (service) => service.onUserInteractionStart()),
+    ]) {
+      testWidgets('$name invalidates a partial dive and its fallback',
+          (tester) async {
+        final controller = FractalController(ModuleRegistry())..updateZoom(1);
+        var completions = 0;
+        final service = AutoExploreService(
+          controller: controller,
+          config: shortLegs,
+          onDiveComplete: (_) => completions++,
+        );
+        addTearDown(controller.dispose);
+        addTearDown(service.dispose);
+        service.start();
+        await finishLeg(tester); // Inward target reached; outward leg pending.
+        expect(controller.view.zoom, 120);
+        interrupt(service);
+        await tester.pump(const Duration(minutes: 3));
+        expect(completions, 0);
+
+        // A remaining outward leg is not a full dive after an interruption.
+        service.resume();
+        await finishLeg(tester);
+        expect(completions, 0);
+        service.stop();
+      });
+    }
+
+    testWidgets('reports one fallback at three minutes with no reached target',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(0.1);
+      var completions = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () => uniform,
+        onDiveComplete: (_) => completions++,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      await tester.pump(const Duration(minutes: 2, seconds: 59));
+      expect(completions, 0);
+      await tester.pump(const Duration(seconds: 1));
+      expect(completions, 1);
+      await tester.pump(const Duration(minutes: 3));
+      expect(completions, 1);
+      service.stop();
+    });
+  });
+
   _registerAnimationLeakRegression();
 }
 

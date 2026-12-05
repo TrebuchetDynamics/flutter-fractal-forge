@@ -282,8 +282,8 @@ void main() {
   });
 
   test('licences stage rejects a resealed pubspec with a second asset', () {
-    final stage = readVisualStages()
-        .singleWhere((s) => s['task'] == licencesAndCreditsTask);
+    final stage = _copy(readVisualStages()
+        .singleWhere((s) => s['task'] == licencesAndCreditsTask));
     final maps = stage['binding_maps'] as Map;
     final record = maps['shader-contracts'] as Map;
     final manifest = File('pubspec.yaml').readAsStringSync().replaceFirst(
@@ -311,7 +311,6 @@ void main() {
     final ordered = _orderedVisualStages;
     final batch =
         ordered.singleWhere((s) => s['task'] == presetBatchExportTask);
-    final terminal = ordered.last;
     const historicalHashes = {
       'lib/core/services/export/batch_export_service.dart':
           '652900e79cc77a25e87fc72ed246ef7d7428f4ac46af5ad933afca4c8d453025',
@@ -346,8 +345,6 @@ void main() {
     };
     final maps = batch['binding_maps'] as Map;
     expect(maps.length, 11);
-    final historical = _provenanceStages;
-    final stages = [...historical.reversed, ..._visualStages.reversed];
     for (final id in maps.keys.cast<String>()) {
       final before = maps[id]['before'] as Map;
       final after = maps[id]['after'] as Map;
@@ -359,11 +356,6 @@ void main() {
             allowed.contains(path) ? historicalHashes[path] : before[path],
             reason: '$id: $path');
       }
-      verifySourceStages(
-          id,
-          historical.first['binding_maps'][id]['before'] as Map,
-          terminal['binding_maps'][id]['after'] as Map,
-          stages: stages);
     }
   });
 

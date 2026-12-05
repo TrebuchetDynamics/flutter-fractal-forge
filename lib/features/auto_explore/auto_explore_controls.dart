@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/shared/widgets/app_tool_button.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_control_status.dart';
@@ -89,6 +90,7 @@ class AutoExploreSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final svc = context.watch<AutoExploreService>();
+    final settings = context.watch<RendererSettingsService>();
     final status = AutoExploreControlStatus.fromPlayback(
       isExploring: svc.isExploring,
       isPaused: svc.isPaused,
@@ -186,6 +188,37 @@ class AutoExploreSettingsSheet extends StatelessWidget {
               svc.speed = v;
             },
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+                l10n?.autoExploreContinueTitle ?? 'Continue to next fractal'),
+            subtitle: Text(l10n?.autoExploreContinueSubtitle ??
+                'Explore a random fractal after each dive.'),
+            value: settings.autoExploreContinueToNext,
+            onChanged: settings.setAutoExploreContinueToNext,
+          ),
+          if (settings.autoExploreContinueToNext)
+            DropdownButtonFormField<int>(
+              decoration: InputDecoration(
+                labelText: l10n?.autoExploreTourLength ?? 'Tour length',
+              ),
+              initialValue: settings.autoExploreTourLength,
+              isExpanded: true,
+              items: [
+                for (final length
+                    in RendererSettingsService.autoExploreTourLengths)
+                  DropdownMenuItem(
+                    value: length,
+                    child: Text(
+                        length == RendererSettingsService.endlessAutoExploreTour
+                            ? l10n?.autoExploreEndlessTour ?? 'Endless'
+                            : '$length'),
+                  ),
+              ],
+              onChanged: (length) {
+                if (length != null) settings.setAutoExploreTourLength(length);
+              },
+            ),
           const SizedBox(height: AppSpacing.md),
           LayoutBuilder(
             builder: (context, constraints) {
