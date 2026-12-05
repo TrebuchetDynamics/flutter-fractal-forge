@@ -653,6 +653,16 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-351', [
+    'lib/features/auto_explore/auto_explore_service.dart',
+    'lib/features/auto_explore/auto_explore_zoom_planner.dart',
+    'lib/features/history/history_provider.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

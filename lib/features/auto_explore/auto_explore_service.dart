@@ -19,6 +19,8 @@ class AutoExploreService extends ChangeNotifier {
   static const Cubic _cinematicCurve = Cubic(0.22, 0.0, 0.15, 1.0);
   static const Duration _sampleInterval = Duration(seconds: 1);
   static const Duration _diveTimeout = Duration(minutes: 3);
+  static const double _discoveryMinVariance = 0.02;
+  static const double _discoveryImprovement = 1.1;
 
   final FractalController controller;
   final AutoExploreConfig config;
@@ -30,6 +32,9 @@ class AutoExploreService extends ChangeNotifier {
   /// motion until the handoff finishes. Before acting asynchronously, recheck
   /// the predicate in case playback was interrupted or the module changed.
   final FutureOr<void> Function(bool Function() isCurrent)? onDiveComplete;
+
+  /// Reports the first unusually detailed frame in each dive, if one qualifies.
+  final VoidCallback? onDiscovery;
 
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
@@ -58,6 +63,8 @@ class AutoExploreService extends ChangeNotifier {
   bool _diveReportingEnabled = true;
   Timer? _diveFallback;
   int _diveGeneration = 0;
+  double _bestDiveVariance = 0;
+  bool _reportedDiscovery = false;
   late String _lastModuleId;
 
   AutoExploreService({
@@ -65,6 +72,7 @@ class AutoExploreService extends ChangeNotifier {
     this.config = const AutoExploreConfig(),
     this.frameSampler,
     this.onDiveComplete,
+    this.onDiscovery,
   }) {
     _lastModuleId = controller.module.id;
     controller.addListener(_handleControllerChanged);
@@ -231,6 +239,7 @@ class AutoExploreService extends ChangeNotifier {
     _cycleBaseZoom = null;
     _lastCorrectionZoom = null;
     _zoomingIn = true;
+    _resetDiscovery();
     if (notify) notifyListeners();
   }
 
@@ -239,6 +248,7 @@ class AutoExploreService extends ChangeNotifier {
     if (moduleId == _lastModuleId) return;
 
     _lastModuleId = moduleId;
+    _resetDiscovery();
     _pausedByUserCorrection = false;
     _isUserInteracting = false;
     _interactionStartZoom = null;
@@ -325,7 +335,7 @@ class AutoExploreService extends ChangeNotifier {
     );
   }
 
-  Future<AutoExploreFrameSample?> _readFrame() async {
+  Future<AutoExploreFrameSample?> _readFrame(bool Function() ownsSample) async {
     final read = Future<AutoExploreFrameSample?>.sync(frameSampler!)
         .onError<Object>((error, _) {
       AppLogger.instance.debug('auto_explore', 'Frame sample unavailable',
@@ -334,13 +344,32 @@ class AutoExploreService extends ChangeNotifier {
     });
     _sampleInFlight = read;
     try {
-      return await read;
+      final sample = await read;
+      if (sample != null && ownsSample()) _considerDiscovery(sample);
+      return sample;
     } finally {
       // Measure from completion: the callback can defer the GPU read until
       // the next painted frame. A new leg still has to respect the cooldown.
       _sampleAge = Stopwatch()..start();
       _sampleInFlight = null;
     }
+  }
+
+  void _considerDiscovery(AutoExploreFrameSample sample) {
+    if (onDiscovery == null || _reportedDiscovery) return;
+    final variance = sample.brightnessVariance;
+    final previousBest = _bestDiveVariance;
+    if (variance > previousBest) _bestDiveVariance = variance;
+    if (variance >= _discoveryMinVariance &&
+        variance >= previousBest * _discoveryImprovement) {
+      _reportedDiscovery = true;
+      onDiscovery!();
+    }
+  }
+
+  void _resetDiscovery() {
+    _bestDiveVariance = 0;
+    _reportedDiscovery = false;
   }
 
   /// Enables dive notifications without changing the current zoom leg.
@@ -369,6 +398,7 @@ class AutoExploreService extends ChangeNotifier {
   /// Returns true if the consumer is holding the current module's motion.
   bool _reportDiveComplete() {
     _reachedInwardTarget = false;
+    _resetDiscovery();
     if (!_diveReportingEnabled) return false;
     final generation = _diveGeneration;
     bool isCurrent() =>
@@ -417,7 +447,7 @@ class AutoExploreService extends ChangeNotifier {
           if (ownsMotion()) _scheduleNext();
           return;
         }
-        final sample = await _readFrame();
+        final sample = await _readFrame(ownsMotion);
         if (!ownsMotion()) return;
         if (sample != null) {
           target = sample.detailTarget();
@@ -532,7 +562,7 @@ class AutoExploreService extends ChangeNotifier {
     void scheduleDetailCheck() {
       detailCheck = Timer(_sampleInterval, () async {
         if (!ownsLeg()) return;
-        final sample = await _readFrame();
+        final sample = await _readFrame(ownsLeg);
         if (!ownsLeg()) return;
         if (sample?.isUniform ?? false) {
           _cancelScheduledMotion(interruptDive: false);

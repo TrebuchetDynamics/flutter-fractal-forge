@@ -224,6 +224,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerRemoveFromFavorites => 'Remove from favorites';
 
   @override
+  String get autoExploreSaveView => 'Save this view';
+
+  @override
   String get viewerAddedToFavorites => 'Added to favorites';
 
   @override

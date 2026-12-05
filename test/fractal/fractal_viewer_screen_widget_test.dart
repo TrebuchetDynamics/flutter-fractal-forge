@@ -725,6 +725,7 @@ void main() {
       bool restoreViewerSession = true,
       bool startAtCatalog = false,
       AccessibilityService? accessibility,
+      FutureOr<AutoExploreFrameSample?> Function()? autoExploreFrameSampler,
       ThemeData? theme,
     }) {
       return viewerTestApp(
@@ -746,6 +747,7 @@ void main() {
                 exportService: exportService,
                 wallpaperService: wallpaperService,
                 restoreViewerSession: restoreViewerSession,
+                autoExploreFrameSampler: autoExploreFrameSampler,
               ),
       );
     }
@@ -1927,6 +1929,86 @@ void main() {
 
     const explorePill = Key('viewerAutoExplorePill');
     const exploreStop = Key('viewerAutoExploreStopButton');
+
+    for (final action in ['expire', 'outside tap', 'save']) {
+      testWidgets('Save this view: $action', (tester) async {
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        final save = action == 'save';
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        await accessibility.setReducedMotion(save);
+        final sample = Completer<AutoExploreFrameSample>();
+        await tester.pumpWidget(await buildTestWidget(
+          locale: Locale(save ? 'es' : 'en'),
+          accessibility: accessibility,
+          autoExploreFrameSampler: () => sample.future,
+        ));
+        final label = save ? 'Guardar esta vista' : 'Save this view';
+        final chip = find.text(label);
+        final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+        final service = tester.element(start).read<AutoExploreService>();
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        expect(chip, findsNothing);
+        if (save) {
+          // The base's fullscreen mode hides the toolbar, independently of
+          // the discovery layer. Issue #348's idle hide is not in this base.
+          await tester
+              .tap(await revealMoreAction(tester, 'viewerFullscreenButton'));
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('viewerFabColumn')), findsNothing);
+        }
+        sample.complete(AutoExploreFrameSample(
+          width: 2,
+          height: 2,
+          brightness: const [0, 1, 1, 0],
+        ));
+        await tester.pump(); // Deliver the pending sample and schedule a frame.
+        await tester.pump(); // Paint at the same fake time, with no entrance fade.
+        expect(chip.hitTestable(), findsOneWidget);
+        final button = tester.getSemantics(chip).getSemanticsData();
+        expect(button.label, label);
+        expect(button.hasAction(SemanticsAction.tap), isTrue);
+        final style = tester.widget<FilledButton>(find.ancestor(
+          of: chip,
+          matching: find.byType(FilledButton),
+        )).style!;
+        expect(style.enableFeedback, isFalse);
+        expect(style.animationDuration, Duration.zero);
+        expect(historyProvider.favorites, isEmpty);
+
+        if (save) {
+          // The continuously changing view is newer than the history cursor.
+          controller.updateZoom(2);
+          expect(historyProvider.currentEntry?.view.zoom, isNot(2));
+          await tester.tap(chip);
+          await tester.pumpAndSettle();
+          final favorite = historyStore.loadFavorites().single;
+          expect(favorite.name, 'Mandelbrot');
+          expect(favorite.view.zoom, 2);
+          expect(historyProvider.favorites, hasLength(1));
+          expect(find.text('Añadido a favoritos'), findsOneWidget);
+          expect(service.isExploring && !service.isPaused, isTrue);
+        } else if (action == 'outside tap') {
+          await tester.tapAt(const Offset(400, 275));
+          await tester.pump();
+          expect(chip, findsNothing);
+          // Finish the canvas's normal double-tap recognition window.
+          await tester.pump(kDoubleTapTimeout);
+          expect(historyProvider.favorites, isEmpty);
+        } else {
+          await tester.pump(const Duration(milliseconds: 5999));
+          expect(chip, findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 1));
+          expect(historyProvider.favorites, isEmpty);
+        }
+        expect(chip, findsNothing);
+        service.stop();
+        await tester.pumpWidget(const SizedBox.shrink());
+        historyProvider.cancelPendingRecord();
+      });
+    }
 
     for (final locale in const [Locale('en'), Locale('es')]) {
       testWidgets(

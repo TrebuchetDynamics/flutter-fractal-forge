@@ -72,6 +72,7 @@
   "viewerBackToCatalog": "Back to catalog",
   "viewerAddToFavorites": "Add to favorites",
   "viewerRemoveFromFavorites": "Remove from favorites",
+  "autoExploreSaveView": "Save this view",
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
   "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",

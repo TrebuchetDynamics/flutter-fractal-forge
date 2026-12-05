@@ -476,6 +476,12 @@ abstract class AppLocalizations {
   /// **'Remove from favorites'**
   String get viewerRemoveFromFavorites;
 
+  /// No description provided for @autoExploreSaveView.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this view'**
+  String get autoExploreSaveView;
+
   /// No description provided for @viewerAddedToFavorites.
   ///
   /// In en, this message translates to:
