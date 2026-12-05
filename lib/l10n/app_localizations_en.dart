@@ -234,10 +234,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn’t save the favorite change. Try again.';
 
   @override
+  String get catalogStartHere => 'Start here';
+
+  @override
+  String get catalogRecent => 'Recent';
+
+  @override
+  String get catalogAllDimensions => 'All dimensions';
+
+  @override
+  String get catalogSearchByNameFormulaOrFamily =>
+      'Search by name, formula or family';
+
+  @override
+  String get catalogNameFormulaOrFamily => 'Name, formula or family';
+
+  @override
   String get catalogSearchHint => 'Search fractals';
 
   @override
   String get catalogSearchEmpty => 'No fractals match your search.';
+
+  @override
+  String get catalogApproximatePreview =>
+      'Approximate preview; reduced quality';
 
   @override
   String get catalogMathDetails => 'Formula and limits';
@@ -1878,6 +1898,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get looperExportGif => 'Export GIF';
 
   @override
+  String get looperShareLoopTooLarge => 'The loop was too large for the link.';
+
+  @override
   String get looperExportSuccess => 'Looper GIF exported';
 
   @override
@@ -1989,7 +2012,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeFractalCountBadge => '1090 fractals';
+  String get homeFractalCountBadge => '1106 fractals';
 
   @override
   String get catalogAllFractals => 'All Fractals';
@@ -2208,9 +2231,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hudPalette => 'Palette';
 
   @override
-  String get hudPreviousFractal => 'Previous fractal';
-
-  @override
   String get hudKaleidoscope => 'Kaleidoscope';
 
   @override
@@ -2237,6 +2257,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAccessibilitySubtitle =>
       'High contrast, reduced motion, large targets';
+
+  @override
+  String get settingsControlsSubtitle =>
+      'Adjust touch gestures and viewer tools';
+
+  @override
+  String get controlsDragSensitivity => 'Drag sensitivity';
+
+  @override
+  String controlsDragSensitivityValue(double factor) {
+    final intl.NumberFormat factorNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+            locale: localeName, decimalDigits: 1);
+    final String factorString = factorNumberFormat.format(factor);
+
+    return '$factorString×';
+  }
+
+  @override
+  String get controlsDoubleTapZoom => 'Double-tap zoom';
+
+  @override
+  String get controlsViewerToolbar => 'Viewer toolbar';
+
+  @override
+  String controlsMoveToolUp(String tool) {
+    return 'Move $tool up';
+  }
+
+  @override
+  String controlsMoveToolDown(String tool) {
+    return 'Move $tool down';
+  }
 
   @override
   String get settingsPaletteSubtitle => 'Customize color palettes';
@@ -2320,7 +2373,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutBlurb =>
-      'GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.';
+      'GPU-accelerated exploration of 1106 production fractals, with deep zoom and real-time rendering.';
 
   @override
   String get settingsSourceCode => 'Source code';
@@ -2576,7 +2629,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerFormulaDetails => 'Formula details';
 
   @override
-  String get viewerBackCompact => 'Back';
+  String get viewerUndo => 'Undo';
+
+  @override
+  String get viewerRedo => 'Redo';
 
   @override
   String get viewerPlayCompact => 'Play';
@@ -2706,6 +2762,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get palettePreviewUnavailable => 'Palette preview unavailable';
+
+  @override
+  String get mathStartingConfiguration => 'Starting configuration';
 
   @override
   String get mathCurrentRule => 'Current rule / formula';

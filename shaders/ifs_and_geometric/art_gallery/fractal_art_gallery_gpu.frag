@@ -22,6 +22,12 @@ precision highp float;
 //  12  Pappus chain            arbelos chain circles, AC/AB = A
 //  13  Mondrian subdivision    hashed recursive rectangle splits, stop chance A
 //  14  Zone plate moire        cos(pi (i^2 + j^2) / B) on the integer lattice
+//  15  Hitomezashi stitching   alternate stitches started by a 0/1 sequence, two-coloured
+//  16  Ford circles            radius 1/(2q^2) at p/q; A = 1 shows them in the Cayley disc
+//  17  H-tree                  bars turned 90 degrees and scaled by A at both ends
+//  18  Fractal spirograph      z(t) = sum r^k e^{i s^k t}, s = A, r = B, C circles
+//  19  Hyperbolic tiling       {p, q} reflection tiling of the Poincare disc, p = A, q = B
+//  20  Modular times table     chords k -> A k mod N on N = B points of a circle
 //
 // Uniform layout follows the escape-time contract (slots 0-9) with a custom tail.
 uniform float uTime;            // 0
@@ -537,34 +543,332 @@ vec4 zonePlate(vec2 p) {
   return vec4(0.08 + 0.5 * k / (2.0 * M), 0.15 + 0.85 * v, 0.0, 1.0);
 }
 
+float segDist(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-12), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+// ── 15: Hitomezashi stitching ────────────────────────────────────────
+// Sashiko running stitches: the vertical line x = k is stitched on [j, j+1]
+// when j + a_k is odd, the horizontal line y = k on [i, i+1] when i + a_k is
+// odd. The regions are two-colourable: with C(n) = a_0 + ... + a_{n-1} and
+// S(n) = C(n+1) - C(1) the colour of cell (i, j) is
+// S(j) + (j odd ? i - S(i) : S(i)) mod 2, so no flood fill is needed.
+// Sequences with closed-form prefix counts: the Sturmian word
+// a_k = floor((k+1) s) - floor(k s), C(n) = floor(n s) (s = 1/phi^2 is the
+// Fibonacci word), or Thue-Morse, where pairs (a_2m, a_2m+1) differ, so
+// C(n) = floor(n / 2) + (n odd ? t(n-1) : 0).
+float thueMorse(float n) {
+  float s = 0.0;
+  for (int b = 0; b < 16; b++) {
+    s += mod(n, 2.0);
+    n = floor(n / 2.0);
+  }
+  return mod(s, 2.0);
+}
+
+float stitchCount(float n, float slope, bool tm) {
+  if (tm) {
+    float pairs = floor(n / 2.0);
+    return mod(n, 2.0) > 0.5 ? pairs + thueMorse(n - 1.0) : pairs;
+  }
+  return floor(n * slope);
+}
+
+float stitchBit(float k, float slope, bool tm) {
+  return stitchCount(k + 1.0, slope, tm) - stitchCount(k, slope, tm);
+}
+
+vec4 hitomezashi(vec2 p, float px) {
+  bool tm = uArtA > 0.5;
+  float slope = clamp(uArtB, 0.05, 0.95);
+  float cells = clamp(floor(uArtC + 0.5), 8.0, 400.0);
+  // Offset so every index is non-negative over any sensible view.
+  vec2 g = p * cells + 2048.0;
+  vec2 ij = floor(g);
+  vec2 f = g - ij;
+  float i = ij.x;
+  float j = ij.y;
+  float c1 = stitchCount(1.0, slope, tm);
+  float si = stitchCount(i + 1.0, slope, tm) - c1;
+  float sj = stitchCount(j + 1.0, slope, tm) - c1;
+  float colour = mod(sj + (mod(j, 2.0) > 0.5 ? i - si : si), 2.0);
+  // Stitches on the four cell sides, each a little short of the corners.
+  float d = 1e9;
+  if (mod(j + stitchBit(i, slope, tm), 2.0) > 0.5)
+    d = min(d, length(vec2(f.x, max(abs(f.y - 0.5) - 0.4, 0.0))));
+  if (mod(j + stitchBit(i + 1.0, slope, tm), 2.0) > 0.5)
+    d = min(d, length(vec2(1.0 - f.x, max(abs(f.y - 0.5) - 0.4, 0.0))));
+  if (mod(i + stitchBit(j, slope, tm), 2.0) > 0.5)
+    d = min(d, length(vec2(f.y, max(abs(f.x - 0.5) - 0.4, 0.0))));
+  if (mod(i + stitchBit(j + 1.0, slope, tm), 2.0) > 0.5)
+    d = min(d, length(vec2(1.0 - f.y, max(abs(f.x - 0.5) - 0.4, 0.0))));
+  float pxc = px * cells;
+  float thread = 1.0 - smoothstep(0.07, 0.07 + 1.5 * pxc, d);
+  // Cloth in two tones, tinted by the rotation phases frac(k s) of the row
+  // and column (a_k = 1 exactly when frac(k s) >= 1 - s); near-white thread.
+  float phase = fract(i * slope) + fract(j * slope);
+  float t = 0.55 + 0.12 * colour + 0.12 * phase;
+  return vec4(t, 0.34 + 0.3 * colour + 0.08 * phase, 2.6 * thread, 1.0);
+}
+
+// ── 16: Ford circles ─────────────────────────────────────────────────
+// Every reduced p/q gets a circle of radius 1/(2q^2) touching the real axis at
+// p/q. Two Ford circles touch exactly when the fractions are Farey neighbours
+// (|p q' - p' q| = 1) and never overlap, and the circle of a non-reduced p/q
+// lies inside the reduced one, so the first q whose circle holds the point is
+// the answer. The lower half mirrors the upper. A = 1 draws the upper
+// half-plane through the Cayley map w = (z - i) / (z + i), the unit disc.
+vec4 fordCircles(vec2 p, int iters, float px) {
+  bool disc = uArtA > 0.5;
+  float cycle = clamp(uArtB, 2.0, 64.0);
+  int maxQ = int(clamp(float(iters), 1.0, 64.0));
+  vec2 z;
+  float pz;
+  if (disc) {
+    vec2 w = p * 1.05;
+    if (length(w) > 1.0) return vec4(0.0);
+    // z = i (1 + w) / (1 - w), |dz/dw| = 2 / |1 - w|^2.
+    vec2 num = vec2(-w.y, 1.0 + w.x);
+    vec2 den = vec2(1.0 - w.x, -w.y);
+    float dd = max(dot(den, den), 1e-12);
+    z = vec2(num.x * den.x + num.y * den.y, num.y * den.x - num.x * den.y) / dd;
+    pz = px * 1.05 * 2.0 / dd;
+  } else {
+    z = vec2(p.x + 0.5, abs(p.y));
+    pz = px;
+  }
+  float edge = abs(z.y);
+  for (int i = 1; i <= 64; i++) {
+    if (i > maxQ) break;
+    float q = float(i);
+    float r = 0.5 / (q * q);
+    float c = floor(z.x * q + 0.5) / q;
+    float d = length(z - vec2(c, r)) - r;
+    edge = min(edge, abs(d));
+    if (d < 0.0) {
+      float line = 1.0 - smoothstep(0.0, 1.5 * pz, abs(d));
+      float u = clamp(-d / r, 0.0, 1.0);
+      float bulge = sqrt(u * (2.0 - u));
+      return vec4(q / cycle, mix(0.35 + 0.6 * bulge, 0.15, line), 0.0, 1.0);
+    }
+  }
+  float line = 1.0 - smoothstep(0.0, 1.5 * pz, edge);
+  return vec4(0.62, 0.012 + 0.5 * line, 0.0, 1.0);
+}
+
+// ── 17: H-tree ───────────────────────────────────────────────────────
+// Each level is a bar of half-length L through the current centre; both ends
+// carry the next level turned 90 degrees with L scaled by A. The tree is
+// symmetric about every centre, so abs() folds all branches onto one, and
+// A = 1/sqrt(2) gives the classic H-fractal that fills a rectangle.
+vec4 hTree(vec2 p, int iters, float px) {
+  float ratio = clamp(uArtA, 0.5, 0.8);
+  float thick = clamp(uArtB, 0.01, 0.3);
+  int levels = int(clamp(float(iters), 1.0, 20.0));
+  float len = 0.5;
+  float best = 1e9;
+  float bestLevel = 0.0;
+  for (int i = 0; i < 20; i++) {
+    // Thin bars are drawn half a pixel wide; below a quarter pixel the tree
+    // stops, since deeper levels would only alias.
+    if (i >= levels || thick * len < 0.25 * px) break;
+    p = abs(p);
+    float d = length(vec2(max(p.x - len, 0.0), p.y)) - max(thick * len, 0.5 * px);
+    if (d < best) {
+      best = d;
+      bestLevel = float(i);
+    }
+    p = vec2(p.y, p.x - len);
+    len *= ratio;
+  }
+  float t = bestLevel / float(levels);
+  float body = 1.0 - smoothstep(0.0, 1.5 * px, best);
+  float glow = exp(-max(best, 0.0) / 0.01);
+  // One hue for the background, the level hue near the bars.
+  float hue = mix(0.05, 0.1 + 0.8 * t, max(glow, body));
+  return vec4(hue, max(0.04 + 0.3 * glow, body * (0.95 - 0.35 * t)), 0.0, 1.0);
+}
+
+// ── 18: Fractal spirograph ───────────────────────────────────────────
+// z(t) = sum_{k<n} r^k e^{i s^k t}: circle k has radius r^k and turns s^k
+// times as fast as the first. For integer s the curve has |s - 1|-fold
+// symmetry, because s^k = 1 mod (s - 1). The curve is sampled finely enough
+// for the fastest circle and drawn as a polyline coloured along t.
+vec2 spiroPoint(float t, float s, float r, int n) {
+  vec2 z = vec2(0.0);
+  float rk = 1.0;
+  float sk = 1.0;
+  for (int k = 0; k < 6; k++) {
+    if (k >= n) break;
+    z += rk * vec2(cos(sk * t), sin(sk * t));
+    rk *= r;
+    sk *= s;
+  }
+  return z;
+}
+
+vec4 spirograph(vec2 p, float px) {
+  float s = floor(clamp(uArtA, -8.0, 8.0) + 0.5);
+  if (abs(s) < 1.5) s = s < 0.0 ? -2.0 : 2.0;
+  float r = clamp(uArtB, 0.2, 0.75);
+  int n = int(clamp(floor(uArtC + 0.5), 2.0, 6.0));
+  float reach = (1.0 - pow(r, float(n))) / (1.0 - r);
+  p *= reach * 1.1;
+  px *= reach * 1.1;
+  if (length(p) > reach + 0.05) return vec4(0.0);
+  int samples = int(clamp(16.0 * pow(abs(s), float(n - 1)), 64.0, 1536.0));
+  float best = 1e9;
+  float bestT = 0.0;
+  vec2 prev = spiroPoint(0.0, s, r, n);
+  for (int i = 1; i <= 1536; i++) {
+    if (i > samples) break;
+    float t = TAU * float(i) / float(samples);
+    vec2 cur = spiroPoint(t, s, r, n);
+    float d = segDist(p, prev, cur);
+    if (d < best) {
+      best = d;
+      bestT = t;
+    }
+    prev = cur;
+  }
+  float line = 1.0 - smoothstep(0.6 * px, 2.0 * px, best);
+  float glow = exp(-best / (0.015 * reach));
+  return vec4(bestT / TAU, max(line, 0.008 + 0.45 * glow), 0.3 * line, 1.0);
+}
+
+// ── 19: Hyperbolic {p, q} tiling ─────────────────────────────────────
+// Reflection group of the triangle with angles pi/p, pi/q, pi/2 in the
+// Poincare disc. Its sides are the real axis, the ray at angle a = pi/p and a
+// circle orthogonal to the unit circle (d^2 = 1 + R^2) that meets the ray at
+// angle b = pi/q: d sin a = R cos b, so
+// R = sin a / sqrt(cos^2 b - sin^2 a), d = cos b / sqrt(cos^2 b - sin^2 a).
+// Pixels fold in by dihedral folds and circle inversions; the reflection
+// count's parity two-colours the triangles and the inversion count gives the
+// ring of p-gons. Non-hyperbolic (p, q) is raised to the nearest valid q.
+vec4 hyperbolicTiling(vec2 p, int iters, float px) {
+  float P = floor(clamp(uArtA, 3.0, 12.0) + 0.5);
+  float Q = floor(clamp(uArtB, 3.0, 12.0) + 0.5);
+  // Hyperbolic iff (p - 2)(q - 2) > 4.
+  if ((P - 2.0) * (Q - 2.0) <= 4.0) Q = floor(4.0 / (P - 2.0)) + 3.0;
+  float a = PI / P;
+  float b = PI / Q;
+  float k = sqrt(cos(b) * cos(b) - sin(a) * sin(a));
+  float R = sin(a) / k;
+  float d = cos(b) / k;
+  vec2 z = p * 1.04;
+  float px1 = px * 1.04;
+  if (dot(z, z) >= 1.0) return vec4(0.0);
+  float parity = 0.0;
+  float rings = 0.0;
+  float gain = 1.0;
+  int steps = int(clamp(float(iters), 1.0, 64.0));
+  for (int i = 0; i < 64; i++) {
+    if (i >= steps) break;
+    float ang = atan(z.y, z.x);
+    float m = floor(ang / a);
+    float fa = mod(m, 2.0) > 0.5 ? (m + 1.0) * a - ang : ang - m * a;
+    parity += abs(m);
+    z = length(z) * vec2(cos(fa), sin(fa));
+    vec2 v = z - vec2(d, 0.0);
+    float vv = dot(v, v);
+    if (vv >= R * R) break;
+    float f = R * R / vv;
+    z = vec2(d, 0.0) + v * f;
+    gain *= f;
+    parity += 1.0;
+    rings += 1.0;
+  }
+  // gain is the local length scale of the folded copy, so edge distances
+  // divided by it are in screen units.
+  float tile = 1.0 - smoothstep(0.0, 1.5 * px1, (length(z - vec2(d, 0.0)) - R) / gain);
+  float ang = atan(z.y, z.x);
+  float mirror = min(abs(z.y), length(z) * abs(sin(a - ang)));
+  float thin = 1.0 - smoothstep(0.0, 1.0 * px1, mirror / gain);
+  float checker = mod(parity, 2.0);
+  // Triangles below a few pixels average out to mid grey.
+  float sizePx = 0.3 / (gain * px1);
+  float detail = smoothstep(1.0, 4.0, sizePx);
+  float shade = mix(0.5, 0.3 + 0.55 * checker, detail);
+  shade = mix(shade, 0.12, 0.35 * thin * detail);
+  return vec4(0.08 * rings + 0.15 * checker, shade, 2.0 * tile * detail, 1.0);
+}
+
+// ── 20: Modular times table ──────────────────────────────────────────
+// N points on a circle; point k is joined to point m k mod N. The chords
+// envelope an epicycloid with m - 1 cusps (m = 2 a cardioid, m = 3 a
+// nephroid); non-integer m morphs between them. Chords add up like threads in
+// string art.
+vec4 timesTable(vec2 p, float px) {
+  float m = clamp(uArtA, 2.0, 100.0);
+  float N = clamp(floor(uArtB + 0.5), 10.0, 480.0);
+  p *= 1.1;
+  px *= 1.1;
+  float rr = length(p);
+  if (rr > 1.02) return vec4(0.0);
+  float ink = 0.0;
+  float best = 1e9;
+  float bestK = 0.0;
+  for (int i = 0; i < 480; i++) {
+    float k = float(i);
+    if (k >= N) break;
+    float a0 = PI + TAU * k / N;
+    float a1 = PI + TAU * mod(k * m, N) / N;
+    float dist = segDist(p, vec2(cos(a0), sin(a0)), vec2(cos(a1), sin(a1)));
+    ink += 1.0 - smoothstep(0.0, 1.0 * px, dist);
+    if (dist < best) {
+      best = dist;
+      bestK = k;
+    }
+  }
+  float ring = 1.0 - smoothstep(0.0, 1.5 * px, abs(rr - 1.0));
+  float bright = 1.0 - exp(-0.45 * ink);
+  return vec4(bestK / N, max(0.012, max(bright, ring)), 0.0, 1.0);
+}
+
 void main() {
   vec2 fragCoord = FlutterFragCoord().xy;
   float scale = min(uResolution.x, uResolution.y);
   vec2 uv = (fragCoord - 0.5 * uResolution) / max(1.0, scale);
   vec2 p = uv / max(0.000001, uZoom) + uCenter;
   p.y = -p.y;
+  // World size of one pixel, for antialiased lines.
+  float px = 1.0 / (max(1.0, scale) * max(0.000001, uZoom));
 
   int variant = int(floor(uArtVariant + 0.5));
   int iters = int(clamp(uIterations, 1.0, 500.0));
   int schemeInt = int(uColorScheme);
 
   // Each motif returns (palette t, brightness, edge flag, coverage).
+  // Grouped so no else-if chain exceeds SkSL's parse depth.
   vec4 m;
-  if (variant == 0) m = xorSquares(p);
-  else if (variant == 1) m = kaliset(p, iters);
-  else if (variant == 2) m = phyllotaxis(p);
-  else if (variant == 3) m = superBloom(p, iters);
-  else if (variant == 4) m = spiralPacking(p);
-  else if (variant == 5) m = starRosette(p, iters);
-  else if (variant == 6) m = prouhetQuilt(p);
-  else if (variant == 7) m = tSquare(p, iters);
-  else if (variant == 8) m = lacunary(p, iters);
-  else if (variant == 9) m = ringCircles(p, iters);
-  else if (variant == 10) m = drosteSpiral(p);
-  else if (variant == 11) m = polygonWhirl(p, iters);
-  else if (variant == 12) m = pappusChain(p, iters);
-  else if (variant == 13) m = mondrian(p, iters);
-  else m = zonePlate(p);
+  if (variant < 8) {
+    if (variant == 0) m = xorSquares(p);
+    else if (variant == 1) m = kaliset(p, iters);
+    else if (variant == 2) m = phyllotaxis(p);
+    else if (variant == 3) m = superBloom(p, iters);
+    else if (variant == 4) m = spiralPacking(p);
+    else if (variant == 5) m = starRosette(p, iters);
+    else if (variant == 6) m = prouhetQuilt(p);
+    else m = tSquare(p, iters);
+  } else if (variant < 15) {
+    if (variant == 8) m = lacunary(p, iters);
+    else if (variant == 9) m = ringCircles(p, iters);
+    else if (variant == 10) m = drosteSpiral(p);
+    else if (variant == 11) m = polygonWhirl(p, iters);
+    else if (variant == 12) m = pappusChain(p, iters);
+    else if (variant == 13) m = mondrian(p, iters);
+    else m = zonePlate(p);
+  } else {
+    if (variant == 15) m = hitomezashi(p, px);
+    else if (variant == 16) m = fordCircles(p, iters, px);
+    else if (variant == 17) m = hTree(p, iters, px);
+    else if (variant == 18) m = spirograph(p, px);
+    else if (variant == 19) m = hyperbolicTiling(p, iters, px);
+    else m = timesTable(p, px);
+  }
 
   if (m.w <= 0.0) {
     fragColor = (uTransparentBg > 0.5) ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);

@@ -225,6 +225,87 @@ final List<EscapeTimeConfig> _batch33FractalArtGalleryCatalog = [
       ('artChirp', 'Chirp Period', 8, 2000, 1, 160),
     ],
   ),
+  // Batch 5: stitching, number theory, recursion and hyperbolic geometry.
+  _artEntry(
+    id: 'art_hitomezashi_stitching',
+    name: 'Hitomezashi Stitching',
+    variant: 15,
+    iterations: 1,
+    zoom: 0.5,
+    controls: const [
+      ('artThueMorse', 'Thue-Morse Rows', 0, 1, 1, 0),
+      // 1 / phi^2: the Sturmian word of this slope is the Fibonacci word.
+      ('artSlope', 'Sturmian Slope', 0.05, 0.95, 0.001, 0.382),
+      ('artCells', 'Cells per Unit', 8, 400, 1, 24),
+    ],
+  ),
+  _artEntry(
+    id: 'art_ford_circles',
+    name: 'Ford Circles',
+    variant: 16,
+    iterations: 40,
+    zoom: 1.4,
+    controls: const [
+      ('artCayleyDisc', 'Disc View', 0, 1, 1, 0),
+      ('artColourCycle', 'Colour Cycle', 2, 64, 1, 12),
+    ],
+  ),
+  _artEntry(
+    id: 'art_ford_circles_disc',
+    name: 'Ford Circles (Cayley Disc)',
+    variant: 16,
+    iterations: 48,
+    zoom: 0.48,
+    controls: const [
+      ('artCayleyDisc', 'Disc View', 0, 1, 1, 1),
+      ('artColourCycle', 'Colour Cycle', 2, 64, 1, 9),
+    ],
+  ),
+  _artEntry(
+    id: 'art_h_tree',
+    name: 'H-Tree',
+    variant: 17,
+    iterations: 12,
+    zoom: 0.5,
+    controls: const [
+      ('artRatio', 'Branch Ratio', 0.5, 0.8, 0.001, 0.7071),
+      ('artThickness', 'Bar Thickness', 0.01, 0.3, 0.005, 0.06),
+    ],
+  ),
+  _artEntry(
+    id: 'art_fractal_spirograph',
+    name: 'Fractal Spirograph',
+    variant: 18,
+    iterations: 1,
+    zoom: 0.5,
+    controls: const [
+      ('artSpeed', 'Speed Factor', -8, 8, 1, -3),
+      ('artRadiusRatio', 'Radius Ratio', 0.2, 0.75, 0.01, 0.5),
+      ('artCircles', 'Circles', 2, 6, 1, 4),
+    ],
+  ),
+  _artEntry(
+    id: 'art_hyperbolic_tiling',
+    name: 'Hyperbolic Tiling',
+    variant: 19,
+    iterations: 40,
+    zoom: 0.5,
+    controls: const [
+      ('artPolygonSides', 'Polygon Sides p', 3, 12, 1, 7),
+      ('artVertexDegree', 'Polygons per Vertex q', 3, 12, 1, 3),
+    ],
+  ),
+  _artEntry(
+    id: 'art_modular_times_table',
+    name: 'Modular Times Table',
+    variant: 20,
+    iterations: 1,
+    zoom: 0.5,
+    controls: const [
+      ('artMultiplier', 'Multiplier', 2, 100, 0.01, 2),
+      ('artPoints', 'Points', 10, 480, 1, 200),
+    ],
+  ),
 ];
 
 EscapeTimeConfig _artEntry({
@@ -242,7 +323,6 @@ EscapeTimeConfig _artEntry({
     shaderAsset:
         'shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag',
     defaultIterations: iterations,
-    defaultBailout: 4,
     defaultColorScheme: 1,
     defaultCenterX: 0,
     defaultCenterY: 0,

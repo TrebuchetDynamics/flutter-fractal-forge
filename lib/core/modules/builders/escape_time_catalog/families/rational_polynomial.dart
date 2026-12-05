@@ -6,7 +6,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     id: 'barnsley_j1',
     name: "Barnsley J1",
     shaderAsset: 'shaders/ifs_and_geometric/barnsley_j1_gpu.frag',
-    defaultIterations: 120,
     extraPresets: [
       catalogPreset(
         id: 'barnsley-j1-relief',
@@ -151,7 +150,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     name: 'Matrix Logistic Spectrum',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/matrix_logistic_spectrum_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 16.0,
     category: 'Spectral Fractals',
     extraParams: [
@@ -300,8 +298,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     name: 'Cosine Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/cosine_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     // z_{n+1}=cos(z)+c is mostly bounded near c≈0. Centering at (0,0) with
     // zoom=1 often looks fully black. Start wider and slightly left to reveal
     // escape structure immediately.
@@ -335,7 +331,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/tangent_mandelbrot_gpu.frag',
     defaultIterations: 110,
-    defaultBailout: 4.0,
     extraParams: [
       FractalParameter(
         id: 'variant',
@@ -363,8 +358,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     name: 'Sinh Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/hyperbolic/sinh_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'sinh-mandel-relief',
@@ -381,8 +374,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     name: 'Cosh Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/hyperbolic/cosh_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'cosh-mandel-relief',
@@ -399,8 +390,6 @@ final List<EscapeTimeConfig> _rationalPolynomialCatalog = [
     name: 'Tanh Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/hyperbolic/tanh_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     extraParams: [
       FractalParameter(
         id: 'variant',

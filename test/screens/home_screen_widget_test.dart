@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
+import 'package:flutter_fractals/features/looper/looper_sheet.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/main.dart';
 import 'package:provider/provider.dart';
@@ -232,6 +235,89 @@ void main() {
           findsOneWidget);
     });
 
+    testWidgets('a platform link applies the linked Lorenz trajectory',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+
+      final defaults = OrbitTrajectorySettings.defaultsFor('lorenz_2d');
+      final trajectory = defaults.copyWith(
+        seed: const OrbitPoint(-0.25, 0.75, 1),
+        stepSize: 0.02,
+      );
+      final payload = base64Url
+          .encode(utf8.encode(jsonEncode(trajectory.toJson())))
+          .replaceAll('=', '');
+      await deliverLink(tester, 'type=lorenz_2d&tr=$payload');
+
+      final viewer = find.byType(FractalViewerScreen);
+      expect(viewer, findsOneWidget);
+      final controller = tester.element(viewer).read<FractalController>();
+      expect(controller.module.id, 'lorenz_2d');
+      expect(controller.view.trajectory, trajectory);
+
+      await deliverLink(tester, 'type=lorenz_2d&tr=%%%');
+      expect(
+          tester.element(viewer).read<FractalController>(), same(controller));
+      expect(controller.view.trajectory, defaults);
+    });
+
+    testWidgets('linked loops open paused and survive a linked module switch',
+        (tester) async {
+      final links = await platformLinks();
+      final store = await ViewerSessionStore.create();
+      await tester.pumpWidget(linkedApp(links, store));
+      await tester.pumpAndSettle();
+      String payload(int seconds, Map<String, Object> delta) => base64Url
+          .encode(utf8.encode(jsonEncode({
+            'd': seconds,
+            'k': [delta]
+          })))
+          .replaceAll('=', '');
+      final viewer = find.byType(FractalViewerScreen);
+      final play = find.byKey(const ValueKey('viewerPlayButton'));
+      Future<LooperSheet> openLooper() async {
+        await tester.longPress(play);
+        await tester.pumpAndSettle();
+        return tester.widget<LooperSheet>(find.byType(LooperSheet));
+      }
+
+      await deliverLink(tester, 't=mandelbrot&z=2&l=${payload(9, {'z': 3})}');
+      final controller = tester.element(viewer).read<FractalController>();
+      final looper = (await openLooper()).controller;
+      expect(looper.canLoop, isTrue);
+      expect(looper.duration, const Duration(seconds: 9));
+      expect(looper.isPlaying, isFalse);
+      expect(controller.view.zoom, 2);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      final delta = {'z': 6, 'juliaCReal': 999, 'unknown': true};
+      await deliverLink(tester, 't=julia&z=4&l=${payload(5, delta)}');
+      expect((await openLooper()).controller, same(looper));
+      expect(looper.canLoop, isTrue);
+      expect(looper.duration, const Duration(seconds: 5));
+      expect(looper.isPlaying, isFalse);
+      expect(controller.view.zoom, 4);
+      expect(looper.points.last.view.zoom, 6);
+      final schema = controller.module.parameters.singleWhere(
+        (param) => param.id == 'juliaCReal',
+      );
+      expect(looper.points.last.params['juliaCReal'], schema.max);
+      expect(looper.points.last.params, isNot(contains('unknown')));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      looper.play();
+      expect(looper.isPlaying, isTrue);
+      await deliverLink(tester, 't=julia&z=8&l=${payload(7, {'z': 9})}');
+      expect(looper.duration, const Duration(seconds: 7));
+      expect(looper.isPlaying, isFalse);
+      expect(controller.view.zoom, 8);
+    });
+
     testWidgets('a second link resets all omitted visual settings',
         (tester) async {
       final links = await platformLinks();
@@ -343,7 +429,8 @@ void main() {
       }
     });
 
-    testWidgets('a platform link wins before a restored viewer first builds',
+    testWidgets(
+        'a platform link and its loop win before a restored viewer builds',
         (tester) async {
       final links = await platformLinks();
       final store = await ViewerSessionStore.create();
@@ -356,7 +443,11 @@ void main() {
       await store.save(interrupted);
       // This frame pushes restoration's route, but has not built its viewer.
       await tester.pumpWidget(linkedApp(links, store));
-      await deliverLink(tester, 'type=julia&zoom=7');
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      final loop = base64Url
+          .encode(utf8.encode('{"d":9,"k":[{"z":8}]}'))
+          .replaceAll('=', '');
+      await deliverLink(tester, 'type=julia&zoom=7&l=$loop');
       final controller = tester
           .element(find.byType(FractalViewerScreen))
           .read<FractalController>();
@@ -364,6 +455,14 @@ void main() {
       expect(controller.view.zoom, 7);
       expect(find.byType(FractalViewerScreen, skipOffstage: false),
           findsOneWidget);
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.pumpAndSettle();
+      final looper =
+          tester.widget<LooperSheet>(find.byType(LooperSheet)).controller;
+      expect(looper.canLoop, isTrue);
+      expect(looper.duration, const Duration(seconds: 9));
+      expect(looper.points.last.view.zoom, 8);
+      expect(looper.isPlaying, isFalse);
     });
 
     testWidgets(
@@ -658,7 +757,8 @@ void main() {
       navigator.pop();
       ScaffoldMessenger.of(viewerContext).clearSnackBars();
       await tester.pumpAndSettle();
-      await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
+      await tester
+          .longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
       final export = find.byKey(const ValueKey('viewerOpenExportAction'));
       await tester.ensureVisible(export);
@@ -693,7 +793,8 @@ void main() {
           PathProviderPlatform.instance = previousPathProvider;
           await directory.delete(recursive: true);
         });
-        await tester.longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
+        await tester
+            .longPress(find.byKey(const ValueKey('viewerSaveShareButton')));
         await tester.pumpAndSettle();
         final share = find.byKey(const ValueKey('viewerShareImageAction'));
         await tester.ensureVisible(share);
@@ -902,13 +1003,8 @@ void main() {
         await harness.accessibilityService.setReducedMotion(source == 'app');
         await tester.pumpWidget(linkedApp(links, store));
         await tester.pumpAndSettle();
-        await tester.tap(find
-            .byWidgetPredicate((widget) =>
-                widget.key is ValueKey<String> &&
-                (widget.key! as ValueKey<String>)
-                    .value
-                    .startsWith('catalogModuleCard_'))
-            .first);
+        await tester.tap(find.byKey(
+            const Key('catalogStartHereCard_core.mandelbrot')));
         await tester.pumpAndSettle();
         final route = ModalRoute.of(
           tester.element(find.byType(FractalViewerScreen)),
@@ -1221,7 +1317,7 @@ void main() {
         find.byWidgetPredicate((widget) {
           final key = widget.key;
           return key is ValueKey<String> &&
-              key.value.startsWith('catalogModuleCard_');
+              key.value.startsWith('catalogStartHereCard_');
         }),
         findsWidgets,
       );

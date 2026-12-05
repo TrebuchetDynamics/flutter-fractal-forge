@@ -29,7 +29,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     name: 'Tangent Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/tangent_julia_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 20.0,
   ),
 
@@ -39,7 +38,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     name: 'Sinh Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/hyperbolic/sinh_julia_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 20.0,
   ),
 
@@ -49,7 +47,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     name: 'Cosh Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/hyperbolic/cosh_julia_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 20.0,
   ),
 
@@ -59,7 +56,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     name: 'Tanh Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/hyperbolic/tanh_julia_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 20.0,
   ),
 
@@ -70,7 +66,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/parameter_plane/burning_ship_power4_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
 
 // Multibrot degree 6: z^6+c — five-fold star branching at Misiurewicz pts.
@@ -80,17 +75,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 6.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(6.0)],
   ),
 
 // Mandelbar degree 4: conj(z)^4+c — anti-holomorphic 4-fold cusp symmetry.
@@ -100,17 +85,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-    ],
+    extraParams: [_powerParam(4.0)],
   ),
 
 // Buffalo degree 4: |Re(z^4)|+i|Im(z^4)|+c — post-fold abs on degree-4 orbit.
@@ -120,17 +95,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/power_plane/buffalo_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-    ],
+    extraParams: [_powerParam(4.0)],
   ),
 
 // Newton z^5−1=0: five roots at 5th roots of unity — pentagonal basin symmetry.
@@ -168,7 +133,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multijulia4',
@@ -176,7 +140,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia4_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multijulia5',
@@ -184,7 +147,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia5_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multijulia6',
@@ -192,7 +154,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia6_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'celtic_power4',
@@ -200,17 +161,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/power_plane/celtic_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-    ],
+    extraParams: [_powerParam(4.0)],
   ),
   EscapeTimeConfig(
     id: 'burning_ship_cubic_julia',
@@ -218,7 +169,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/julia_sets/burning_ship_cubic_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'tricorn_power5',
@@ -226,24 +176,13 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-    ],
+    extraParams: [_powerParam(5.0)],
   ),
   EscapeTimeConfig(
     id: 'exponential_julia',
     name: 'Exponential Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/exponential_iteration/exponential_julia_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 50.0,
   ),
   EscapeTimeConfig(
@@ -252,33 +191,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/julia/buffalo_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.35,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.55,
-      ),
-    ],
+    extraParams: [_powerParam(3.0), ..._juliaParams(-0.35, 0.55)],
   ),
   EscapeTimeConfig(
     id: 'magnet1',
@@ -297,17 +210,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 16.0,
-        step: 0.1,
-        defaultValue: 3.0,
-      ),
-    ],
+    extraParams: [_power16Param(3.0)],
   ),
   EscapeTimeConfig(
     id: 'perpendicular_burning_ship',
@@ -315,25 +218,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/perpendicular/perpendicular_bs_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 2.0,
-      ),
-      _floatParam(
-        id: 'foldAxis',
-        label: 'Fold Axis',
-        min: 0.0,
-        max: 1.0,
-        step: 1.0,
-        defaultValue: 0.0,
-      ),
-    ],
+    extraParams: [_powerParam(2.0), _foldAxisParam(0.0)],
   ),
   EscapeTimeConfig(
     id: 'burning_ship_power5',
@@ -341,7 +226,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/parameter_plane/burning_ship_power5_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'celtic_power5',
@@ -349,17 +233,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/power_plane/celtic_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-    ],
+    extraParams: [_powerParam(5.0)],
   ),
   EscapeTimeConfig(
     id: 'buffalo_power5',
@@ -367,17 +241,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/power_plane/buffalo_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-    ],
+    extraParams: [_powerParam(5.0)],
   ),
   EscapeTimeConfig(
     id: 'multibrot7',
@@ -385,17 +249,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 7.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(7.0)],
   ),
   EscapeTimeConfig(
     id: 'multibrot8',
@@ -403,17 +257,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 8.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(8.0)],
     extraPresets: [
       catalogPreset(
         id: 'multibrot8-wide',
@@ -434,7 +278,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia7_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multijulia8',
@@ -442,7 +285,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia8_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'newton_z7',
@@ -465,7 +307,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/julia_variants/heart_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'newton_z8',
@@ -480,7 +321,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/julia_sets/burning_ship_power4_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'burning_ship_power5_julia',
@@ -488,7 +328,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/julia_sets/burning_ship_power5_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'buffalo_power4_julia',
@@ -496,33 +335,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/julia/buffalo_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.4,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.55,
-      ),
-    ],
+    extraParams: [_powerParam(4.0), ..._juliaParams(-0.4, 0.55)],
   ),
   EscapeTimeConfig(
     id: 'celtic_power4_julia',
@@ -530,33 +343,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/julia/celtic_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.52,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.42,
-      ),
-    ],
+    extraParams: [_powerParam(4.0), ..._juliaParams(-0.52, 0.42)],
   ),
   EscapeTimeConfig(
     id: 'tricorn_power4_julia',
@@ -565,33 +352,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
         'shaders/escape_time_family/families/tricorn/julia_sets/tricorn_power_julia_gpu.frag',
     defaultIterations: 160,
     maxIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.12,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.6,
-      ),
-    ],
+    extraParams: [_powerParam(4.0), ..._juliaParams(0.12, 0.6)],
   ),
   EscapeTimeConfig(
     id: 'tricorn_power5_julia',
@@ -599,33 +360,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/julia_sets/tricorn_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.28,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.4,
-      ),
-    ],
+    extraParams: [_powerParam(5.0), ..._juliaParams(0.28, 0.4)],
   ),
   EscapeTimeConfig(
     id: 'perpendicular_burning_ship_julia',
@@ -633,33 +368,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/perpendicular/perpendicular_bs_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 2.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.9,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.3,
-      ),
-    ],
+    extraParams: [_powerParam(2.0), ..._juliaParams(-0.9, 0.3)],
   ),
   EscapeTimeConfig(
     id: 'lambda_julia',
@@ -667,7 +376,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/julia_variants/lambda_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'celtic_cubic_julia',
@@ -675,33 +383,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/julia/celtic_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.32,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.6,
-      ),
-    ],
+    extraParams: [_powerParam(3.0), ..._juliaParams(-0.32, 0.6)],
   ),
   EscapeTimeConfig(
     id: 'celtic_power5_julia',
@@ -709,33 +391,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/julia/celtic_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.46,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.38,
-      ),
-    ],
+    extraParams: [_powerParam(5.0), ..._juliaParams(-0.46, 0.38)],
   ),
   EscapeTimeConfig(
     id: 'buffalo_power5_julia',
@@ -743,33 +399,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/julia/buffalo_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.36,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.52,
-      ),
-    ],
+    extraParams: [_powerParam(5.0), ..._juliaParams(-0.36, 0.52)],
   ),
   EscapeTimeConfig(
     id: 'tricorn_cubic_julia',
@@ -777,33 +407,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/julia_sets/tricorn_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.1,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.55,
-      ),
-    ],
+    extraParams: [_powerParam(3.0), ..._juliaParams(0.1, 0.55)],
   ),
   EscapeTimeConfig(
     id: 'magnet1_julia',
@@ -827,17 +431,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 16.0,
-        step: 0.1,
-        defaultValue: 6.0,
-      ),
-    ],
+    extraParams: [_power16Param(6.0)],
   ),
   EscapeTimeConfig(
     id: 'tricorn_power6_julia',
@@ -845,33 +439,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/julia_sets/tricorn_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 6.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.08,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.45,
-      ),
-    ],
+    extraParams: [_powerParam(6.0), ..._juliaParams(0.08, 0.45)],
   ),
   EscapeTimeConfig(
     id: 'perpendicular_bs_cubic',
@@ -879,25 +447,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/perpendicular/perpendicular_bs_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-      _floatParam(
-        id: 'foldAxis',
-        label: 'Fold Axis',
-        min: 0.0,
-        max: 1.0,
-        step: 1.0,
-        defaultValue: 0.0,
-      ),
-    ],
+    extraParams: [_powerParam(3.0), _foldAxisParam(0.0)],
   ),
   EscapeTimeConfig(
     id: 'perpendicular_bs_cubic_julia',
@@ -905,33 +455,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/perpendicular/perpendicular_bs_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.52,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.35,
-      ),
-    ],
+    extraParams: [_powerParam(3.0), ..._juliaParams(-0.52, 0.35)],
   ),
   EscapeTimeConfig(
     id: 'schroeder_z3',
@@ -954,7 +478,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/nova/parameter_plane/nova_cubic_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'nova_cubic_julia',
@@ -962,7 +485,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/nova/julia_sets/nova_cubic_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'burning_ship_power6',
@@ -970,7 +492,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/parameter_plane/burning_ship_power6_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'buffalo_power6',
@@ -978,17 +499,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/power_plane/buffalo_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 6.0,
-      ),
-    ],
+    extraParams: [_powerParam(6.0)],
   ),
   EscapeTimeConfig(
     id: 'celtic_power6',
@@ -996,17 +507,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/power_plane/celtic_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 6.0,
-      ),
-    ],
+    extraParams: [_powerParam(6.0)],
   ),
   EscapeTimeConfig(
     id: 'multibrot9',
@@ -1014,17 +515,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 9.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(9.0)],
   ),
   EscapeTimeConfig(
     id: 'multijulia9',
@@ -1033,7 +524,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
         'shaders/escape_time_family/families/multijulia/multijulia9_gpu.frag',
     defaultZoom: 0.4, // Frame the boundary, not only the bounded interior.
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multibrot10',
@@ -1041,17 +531,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 10.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(10.0)],
     extraPresets: [
       catalogPreset(
         id: 'multibrot10-wide',
@@ -1072,7 +552,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia10_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multibrot11',
@@ -1080,17 +559,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 11.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(11.0)],
   ),
   EscapeTimeConfig(
     id: 'multibrot12',
@@ -1098,17 +567,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 12.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(12.0)],
   ),
   EscapeTimeConfig(
     id: 'burning_ship_power6_julia',
@@ -1116,7 +575,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/julia_sets/burning_ship_power6_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'buffalo_power6_julia',
@@ -1124,33 +582,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/julia/buffalo_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 6.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.5,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.5,
-      ),
-    ],
+    extraParams: [_powerParam(6.0), ..._juliaParams(-0.5, 0.5)],
   ),
   EscapeTimeConfig(
     id: 'celtic_power6_julia',
@@ -1158,33 +590,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/julia/celtic_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 6.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.3,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.5,
-      ),
-    ],
+    extraParams: [_powerParam(6.0), ..._juliaParams(-0.3, 0.5)],
   ),
   EscapeTimeConfig(
     id: 'halley_z4',
@@ -1199,17 +605,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 16.0,
-        step: 0.1,
-        defaultValue: 7.0,
-      ),
-    ],
+    extraParams: [_power16Param(7.0)],
   ),
   EscapeTimeConfig(
     id: 'nova_degree4',
@@ -1217,7 +613,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/nova/parameter_plane/nova_degree4_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'nova_degree4_julia',
@@ -1225,7 +620,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/nova/julia_sets/nova_degree4_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multijulia11',
@@ -1233,7 +627,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia11_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multijulia12',
@@ -1241,7 +634,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multijulia/multijulia12_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'mandelbar_power8',
@@ -1249,17 +641,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 16.0,
-        step: 0.1,
-        defaultValue: 8.0,
-      ),
-    ],
+    extraParams: [_power16Param(8.0)],
   ),
   EscapeTimeConfig(
     id: 'mandelbar_power9',
@@ -1267,17 +649,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 16.0,
-        step: 0.1,
-        defaultValue: 9.0,
-      ),
-    ],
+    extraParams: [_power16Param(9.0)],
   ),
   EscapeTimeConfig(
     id: 'tricorn_power7_julia',
@@ -1286,33 +658,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
         'shaders/escape_time_family/families/tricorn/julia_sets/tricorn_power_julia_gpu.frag',
     defaultZoom: 0.4, // Include the Julia boundary and exterior.
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 7.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.5,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.3,
-      ),
-    ],
+    extraParams: [_powerParam(7.0), ..._juliaParams(-0.5, 0.3)],
   ),
   EscapeTimeConfig(
     id: 'tricorn_power8_julia',
@@ -1320,33 +666,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/julia_sets/tricorn_power_julia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 8.0,
-      ),
-      _floatParam(
-        id: 'juliaRe',
-        label: 'Julia Real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.2,
-      ),
-      _floatParam(
-        id: 'juliaImag',
-        label: 'Julia Imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.5,
-      ),
-    ],
+    extraParams: [_powerParam(8.0), ..._juliaParams(-0.2, 0.5)],
   ),
   EscapeTimeConfig(
     id: 'perpendicular_bs_power4',
@@ -1354,25 +674,7 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/perpendicular/perpendicular_bs_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-      _floatParam(
-        id: 'foldAxis',
-        label: 'Fold Axis',
-        min: 0.0,
-        max: 1.0,
-        step: 1.0,
-        defaultValue: 1.0,
-      ),
-    ],
+    extraParams: [_powerParam(4.0), _foldAxisParam(1.0)],
   ),
   EscapeTimeConfig(
     id: 'perpendicular_bs_power5',
@@ -1380,24 +682,6 @@ final List<EscapeTimeConfig> _batch14ExtensionsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/perpendicular/perpendicular_bs_power_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-      _floatParam(
-        id: 'foldAxis',
-        label: 'Fold Axis',
-        min: 0.0,
-        max: 1.0,
-        step: 1.0,
-        defaultValue: 1.0,
-      ),
-    ],
+    extraParams: [_powerParam(5.0), _foldAxisParam(1.0)],
   ),
 ];

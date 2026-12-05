@@ -16,20 +16,20 @@ import '../helpers/catalog_id_collisions.dart';
 ///
 /// ## Expected counts (update when catalog composition intentionally changes)
 ///
-/// - Escape-time catalog raw unique IDs       : 586
-/// - Raymarched-3D catalog unique IDs         :  53
+/// - Escape-time catalog raw unique IDs       : 596
+/// - Raymarched-3D catalog unique IDs         :  59
 /// - Custom hand-built modules                :  19
 ///   (julia, julia_dual, phoenix, nova, mandelbulb, mandelbox,
 ///    hydrogen_orbital, quaternion_julia_3d, juliabulb_3d,
 ///    perron_tree, milnor_brieskorn, number_wall, fibonacci_complex_julia,
 ///    recursive_sine_sphere, recaman_arcs, ulam_spiral, sacks_spiral, zeta_critical_strip,
 ///    langton_ant)
-/// - Total ModuleRegistry modules (debug/test) : 1098
-/// - Production modules excluding diagnostics  : 1091
-/// - Production fractals (excluding Hydrogen)  : 1090
+/// - Total ModuleRegistry modules (debug/test) : 1114
+/// - Production modules excluding diagnostics  : 1107
+/// - Production fractals (excluding Hydrogen)  : 1106
 ///
 /// The debug/test registry includes 7 diagnostic shader modules; public copy
-/// should use 1090 production fractals. The "196 GPU shaders" figure in TODO.md refers to fragment shader
+/// should use 1106 production fractals. The "196 GPU shaders" figure in TODO.md refers to fragment shader
 /// assets compiled at build time; it predates the full catalog expansion.
 void main() {
   // ---------------------------------------------------------------------------
@@ -42,8 +42,8 @@ void main() {
       catalog = escapeTimeCatalog;
     });
 
-    test('total entry count is 586', () {
-      expect(catalog.length, 586,
+    test('total entry count is 596', () {
+      expect(catalog.length, 596,
           reason: 'Update this constant when entries are intentionally '
               'added to or removed from escape_time_catalog.dart.');
     });
@@ -127,10 +127,10 @@ void main() {
       registry = ModuleRegistry();
     });
 
-    test('total module count is 1098 in debug/test', () {
+    test('total module count is 1114 in debug/test', () {
       // Debug/test builds include 7 diagnostic modules and one non-fractal
       // scientific visualization. The public total excludes both.
-      expect(registry.modules.length, 1098,
+      expect(registry.modules.length, 1114,
           reason: 'Update this constant when modules are intentionally '
               'added to or removed from the de-duplicated registry.');
     });

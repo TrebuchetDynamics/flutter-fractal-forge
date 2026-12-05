@@ -37,63 +37,13 @@ const recamanArcsTask = 'RECAMAN-ARCS-64';
 const zetaCriticalStripTask = 'ZETA-CRITICAL-STRIP-65';
 const juliaUniformOrderTask = 'JULIA-UNIFORM-ORDER-71';
 const escapeTimeUniformDefaultsTask = 'ESCAPE-TIME-UNIFORM-DEFAULTS-72';
-const perturbationOrbitCacheKeyTask = 'PERTURBATION-ORBIT-CACHE-KEY-74';
-const historyReplayModuleIdTask = 'HISTORY-REPLAY-MODULE-ID-75';
-const androidGallerySaveTask = 'ANDROID-GALLERY-SAVE-76';
 const mandelbrotDf2Task = 'MANDELBROT-DF2-73';
-const exportCaptureSizeLimitTask = 'EXPORT-CAPTURE-SIZE-LIMIT-77';
-const diagnosticShareUtf8Task = 'DIAGNOSTIC-SHARE-UTF8-78';
-const contactSheetAspectTask = 'CONTACT-SHEET-ASPECT-79';
-const wallpaperStyleWorkerTask = 'WALLPAPER-STYLE-WORKER-80';
-const unusedHelpersTask = 'UNUSED-HELPERS-82';
 const langtonAntTask = 'LANGTON-ANT-96';
 const langtonAntPlaybackTask = 'LANGTON-ANT-97';
 const ulamSpiralTask = 'ULAM-SPIRAL-111';
 const pascalUlamPrimesTask = 'PASCAL-ULAM-PRIMES-112';
 const sacksSpiralTask = 'SACKS-SPIRAL-113';
-const apollonianGpuHangTask = 'APOLLONIAN-GPU-HANG';
-const foldRaymarchBudgetTask = 'FOLD-RAYMARCH-BUDGET-124';
-const foldRaymarchBudgetPaths = [
-  'shaders/3d_and_hypercomplex/raymarched_volumes/amazing_box_gpu.frag',
-  'shaders/3d_and_hypercomplex/raymarched_volumes/hartverdrahtet_gpu.frag',
-  'shaders/3d_and_hypercomplex/raymarched_volumes/tglad_formula_gpu.frag',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const renderConfirmFramesTask = 'RENDER-CONFIRM-FRAMES-127';
-const renderConfirmFramesPaths = [
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const lichtenbergGrowthBudgetTask = 'LICHTENBERG-GROWTH-BUDGET-125';
-const lichtenbergGrowthBudgetPaths = [
-  'shaders/cellular_and_stochastic/lichtenberg_growth_gpu.frag',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const coralGrowthPositionsTask = 'CORAL-GROWTH-POSITIONS-126';
-const coralGrowthPositionsPaths = [
-  'shaders/3d_and_hypercomplex/raymarched_volumes/coral_growth_3d_gpu.frag',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const viewerSessionDebounceTask = 'VIEWER-SESSION-DEBOUNCE-128';
-const viewerSessionDebouncePaths = [
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
 const webReloadCrashGuardTask = 'WEB-RELOAD-CRASH-GUARD-131';
-const webReloadCrashGuardPaths = [
-  'lib/core/services/platform/deep_link_service.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
 const offsetDefaultViewsTask = 'OFFSET-DEFAULT-VIEWS-139';
 const offsetDefaultViewsPaths = [
   'lib/core/controllers/fractal_controller.dart',
@@ -108,39 +58,7 @@ const offsetDefaultViewsPaths = [
 // Only the two Default/Classic pan translations and Zeta's framing zoom.
 const _offsetDefaultViewsDeltaHash =
     'd5f4901e07fd089af1b807b53e430b72fb319997d4f0d043d342fbedf5b21819';
-const sharedWebLinkViewPathTask = 'SHARED-WEB-LINK-VIEW-PATH-133';
-const sharedWebLinkViewPathPaths = [
-  'lib/core/services/platform/deep_link_codec.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const looperNumberWallsTask = 'LOOPER-NUMBER-WALLS-141';
-const looperNumberWallsPaths = [
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const numberWallGenerationTask = 'NUMBER-WALL-GENERATION-140';
-const numberWallGenerationPaths = [
-  'lib/core/models/number_wall_model.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const fluidWarpRetryTask = 'FLUID-WARP-RETRY-143';
-const fluidWarpRetryPaths = [
-  'lib/features/renderer/widgets/effects/fluid_warp_effect.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
 const keepUnreadableEntriesTask = 'KEEP-UNREADABLE-ENTRIES-144';
-const keepUnreadableEntriesPaths = [
-  'lib/core/models/fractal_preset.dart',
-  'lib/core/services/storage/history_store.dart',
-  'lib/core/services/storage/preset_storage_slot.dart',
-  'lib/core/services/storage/preset_store.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
 const deadModulesTask = 'DEAD-MODULES-147';
 const deadModulesPaths = [
   'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -159,15 +77,6 @@ const deadModulesRemovedPath = 'lib/shared/widgets/app_sheet_scaffold.dart';
 const deadModulesRemovedDependency =
     '  permission_handler_platform_interface: ^4.2.3\n';
 const cpuFallbackFramingTask = 'CPU-FALLBACK-FRAMING-150';
-const cpuFallbackFramingPaths = [
-  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
-  'lib/features/renderer/cpu/math/cpu_viewport_mapping.dart',
-  'lib/features/renderer/cpu/pipeline/cpu_render_isolate.dart',
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'lib/features/viewer/rendering/cpu_fallback_pane.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
 const cpuRefineAfterChangeTask = 'CPU-REFINE-AFTER-CHANGE-149';
 const cpuRefineAfterChangePaths = [
   'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
@@ -178,298 +87,562 @@ const cpuRefineAfterChangePaths = [
 // maps that follow the renderer's import graph no longer reach it.
 const cpuRefineAfterChangeRemovedPath =
     'lib/features/renderer/validation/convergence_detector.dart';
-const cpuSlowModePublishTask = 'CPU-SLOW-MODE-PUBLISH-152';
-const cpuSlowModePublishPaths = [
-  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const cpuBlackFallbackTask = 'CPU-BLACK-FALLBACK-153';
-const cpuBlackFallbackPaths = [
-  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
 const attractorTrajectoryPanTask = 'ATTRACTOR-TRAJECTORY-PAN-151';
-const attractorTrajectoryPanPaths = [
-  'lib/features/renderer/widgets/canvas/attractor_trajectory_canvas.dart',
+const shareLinkTrajectoryTask = 'SHARE-LINK-TRAJECTORY-238';
+const compactShareLinksTask = 'COMPACT-SHARE-LINKS-241';
+const shareLinkCameraLoopTask = 'SHARE-LINK-CAMERA-LOOP-242';
+
+/// Policy for one source-only stage; exceptions name exact keys per collector.
+class MaintenanceStage {
+  const MaintenanceStage(
+    this.task,
+    this.allowedPaths, {
+    this.removedBindings = const {},
+    this.addedPaths = const {},
+    this.archived = false,
+  });
+
+  final String task;
+  final List<String> allowedPaths;
+  final Map<String, Set<String>> removedBindings;
+  final Map<String, Set<String>> addedPaths;
+  final bool archived;
+}
+
+const _maintenanceHelpers = [
   'test/migration/support/provenance_transition.dart',
   'test/migration/support/visual_presentation_evolution.dart',
 ];
-const rootFinderDivergenceTask = 'ROOT-FINDER-DIVERGENCE-154';
-const rootFinderDivergencePaths = [
-  'shaders/root_finding/durand_kerner_gpu.frag',
-  'shaders/root_finding/ehrlich_aberth_gpu.frag',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const batchExportGalleryTask = 'BATCH-EXPORT-GALLERY-157';
-const batchExportGalleryPaths = [
-  'lib/core/services/export/batch_export_service.dart',
-  'lib/core/services/export/export_service.dart',
-  'lib/features/export/batch_export_dialog.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const polyhedralIfsBudgetTask = 'POLYHEDRAL-IFS-BUDGET-156';
-const polyhedralIfsBudgetPaths = [
-  'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const batchExportContinueTask = 'BATCH-EXPORT-CONTINUE-159';
-const batchExportContinuePaths = [
-  'lib/core/services/export/batch_export_service.dart',
-  'lib/features/export/batch_export_dialog.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const contactSheetMemoryTask = 'CONTACT-SHEET-MEMORY-158';
-const contactSheetMemoryPaths = [
-  'lib/core/services/export/batch_export_service.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const exportWorkerExitTask = 'EXPORT-WORKER-EXIT-161';
-const exportWorkerExitPaths = [
-  'lib/core/services/export/export_worker.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const randomCategorySourceTask = 'RANDOM-CATEGORY-SOURCE-163';
-const randomCategorySourcePaths = [
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/features/viewer/navigation/viewer_interactions.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const polyhedralIfsWebIndexTask = 'POLYHEDRAL-IFS-WEB-INDEX-156';
-const polyhedralIfsWebIndexPaths = [
-  'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const uncertaintyLabIsolateTask = 'UNCERTAINTY-LAB-ISOLATE-168';
-const uncertaintyLabIsolatePaths = [
-  'lib/features/fourier/lab/fractal_uncertainty_lab_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const esFourierDisclaimerTask = 'ES-FOURIER-DISCLAIMER-167';
-const esFourierDisclaimerPaths = [
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const uncertaintyPowerIterationTask = 'UNCERTAINTY-POWER-ITERATION-169';
-const uncertaintyPowerIterationPaths = [
-  'lib/features/fourier/lab/fractal_uncertainty_estimator.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const unusedRendererEffectsTask = 'UNUSED-RENDERER-EFFECTS-180';
-const unusedRendererEffectsPaths = [
-  'lib/core/controllers/fractal_controller.dart',
-  'lib/core/widgets/animation_effects.dart',
-  'lib/features/renderer/policy/backend_policy.dart',
-  'lib/features/renderer/renderer_ticker_policy.dart',
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const editTapOpensControlsTask = 'EDIT-TAP-OPENS-CONTROLS-197';
-const editTapOpensControlsPaths = [
-  'lib/features/viewer/chrome/viewer_tools.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const cpuFallbackStatusTask = 'CPU-FALLBACK-STATUS-204';
-const cpuFallbackStatusPaths = [
-  'lib/features/viewer/rendering/cpu_fallback_pane.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const autoExploreVisibleStopTask = 'AUTO-EXPLORE-VISIBLE-STOP-207';
-const autoExploreVisibleStopPaths = [
-  'lib/features/viewer/chrome/viewer_chrome_layout.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/features/viewer/overlays/viewer_hud.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const selfAffineCarpetTask = 'SELF-AFFINE-CARPET-01';
-const selfAffineCarpetPaths = [
-  'shaders/ifs_and_geometric/self_affine_finite_type_gpu.frag',
-  'lib/features/renderer/cpu/formulas/academic_expansion_formula_helpers.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const viewerStatusOffsetTask = 'VIEWER-STATUS-OFFSET-227';
-const viewerStatusOffsetPaths = [
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'lib/features/renderer/widgets/renderer/number_wall_exact_renderer.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const gpuHealthInteriorTask = 'GPU-HEALTH-INTERIOR-201';
-const gpuHealthInteriorPaths = [
+
+const _viewerExportStatePaths = [
   'lib/features/viewer/diagnostics/gpu_health_probe.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const viewerToolsEffectStateTask = 'VIEWER-TOOLS-EFFECT-STATE-226';
-const viewerToolsEffectStatePaths = [
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/chrome/viewer_tools.dart',
-  'lib/shared/widgets/app_tool_button.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const playStartsAutoExploreTask = 'PLAY-STARTS-AUTO-EXPLORE-199';
-const playStartsAutoExplorePaths = [
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/chrome/viewer_tools.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const oneHandedZoomTask = 'ONE-HANDED-ZOOM-208';
-const oneHandedZoomPaths = [
-  'lib/core/services/platform/accessibility_service.dart',
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const viewerQuickSaveTask = 'VIEWER-QUICK-SAVE-206';
-const viewerQuickSavePaths = [
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/chrome/viewer_tools.dart',
+  'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
   'lib/features/viewer/export/viewer_export_actions.dart',
   'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const mixRandomActionsTask = 'MIX-RANDOM-ACTIONS-200';
-const mixRandomActionsPaths = [
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/chrome/viewer_tools.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const portraitViewFramingTask = 'PORTRAIT-VIEW-FRAMING-202';
-const portraitViewFramingPaths = [
-  'lib/core/controllers/fractal_controller.dart',
-  'lib/core/models/fractal_view_state.dart',
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
-  'lib/features/viewer/chrome/fractal_controls_hud.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
   'lib/features/viewer/navigation/viewer_interactions.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
+  ..._maintenanceHelpers,
 ];
-const autoExploreDetailTask = 'AUTO-EXPLORE-DETAIL-212';
-const autoExploreDetailPaths = [
-  'lib/features/auto_explore/auto_explore_controls.dart',
-  'lib/features/auto_explore/auto_explore_service.dart',
-  'lib/features/auto_explore/auto_explore_zoom_planner.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
+
+/// Maintenance policies in chain order (excluding archived entries in active use).
+/// Append source-only records with `python3 tool/provenance_stage.py add`.
+const maintenanceStages = <MaintenanceStage>[
+  MaintenanceStage(shaderCacheRecoveryTask, [
+    'lib/features/renderer/widgets/renderer/shaders/shader_loader.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(viewerExportStateTask, _viewerExportStatePaths,
+      archived: true),
+  MaintenanceStage(presetBatchExportTask, [
+    'lib/core/services/export/batch_export_service.dart',
+    'lib/core/services/storage/preset_store.dart',
+    'lib/features/export/batch_export_dialog.dart',
+    'lib/features/presets/preset_sheet.dart',
+    'lib/features/viewer/dialogs/viewer_dialogs.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(viewerExportIntegrationTask, [
+    ..._viewerExportStatePaths,
+    'lib/features/viewer/export/viewer_export_session.dart'
+  ]),
+  MaintenanceStage(phoneSliderTask, [
+    'lib/features/viewer/chrome/fractal_controls_hud.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(directEditControlsTask, [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(overlayHitTargetsTask, [
+    'lib/features/presets/preset_sheet.dart',
+    'lib/features/viewer/export/viewer_export_overlay.dart',
+    'lib/features/viewer/rendering/compare_renderer.dart',
+    'lib/shared/widgets/app_bottom_sheet.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(startupDeepLinksTask, [
+    'lib/core/services/platform/deep_link_service.dart',
+    'lib/core/services/rendering/palette/palette_service.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(cpuRenderParamsTask, [
+    'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(stateMachineFixesTask, [
+    'lib/core/controllers/fractal_controller.dart',
+    'lib/features/looper/looper_controller.dart',
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+    'lib/features/viewer/diagnostics/gpu_health_probe.dart',
+    'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(catalogAdditionSupportTask, _maintenanceHelpers),
+  MaintenanceStage('PERTURBATION-ORBIT-CACHE-KEY-74', [
+    'lib/core/modules/escape_time_perturb_module.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('HISTORY-REPLAY-MODULE-ID-75', [
+    'lib/core/controllers/fractal_controller.dart',
+    ..._maintenanceHelpers,
+  ], addedPaths: {
+    'state-replay': _historyReplayAddedPaths,
+    'precision-replay': _historyReplayAddedPaths,
+    'param-interpolation': _historyReplayAddedPaths,
+    'randomization': _historyReplayAddedPaths,
+    'reference': _historyReplayAddedPaths,
+  }),
+  MaintenanceStage('ANDROID-GALLERY-SAVE-76', [
+    'lib/core/services/export/export_service.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/export/viewer_export_feedback.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('EXPORT-CAPTURE-SIZE-LIMIT-77', [
+    'lib/core/models/export_options.dart',
+    'lib/core/services/export/export_service.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('DIAGNOSTIC-SHARE-UTF8-78', [
+    'lib/features/viewer/diagnostics/viewer_debug_report.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('CONTACT-SHEET-ASPECT-79', [
+    'lib/core/services/export/batch_export_service.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('WALLPAPER-STYLE-WORKER-80', [
+    'lib/core/services/export/export_service.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('UNUSED-HELPERS-82', [
+    'lib/core/modules/escape_time_perturb_module.dart',
+    'lib/core/services/export/export_coordinator.dart',
+    'lib/core/services/rendering/palette/palette_service.dart',
+    'lib/core/services/storage/history_store.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(pascalUlamPrimesTask, [
+    'shaders/number_theory/pascal_ulam_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('APOLLONIAN-GPU-HANG', [
+    'lib/core/services/storage/viewer_session_store.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'shaders/3d_and_hypercomplex/raymarched_volumes/apollonian_sphere_packing_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('FOLD-RAYMARCH-BUDGET-124', [
+    'shaders/3d_and_hypercomplex/raymarched_volumes/amazing_box_gpu.frag',
+    'shaders/3d_and_hypercomplex/raymarched_volumes/hartverdrahtet_gpu.frag',
+    'shaders/3d_and_hypercomplex/raymarched_volumes/tglad_formula_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('RENDER-CONFIRM-FRAMES-127', [
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('LICHTENBERG-GROWTH-BUDGET-125', [
+    'shaders/cellular_and_stochastic/lichtenberg_growth_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('CORAL-GROWTH-POSITIONS-126', [
+    'shaders/3d_and_hypercomplex/raymarched_volumes/coral_growth_3d_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-SESSION-DEBOUNCE-128', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(webReloadCrashGuardTask, [
+    'lib/core/services/platform/deep_link_service.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('SHARED-WEB-LINK-VIEW-PATH-133', [
+    'lib/core/services/platform/deep_link_codec.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('LOOPER-NUMBER-WALLS-141', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('NUMBER-WALL-GENERATION-140', [
+    'lib/core/models/number_wall_model.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('FLUID-WARP-RETRY-143', [
+    'lib/features/renderer/widgets/effects/fluid_warp_effect.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(keepUnreadableEntriesTask, [
+    'lib/core/models/fractal_preset.dart',
+    'lib/core/services/storage/history_store.dart',
+    'lib/core/services/storage/preset_storage_slot.dart',
+    'lib/core/services/storage/preset_store.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(deadModulesTask, deadModulesPaths, removedBindings: {
+    'physical-events': {deadModulesRemovedPath}
+  }),
+  MaintenanceStage(cpuFallbackFramingTask, [
+    'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+    'lib/features/renderer/cpu/math/cpu_viewport_mapping.dart',
+    'lib/features/renderer/cpu/pipeline/cpu_render_isolate.dart',
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    'lib/features/viewer/rendering/cpu_fallback_pane.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(cpuRefineAfterChangeTask, cpuRefineAfterChangePaths,
+      removedBindings: {
+        'physical-events': {cpuRefineAfterChangeRemovedPath},
+        'reference': {cpuRefineAfterChangeRemovedPath},
+      }),
+  MaintenanceStage('CPU-SLOW-MODE-PUBLISH-152', [
+    'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('CPU-BLACK-FALLBACK-153', [
+    'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(attractorTrajectoryPanTask, [
+    'lib/features/renderer/widgets/canvas/attractor_trajectory_canvas.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('ROOT-FINDER-DIVERGENCE-154', [
+    'shaders/root_finding/durand_kerner_gpu.frag',
+    'shaders/root_finding/ehrlich_aberth_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('BATCH-EXPORT-GALLERY-157', [
+    'lib/core/services/export/batch_export_service.dart',
+    'lib/core/services/export/export_service.dart',
+    'lib/features/export/batch_export_dialog.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('POLYHEDRAL-IFS-BUDGET-156', [
+    'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('BATCH-EXPORT-CONTINUE-159', [
+    'lib/core/services/export/batch_export_service.dart',
+    'lib/features/export/batch_export_dialog.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('CONTACT-SHEET-MEMORY-158', [
+    'lib/core/services/export/batch_export_service.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('EXPORT-WORKER-EXIT-161', [
+    'lib/core/services/export/export_worker.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('RANDOM-CATEGORY-SOURCE-163', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/navigation/viewer_interactions.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('POLYHEDRAL-IFS-WEB-INDEX-156', [
+    'shaders/ifs_and_geometric/raymarched_3d/polyhedral_ifs_3d_gpu.frag',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('UNCERTAINTY-LAB-ISOLATE-168', [
+    'lib/features/fourier/lab/fractal_uncertainty_lab_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('ES-FOURIER-DISCLAIMER-167', [
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('UNCERTAINTY-POWER-ITERATION-169', [
+    'lib/features/fourier/lab/fractal_uncertainty_estimator.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('UNUSED-RENDERER-EFFECTS-180', [
+    'lib/core/controllers/fractal_controller.dart',
+    'lib/core/widgets/animation_effects.dart',
+    'lib/features/renderer/policy/backend_policy.dart',
+    'lib/features/renderer/renderer_ticker_policy.dart',
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('EDIT-TAP-OPENS-CONTROLS-197', [
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('CPU-FALLBACK-STATUS-204', [
+    'lib/features/viewer/rendering/cpu_fallback_pane.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('AUTO-EXPLORE-VISIBLE-STOP-207', [
+    'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/overlays/viewer_hud.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('SELF-AFFINE-CARPET-01', [
+    'shaders/ifs_and_geometric/self_affine_finite_type_gpu.frag',
+    'lib/features/renderer/cpu/formulas/academic_expansion_formula_helpers.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-STATUS-OFFSET-227', [
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    'lib/features/renderer/widgets/renderer/number_wall_exact_renderer.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('GPU-HEALTH-INTERIOR-201', [
+    'lib/features/viewer/diagnostics/gpu_health_probe.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-TOOLS-EFFECT-STATE-226', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/shared/widgets/app_tool_button.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('PLAY-STARTS-AUTO-EXPLORE-199', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('ONE-HANDED-ZOOM-208', [
+    'lib/core/services/platform/accessibility_service.dart',
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-QUICK-SAVE-206', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('MIX-RANDOM-ACTIONS-200', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('PORTRAIT-VIEW-FRAMING-202', [
+    'lib/core/controllers/fractal_controller.dart',
+    'lib/core/models/fractal_view_state.dart',
+    'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+    'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+    'lib/features/viewer/chrome/fractal_controls_hud.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/navigation/viewer_interactions.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('AUTO-EXPLORE-DETAIL-212', [
+    'lib/features/auto_explore/auto_explore_controls.dart',
+    'lib/features/auto_explore/auto_explore_service.dart',
+    'lib/features/auto_explore/auto_explore_zoom_planner.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('CONTROLS-NEXT-PARAMETER-236', [
+    'lib/features/viewer/chrome/fractal_controls_hud.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('SHORT-LANDSCAPE-LAYOUT-210', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-FAVORITE-211', [
+    _catalogFavoritesStorePath,
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/overlays/viewer_hud.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ], addedPaths: {
+    'physical-events': {_catalogFavoritesStorePath},
+  }),
+  MaintenanceStage('PALETTE-STRIP-233', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/shared/widgets/app_bottom_sheet.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('LOOPER-IDENTICAL-KEYFRAMES-235', [
+    'lib/features/looper/looper_controller.dart',
+    'lib/features/looper/looper_sheet.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('NON-MODAL-LOOPER-234', [
+    'lib/features/looper/looper_sheet.dart',
+    'lib/features/viewer/dialogs/viewer_dialogs.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/shared/widgets/app_bottom_sheet.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('SHARE-LINK-LIMITS-240', [
+    'lib/core/services/platform/deep_link_codec.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('VIEWER-SHARE-LINKS-237', [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage(licencesAndCreditsTask, [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'pubspec.yaml',
+    ..._maintenanceHelpers,
+  ]),
+  MaintenanceStage('MAINTENANCE-STAGE-TABLE-251', _maintenanceHelpers),
+  MaintenanceStage(viewerUndoRedoTask, [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(shareLinkTrajectoryTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CONTROLS-QUALIFICATION-DISCLOSURE-228', [
+    'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(compactShareLinksTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('PROVENANCE-STAGE-TOOL-252', [
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage(shareLinkCameraLoopTask, [
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/features/looper/looper_controller.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/export/viewer_export_session.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('LANGUAGE-LITERAL-STRINGS-256', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'lib/shared/widgets/fractal_math_summary.dart',
+    'test/migration/support/provenance_transition.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CONTROLS-SETTINGS-205', [
+    'lib/core/services/storage/renderer_settings_service.dart',
+    'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('ESCAPE-TIME-CATALOG-DEFAULTS-254', [
+    'lib/core/modules/builders/escape_time_catalog.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/cellular_stochastic.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/lyapunov.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/maps_attractors.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/new_escape_time_fractals.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/rational_polynomial.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/trigonometric.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_14_extensions.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_16_novel_dynamics.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_17_weierstrass_steffensen.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_18_web_researched.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_19_researched_additions.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_20_next_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_21_third_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_22_fourth_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_23_fifth_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_24_eighth_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_25_ninth_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_26_tenth_wave_research.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_28_fractalish_motion.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_29_clean_room_visuals.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_30_high_impact_visuals.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_31_mix_family.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/final_entries.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/mandlebrot_sfml_batch_1.dart',
+    'lib/core/modules/builders/escape_time_catalog/research_batches/mandlebrot_sfml_batch_2.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
-const controlsNextParameterTask = 'CONTROLS-NEXT-PARAMETER-236';
-const controlsNextParameterPaths = [
-  'lib/features/viewer/chrome/fractal_controls_hud.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const shortLandscapeLayoutTask = 'SHORT-LANDSCAPE-LAYOUT-210';
-const shortLandscapeLayoutPaths = [
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/chrome/viewer_chrome_layout.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const viewerFavoriteTask = 'VIEWER-FAVORITE-211';
+
 const _catalogFavoritesStorePath =
     'lib/features/catalog/data/catalog_favorites_store.dart';
-const viewerFavoritePaths = [
-  _catalogFavoritesStorePath,
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/features/viewer/overlays/viewer_hud.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const paletteStripTask = 'PALETTE-STRIP-233';
-const paletteStripPaths = [
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/shared/widgets/app_bottom_sheet.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const looperIdenticalKeyframesTask = 'LOOPER-IDENTICAL-KEYFRAMES-235';
-const looperIdenticalKeyframesPaths = [
-  'lib/features/looper/looper_controller.dart',
-  'lib/features/looper/looper_sheet.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const nonModalLooperTask = 'NON-MODAL-LOOPER-234';
-const nonModalLooperPaths = [
-  'lib/features/looper/looper_sheet.dart',
-  'lib/features/viewer/dialogs/viewer_dialogs.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/shared/widgets/app_bottom_sheet.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const shareLinkLimitsTask = 'SHARE-LINK-LIMITS-240';
-const shareLinkLimitsPaths = [
-  'lib/core/services/platform/deep_link_codec.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const viewerShareLinksTask = 'VIEWER-SHARE-LINKS-237';
-const viewerShareLinksPaths = [
-  'lib/core/services/platform/deep_link_codec.dart',
-  'lib/features/viewer/export/viewer_export_actions.dart',
-  'lib/features/viewer/export/viewer_export_session.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
+
+const _historyReplayAddedPaths = {
+  'lib/core/services/storage/preset_store.dart',
+  'lib/core/services/storage/preset_storage_slot.dart',
+};
+
 const focalZoomClampTask = 'FOCAL-ZOOM-CLAMP-155';
 const focalZoomClampPaths = [
   'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
@@ -481,14 +654,7 @@ const focalZoomClampPaths = [
 const _focalZoomClampDeltaHash =
     '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
 const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
-const licencesAndCreditsPaths = [
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'pubspec.yaml',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
+const viewerUndoRedoTask = 'VIEWER-UNDO-REDO-198';
 const catalogDefaultFramingTask = 'CATALOG-DEFAULT-FRAMING-232';
 const catalogDefaultFramingPaths = [
   'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
@@ -497,11 +663,19 @@ const catalogDefaultFramingPaths = [
 ];
 // Only Barnsley Fern default view fields; no named presets.
 const _catalogDefaultFramingDeltaHash =
-    'e902eaf37e92b7d6ebc91ee31c3f6bf5bd05d70b3917f2b81d2f7a73bcf9fd75';
+    'd81106d4c07e023572be93a5e34586edd47ce7e88cc7ee371821b7e8a0dd5961';
+const catalogStartHereTask = 'CATALOG-START-HERE-203';
+const _catalogStartHerePaths = [
+  'lib/features/catalog/data/catalog_repository.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  ..._maintenanceHelpers,
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
-// Extend this sorted list when the galleries grow; the pubspec count follows it.
+// Recorded and merged: later gallery growth appends its own stage below.
 const fractalArtGalleryModuleIds = [
   'art_doyle_spiral_packing',
   'art_droste_spiral',
@@ -543,6 +717,38 @@ const _artGalleryShader =
     'shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag';
 const _sculptureGalleryShader =
     'shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag';
+// Six more sculptures on the existing sculpture shader, appended after the
+// recorded gallery stage.
+const sculptureGalleryBatch4Task = 'SCULPTURE-GALLERY-BATCH-04';
+const sculptureGalleryBatch4ModuleIds = [
+  'sculpture_coiled_coil',
+  'sculpture_puzzle_ball',
+  'sculpture_pythagoras_cube_tree',
+  'sculpture_recursive_aqueduct',
+  'sculpture_recursive_cube_frame',
+  'sculpture_snow_crystal',
+];
+// Curved chaos games on their own shader, appended after sculpture batch 4.
+const curvedChaosGamesTask = 'CURVED-CHAOS-GAMES-01';
+const curvedChaosGameModuleIds = [
+  'curved_chaos_game_curvature',
+  'curved_chaos_game_hyperbolic',
+  'curved_chaos_game_spherical',
+];
+const _curvedChaosShader =
+    'shaders/ifs_and_geometric/curved_chaos_game_gpu.frag';
+// Seven more 2D motifs on the existing art gallery shader, appended after the
+// curved chaos games.
+const artGalleryBatch5Task = 'ART-GALLERY-BATCH-05';
+const artGalleryBatch5ModuleIds = [
+  'art_ford_circles',
+  'art_ford_circles_disc',
+  'art_fractal_spirograph',
+  'art_h_tree',
+  'art_hitomezashi_stitching',
+  'art_hyperbolic_tiling',
+  'art_modular_times_table',
+];
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
 // Authorize the complete module replacement independently of its stage seal.
 const _antPlaybackDeltaHash =
@@ -671,6 +877,47 @@ const _catalogAdditionPolicies = {
       'test/migration/support/visual_presentation_evolution.dart',
     ],
   },
+  sculptureGalleryBatch4Task: {
+    'added_module_ids': sculptureGalleryBatch4ModuleIds,
+    'added_paths': <String>[],
+    'changed_paths': [
+      'lib/core/modules/builders/raymarched_3d/fractal_sculpture_gallery.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      _sculptureGalleryShader,
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  curvedChaosGamesTask: {
+    'added_module_ids': curvedChaosGameModuleIds,
+    'added_paths': [
+      'lib/core/modules/builders/escape_time_catalog/research_batches/batch_34_curved_chaos_games.dart',
+      _curvedChaosShader,
+    ],
+    'changed_paths': [
+      'lib/core/modules/builders/escape_time_catalog.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  artGalleryBatch5Task: {
+    'added_module_ids': artGalleryBatch5ModuleIds,
+    'added_paths': <String>[],
+    'changed_paths': [
+      'lib/core/modules/builders/escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      _artGalleryShader,
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
   syntheticCatalogAdditionTask: {
     'added_module_ids': ['synthetic_catalog_module'],
     'added_paths': [
@@ -719,86 +966,6 @@ const _surfacePaths = [
   'lib/l10n/app_localizations_es.dart',
   visualFixture,
   'pubspec.yaml',
-];
-const _shaderCacheRecoveryPaths = [
-  'lib/features/renderer/widgets/renderer/shaders/shader_loader.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _viewerExportStatePaths = [
-  'lib/features/viewer/diagnostics/gpu_health_probe.dart',
-  'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
-  'lib/features/viewer/export/viewer_export_actions.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/features/viewer/navigation/viewer_interactions.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _viewerExportIntegrationPaths = [
-  ..._viewerExportStatePaths,
-  'lib/features/viewer/export/viewer_export_session.dart',
-];
-const _presetBatchExportPaths = [
-  'lib/core/services/export/batch_export_service.dart',
-  'lib/core/services/storage/preset_store.dart',
-  'lib/features/export/batch_export_dialog.dart',
-  'lib/features/presets/preset_sheet.dart',
-  'lib/features/viewer/dialogs/viewer_dialogs.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _phoneSliderPaths = [
-  'lib/features/viewer/chrome/fractal_controls_hud.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _directEditControlsPaths = [
-  'lib/features/viewer/chrome/fractal_view_controls.dart',
-  'lib/features/viewer/chrome/viewer_tools.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _overlayHitTargetsPaths = [
-  'lib/features/presets/preset_sheet.dart',
-  'lib/features/viewer/export/viewer_export_overlay.dart',
-  'lib/features/viewer/rendering/compare_renderer.dart',
-  'lib/shared/widgets/app_bottom_sheet.dart',
-  'lib/l10n/app_localizations.dart',
-  'lib/l10n/app_localizations_en.dart',
-  'lib/l10n/app_localizations_es.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _startupDeepLinksPaths = [
-  'lib/core/services/platform/deep_link_service.dart',
-  'lib/core/services/rendering/palette/palette_service.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _cpuRenderParamsPaths = [
-  'lib/features/renderer/cpu/cpu_fractal_renderer.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _stateMachineFixesPaths = [
-  'lib/core/controllers/fractal_controller.dart',
-  'lib/features/looper/looper_controller.dart',
-  'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-  'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
-  'lib/features/viewer/diagnostics/gpu_health_probe.dart',
-  'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
-  'lib/features/viewer/fractal_viewer_screen.dart',
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
-];
-const _catalogAdditionSupportPaths = [
-  'test/migration/support/provenance_transition.dart',
-  'test/migration/support/visual_presentation_evolution.dart',
 ];
 const _defaultsPaths = [
   'lib/core/controllers/fractal_controller.dart',
@@ -876,7 +1043,10 @@ Map validateVisualArchive(Map<String, List<int>> entries) {
 }
 
 /// Complete maps are evidence, not a wildcard for future paths or hashes.
-void validateVisualStage(Map stage) {
+void validateVisualStage(Map stage,
+    {List<MaintenanceStage> policies = maintenanceStages}) {
+  final maintenancePolicy =
+      policies.where((policy) => policy.task == stage['task']).firstOrNull;
   final catalogPolicy = _catalogAdditionPolicies[stage['task']];
   visualRequire(
       _equal.equals(stage.keys.toSet(), {
@@ -897,280 +1067,87 @@ void validateVisualStage(Map stage) {
           'catalog addition policy ${entry.key}');
     }
   }
-  final allowed = switch (stage['task']) {
-    visualProofTask => _proofPaths,
-    visualSurfaceTask => _surfacePaths,
-    visualDefaultsTask => _defaultsPaths,
-    shaderCacheRecoveryTask => _shaderCacheRecoveryPaths,
-    viewerExportStateTask => _viewerExportStatePaths,
-    presetBatchExportTask => _presetBatchExportPaths,
-    viewerExportIntegrationTask => _viewerExportIntegrationPaths,
-    phoneSliderTask => _phoneSliderPaths,
-    directEditControlsTask => _directEditControlsPaths,
-    overlayHitTargetsTask => _overlayHitTargetsPaths,
-    startupDeepLinksTask => _startupDeepLinksPaths,
-    cpuRenderParamsTask => _cpuRenderParamsPaths,
-    stateMachineFixesTask => _stateMachineFixesPaths,
-    catalogAdditionSupportTask => _catalogAdditionSupportPaths,
-    juliaUniformOrderTask => const [
-        'lib/core/modules/builders/escape_time/builder.dart',
-        'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    pascalUlamPrimesTask => const [
-        'shaders/number_theory/pascal_ulam_gpu.frag',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    apollonianGpuHangTask => const [
-        'lib/core/services/storage/viewer_session_store.dart',
-        'lib/features/viewer/fractal_viewer_screen.dart',
-        'shaders/3d_and_hypercomplex/raymarched_volumes/apollonian_sphere_packing_gpu.frag',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    foldRaymarchBudgetTask => foldRaymarchBudgetPaths,
-    renderConfirmFramesTask => renderConfirmFramesPaths,
-    lichtenbergGrowthBudgetTask => lichtenbergGrowthBudgetPaths,
-    coralGrowthPositionsTask => coralGrowthPositionsPaths,
-    viewerSessionDebounceTask => viewerSessionDebouncePaths,
-    webReloadCrashGuardTask => webReloadCrashGuardPaths,
-    offsetDefaultViewsTask => offsetDefaultViewsPaths,
-    sharedWebLinkViewPathTask => sharedWebLinkViewPathPaths,
-    looperNumberWallsTask => looperNumberWallsPaths,
-    numberWallGenerationTask => numberWallGenerationPaths,
-    fluidWarpRetryTask => fluidWarpRetryPaths,
-    keepUnreadableEntriesTask => keepUnreadableEntriesPaths,
-    deadModulesTask => deadModulesPaths,
-    cpuFallbackFramingTask => cpuFallbackFramingPaths,
-    cpuRefineAfterChangeTask => cpuRefineAfterChangePaths,
-    cpuSlowModePublishTask => cpuSlowModePublishPaths,
-    cpuBlackFallbackTask => cpuBlackFallbackPaths,
-    attractorTrajectoryPanTask => attractorTrajectoryPanPaths,
-    rootFinderDivergenceTask => rootFinderDivergencePaths,
-    batchExportGalleryTask => batchExportGalleryPaths,
-    polyhedralIfsBudgetTask => polyhedralIfsBudgetPaths,
-    batchExportContinueTask => batchExportContinuePaths,
-    contactSheetMemoryTask => contactSheetMemoryPaths,
-    exportWorkerExitTask => exportWorkerExitPaths,
-    randomCategorySourceTask => randomCategorySourcePaths,
-    polyhedralIfsWebIndexTask => polyhedralIfsWebIndexPaths,
-    uncertaintyLabIsolateTask => uncertaintyLabIsolatePaths,
-    esFourierDisclaimerTask => esFourierDisclaimerPaths,
-    uncertaintyPowerIterationTask => uncertaintyPowerIterationPaths,
-    unusedRendererEffectsTask => unusedRendererEffectsPaths,
-    editTapOpensControlsTask => editTapOpensControlsPaths,
-    cpuFallbackStatusTask => cpuFallbackStatusPaths,
-    autoExploreVisibleStopTask => autoExploreVisibleStopPaths,
-    selfAffineCarpetTask => selfAffineCarpetPaths,
-    viewerStatusOffsetTask => viewerStatusOffsetPaths,
-    gpuHealthInteriorTask => gpuHealthInteriorPaths,
-    viewerToolsEffectStateTask => viewerToolsEffectStatePaths,
-    playStartsAutoExploreTask => playStartsAutoExplorePaths,
-    oneHandedZoomTask => oneHandedZoomPaths,
-    viewerQuickSaveTask => viewerQuickSavePaths,
-    mixRandomActionsTask => mixRandomActionsPaths,
-    portraitViewFramingTask => portraitViewFramingPaths,
-    autoExploreDetailTask => autoExploreDetailPaths,
-    controlsNextParameterTask => controlsNextParameterPaths,
-    shortLandscapeLayoutTask => shortLandscapeLayoutPaths,
-    viewerFavoriteTask => viewerFavoritePaths,
-    paletteStripTask => paletteStripPaths,
-    looperIdenticalKeyframesTask => looperIdenticalKeyframesPaths,
-    nonModalLooperTask => nonModalLooperPaths,
-    shareLinkLimitsTask => shareLinkLimitsPaths,
-    viewerShareLinksTask => viewerShareLinksPaths,
-    focalZoomClampTask => focalZoomClampPaths,
-    licencesAndCreditsTask => licencesAndCreditsPaths,
-    catalogDefaultFramingTask => catalogDefaultFramingPaths,
-    escapeTimeUniformDefaultsTask => const [
-        'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
-        'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
-        'lib/core/modules/builders/escape_time_catalog/families/rational_polynomial.dart',
-        'lib/core/modules/builders/escape_time_catalog/research_batches/batch_14_extensions.dart',
-        'lib/core/modules/builders/shared_catalogs/shared_exact_escape_catalog.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    perturbationOrbitCacheKeyTask => const [
-        'lib/core/modules/escape_time_perturb_module.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    historyReplayModuleIdTask => const [
-        'lib/core/controllers/fractal_controller.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    androidGallerySaveTask => const [
-        'lib/core/services/export/export_service.dart',
-        'lib/features/viewer/export/viewer_export_actions.dart',
-        'lib/features/viewer/export/viewer_export_feedback.dart',
-        'lib/features/viewer/fractal_viewer_screen.dart',
-        'lib/l10n/app_localizations.dart',
-        'lib/l10n/app_localizations_en.dart',
-        'lib/l10n/app_localizations_es.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    mandelbrotDf2Task => const [
-        'lib/core/modules/mandelbrot_df2_module.dart',
-        'lib/features/renderer/policy/precision_ladder_policy.dart',
-        'shaders/legacy/precision/mandelbrot_df2.frag',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    exportCaptureSizeLimitTask => const [
-        'lib/core/models/export_options.dart',
-        'lib/core/services/export/export_service.dart',
-        'lib/features/viewer/export/viewer_export_actions.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    diagnosticShareUtf8Task => const [
-        'lib/features/viewer/diagnostics/viewer_debug_report.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    contactSheetAspectTask => const [
-        'lib/core/services/export/batch_export_service.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    wallpaperStyleWorkerTask => const [
-        'lib/core/services/export/export_service.dart',
-        'lib/features/viewer/export/viewer_export_actions.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    unusedHelpersTask => const [
-        'lib/core/modules/escape_time_perturb_module.dart',
-        'lib/core/services/export/export_coordinator.dart',
-        'lib/core/services/rendering/palette/palette_service.dart',
-        'lib/core/services/storage/history_store.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    langtonAntTask => const [
-        'lib/core/controllers/fractal_controller.dart',
-        'lib/core/controllers/params/fractal_param_randomizer.dart',
-        'lib/core/controllers/params/fractal_param_value_normalizer.dart',
-        'lib/core/models/fractal_parameter.dart',
-        'lib/core/modules/builders/escape_time_catalog/families/cellular_stochastic.dart',
-        'lib/core/modules/fractal_mathematics.dart',
-        'lib/core/modules/fractal_module.dart',
-        'lib/core/modules/module_registry.dart',
-        'lib/core/widgets/catalog_thumbnail.dart',
-        'lib/features/controls/param_control_plan.dart',
-        'lib/features/renderer/cpu/formulas/cpu_formulas.dart',
-        'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-        'lib/features/export/batch_export_dialog.dart',
-        'lib/features/viewer/chrome/fractal_controls_hud.dart',
-        'lib/features/viewer/chrome/viewer_tools.dart',
-        'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
-        'lib/features/viewer/dialogs/viewer_dialogs.dart',
-        'lib/features/viewer/export/viewer_export_actions.dart',
-        'lib/features/viewer/fractal_viewer_screen.dart',
-        'lib/l10n/app_localizations.dart',
-        'lib/l10n/app_localizations_en.dart',
-        'lib/l10n/app_localizations_es.dart',
-        'pubspec.yaml',
-        'test/migration/support/baseline_inventory.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    langtonAntPlaybackTask => const [
-        'lib/core/modules/fractal_module.dart',
-        'lib/core/modules/fractals/langton_ant_frame.dart',
-        'lib/core/modules/fractals/langton_ant_module.dart',
-        'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
-        'lib/features/viewer/langton_ant_view.dart',
-        'lib/l10n/app_localizations.dart',
-        'lib/l10n/app_localizations_en.dart',
-        'lib/l10n/app_localizations_es.dart',
-        'test/migration/support/provenance_transition.dart',
-        'test/migration/support/visual_presentation_evolution.dart',
-      ],
-    _ when catalogPolicy != null => const <String>[],
-    _ => throw StateError('Visual presentation: unknown task ${stage['task']}'),
-  };
+  final allowed = maintenancePolicy?.allowedPaths ??
+      switch (stage['task']) {
+        visualProofTask => _proofPaths,
+        visualSurfaceTask => _surfacePaths,
+        visualDefaultsTask => _defaultsPaths,
+        juliaUniformOrderTask => const [
+            'lib/core/modules/builders/escape_time/builder.dart',
+            'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
+            'test/migration/support/provenance_transition.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
+        offsetDefaultViewsTask => offsetDefaultViewsPaths,
+        focalZoomClampTask => focalZoomClampPaths,
+        catalogDefaultFramingTask => catalogDefaultFramingPaths,
+        catalogStartHereTask => _catalogStartHerePaths,
+        escapeTimeUniformDefaultsTask => const [
+            'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
+            'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
+            'lib/core/modules/builders/escape_time_catalog/families/rational_polynomial.dart',
+            'lib/core/modules/builders/escape_time_catalog/research_batches/batch_14_extensions.dart',
+            'lib/core/modules/builders/shared_catalogs/shared_exact_escape_catalog.dart',
+            'test/migration/support/provenance_transition.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
+        mandelbrotDf2Task => const [
+            'lib/core/modules/mandelbrot_df2_module.dart',
+            'lib/features/renderer/policy/precision_ladder_policy.dart',
+            'shaders/legacy/precision/mandelbrot_df2.frag',
+            'test/migration/support/provenance_transition.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
+        langtonAntTask => const [
+            'lib/core/controllers/fractal_controller.dart',
+            'lib/core/controllers/params/fractal_param_randomizer.dart',
+            'lib/core/controllers/params/fractal_param_value_normalizer.dart',
+            'lib/core/models/fractal_parameter.dart',
+            'lib/core/modules/builders/escape_time_catalog/families/cellular_stochastic.dart',
+            'lib/core/modules/fractal_mathematics.dart',
+            'lib/core/modules/fractal_module.dart',
+            'lib/core/modules/module_registry.dart',
+            'lib/core/widgets/catalog_thumbnail.dart',
+            'lib/features/controls/param_control_plan.dart',
+            'lib/features/renderer/cpu/formulas/cpu_formulas.dart',
+            'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+            'lib/features/export/batch_export_dialog.dart',
+            'lib/features/viewer/chrome/fractal_controls_hud.dart',
+            'lib/features/viewer/chrome/viewer_tools.dart',
+            'lib/features/viewer/diagnostics/viewer_gpu_health.dart',
+            'lib/features/viewer/dialogs/viewer_dialogs.dart',
+            'lib/features/viewer/export/viewer_export_actions.dart',
+            'lib/features/viewer/fractal_viewer_screen.dart',
+            'lib/l10n/app_localizations.dart',
+            'lib/l10n/app_localizations_en.dart',
+            'lib/l10n/app_localizations_es.dart',
+            'pubspec.yaml',
+            'test/migration/support/baseline_inventory.dart',
+            'test/migration/support/provenance_transition.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
+        langtonAntPlaybackTask => const [
+            'lib/core/modules/fractal_module.dart',
+            'lib/core/modules/fractals/langton_ant_frame.dart',
+            'lib/core/modules/fractals/langton_ant_module.dart',
+            'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+            'lib/features/viewer/langton_ant_view.dart',
+            'lib/l10n/app_localizations.dart',
+            'lib/l10n/app_localizations_en.dart',
+            'lib/l10n/app_localizations_es.dart',
+            'test/migration/support/provenance_transition.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
+        _ when catalogPolicy != null => const <String>[],
+        _ => throw StateError(
+            'Visual presentation: unknown task ${stage['task']}'),
+      };
   visualRequire(
       stage['schema'] == 1 &&
           RegExp(r'^[a-f0-9]{40}$').hasMatch(stage['base_revision'] as String),
       'stage identity');
-  final maintenance = stage['task'] == shaderCacheRecoveryTask ||
-      stage['task'] == viewerExportStateTask ||
-      stage['task'] == presetBatchExportTask ||
-      stage['task'] == viewerExportIntegrationTask ||
-      stage['task'] == phoneSliderTask ||
-      stage['task'] == directEditControlsTask ||
-      stage['task'] == overlayHitTargetsTask ||
-      stage['task'] == startupDeepLinksTask ||
-      stage['task'] == cpuRenderParamsTask ||
-      stage['task'] == stateMachineFixesTask ||
-      stage['task'] == catalogAdditionSupportTask ||
-      stage['task'] == perturbationOrbitCacheKeyTask ||
-      stage['task'] == historyReplayModuleIdTask ||
-      stage['task'] == androidGallerySaveTask ||
-      stage['task'] == exportCaptureSizeLimitTask ||
-      stage['task'] == diagnosticShareUtf8Task ||
-      stage['task'] == contactSheetAspectTask ||
-      stage['task'] == wallpaperStyleWorkerTask ||
-      stage['task'] == unusedHelpersTask ||
-      stage['task'] == pascalUlamPrimesTask ||
-      stage['task'] == apollonianGpuHangTask ||
-      stage['task'] == foldRaymarchBudgetTask ||
-      stage['task'] == renderConfirmFramesTask ||
-      stage['task'] == lichtenbergGrowthBudgetTask ||
-      stage['task'] == coralGrowthPositionsTask ||
-      stage['task'] == viewerSessionDebounceTask ||
-      stage['task'] == webReloadCrashGuardTask ||
-      stage['task'] == sharedWebLinkViewPathTask ||
-      stage['task'] == looperNumberWallsTask ||
-      stage['task'] == numberWallGenerationTask ||
-      stage['task'] == fluidWarpRetryTask ||
-      stage['task'] == keepUnreadableEntriesTask ||
-      stage['task'] == deadModulesTask ||
-      stage['task'] == cpuFallbackFramingTask ||
-      stage['task'] == cpuRefineAfterChangeTask ||
-      stage['task'] == cpuSlowModePublishTask ||
-      stage['task'] == cpuBlackFallbackTask ||
-      stage['task'] == attractorTrajectoryPanTask ||
-      stage['task'] == rootFinderDivergenceTask ||
-      stage['task'] == batchExportGalleryTask ||
-      stage['task'] == polyhedralIfsBudgetTask ||
-      stage['task'] == batchExportContinueTask ||
-      stage['task'] == contactSheetMemoryTask ||
-      stage['task'] == exportWorkerExitTask ||
-      stage['task'] == randomCategorySourceTask ||
-      stage['task'] == polyhedralIfsWebIndexTask ||
-      stage['task'] == uncertaintyLabIsolateTask ||
-      stage['task'] == esFourierDisclaimerTask ||
-      stage['task'] == uncertaintyPowerIterationTask ||
-      stage['task'] == unusedRendererEffectsTask ||
-      stage['task'] == editTapOpensControlsTask ||
-      stage['task'] == cpuFallbackStatusTask ||
-      stage['task'] == autoExploreVisibleStopTask ||
-      stage['task'] == selfAffineCarpetTask ||
-      stage['task'] == viewerStatusOffsetTask ||
-      stage['task'] == gpuHealthInteriorTask ||
-      stage['task'] == viewerToolsEffectStateTask ||
-      stage['task'] == playStartsAutoExploreTask ||
-      stage['task'] == oneHandedZoomTask ||
-      stage['task'] == viewerQuickSaveTask ||
-      stage['task'] == mixRandomActionsTask ||
-      stage['task'] == portraitViewFramingTask ||
-      stage['task'] == autoExploreDetailTask ||
-      stage['task'] == controlsNextParameterTask ||
-      stage['task'] == shortLandscapeLayoutTask ||
-      stage['task'] == viewerFavoriteTask ||
-      stage['task'] == paletteStripTask ||
-      stage['task'] == looperIdenticalKeyframesTask ||
-      stage['task'] == nonModalLooperTask ||
-      stage['task'] == shareLinkLimitsTask ||
-      stage['task'] == viewerShareLinksTask ||
-      stage['task'] == licencesAndCreditsTask;
+  final maintenance = maintenancePolicy != null;
+  final catalogVisibility = stage['task'] == catalogStartHereTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
@@ -1235,47 +1212,23 @@ void validateVisualStage(Map stage) {
                   _removedAntShader,
               }),
           'exact ant binding key sets');
-    } else if (stage['task'] == deadModulesTask) {
-      visualRequire(
-          _equal.equals(removed, {
-            if (entry.key == 'physical-events') deadModulesRemovedPath,
-          }),
-          'dead modules removed binding');
-    } else if (stage['task'] == cpuRefineAfterChangeTask) {
-      visualRequire(
-          _equal.equals(removed, {
-            if (entry.key == 'physical-events' || entry.key == 'reference')
-              cpuRefineAfterChangeRemovedPath,
-          }),
-          'CPU refine removed binding');
     } else {
-      visualRequire(removed.isEmpty, 'removed binding');
+      visualRequire(
+          _equal.equals(
+              removed,
+              maintenancePolicy?.removedBindings[entry.key] ??
+                  const <String>{}),
+          'removed binding');
     }
     // The reference renderer newly reaches the ant's accessibility setting.
     // Physical-events already reached it through the full viewer.
-    final addedDependencies = switch (stage['task']) {
-      langtonAntPlaybackTask when entry.key == 'reference' => const {
-          'lib/core/services/platform/accessibility_service.dart',
-        },
-      historyReplayModuleIdTask
-          when const {
-            'state-replay',
-            'precision-replay',
-            'param-interpolation',
-            'randomization',
-            'reference',
-          }.contains(entry.key) =>
-        const {
-          'lib/core/services/storage/preset_store.dart',
-          'lib/core/services/storage/preset_storage_slot.dart',
-        },
-      viewerFavoriteTask when entry.key == 'physical-events' => const {
-          _catalogFavoritesStorePath,
-        },
-      _ => const <String>{},
-    };
+    final addedDependencies = maintenancePolicy?.addedPaths[entry.key] ??
+        (antPlayback && entry.key == 'reference'
+            ? const {'lib/core/services/platform/accessibility_service.dart'}
+            : const <String>{});
     if (maintenance ||
         focalZoomClamp ||
+        catalogVisibility ||
         offsetDefaultViews ||
         catalogDefaultFraming ||
         antPlayback ||
@@ -1325,6 +1278,7 @@ void validateVisualStage(Map stage) {
         deltas,
         catalogPolicy['added_module_ids']!.toSet(),
         addedPaths,
+        changedPaths,
         maps['shader-contracts']['after'] as Map);
   } else if (exactAnt) {
     visualRequire(visualHash(deltas) == _langtonAntDeltaHash,
@@ -1341,6 +1295,10 @@ void validateVisualStage(Map stage) {
   } else if (catalogDefaultFraming) {
     visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
         'unapproved catalog default framing semantic deltas');
+  } else if (catalogVisibility) {
+    final changes = deltas['modules'];
+    visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
+        'catalog visibility must change only one module field');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -1422,8 +1380,8 @@ Set<String> _addedAssets(Map deltas, Set<String> ids) =>
         .map((r) => r['shader_asset'] as String)
         .toSet();
 
-void _validateCatalogAdditionRecords(
-    Map deltas, Set<String> ids, Set<String> addedPaths, Map shaderBindings) {
+void _validateCatalogAdditionRecords(Map deltas, Set<String> ids,
+    Set<String> addedPaths, Set<String> changedPaths, Map shaderBindings) {
   visualRequire(_equal.equals(deltas.keys.toSet(), baselineNames.toSet()),
       'catalog addition requires all five inventories');
   for (final name in baselineNames) {
@@ -1449,9 +1407,9 @@ void _validateCatalogAdditionRecords(
     final asset = module['shader_asset'];
     visualRequire(
         asset is String &&
-            addedPaths.contains(asset) &&
+            (addedPaths.contains(asset) || changedPaths.contains(asset)) &&
             shaderBindings.containsKey(asset),
-        'catalog addition module requires a new bound shader asset');
+        'catalog addition module requires a new or changed bound shader asset');
     (idsByAsset[asset as String] ??= []).add(module['id'] as String);
   }
   final contracts = {
@@ -1459,8 +1417,11 @@ void _validateCatalogAdditionRecords(
       contract['asset']: contract,
   };
   for (final entry in idsByAsset.entries) {
+    final members = contracts[entry.key]?['module_ids'];
     visualRequire(
-        _equal.equals(contracts[entry.key]?['module_ids'], entry.value),
+        addedPaths.contains(entry.key)
+            ? _equal.equals(members, entry.value)
+            : members is List && members.toSet().containsAll(entry.value),
         'catalog addition shader contract membership for ${entry.key}');
   }
 }
@@ -1480,13 +1441,14 @@ void validateVisualFixtureRegistration(String before, String after) {
 
 /// Order complete bundles, not individual maps (which may be identities).
 /// Semantics must follow the very same uniquely adjacent source chain.
-List<Map> orderedVisualStages(List<Map> stages) {
+List<Map> orderedVisualStages(List<Map> stages,
+    {List<MaintenanceStage> policies = maintenanceStages}) {
   if (stages.isEmpty) return [];
   final pending = [...stages];
   visualRequire(pending.map((s) => s['task']).toSet().length == pending.length,
       'duplicate candidate task');
   for (final stage in pending) {
-    validateVisualStage(stage);
+    validateVisualStage(stage, policies: policies);
   }
   Map bundle(Map stage, String edge) => {
         for (final name in (stage['binding_maps'] as Map).keys)
@@ -1519,9 +1481,10 @@ List<Map> orderedVisualStages(List<Map> stages) {
 
 /// Historical stages have already validated their own immutable policy.
 void validateVisualSourceChain(
-    String name, Map historical, Map current, List<Map> stages) {
+    String name, Map historical, Map current, List<Map> stages,
+    {List<MaintenanceStage> policies = maintenanceStages}) {
   Map cursor = historical;
-  final ordered = orderedVisualStages(stages);
+  final ordered = orderedVisualStages(stages, policies: policies);
   String pubspecAt(Object? revision) {
     final result = Process.runSync(
         'timeout', ['10', 'git', 'show', '$revision:pubspec.yaml']);
@@ -1632,6 +1595,65 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'licences and credits adds only its notices asset');
     }
+    final batch4Total = 1055 +
+        fractalArtGalleryModuleIds.length +
+        sculptureGalleryBatch4ModuleIds.length;
+    final batch4Count = '$batch4Total production fractals';
+    for (final stage
+        in ordered.where((s) => s['task'] == sculptureGalleryBatch4Task)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      final after = before.replaceFirst(galleryCount, batch4Count);
+      visualRequire(
+          before.contains(galleryCount) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Sculpture batch 4 changes only the production count');
+    }
+    // The chaos games share batch 4's base revision; their parent bytes are
+    // batch 4's result.
+    final chaosCount =
+        '${batch4Total + curvedChaosGameModuleIds.length} production fractals';
+    const chaosRegistration = '    - $_curvedChaosShader\n';
+    const chaosAnchor = '    - $_sculptureGalleryShader\n';
+    for (final stage in ordered.where((s) => s['task'] == curvedChaosGamesTask)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision'])
+          .replaceFirst(galleryCount, batch4Count);
+      final after = before
+          .replaceFirst(chaosAnchor, '$chaosAnchor$chaosRegistration')
+          .replaceFirst(batch4Count, chaosCount);
+      visualRequire(
+          before.contains(batch4Count) &&
+              before.contains(chaosAnchor) &&
+              !before.contains(chaosRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Curved chaos games add only their shader registration and bump the count');
+    }
+    // Art gallery batch 5 also shares that base; its parent bytes are the
+    // chaos games' result.
+    final art5Count =
+        '${batch4Total + curvedChaosGameModuleIds.length + artGalleryBatch5ModuleIds.length} production fractals';
+    for (final stage in ordered.where((s) => s['task'] == artGalleryBatch5Task)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision'])
+          .replaceFirst(galleryCount, chaosCount)
+          .replaceFirst(chaosAnchor, '$chaosAnchor$chaosRegistration');
+      final after = before.replaceFirst(chaosCount, art5Count);
+      visualRequire(
+          before.contains(chaosCount) &&
+              before.contains(chaosRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Art gallery batch 5 changes only the production count');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
     // Reverse the notices asset and the exact spiral and gallery additions
@@ -1639,6 +1661,11 @@ void validateVisualSourceChain(
     var pubspec = File('pubspec.yaml')
         .readAsStringSync()
         .replaceFirst(noticesRegistration, '');
+    pubspec = pubspec
+        .replaceFirst(art5Count, chaosCount)
+        .replaceFirst(chaosRegistration, '')
+        .replaceFirst(chaosCount, batch4Count)
+        .replaceFirst(batch4Count, galleryCount);
     if (pubspec.contains(galleryRegistrations)) {
       pubspec = pubspec
           .replaceFirst(galleryRegistrations, '')
@@ -1733,6 +1760,20 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
   final index = int.tryParse(path[2]);
   if (index == null || index < 0 || index >= records.length) return false;
   final record = records[index] as Map;
+  if (task == catalogStartHereTask) {
+    final catalog = record['catalog'];
+    return name == 'modules' &&
+        record['id'] == 'f1143_anti_buddhabrot' &&
+        path.length == 6 &&
+        path[3] == 'catalog' &&
+        path[4] == '0' &&
+        path[5] == 'hidden_from_explore' &&
+        catalog is List &&
+        catalog.isNotEmpty &&
+        catalog.first['id'] == 'core.f1143_anti_buddhabrot' &&
+        delta['before'] == false &&
+        delta['after'] == true;
+  }
   final id = record['module_id'];
   if (task == mandelbrotDf2Task) {
     if (name != 'capabilities' ||
@@ -1921,14 +1962,32 @@ void _evolveCatalogAddition(String name, Map document, Map stage) {
   final key = _inventoryRecordKey(name);
   final ids = (stage['added_module_ids'] as List).cast<String>().toSet();
   final deltas = stage['semantic_deltas'] as Map;
-  final added = name == 'shader-contracts' ? _addedAssets(deltas, ids) : ids;
   final payload = document['payload'] as Map;
   final before = (payload['records'] as List).cast<Map>();
+  // A shader that is already recorded may gain modules; only its module_ids
+  // change, so drop the new IDs and compare it with the retained records.
+  final extended = name == 'shader-contracts'
+      ? _addedAssets(deltas, ids)
+          .where((a) => before.any((r) => r[key] == a))
+          .toSet()
+      : <String>{};
+  final added = name == 'shader-contracts'
+      ? _addedAssets(deltas, ids).difference(extended)
+      : ids;
   visualRequire(!before.any((r) => added.contains(r[key])),
       'catalog addition ID/asset already present in $name');
   final after = (deltas[name] as List).cast<Map>();
   // Copy before re-ranking; never mutate receipt records or historical bytes.
-  final projected = name == 'modules' ? after.map(_copy).toList() : after;
+  final projected = name == 'modules' || extended.isNotEmpty
+      ? after.map(_copy).toList()
+      : after;
+  for (final record in projected.where((r) => extended.contains(r[key]))) {
+    final members = record['module_ids'];
+    visualRequire(members is List && members.toSet().containsAll(ids),
+        'catalog addition extended shader must list the new modules');
+    record['module_ids'] =
+        (members as List).where((id) => !ids.contains(id)).toList();
+  }
   if (name == 'modules') {
     final removed = projected.where((r) => added.contains(r[key])).toSet();
     final allEntries = <Map>[];

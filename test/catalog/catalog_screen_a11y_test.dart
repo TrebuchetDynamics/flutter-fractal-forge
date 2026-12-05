@@ -18,7 +18,7 @@ Future<void> _pumpCatalog(
   WidgetTester tester, {
   double textScale = 1.0,
   Size? size,
-  Locale locale = const Locale('en'),
+  Locale? locale = const Locale('en'),
   String query = '',
   double keyboardInset = 0,
   ThemeData? theme,
@@ -102,6 +102,14 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('search hint is shown in Spanish', (tester) async {
+      await _pumpCatalog(tester, locale: const Locale('es'));
+      await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nombre, fórmula o familia'), findsOneWidget);
+    });
+
     // The repo's layout sweep in test/layout covers 375/428/768 at up to 2.0x.
     // The narrow widths and 3.0x below are where the sheets and the HUD broke,
     // so the catalogue is held to them too.
@@ -133,9 +141,14 @@ void main() {
         },
         reason: 'formula captions and reviewed variant headings at 3.0x',
       );
-      expect(find.textContaining('Source-reviewed recurrence'), findsWidgets);
       expect(find.byKey(const Key('catalogSearchField')), findsOneWidget);
       expect(find.byKey(const Key('catalogCategoryScroll')), findsOneWidget);
+      final details = find.byKey(const Key('catalogMathDetails_core.julia'));
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Source-reviewed recurrence'), findsOneWidget);
     });
 
     for (final locale in const [Locale('en'), Locale('es')]) {
@@ -298,31 +311,74 @@ void main() {
           isFalse);
     });
 
-    testWidgets('grid captions are compact without hiding uncertainty',
+    for (final (language, qualification) in [
+      ('en', 'Unverified identity'),
+      ('es', 'Identidad no verificada'),
+    ]) {
+      testWidgets(
+          'grid captions are compact without hiding uncertainty ($language)',
+          (tester) async {
+        await _pumpCatalog(tester,
+            query: 'Anti-Buddhabrot',
+            size: const Size(360, 780),
+            locale: Locale(language));
+        final caption =
+            find.byKey(const Key('catalogCaption_core.anti_buddhabrot'));
+        expect(caption, findsOneWidget);
+        expect(tester.getSize(caption).height, lessThanOrEqualTo(88));
+        final l10n = lookupAppLocalizations(Locale(language));
+        expect(
+            find.descendant(of: caption, matching: find.text(l10n.dimension2d)),
+            findsOneWidget);
+        expect(find.textContaining(qualification), findsNothing);
+        expect(find.textContaining('this renderer has not been mathematically'),
+            findsNothing);
+        final details =
+            find.byKey(const Key('catalogMathDetails_core.anti_buddhabrot'));
+        await tester.ensureVisible(details);
+        await tester.pumpAndSettle();
+        await tester.tap(details);
+        await tester.pumpAndSettle();
+        expect(
+            find.descendant(
+                of: find.byType(BottomSheet),
+                matching: find.textContaining(qualification)),
+            findsOneWidget);
+        if (language == 'en') {
+          expect(
+              find.textContaining('this renderer has not been mathematically'),
+              findsOneWidget);
+          expect(find.text('Approximate preview; reduced quality'),
+              findsOneWidget);
+        }
+        expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(390));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(details, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets(
+        'open formula details update the preview warning on locale change',
         (tester) async {
-      await _pumpCatalog(tester,
-          query: 'Anti-Buddhabrot', size: const Size(360, 780));
-      final caption =
-          find.byKey(const Key('catalogCaption_core.anti_buddhabrot'));
-      expect(caption, findsOneWidget);
-      expect(tester.getSize(caption).height, lessThanOrEqualTo(88));
-      expect(find.textContaining('Unverified identity'), findsWidgets);
-      expect(find.textContaining('this renderer has not been mathematically'),
-          findsNothing);
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = [const Locale('en')];
+      addTearDown(dispatcher.clearLocalesTestValue);
+      await _pumpCatalog(tester, locale: null, query: 'Anti-Buddhabrot');
+
       final details =
           find.byKey(const Key('catalogMathDetails_core.anti_buddhabrot'));
       await tester.ensureVisible(details);
       await tester.pumpAndSettle();
       await tester.tap(details);
       await tester.pumpAndSettle();
-      expect(find.textContaining('this renderer has not been mathematically'),
-          findsOneWidget);
+
       expect(find.text('Approximate preview; reduced quality'), findsOneWidget);
-      expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(390));
-      await tester.binding.handlePopRoute();
+      dispatcher.localesTestValue = [const Locale('es')];
       await tester.pumpAndSettle();
-      expect(details, findsOneWidget);
-      expect(tester.takeException(), isNull);
+      expect(find.text('Vista previa aproximada; calidad reducida'),
+          findsOneWidget);
     });
 
     testWidgets('card labels localize', (tester) async {

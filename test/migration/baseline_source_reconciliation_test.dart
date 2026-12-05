@@ -200,274 +200,39 @@ void main() {
       () {
     final historical = _provenanceStages;
     final candidates = _visualStages;
-    expect(candidates.map((s) => s['task']).toSet(), {
+    const otherTasks = [
       visualProofTask,
-      shaderCacheRecoveryTask,
-      presetBatchExportTask,
-      viewerExportIntegrationTask,
-      phoneSliderTask,
-      directEditControlsTask,
-      overlayHitTargetsTask,
-      startupDeepLinksTask,
-      cpuRenderParamsTask,
-      stateMachineFixesTask,
-      catalogAdditionSupportTask,
       recamanArcsTask,
       zetaCriticalStripTask,
       juliaUniformOrderTask,
       escapeTimeUniformDefaultsTask,
-      perturbationOrbitCacheKeyTask,
-      historyReplayModuleIdTask,
       visualSurfaceTask,
-      androidGallerySaveTask,
       visualDefaultsTask,
       mandelbrotDf2Task,
-      exportCaptureSizeLimitTask,
-      diagnosticShareUtf8Task,
-      contactSheetAspectTask,
-      wallpaperStyleWorkerTask,
-      unusedHelpersTask,
       langtonAntTask,
       langtonAntPlaybackTask,
       ulamSpiralTask,
-      pascalUlamPrimesTask,
       sacksSpiralTask,
-      apollonianGpuHangTask,
-      foldRaymarchBudgetTask,
-      renderConfirmFramesTask,
-      lichtenbergGrowthBudgetTask,
-      coralGrowthPositionsTask,
-      viewerSessionDebounceTask,
-      webReloadCrashGuardTask,
       offsetDefaultViewsTask,
-      sharedWebLinkViewPathTask,
-      looperNumberWallsTask,
-      numberWallGenerationTask,
-      fluidWarpRetryTask,
-      keepUnreadableEntriesTask,
-      deadModulesTask,
-      cpuFallbackFramingTask,
-      cpuRefineAfterChangeTask,
-      cpuSlowModePublishTask,
-      cpuBlackFallbackTask,
-      attractorTrajectoryPanTask,
       fractalArtGalleriesTask,
-      rootFinderDivergenceTask,
-      batchExportGalleryTask,
-      polyhedralIfsBudgetTask,
-      batchExportContinueTask,
-      contactSheetMemoryTask,
-      exportWorkerExitTask,
-      randomCategorySourceTask,
-      polyhedralIfsWebIndexTask,
-      uncertaintyLabIsolateTask,
-      esFourierDisclaimerTask,
-      uncertaintyPowerIterationTask,
-      unusedRendererEffectsTask,
-      editTapOpensControlsTask,
-      cpuFallbackStatusTask,
-      autoExploreVisibleStopTask,
-      selfAffineCarpetTask,
-      viewerStatusOffsetTask,
-      gpuHealthInteriorTask,
-      viewerToolsEffectStateTask,
-      playStartsAutoExploreTask,
-      oneHandedZoomTask,
-      viewerQuickSaveTask,
-      mixRandomActionsTask,
-      portraitViewFramingTask,
-      autoExploreDetailTask,
-      controlsNextParameterTask,
-      shortLandscapeLayoutTask,
-      viewerFavoriteTask,
-      paletteStripTask,
-      looperIdenticalKeyframesTask,
-      nonModalLooperTask,
-      shareLinkLimitsTask,
-      viewerShareLinksTask,
       focalZoomClampTask,
-      licencesAndCreditsTask,
+      catalogStartHereTask,
+      sculptureGalleryBatch4Task,
+      curvedChaosGamesTask,
+      artGalleryBatch5Task,
       catalogDefaultFramingTask,
+    ];
+    final maintenanceTasks = [
+      for (final policy in maintenanceStages)
+        if (!policy.archived) policy.task,
+    ];
+    expect(candidates.map((s) => s['task']).toSet(), {
+      ...otherTasks,
+      ...maintenanceTasks,
     });
     final proof = candidates.singleWhere((s) => s['task'] == visualProofTask);
     final recovery =
         candidates.singleWhere((s) => s['task'] == shaderCacheRecoveryTask);
-    final viewer =
-        candidates.singleWhere((s) => s['task'] == viewerExportIntegrationTask);
-    final phone = candidates.singleWhere((s) => s['task'] == phoneSliderTask);
-    final directEdit =
-        candidates.singleWhere((s) => s['task'] == directEditControlsTask);
-    final overlay =
-        candidates.singleWhere((s) => s['task'] == overlayHitTargetsTask);
-    final startup =
-        candidates.singleWhere((s) => s['task'] == startupDeepLinksTask);
-    final cpu = candidates.singleWhere((s) => s['task'] == cpuRenderParamsTask);
-    final stateMachine =
-        candidates.singleWhere((s) => s['task'] == stateMachineFixesTask);
-    final catalogSupport =
-        candidates.singleWhere((s) => s['task'] == catalogAdditionSupportTask);
-    final recaman = candidates.singleWhere((s) => s['task'] == recamanArcsTask);
-    final zeta =
-        candidates.singleWhere((s) => s['task'] == zetaCriticalStripTask);
-    final julia =
-        candidates.singleWhere((s) => s['task'] == juliaUniformOrderTask);
-    final escapeTimeDefaults = candidates
-        .singleWhere((s) => s['task'] == escapeTimeUniformDefaultsTask);
-    final orbitCacheKey = candidates
-        .singleWhere((s) => s['task'] == perturbationOrbitCacheKeyTask);
-    expect(orbitCacheKey['semantic_deltas'], isEmpty);
-    expect(orbitCacheKey['compiled_artifacts'], isEmpty);
-    final historyReplay =
-        candidates.singleWhere((s) => s['task'] == historyReplayModuleIdTask);
-    expect(historyReplay['semantic_deltas'], isEmpty);
-    expect(historyReplay['compiled_artifacts'], isEmpty);
-    final surface =
-        candidates.singleWhere((s) => s['task'] == visualSurfaceTask);
-    final gallerySave =
-        candidates.singleWhere((s) => s['task'] == androidGallerySaveTask);
-    expect(gallerySave['semantic_deltas'], isEmpty);
-    expect(gallerySave['compiled_artifacts'], isEmpty);
-    final defaults =
-        candidates.singleWhere((s) => s['task'] == visualDefaultsTask);
-    final df2 = candidates.singleWhere((s) => s['task'] == mandelbrotDf2Task);
-    final captureLimit =
-        candidates.singleWhere((s) => s['task'] == exportCaptureSizeLimitTask);
-    expect(captureLimit['semantic_deltas'], isEmpty);
-    expect(captureLimit['compiled_artifacts'], isEmpty);
-    final diagnosticShare =
-        candidates.singleWhere((s) => s['task'] == diagnosticShareUtf8Task);
-    expect(diagnosticShare['semantic_deltas'], isEmpty);
-    expect(diagnosticShare['compiled_artifacts'], isEmpty);
-    final contactSheet =
-        candidates.singleWhere((s) => s['task'] == contactSheetAspectTask);
-    expect(contactSheet['semantic_deltas'], isEmpty);
-    expect(contactSheet['compiled_artifacts'], isEmpty);
-    final wallpaperStyleWorker =
-        candidates.singleWhere((s) => s['task'] == wallpaperStyleWorkerTask);
-    expect(wallpaperStyleWorker['semantic_deltas'], isEmpty);
-    expect(wallpaperStyleWorker['compiled_artifacts'], isEmpty);
-    final unusedHelpers =
-        candidates.singleWhere((s) => s['task'] == unusedHelpersTask);
-    expect(unusedHelpers['semantic_deltas'], isEmpty);
-    expect(unusedHelpers['compiled_artifacts'], isEmpty);
-    final antPlayback =
-        candidates.singleWhere((s) => s['task'] == langtonAntPlaybackTask);
-    final ulam = candidates.singleWhere((s) => s['task'] == ulamSpiralTask);
-    final pascalUlamPrimes =
-        candidates.singleWhere((s) => s['task'] == pascalUlamPrimesTask);
-    final sacks = candidates.singleWhere((s) => s['task'] == sacksSpiralTask);
-    final apollonianGpuHang =
-        candidates.singleWhere((s) => s['task'] == apollonianGpuHangTask);
-    final foldRaymarchBudget =
-        candidates.singleWhere((s) => s['task'] == foldRaymarchBudgetTask);
-    final renderConfirmFrames =
-        candidates.singleWhere((s) => s['task'] == renderConfirmFramesTask);
-    final lichtenbergGrowthBudget =
-        candidates.singleWhere((s) => s['task'] == lichtenbergGrowthBudgetTask);
-    final coralGrowthPositions =
-        candidates.singleWhere((s) => s['task'] == coralGrowthPositionsTask);
-    final viewerSessionDebounce =
-        candidates.singleWhere((s) => s['task'] == viewerSessionDebounceTask);
-    final webReloadCrashGuard =
-        candidates.singleWhere((s) => s['task'] == webReloadCrashGuardTask);
-    final offsetDefaultViews =
-        candidates.singleWhere((s) => s['task'] == offsetDefaultViewsTask);
-    final sharedWebLinkViewPath =
-        candidates.singleWhere((s) => s['task'] == sharedWebLinkViewPathTask);
-    final looperNumberWalls =
-        candidates.singleWhere((s) => s['task'] == looperNumberWallsTask);
-    final numberWallGeneration =
-        candidates.singleWhere((s) => s['task'] == numberWallGenerationTask);
-    final fluidWarpRetry =
-        candidates.singleWhere((s) => s['task'] == fluidWarpRetryTask);
-    final keepUnreadableEntries =
-        candidates.singleWhere((s) => s['task'] == keepUnreadableEntriesTask);
-    final deadModules =
-        candidates.singleWhere((s) => s['task'] == deadModulesTask);
-    final cpuFallbackFraming =
-        candidates.singleWhere((s) => s['task'] == cpuFallbackFramingTask);
-    final cpuRefineAfterChange =
-        candidates.singleWhere((s) => s['task'] == cpuRefineAfterChangeTask);
-    final cpuSlowModePublish =
-        candidates.singleWhere((s) => s['task'] == cpuSlowModePublishTask);
-    final cpuBlackFallback =
-        candidates.singleWhere((s) => s['task'] == cpuBlackFallbackTask);
-    final attractorTrajectoryPan =
-        candidates.singleWhere((s) => s['task'] == attractorTrajectoryPanTask);
-    final fractalArtGalleries =
-        candidates.singleWhere((s) => s['task'] == fractalArtGalleriesTask);
-    final rootFinderDivergence =
-        candidates.singleWhere((s) => s['task'] == rootFinderDivergenceTask);
-    final batchExportGallery =
-        candidates.singleWhere((s) => s['task'] == batchExportGalleryTask);
-    final polyhedralIfsBudget =
-        candidates.singleWhere((s) => s['task'] == polyhedralIfsBudgetTask);
-    final batchExportContinue =
-        candidates.singleWhere((s) => s['task'] == batchExportContinueTask);
-    final contactSheetMemory =
-        candidates.singleWhere((s) => s['task'] == contactSheetMemoryTask);
-    final exportWorkerExit =
-        candidates.singleWhere((s) => s['task'] == exportWorkerExitTask);
-    final randomCategorySource =
-        candidates.singleWhere((s) => s['task'] == randomCategorySourceTask);
-    final polyhedralIfsWebIndex =
-        candidates.singleWhere((s) => s['task'] == polyhedralIfsWebIndexTask);
-    final uncertaintyLabIsolate =
-        candidates.singleWhere((s) => s['task'] == uncertaintyLabIsolateTask);
-    final esFourierDisclaimer =
-        candidates.singleWhere((s) => s['task'] == esFourierDisclaimerTask);
-    final uncertaintyPowerIteration = candidates
-        .singleWhere((s) => s['task'] == uncertaintyPowerIterationTask);
-    final unusedRendererEffects =
-        candidates.singleWhere((s) => s['task'] == unusedRendererEffectsTask);
-    final editTapOpensControls =
-        candidates.singleWhere((s) => s['task'] == editTapOpensControlsTask);
-    final cpuFallbackStatus =
-        candidates.singleWhere((s) => s['task'] == cpuFallbackStatusTask);
-    final autoExploreVisibleStop =
-        candidates.singleWhere((s) => s['task'] == autoExploreVisibleStopTask);
-    final selfAffineCarpet =
-        candidates.singleWhere((s) => s['task'] == selfAffineCarpetTask);
-    final viewerStatusOffset =
-        candidates.singleWhere((s) => s['task'] == viewerStatusOffsetTask);
-    final gpuHealthInterior =
-        candidates.singleWhere((s) => s['task'] == gpuHealthInteriorTask);
-    final viewerToolsEffectState =
-        candidates.singleWhere((s) => s['task'] == viewerToolsEffectStateTask);
-    final playStartsAutoExplore =
-        candidates.singleWhere((s) => s['task'] == playStartsAutoExploreTask);
-    final oneHandedZoom =
-        candidates.singleWhere((s) => s['task'] == oneHandedZoomTask);
-    final viewerQuickSave =
-        candidates.singleWhere((s) => s['task'] == viewerQuickSaveTask);
-    final mixRandomActions =
-        candidates.singleWhere((s) => s['task'] == mixRandomActionsTask);
-    final portraitViewFraming =
-        candidates.singleWhere((s) => s['task'] == portraitViewFramingTask);
-    final autoExploreDetail =
-        candidates.singleWhere((s) => s['task'] == autoExploreDetailTask);
-    final controlsNextParameter =
-        candidates.singleWhere((s) => s['task'] == controlsNextParameterTask);
-    final shortLandscapeLayout =
-        candidates.singleWhere((s) => s['task'] == shortLandscapeLayoutTask);
-    final viewerFavorite =
-        candidates.singleWhere((s) => s['task'] == viewerFavoriteTask);
-    final paletteStrip =
-        candidates.singleWhere((s) => s['task'] == paletteStripTask);
-    final looperIdenticalKeyframes = candidates
-        .singleWhere((s) => s['task'] == looperIdenticalKeyframesTask);
-    final nonModalLooper =
-        candidates.singleWhere((s) => s['task'] == nonModalLooperTask);
-    final shareLinkLimits =
-        candidates.singleWhere((s) => s['task'] == shareLinkLimitsTask);
-    final viewerShareLinks =
-        candidates.singleWhere((s) => s['task'] == viewerShareLinksTask);
-    final focalZoomClamp =
-        candidates.singleWhere((s) => s['task'] == focalZoomClampTask);
-    final licencesAndCredits =
-        candidates.singleWhere((s) => s['task'] == licencesAndCreditsTask);
-    final catalogDefaultFraming =
-        candidates.singleWhere((s) => s['task'] == catalogDefaultFramingTask);
     expect(
         recovery['base_revision'], '6031f27314ad6cbe58cca3cebf9e60d10af4aaf1');
     expect(recovery['semantic_deltas'], isEmpty);
@@ -480,95 +245,11 @@ void main() {
     final maps = recovery['binding_maps'] as Map;
     expect(maps.length, 11);
     for (final order in [candidates, candidates.reversed.toList()]) {
-      expect(orderedVisualStages(order), [
-        proof,
-        recovery,
-        candidates.singleWhere((s) => s['task'] == presetBatchExportTask),
-        viewer,
-        phone,
-        directEdit,
-        overlay,
-        startup,
-        cpu,
-        stateMachine,
-        catalogSupport,
-        recaman,
-        zeta,
-        julia,
-        escapeTimeDefaults,
-        orbitCacheKey,
-        historyReplay,
-        surface,
-        gallerySave,
-        defaults,
-        df2,
-        captureLimit,
-        diagnosticShare,
-        contactSheet,
-        wallpaperStyleWorker,
-        unusedHelpers,
-        candidates.singleWhere((s) => s['task'] == langtonAntTask),
-        antPlayback,
-        ulam,
-        pascalUlamPrimes,
-        sacks,
-        apollonianGpuHang,
-        foldRaymarchBudget,
-        renderConfirmFrames,
-        lichtenbergGrowthBudget,
-        coralGrowthPositions,
-        viewerSessionDebounce,
-        webReloadCrashGuard,
-        offsetDefaultViews,
-        sharedWebLinkViewPath,
-        looperNumberWalls,
-        numberWallGeneration,
-        fluidWarpRetry,
-        keepUnreadableEntries,
-        deadModules,
-        cpuFallbackFraming,
-        cpuRefineAfterChange,
-        cpuSlowModePublish,
-        cpuBlackFallback,
-        attractorTrajectoryPan,
-        fractalArtGalleries,
-        rootFinderDivergence,
-        batchExportGallery,
-        polyhedralIfsBudget,
-        batchExportContinue,
-        contactSheetMemory,
-        exportWorkerExit,
-        randomCategorySource,
-        polyhedralIfsWebIndex,
-        uncertaintyLabIsolate,
-        esFourierDisclaimer,
-        uncertaintyPowerIteration,
-        unusedRendererEffects,
-        editTapOpensControls,
-        cpuFallbackStatus,
-        autoExploreVisibleStop,
-        selfAffineCarpet,
-        viewerStatusOffset,
-        gpuHealthInterior,
-        viewerToolsEffectState,
-        playStartsAutoExplore,
-        oneHandedZoom,
-        viewerQuickSave,
-        mixRandomActions,
-        portraitViewFraming,
-        autoExploreDetail,
-        controlsNextParameter,
-        shortLandscapeLayout,
-        viewerFavorite,
-        paletteStrip,
-        looperIdenticalKeyframes,
-        nonModalLooper,
-        shareLinkLimits,
-        viewerShareLinks,
-        focalZoomClamp,
-        licencesAndCredits,
-        catalogDefaultFraming,
-      ]);
+      final ordered = orderedVisualStages(order);
+      final terminal = ordered.last;
+      final tasks = ordered.map((s) => s['task']);
+      expect(tasks.where(maintenanceTasks.contains), maintenanceTasks);
+      expect(tasks.where(otherTasks.contains), otherTasks);
       for (final id in maps.keys.cast<String>()) {
         final record = maps[id] as Map;
         final before = record['before'] as Map;
@@ -593,7 +274,7 @@ void main() {
         verifySourceStages(
             id,
             historical.first['binding_maps'][id]['before'] as Map,
-            catalogDefaultFraming['binding_maps'][id]['after'] as Map,
+            terminal['binding_maps'][id]['after'] as Map,
             stages: [...order, ...historical.reversed]);
       }
     }

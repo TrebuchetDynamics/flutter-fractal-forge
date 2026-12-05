@@ -9,6 +9,8 @@ import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/main.dart';
 
+import '../helpers/ui_test_helpers.dart';
+
 /// Basic desktop perf smoke test.
 ///
 /// Goal: catch obvious frame-time regressions in the fractal viewer render loop.
@@ -47,14 +49,7 @@ void main() {
 
       // Open the first module in the catalog (supports grid/list variants).
       await tester.pump(const Duration(milliseconds: 250));
-      final firstModuleCard = find.byWidgetPredicate((w) {
-        final k = w.key;
-        if (k is! ValueKey) return false;
-        final v = k.value;
-        if (v is! String) return false;
-        return v.startsWith('catalogModuleCard_') ||
-            v.startsWith('catalogGridTile_');
-      }).first;
+      final firstModuleCard = catalogModuleCards().first;
       expect(firstModuleCard, findsOneWidget);
       await tester.tap(firstModuleCard);
       await tester.pump();

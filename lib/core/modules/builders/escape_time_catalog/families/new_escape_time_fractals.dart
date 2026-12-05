@@ -36,7 +36,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     name: 'Lambda Fractal',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/lambda_gpu.frag',
-    defaultIterations: 120,
     defaultCenterX: 0.3,
     defaultCenterY: 0.3,
     defaultZoom: 0.5,
@@ -57,7 +56,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/newton_and_orthogonal/magnet_maps/magnet1_gpu.frag',
     defaultIterations: 100,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'magnet1-relief',
@@ -75,7 +73,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/newton_and_orthogonal/magnet_maps/magnet2_gpu.frag',
     defaultIterations: 100,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'magnet2-relief',
@@ -93,7 +90,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/newton_and_orthogonal/magnet_maps/magnet3_gpu.frag',
     defaultIterations: 100,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'magnet3-relief',
@@ -184,7 +180,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     name: 'Inverse Mandelbrot',
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/iterative_maps/inverse_mandelbrot_gpu.frag',
-    defaultIterations: 120,
     extraPresets: [
       catalogPreset(
         id: 'inverse-mandelbrot-relief',
@@ -284,7 +279,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     name: 'Collatz Fractal',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/collatz_gpu.frag',
-    defaultIterations: 120,
     extraPresets: [
       catalogPreset(
         id: 'collatz-relief',
@@ -302,7 +296,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/popcorn_gpu.frag',
     defaultIterations: 140,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'talis',
@@ -325,7 +318,6 @@ final List<EscapeTimeConfig> _newEscapeTimeFractalsCatalog = [
     name: 'Tetration Fractal',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/exponential_iteration/tetration_gpu.frag',
-    defaultIterations: 120,
     extraPresets: [
       catalogPreset(
         id: 'tetration-relief',

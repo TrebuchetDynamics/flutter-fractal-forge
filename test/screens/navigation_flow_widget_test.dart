@@ -32,7 +32,7 @@ void main() {
         find.byWidgetPredicate((widget) {
           final key = widget.key;
           return key is ValueKey<String> &&
-              key.value.startsWith('catalogModuleCard_');
+              key.value.startsWith('catalogStartHereCard_');
         }),
         findsWidgets,
       );

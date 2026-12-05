@@ -1,33 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_control_status.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 
-/// One viewer tool identity. Placement lives in [ViewerToolLayout]; behaviour
-/// comes from [ViewerCommands]; presentation is resolved by [resolveViewerTool].
-///
-/// A tool is declared once here and rendered by both the rail and the More
-/// sheet, so the same action cannot drift between surfaces.
-enum ViewerTool {
-  previous,
-  play,
-  controls,
-  palette,
-  randomFractal,
-  saveShare,
-  saveShareOptions,
-  randomOptions,
-  autoExplore,
-  colorCycle,
-  kaleidoscope,
-  fourier,
-  textOverlay,
-  fullscreen,
-  report,
-  export,
-  shareLink,
-  shareImage,
-  wallpaper,
-}
+export 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart'
+    show ViewerTool;
 
 /// Where a tool appears.
 enum ViewerToolSurface { rail, saveShare, more }
@@ -37,14 +14,7 @@ enum ViewerToolSection { exploreAnimate, visualEffects, viewReport }
 
 /// Placement: the single declaration of which tool appears where, in what order.
 abstract final class ViewerToolLayout {
-  static const rail = <ViewerTool>[
-    ViewerTool.previous,
-    ViewerTool.play,
-    ViewerTool.controls,
-    ViewerTool.palette,
-    ViewerTool.randomFractal,
-    ViewerTool.saveShare,
-  ];
+  static const rail = RendererSettingsService.defaultViewerToolOrder;
 
   static const saveShare = <ViewerTool>[
     ViewerTool.export,
@@ -65,6 +35,7 @@ abstract final class ViewerToolLayout {
       ViewerTool.textOverlay,
     ],
     ViewerToolSection.viewReport: [
+      ViewerTool.redo,
       ViewerTool.fullscreen,
       ViewerTool.saveShareOptions,
       ViewerTool.report,
@@ -74,6 +45,7 @@ abstract final class ViewerToolLayout {
   /// Stable widget keys. Tests and semantics bind to these, not to placement.
   static String keyOf(ViewerTool tool) => switch (tool) {
         ViewerTool.previous => 'viewerPreviousFractalButton',
+        ViewerTool.redo => 'viewerRedoButton',
         ViewerTool.play => 'viewerPlayButton',
         ViewerTool.controls => 'viewerControlsButton',
         ViewerTool.palette => 'viewerPaletteButton',
@@ -131,6 +103,7 @@ class ViewerPresentationCommands {
     required this.editTextOverlay,
     this.randomizePalette,
     this.previousFractal,
+    this.nextFractal,
     this.openRandomCategories,
   });
 
@@ -147,6 +120,7 @@ class ViewerPresentationCommands {
   final VoidCallback editTextOverlay;
   final VoidCallback? randomizePalette;
   final VoidCallback? previousFractal;
+  final VoidCallback? nextFractal;
   final VoidCallback? openRandomCategories;
 }
 
@@ -234,6 +208,7 @@ class ViewerToolContext {
     required this.tiny,
     required this.short,
     required this.canGoPreviousFractal,
+    required this.canGoNextFractal,
     required this.looperPlaying,
     required this.looperHasLoop,
     required this.looperAvailable,
@@ -258,6 +233,7 @@ class ViewerToolContext {
   final bool tiny;
   final bool short;
   final bool canGoPreviousFractal;
+  final bool canGoNextFractal;
   final bool looperPlaying;
   final bool looperHasLoop;
   final bool looperAvailable;
@@ -313,11 +289,19 @@ ViewerToolPresentation resolveViewerTool(
   switch (tool) {
     case ViewerTool.previous:
       return ViewerToolPresentation(
-        icon: Icons.arrow_back_rounded,
-        semanticLabel: l10n.hudPreviousFractal,
-        caption: l10n.viewerBackCompact,
+        icon: Icons.undo_rounded,
+        semanticLabel: l10n.viewerUndo,
+        caption: l10n.viewerUndo,
         enabled: context.canGoPreviousFractal,
         onPressed: gated(commands.presentation.previousFractal),
+      );
+    case ViewerTool.redo:
+      return ViewerToolPresentation(
+        icon: Icons.redo_rounded,
+        semanticLabel: l10n.viewerRedo,
+        caption: l10n.viewerRedo,
+        enabled: context.canGoNextFractal,
+        onPressed: gated(commands.presentation.nextFractal),
       );
     case ViewerTool.play:
       final status = context.autoExploreStatus;

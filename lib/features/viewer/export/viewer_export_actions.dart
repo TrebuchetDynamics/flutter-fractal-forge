@@ -151,10 +151,12 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     });
 
     try {
-      final shareUri = buildViewerShareUri(
-        moduleId: controller.module.id,
-        params: originalParams,
-        view: originalView,
+      final first = plan.points.first;
+      final link = buildViewerShareUri(
+        moduleId: plan.module.id,
+        params: first.params,
+        view: first.view,
+        loop: plan,
         controller: controller,
         transparentBackground: originalTransparency,
       );
@@ -203,12 +205,15 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
           token.throwIfCancelled();
 
           try {
+            final caption = ViewerShareCaption.build(
+              fractalName: plan.module.displayName(l10n),
+              shareUrl: link.uri.toString(),
+            );
             await _exportService.shareFile(
               saved.file,
-              text: ViewerShareCaption.build(
-                fractalName: controller.module.displayName(l10n),
-                shareUrl: shareUri.toString(),
-              ),
+              text: link.loopOmitted
+                  ? '$caption\n${l10n.looperShareLoopTooLarge}'
+                  : caption,
             );
             token.throwIfCancelled();
             return (saved.galleryCopyFailed, false);
@@ -471,7 +476,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
       view: exportView,
       controller: controller,
       transparentBackground: options.transparentBackground,
-    ).toString();
+    ).uri.toString();
     String shareCaption() => ViewerShareCaption.build(
           fractalName: exportModule.displayName(l10n),
           shareUrl: exportShareUrl,

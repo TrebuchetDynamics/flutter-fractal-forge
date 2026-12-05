@@ -12,7 +12,8 @@ Finder catalogModuleCards() {
     if (key is! ValueKey) return false;
     final value = key.value;
     if (value is! String) return false;
-    return value.startsWith('catalogModuleCard_') ||
+    return value.startsWith('catalogStartHereCard_') ||
+        value.startsWith('catalogModuleCard_') ||
         value.startsWith('catalogGridTile_');
   });
 }

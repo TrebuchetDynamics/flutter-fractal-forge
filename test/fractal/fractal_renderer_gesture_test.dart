@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/input/gesture_view_bounds.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
@@ -16,6 +18,7 @@ void main() {
   Widget buildTestWidget(
     FractalController controller, {
     Size surfaceSize = const Size(300, 300),
+    RendererSettingsService? settings,
     VoidCallback? onOpenControls,
     VoidCallback? onOpenPresets,
     VoidCallback? onOpenExport,
@@ -24,8 +27,11 @@ void main() {
     VoidCallback? onUserInteractionStart,
     VoidCallback? onUserInteractionEnd,
   }) {
-    return ChangeNotifierProvider.value(
-      value: controller,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: controller),
+        if (settings != null) ChangeNotifierProvider.value(value: settings),
+      ],
       child: MaterialApp(
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -50,6 +56,74 @@ void main() {
         ),
       ),
     );
+  }
+
+  testWidgets('disabled double-tap leaves zoom unchanged', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await settings.setDoubleTapZoomEnabled(false);
+    final controller = FractalController(ModuleRegistry());
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(buildTestWidget(controller, settings: settings));
+    await tester.pumpAndSettle();
+    final start = controller.view.zoom;
+    final renderer = find.byType(FractalRenderer);
+    await tester.tap(renderer);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(renderer);
+    await tester.pumpAndSettle();
+    expect(controller.view.zoom, start);
+  });
+
+  for (final module in ['mandelbrot', 'mandelbulb']) {
+    testWidgets('$module sensitivity scales 100 px drag and fling',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await RendererSettingsService.create();
+      addTearDown(settings.dispose);
+
+      Future<(double, double)> drag(double sensitivity) async {
+        await settings.setDragSensitivity(sensitivity);
+        final registry = ModuleRegistry();
+        final controller = FractalController(registry);
+        controller.selectModule(registry.byId(module), animate: false);
+        controller.updateView(controller.view.copyWith(
+          pan: Vector2.zero(),
+          rotation: Vector3.zero(),
+          zoom: 10,
+        ));
+        await tester
+            .pumpWidget(buildTestWidget(controller, settings: settings));
+        await tester.pumpAndSettle();
+        double position() => module == 'mandelbrot'
+            ? controller.view.pan.x
+            : controller.view.rotation.y;
+        final initial = position();
+        final center = tester.getCenter(find.byType(FractalRenderer));
+        final gesture = await tester.startGesture(center);
+        for (var i = 1; i <= 4; i++) {
+          await gesture.moveBy(const Offset(25, 0),
+              timeStamp: Duration(milliseconds: i * 20));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        final release = position();
+        await gesture.up(timeStamp: const Duration(milliseconds: 80));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        final momentum = position() - release;
+        await tester.pumpWidget(const SizedBox.shrink());
+        controller.dispose();
+        return ((release - initial).abs(), momentum.abs());
+      }
+
+      final (drag1, fling1) = await drag(1.0);
+      final (drag2, fling2) = await drag(2.0);
+      expect(drag1, greaterThan(0));
+      expect(fling1, greaterThan(0));
+      expect(drag2, closeTo(2 * drag1, 2 * drag1 * 1e-6));
+      expect(fling2, closeTo(2 * fling1, 2 * fling1 * 1e-6));
+    });
   }
 
   testWidgets('FractalRenderer drag updates pan; pinch updates zoom',
@@ -461,6 +535,33 @@ void main() {
   });
 
   group('double-tap-and-drag', () {
+    testWidgets('pans instead of zooming when double-tap zoom is disabled',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await RendererSettingsService.create();
+      addTearDown(settings.dispose);
+      await settings.setDoubleTapZoomEnabled(false);
+      final controller = FractalController(ModuleRegistry());
+      addTearDown(controller.dispose);
+      var now = DateTime(2026);
+      await tester.pumpWidget(buildTestWidget(controller,
+          settings: settings, gestureClock: () => now));
+      await tester.pumpAndSettle();
+
+      final before = controller.view;
+      final center = tester.getCenter(find.byType(FractalRenderer));
+      await tester.tapAt(center);
+      const gap = Duration(milliseconds: 80);
+      now = now.add(gap);
+      await tester.pump(gap);
+      final drag = await tester.startGesture(center);
+      await drag.moveBy(const Offset(0, 100));
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(controller.view.zoom, before.zoom);
+      expect(controller.view.pan.y, isNot(before.pan.y));
+    });
+
     for (final (module, dy) in [
       ('mandelbrot', 100.0),
       ('mandelbrot', -100.0),

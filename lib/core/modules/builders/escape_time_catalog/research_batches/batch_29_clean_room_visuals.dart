@@ -9,7 +9,6 @@ final List<EscapeTimeConfig> _batch29CleanRoomVisualsCatalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/physical_simulation/relativistic_black_hole_lensing_gpu.frag',
     defaultIterations: 72,
-    defaultBailout: 4,
     defaultColorScheme: 1,
     defaultCenterX: 0,
     defaultCenterY: 0,
@@ -50,7 +49,6 @@ final List<EscapeTimeConfig> _batch29CleanRoomVisualsCatalog = [
     shaderAsset:
         'shaders/ifs_and_geometric/plane_tilings/recursive_octagram_field_gpu.frag',
     defaultIterations: 20,
-    defaultBailout: 4,
     defaultColorScheme: 6,
     defaultCenterX: 0,
     defaultCenterY: 0,

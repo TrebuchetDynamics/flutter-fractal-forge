@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
@@ -24,6 +25,7 @@ class FractalViewControls extends StatelessWidget {
   final bool looperHasLoop;
   final bool looperAvailable;
   final bool canGoPreviousFractal;
+  final bool canGoNextFractal;
   final bool fourierEnabled;
   final bool textOverlayEnabled;
   final bool showFractalReport;
@@ -47,6 +49,7 @@ class FractalViewControls extends StatelessWidget {
     this.looperHasLoop = false,
     this.looperAvailable = true,
     this.canGoPreviousFractal = false,
+    this.canGoNextFractal = false,
     required this.fourierEnabled,
     required this.textOverlayEnabled,
     this.showFractalReport = false,
@@ -60,6 +63,9 @@ class FractalViewControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final mq = MediaQuery.of(context);
+    final settings = context.watch<RendererSettingsService?>();
+    final rail = settings?.viewerToolOrder ?? ViewerToolLayout.rail;
+    final hidden = settings?.hiddenViewerTools ?? const <ViewerTool>{};
     final service = context.watch<AutoExploreService?>();
     final autoExploreStatus = service == null
         ? null
@@ -119,8 +125,9 @@ class FractalViewControls extends StatelessWidget {
                   autoExploreStatus: autoExploreStatus,
                 );
                 final buttons = [
-                  for (final (index, tool) in ViewerToolLayout.rail.indexed)
-                    if (viewerToolVisible(tool, toolContext))
+                  for (final (index, tool) in rail.indexed)
+                    if (!hidden.contains(tool) &&
+                        viewerToolVisible(tool, toolContext))
                       _railTool(tool, toolContext, index, showLabel: !sideRail),
                   _ViewerTool(
                     toolKey: const ValueKey('viewerToolsButton'),
@@ -260,6 +267,7 @@ class FractalViewControls extends StatelessWidget {
       tiny: tiny,
       short: short,
       canGoPreviousFractal: canGoPreviousFractal,
+      canGoNextFractal: canGoNextFractal,
       looperPlaying: looperPlaying,
       looperHasLoop: looperHasLoop,
       looperAvailable: looperAvailable,

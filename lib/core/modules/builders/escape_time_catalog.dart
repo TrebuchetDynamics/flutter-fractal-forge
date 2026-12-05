@@ -38,6 +38,7 @@ part 'escape_time_catalog/research_batches/batch_30_high_impact_visuals.dart';
 part 'escape_time_catalog/research_batches/batch_31_mix_family.dart';
 part 'escape_time_catalog/research_batches/batch_32_planar_slices.dart';
 part 'escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart';
+part 'escape_time_catalog/research_batches/batch_34_curved_chaos_games.dart';
 part 'escape_time_catalog/families/kaleidoscopes.dart';
 
 FractalParameter _floatParam({
@@ -55,6 +56,90 @@ FractalParameter _floatParam({
       min: min,
       max: max,
       step: step,
+      defaultValue: defaultValue,
+    );
+
+FractalParameter _powerParam(double defaultValue) => _floatParam(
+      id: 'power',
+      label: 'Power',
+      min: 1.0,
+      max: 24.0,
+      step: 0.05,
+      defaultValue: defaultValue,
+    );
+
+FractalParameter _signedPowerParam(double defaultValue) => _floatParam(
+      id: 'power',
+      label: 'Power',
+      min: -8,
+      max: 24,
+      step: 0.05,
+      defaultValue: defaultValue,
+    );
+
+FractalParameter _power16Param(double defaultValue) => _floatParam(
+      id: 'power',
+      label: 'Power',
+      min: 1.0,
+      max: 16.0,
+      step: 0.1,
+      defaultValue: defaultValue,
+    );
+
+List<FractalParameter> _juliaParams(double real, double imaginary) => [
+      _floatParam(
+        id: 'juliaRe',
+        label: 'Julia Real',
+        min: -2.0,
+        max: 2.0,
+        step: 0.01,
+        defaultValue: real,
+      ),
+      _floatParam(
+        id: 'juliaImag',
+        label: 'Julia Imag',
+        min: -2.0,
+        max: 2.0,
+        step: 0.01,
+        defaultValue: imaginary,
+      ),
+    ];
+
+List<FractalParameter> _complexConstantParams(double real, double imaginary) =>
+    [
+      _floatParam(
+        id: 'cReal',
+        label: 'C real',
+        min: -2.0,
+        max: 2.0,
+        step: 0.01,
+        defaultValue: real,
+      ),
+      _floatParam(
+        id: 'cImag',
+        label: 'C imag',
+        min: -2.0,
+        max: 2.0,
+        step: 0.01,
+        defaultValue: imaginary,
+      ),
+    ];
+
+FractalParameter _foldAxisParam(double defaultValue) => _floatParam(
+      id: 'foldAxis',
+      label: 'Fold Axis',
+      min: 0.0,
+      max: 1.0,
+      step: 1.0,
+      defaultValue: defaultValue,
+    );
+
+FractalParameter _cellularRuleParam(double defaultValue) => _floatParam(
+      id: 'rule',
+      label: 'Rule',
+      min: 0,
+      max: 255,
+      step: 1,
       defaultValue: defaultValue,
     );
 
@@ -103,6 +188,7 @@ final List<EscapeTimeConfig> escapeTimeCatalog = [
   ..._batch31MixFamilyCatalog,
   ..._batch32PlanarSliceCatalog,
   ..._batch33FractalArtGalleryCatalog,
+  ..._batch34CurvedChaosGamesCatalog,
   ..._kaleidoscopesCatalog,
 ];
 

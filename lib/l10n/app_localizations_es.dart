@@ -236,11 +236,31 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.';
 
   @override
+  String get catalogStartHere => 'Empieza aquí';
+
+  @override
+  String get catalogRecent => 'Recientes';
+
+  @override
+  String get catalogAllDimensions => 'Todas las dimensiones';
+
+  @override
+  String get catalogSearchByNameFormulaOrFamily =>
+      'Buscar por nombre, fórmula o familia';
+
+  @override
+  String get catalogNameFormulaOrFamily => 'Nombre, fórmula o familia';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
   String get catalogSearchEmpty =>
       'No hay fractales que coincidan con tu búsqueda.';
+
+  @override
+  String get catalogApproximatePreview =>
+      'Vista previa aproximada; calidad reducida';
 
   @override
   String get catalogMathDetails => 'Fórmula y límites';
@@ -1902,6 +1922,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get looperExportGif => 'Exportar GIF';
 
   @override
+  String get looperShareLoopTooLarge =>
+      'El bucle era demasiado grande para el enlace.';
+
+  @override
   String get looperExportSuccess => 'GIF en bucle exportado';
 
   @override
@@ -2013,7 +2037,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get homeFractalCountBadge => '1090 fractales';
+  String get homeFractalCountBadge => '1106 fractales';
 
   @override
   String get catalogAllFractals => 'Todos los fractales';
@@ -2234,9 +2258,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hudPalette => 'Paleta';
 
   @override
-  String get hudPreviousFractal => 'Fractal anterior';
-
-  @override
   String get hudKaleidoscope => 'Kaleidoscopio';
 
   @override
@@ -2263,6 +2284,39 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsAccessibilitySubtitle =>
       'Alto contraste, movimiento reducido, objetivos grandes';
+
+  @override
+  String get settingsControlsSubtitle =>
+      'Ajusta los gestos táctiles y las herramientas del visor';
+
+  @override
+  String get controlsDragSensitivity => 'Sensibilidad de arrastre';
+
+  @override
+  String controlsDragSensitivityValue(double factor) {
+    final intl.NumberFormat factorNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+            locale: localeName, decimalDigits: 1);
+    final String factorString = factorNumberFormat.format(factor);
+
+    return '$factorString×';
+  }
+
+  @override
+  String get controlsDoubleTapZoom => 'Zoom con doble toque';
+
+  @override
+  String get controlsViewerToolbar => 'Herramientas del visor';
+
+  @override
+  String controlsMoveToolUp(String tool) {
+    return 'Subir $tool';
+  }
+
+  @override
+  String controlsMoveToolDown(String tool) {
+    return 'Bajar $tool';
+  }
 
   @override
   String get settingsPaletteSubtitle => 'Personaliza las paletas de color';
@@ -2347,7 +2401,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAboutBlurb =>
-      'Exploración acelerada por GPU de 1090 fractales de producción, con zoom profundo y renderizado en tiempo real.';
+      'Exploración acelerada por GPU de 1106 fractales de producción, con zoom profundo y renderizado en tiempo real.';
 
   @override
   String get settingsSourceCode => 'Código fuente';
@@ -2605,7 +2659,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerFormulaDetails => 'Detalles de la fórmula';
 
   @override
-  String get viewerBackCompact => 'Atrás';
+  String get viewerUndo => 'Deshacer';
+
+  @override
+  String get viewerRedo => 'Rehacer';
 
   @override
   String get viewerPlayCompact => 'Bucle';
@@ -2737,6 +2794,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get palettePreviewUnavailable =>
       'Vista previa de paleta no disponible';
+
+  @override
+  String get mathStartingConfiguration => 'Configuración inicial';
 
   @override
   String get mathCurrentRule => 'Regla / fórmula actual';

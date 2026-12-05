@@ -12,7 +12,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/rational_singularities/prison_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: 0.0,
     extraPresets: [
       catalogPreset(
@@ -35,7 +34,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/iterative_maps/crazybrot_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: 0.0,
     extraPresets: [
       catalogPreset(
@@ -81,7 +79,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/polynomial_variants/polar_cowlick_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: 0.0,
     extraPresets: [
       catalogPreset(
@@ -129,7 +126,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/iterative_maps/lightningbrot_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -153,7 +149,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/iterative_maps/angrybrot_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.3,
     extraPresets: [
       catalogPreset(
@@ -177,7 +172,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/rational_singularities/singularity_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -199,7 +193,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/rational_singularities/space_fractal_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -265,7 +258,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/polynomial_variants/bullet_shot_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -320,7 +312,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/polynomial_variants/drill_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -343,7 +334,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch2Catalog = [
     shaderAsset:
         'shaders/3d_and_hypercomplex/raymarched_volumes/3d_fractal_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultColorScheme: 59,
     defaultCenterX: -0.5,
     extraPresets: [

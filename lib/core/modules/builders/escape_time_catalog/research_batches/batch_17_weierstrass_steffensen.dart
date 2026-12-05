@@ -8,7 +8,6 @@ final List<EscapeTimeConfig> _batch17WeierstrassSteffensenCatalog = [
     name: 'Weierstrass ℘ + c',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/weierstrass_p_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     extraPresets: [
       catalogPreset(
@@ -36,7 +35,6 @@ final List<EscapeTimeConfig> _batch17WeierstrassSteffensenCatalog = [
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/weierstrass_roots_gpu.frag',
     defaultIterations: 80,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'wroots-basins',

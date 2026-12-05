@@ -1,8 +1,20 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:vector_math/vector_math_64.dart';
+
+/// A camera keyframe reconstructed against the link's main state.
+typedef DeepLinkKeyframe = ({
+  FractalViewState view,
+  Map<String, Object> params
+});
+
+/// The ordered camera points and duration carried by a share link.
+typedef DeepLinkLoop = ({Duration duration, List<DeepLinkKeyframe> points});
 
 /// Parsed deep link data containing fractal configuration.
 ///
@@ -13,6 +25,12 @@ import 'package:vector_math/vector_math_64.dart';
 class DeepLinkData {
   /// The fractal module ID (e.g., 'mandelbrot', 'julia', 'mandelbulb').
   final String type;
+
+  /// Explicit trajectory settings from the link, if present and valid.
+  final OrbitTrajectorySettings? trajectory;
+
+  /// The camera loop, if the optional payload was present and valid.
+  late final DeepLinkLoop? loop;
 
   /// Zoom level (magnification).
   final double? zoom;
@@ -50,7 +68,7 @@ class DeepLinkData {
   /// Julia set imaginary constant (c.y) from the public `juliaY` URL alias.
   final double? juliaY;
 
-  /// Runtime parameters from compact `p` or readable `param.*` query values.
+  /// Runtime parameters from `p.*`, readable `param.*`, or the legacy `p` payload.
   final Map<String, Object> extraParams;
 
   /// Transparent background export/rendering flag.
@@ -73,8 +91,10 @@ class DeepLinkData {
   final double? kaleidoscopeRotation;
   final int? kaleidoscopeMirrorMode;
 
-  const DeepLinkData({
+  DeepLinkData({
     required this.type,
+    String? loopPayload,
+    this.trajectory,
     this.zoom,
     this.x,
     this.y,
@@ -100,7 +120,9 @@ class DeepLinkData {
     this.kaleidoscopeMirror,
     this.kaleidoscopeRotation,
     this.kaleidoscopeMirrorMode,
-  });
+  }) {
+    loop = DeepLinkCodec._decodeLoop(loopPayload, this);
+  }
 
   /// Creates a [FractalViewState] from the parsed deep link data.
   FractalViewState toViewState() {
@@ -108,6 +130,7 @@ class DeepLinkData {
       pan: Vector2(x ?? 0.0, y ?? 0.0),
       zoom: zoom ?? 1.0,
       rotation: Vector3(rotX ?? 0.0, rotY ?? 0.0, rotZ ?? 0.0),
+      trajectory: trajectory ?? OrbitTrajectorySettings.defaultsForOrNull(type),
     );
   }
 
@@ -271,6 +294,8 @@ class _DeepLinkQuery {
   static final recognizedNames = {
     'type',
     DeepLinkCodec._paramsPayloadName,
+    DeepLinkCodec._trajectoryPayloadName,
+    DeepLinkCodec._loopPayloadName,
     for (final param in DeepLinkCodec._allQueryParams) param.name,
     ...aliases.keys,
   };
@@ -283,7 +308,8 @@ class _DeepLinkQuery {
     final duplicatedRecognizedKeys = uri.queryParametersAll.entries.where(
       (entry) =>
           (recognizedNames.contains(entry.key) ||
-              entry.key.startsWith('param.')) &&
+              entry.key.startsWith('param.') ||
+              entry.key.startsWith('p.')) &&
           entry.value.length > 1,
     );
     if (duplicatedRecognizedKeys.isNotEmpty) {
@@ -568,6 +594,18 @@ class DeepLinkCodec {
   static const double _rotationCompactTolerance = 5e-8;
 
   static const String _paramsPayloadName = 'p';
+  static const String _trajectoryPayloadName = 'tr';
+  static const String _loopPayloadName = 'l';
+  static const int _maxLoopPayloadLength = 1500;
+  static const int _maxLoopPoints = 8;
+  static const _loopCameraFields = {
+    'z': _zoomParam,
+    'x': _xParam,
+    'y': _yParam,
+    'rx': _rotXParam,
+    'ry': _rotYParam,
+    'rz': _rotZParam,
+  };
 
   static const List<_DeepLinkQueryParamContract> _allQueryParams = [
     _zoomParam,
@@ -679,6 +717,8 @@ class DeepLinkCodec {
 
     return DeepLinkData(
       type: type,
+      loopPayload: query[_loopPayloadName],
+      trajectory: _decodeTrajectory(query[_trajectoryPayloadName], type),
       zoom: _zoomParam.parse(query),
       x: _xParam.parse(query),
       y: _yParam.parse(query),
@@ -710,7 +750,7 @@ class DeepLinkCodec {
   /// Builds a shareable deep link URL from the current fractal state.
   ///
   /// The [moduleId] specifies the fractal type, [params] contains the
-  /// fractal parameters, and [view] contains the camera/view state.
+  /// fractal parameters, and [view] contains the camera and trajectory state.
   static Uri buildUri({
     required String moduleId,
     required Map<String, Object> params,
@@ -739,6 +779,12 @@ class DeepLinkCodec {
       view,
       includeDefaults: includeDefaults,
     );
+    final trajectory = view.trajectory;
+    if (trajectory != null &&
+        trajectory.isCompatibleWith(moduleId) &&
+        trajectory != OrbitTrajectorySettings.defaultsForOrNull(moduleId)) {
+      queryParams[_trajectoryPayloadName] = _encodeTrajectory(trajectory);
+    }
 
     // Add readable aliases for common params unless the caller wants the
     // shortest replay URL. The compact `p` payload below already contains all
@@ -977,8 +1023,8 @@ class DeepLinkCodec {
   /// Builds a web-compatible URL for sharing.
   ///
   /// Uses the verified web domain for universal link support.
-  /// With [readable], parameter names and typed JSON scalar values replace the
-  /// compact payload, so address-bar links can be inspected and edited.
+  /// Compact links round the camera and omit default module parameters.
+  /// With [readable], use long camera names and preserve every module parameter.
   static Uri buildWebUri({
     required String moduleId,
     required Map<String, Object> params,
@@ -1000,7 +1046,7 @@ class DeepLinkCodec {
   }) {
     final customUri = buildUri(
       moduleId: moduleId,
-      params: params,
+      params: const {},
       view: view,
       transparentBackground: transparentBackground,
       rotationLocked: rotationLocked,
@@ -1019,7 +1065,6 @@ class DeepLinkCodec {
     );
     final query = Map<String, String>.of(customUri.queryParameters);
     if (readable) {
-      query.remove(_paramsPayloadName);
       for (final (param, value) in [
         (_rotXParam, view.rotation.x),
         (_rotYParam, view.rotation.y),
@@ -1043,16 +1088,19 @@ class DeepLinkCodec {
           query['param.${entry.key}'] = jsonEncode(value);
         }
       }
+    } else {
+      _roundCompactView(query, view);
+      _addCompactModuleParams(query, moduleId, params);
     }
     return Uri(
       scheme: 'https',
       host: 'fractal.trebuchetdynamics.com',
       path: '/view',
-      queryParameters: readable ? query : _compactWebQueryParameters(query),
+      queryParameters: readable ? query : _shortenWebQueryNames(query),
     );
   }
 
-  static Map<String, String> _compactWebQueryParameters(
+  static Map<String, String> _shortenWebQueryNames(
     Map<String, String> queryParameters,
   ) {
     const aliases = {
@@ -1066,6 +1114,270 @@ class DeepLinkCodec {
       for (final entry in queryParameters.entries)
         aliases[entry.key] ?? entry.key: entry.value,
     };
+  }
+
+  static void _roundCompactView(
+    Map<String, String> query,
+    FractalViewState view,
+  ) {
+    void shorten(String name, String rounded) {
+      final original = query[name];
+      if (original != null && rounded.length < original.length) {
+        query[name] = rounded;
+      }
+    }
+
+    final zoom = double.tryParse(query['zoom'] ?? '') ?? 1.0;
+    shorten('zoom', _stripDecimalZeros(zoom.toStringAsPrecision(7)));
+    // 0.01 pixel on a 4096-pixel short edge, even at the requested zoom.
+    final decimals = math.max(0, (math.log(zoom * 409600) / math.ln10).ceil());
+    if (decimals <= 17) {
+      final pan = view.pan;
+      if (query.containsKey('x')) {
+        shorten('x', _stripDecimalZeros(pan.x.toStringAsFixed(decimals)));
+      }
+      if (query.containsKey('y')) {
+        shorten('y', _stripDecimalZeros(pan.y.toStringAsFixed(decimals)));
+      }
+    }
+    final rotation = view.rotation;
+    for (final (name, value) in [
+      ('rotX', rotation.x),
+      ('rotY', rotation.y),
+      ('rotZ', rotation.z),
+    ]) {
+      if (query.containsKey(name)) {
+        shorten(name, _stripDecimalZeros(value.toStringAsFixed(6)));
+      }
+    }
+  }
+
+  // Schema defaults are used only for encoding, never to infer a parsed type.
+  static final _modulesById = {
+    for (final module in ModuleRegistry().modules) module.id: module,
+  };
+
+  static void _addCompactModuleParams(
+    Map<String, String> query,
+    String moduleId,
+    Map<String, Object> params,
+  ) {
+    if (params.isEmpty) return;
+    final schema = _modulesById[moduleId]?.parameters;
+    final defaults = {
+      if (schema != null)
+        for (final param in schema) param.id: param.defaultValue,
+    };
+    for (final entry in params.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key))) {
+      final id = entry.key;
+      final value = entry.value;
+      final defaultValue = defaults[id];
+      final String encoded;
+      if (value is num && value.isFinite) {
+        encoded = _formatParameterNumber(value);
+        // Curated palettes may replay 0 instead of the schema's colorScheme.
+        if (id != 'colorScheme' &&
+            defaultValue is num &&
+            num.parse(encoded) ==
+                num.parse(_formatParameterNumber(defaultValue))) {
+          continue;
+        }
+      } else if (value is String || (value is bool && value != defaultValue)) {
+        // Missing strings (such as Number Walls' prime) may replay as empty.
+        encoded = jsonEncode(value);
+      } else {
+        continue;
+      }
+      query['p.$id'] = encoded;
+    }
+  }
+
+  static String _formatParameterNumber(num value) => value is int
+      ? value.toString()
+      : _stripDecimalZeros(value.toStringAsPrecision(12));
+
+  static String _stripDecimalZeros(String text) {
+    final exponentStart = text.indexOf('e');
+    var mantissa =
+        exponentStart == -1 ? text : text.substring(0, exponentStart);
+    if (mantissa.contains('.')) {
+      mantissa = mantissa.replaceFirst(RegExp(r'\.?0+$'), '');
+    }
+    if (mantissa == '-0') mantissa = '0';
+    if (exponentStart == -1) return mantissa;
+    return '$mantissa${text.substring(exponentStart).replaceFirst('+', '')}';
+  }
+
+  /// Adds a loop relative to the base link's first keyframe. Returns null
+  /// when the loop does not fit, so the caller can still use the base link.
+  static Uri? tryAddLoop(Uri base, DeepLinkLoop loop) {
+    if (loop.points.isEmpty || loop.points.length > _maxLoopPoints) return null;
+    final first = loop.points.first;
+    final firstCamera = _compactLoopCamera(first.view);
+    final deltas = <Map<String, Object>>[];
+    for (final point in loop.points.skip(1)) {
+      final camera = _compactLoopCamera(point.view);
+      final delta = <String, Object>{
+        for (final entry in camera.entries)
+          if (entry.value != firstCamera[entry.key]) entry.key: entry.value,
+      };
+      for (final entry in point.params.entries) {
+        if (_loopCameraFields.containsKey(entry.key)) continue;
+        final value = _loopParamValue(entry.value);
+        if (value != null &&
+            value != _loopParamValue(first.params[entry.key])) {
+          if (value is String && value.length > maxStringLength) return null;
+          delta[entry.key] = value;
+        }
+      }
+      deltas.add(delta);
+    }
+    final payload = base64Url
+        .encode(utf8.encode(jsonEncode({
+          'd': loop.duration.inSeconds,
+          'k': deltas,
+        })))
+        .replaceAll('=', '');
+    if (payload.length > _maxLoopPayloadLength) return null;
+    final uri = base.replace(queryParameters: {
+      ...base.queryParameters,
+      _loopPayloadName: payload,
+    });
+    return uri.toString().length <= maxLinkLength ? uri : null;
+  }
+
+  static Map<String, num> _compactLoopCamera(FractalViewState view) {
+    final query = <String, String>{};
+    // Include defaults so a point can explicitly return to the default camera.
+    _addViewStateQueryParams(query, view, includeDefaults: true);
+    _roundCompactView(query, view);
+    return {
+      for (final entry in _loopCameraFields.entries)
+        if (query[entry.value.name] case final String text)
+          entry.key: num.parse(text),
+    };
+  }
+
+  static Object? _loopParamValue(Object? value) => switch (value) {
+        num v when v.isFinite => num.parse(_formatParameterNumber(v)),
+        bool v => v,
+        String v => v,
+        _ => null,
+      };
+
+  static DeepLinkLoop? _decodeLoop(String? value, DeepLinkData base) {
+    if (value == null) return null;
+    try {
+      _checkLimit(value.length, _maxLoopPayloadLength, 'loop payload length');
+      final json =
+          jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(value))));
+      if (json case {'d': final int seconds, 'k': final List<Object?> deltas}
+          when seconds >= 1 &&
+              seconds <= 15 &&
+              deltas.length < _maxLoopPoints) {
+        final view = base.toViewState();
+        final schema = _modulesById[base.type]?.parameters;
+        final params = Map<String, Object>.unmodifiable({
+          // Compact links omit ordinary schema defaults. Color palettes and
+          // strings are always explicit in generated links.
+          if (schema != null)
+            for (final param in schema)
+              if (param.id != 'colorScheme' && param.defaultValue is! String)
+                param.id: param.defaultValue,
+          ...base.toParams(),
+        });
+        return (
+          duration: Duration(seconds: seconds),
+          points: List<DeepLinkKeyframe>.unmodifiable([
+            (view: view, params: params),
+            for (final delta in deltas) _applyLoopDelta(delta, view, params),
+          ]),
+        );
+      }
+    } on FormatException {
+      // A broken optional payload must not prevent opening the main state.
+    }
+    AppLogger.instance.warn('deeplink', 'Ignored invalid camera loop');
+    return null;
+  }
+
+  static DeepLinkKeyframe _applyLoopDelta(
+    Object? delta,
+    FractalViewState baseView,
+    Map<String, Object> baseParams,
+  ) {
+    if (delta is! Map<String, Object?>) {
+      throw const FormatException('Expected a keyframe delta object');
+    }
+    final params = {...baseParams};
+    final camera = <String, double>{};
+    for (final entry in delta.entries) {
+      final field = _loopCameraFields[entry.key];
+      final value = entry.value;
+      if (field != null) {
+        if (value is! num || !value.isFinite) {
+          throw const FormatException('Expected a finite camera value');
+        }
+        camera[entry.key] = value.clamp(field.min, field.max).toDouble();
+      } else {
+        final param = _decodeParamValue(value);
+        if (param != null) params[entry.key] = param;
+      }
+    }
+    final pan = baseView.pan;
+    final rotation = baseView.rotation;
+    return (
+      view: baseView.copyWith(
+        zoom: camera['z'],
+        pan: Vector2(camera['x'] ?? pan.x, camera['y'] ?? pan.y),
+        rotation: Vector3(camera['rx'] ?? rotation.x,
+            camera['ry'] ?? rotation.y, camera['rz'] ?? rotation.z),
+      ),
+      params: Map.unmodifiable(params),
+    );
+  }
+
+  static String _encodeTrajectory(OrbitTrajectorySettings trajectory) {
+    final seed = trajectory.seed;
+    final stepSize = num.parse(_formatDouble(trajectory.stepSize));
+    final payload = {
+      ...trajectory.toJson(),
+      'seed': [
+        for (final coordinate in [seed.x, seed.y, seed.z])
+          num.parse(_formatDouble(coordinate))
+      ],
+      // A positive step below the compact precision must not become invalid.
+      'stepSize': stepSize == 0 ? trajectory.stepSize : stepSize,
+    };
+    return base64Url
+        .encode(utf8.encode(jsonEncode(payload)))
+        .replaceAll('=', '');
+  }
+
+  static OrbitTrajectorySettings? _decodeTrajectory(
+    String? value,
+    String moduleId,
+  ) {
+    if (value == null) return null;
+    try {
+      final json = utf8.decode(base64Url.decode(base64Url.normalize(value)));
+      final trajectory = decodeOrbitTrajectorySettings(jsonDecode(json));
+      // Check the work cap without adding untrusted counts, which can overflow.
+      if (trajectory != null &&
+          trajectory.burnInSteps <=
+              OrbitTrajectorySettings.maximumSteps - trajectory.retainedSteps &&
+          trajectory.isCompatibleWith(moduleId)) {
+        return trajectory;
+      }
+    } on FormatException {
+      // Invalid encoding or shape.
+    } on ArgumentError {
+      // Invalid settings rejected by the model.
+    }
+    AppLogger.instance.warn('deeplink', 'Ignored invalid trajectory settings',
+        data: {'parameter': _trajectoryPayloadName});
+    return null;
   }
 
   static void _addParamsPayload(
@@ -1104,12 +1416,14 @@ class DeepLinkCodec {
   static Map<String, Object> _decodeModuleParams(_DeepLinkQuery query) {
     final readable = query._params.entries.where(
         (entry) => entry.key.startsWith('param.') && entry.key.length > 6);
-    final readableCount = readable.length;
-    _checkLimit(readableCount, maxParameterCount, 'maxParameterCount');
+    final plain = query._params.entries
+        .where((entry) => entry.key.startsWith('p.') && entry.key.length > 2);
+    final plainCount = readable.length + plain.length;
+    _checkLimit(plainCount, maxParameterCount, 'maxParameterCount');
     final compact = _decodeParamsPayload(query[_paramsPayloadName]);
-    // Count both encodings before filtering values or applying overrides.
+    // Count all encodings before filtering values or applying overrides.
     _checkLimit(
-        readableCount + compact.length, maxParameterCount, 'maxParameterCount');
+        plainCount + compact.length, maxParameterCount, 'maxParameterCount');
 
     final result = <String, Object>{};
     for (final entry in compact.entries) {
@@ -1118,16 +1432,18 @@ class DeepLinkCodec {
         result[_payloadKeyAliasesReversed[entry.key] ?? entry.key] = value;
       }
     }
-    for (final entry in readable) {
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(entry.value);
-      } on FormatException {
-        // Ignore malformed values just like the legacy compact payload.
-        continue;
+    // Explicit values override the payload; the readable spelling wins ties.
+    for (final (entries, prefixLength) in [(plain, 2), (readable, 6)]) {
+      for (final entry in entries) {
+        final Object? decoded;
+        try {
+          decoded = jsonDecode(entry.value);
+        } on FormatException {
+          continue;
+        }
+        final value = _decodeParamValue(decoded);
+        if (value != null) result[entry.key.substring(prefixLength)] = value;
       }
-      final value = _decodeParamValue(decoded);
-      if (value != null) result[entry.key.substring(6)] = value;
     }
     return result;
   }

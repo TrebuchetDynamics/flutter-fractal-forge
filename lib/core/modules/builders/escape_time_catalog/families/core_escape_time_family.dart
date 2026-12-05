@@ -7,7 +7,6 @@ final List<EscapeTimeConfig> _coreEscapeTimeFamilyCatalog = [
     name: 'Mandelbrot',
     displayName: (l10n) => l10n.moduleMandelbrot,
     shaderAsset: 'shaders/legacy/escape_time/mandel_step_smooth.frag',
-    defaultIterations: 120,
     defaultCenterX: -0.747,
     defaultCenterY: 0.1,
     defaultZoom: 8.0,
@@ -286,16 +285,7 @@ final List<EscapeTimeConfig> _coreEscapeTimeFamilyCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 150,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 16.0,
-        step: 0.1,
-        defaultValue: 2.0,
-      ),
-    ],
+    extraParams: [_power16Param(2.0)],
     extraPresets: [
       catalogPreset(
         id: 'tricorn-relief-dawn',

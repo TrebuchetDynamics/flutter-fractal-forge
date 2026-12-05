@@ -8,7 +8,6 @@ final List<EscapeTimeConfig> _trigonometricCatalog = [
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/sine_julia_gpu.frag',
     defaultIterations: 100,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'sine-julia-relief',
@@ -26,7 +25,6 @@ final List<EscapeTimeConfig> _trigonometricCatalog = [
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/cosine_julia_gpu.frag',
     defaultIterations: 100,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'cosine-julia-relief',

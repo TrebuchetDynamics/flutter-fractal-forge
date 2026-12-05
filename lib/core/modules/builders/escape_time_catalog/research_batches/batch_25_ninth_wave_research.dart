@@ -11,11 +11,9 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'Truchet Fractal Mosaic',
     shaderAsset: 'shaders/ifs_and_geometric/truchet_fractal_mosaic_gpu.frag',
     defaultIterations: 32,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     category: 'IFS / Geometric Fractals',
     extraParams: [
@@ -58,7 +56,6 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'Bessel Zero Field',
     shaderAsset: 'shaders/number_theory/bessel_zero_field_gpu.frag',
     defaultIterations: 24,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     // The shader places the local X origin at Re(z) = 10.
     defaultCenterX: 0.0,
@@ -91,11 +88,9 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     shaderAsset:
         'shaders/ifs_and_geometric/fractal_interpolation_relief_gpu.frag',
     defaultIterations: 32,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     category: 'IFS / Geometric Fractals',
     extraParams: [
@@ -130,9 +125,7 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'Hidden Hyperchaotic Attractor',
     shaderAsset:
         'shaders/strange_attractors/hidden_hyperchaotic_attractor_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 8.0,
-    defaultColorScheme: 0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
     defaultZoom: 0.7,
@@ -162,7 +155,6 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'Rep-Tile Explorer',
     shaderAsset: 'shaders/ifs_and_geometric/rep_tile_explorer_gpu.frag',
     defaultIterations: 32,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
@@ -193,12 +185,10 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'Baker / Wandering-Domain Map',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/baker_wandering_domain_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 200,
     category: 'Complex Dynamics',
     extraParams: [
@@ -225,7 +215,6 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'Superfractal Morph (Random IFS)',
     shaderAsset: 'shaders/ifs_and_geometric/superfractal_morph_gpu.frag',
     defaultIterations: 96,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.15,
@@ -256,11 +245,9 @@ final List<EscapeTimeConfig> _batch25NinthWaveResearchCatalog = [
     name: 'p-adic Mandelbrot Annuli',
     shaderAsset: 'shaders/number_theory/p_adic_mandelbrot_gpu.frag',
     defaultIterations: 32,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     category: 'Number Theory',
     extraParams: [

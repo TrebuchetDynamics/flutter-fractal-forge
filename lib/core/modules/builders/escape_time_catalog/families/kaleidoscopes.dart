@@ -11,9 +11,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_basic_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -26,9 +23,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/radial_ornaments/kaleidoscope_rays_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -41,9 +36,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_mandala_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -56,9 +49,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/radial_ornaments/kaleidoscope_star_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -71,9 +61,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_snowflake_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 3,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -86,9 +74,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/radial_ornaments/kaleidoscope_flower_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -101,9 +87,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/textured_light/kaleidoscope_jewel_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -116,9 +100,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/radial_ornaments/kaleidoscope_spiral_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -131,9 +112,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_geometric_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -146,9 +125,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_crystal_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -161,9 +138,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/radial_ornaments/kaleidoscope_wave_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -176,9 +150,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/textured_light/kaleidoscope_fractal_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -191,9 +163,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_rosette_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -206,9 +176,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/radial_ornaments/kaleidoscope_ring_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -221,9 +188,7 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
         'shaders/kaleidoscopes/textured_light/kaleidoscope_nebula_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 1,
-    defaultBailout: 4.0,
     defaultColorScheme: 3,
-    defaultZoom: 1.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
   ),
@@ -234,9 +199,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Alternated Iteration',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/coupled_orbits/alternated_iteration_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'c2Real',
@@ -261,9 +223,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Bedhead',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/discrete_attractors/bedhead_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'paramA',
@@ -287,9 +246,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'bogdanov_map',
     name: 'Bogdanov Map',
     shaderAsset: 'shaders/strange_attractors/bogdanov_map_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'eps',
@@ -323,8 +279,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buddhabrot/buddhabrot_full_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'samples',
@@ -349,90 +303,48 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Buffalo2',
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/buffalo2_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'buffalo_power7',
     name: 'Buffalo Power7',
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/power_plane/buffalo_power_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 7.0,
-      ),
-    ],
-    category: 'Escape-Time',
+    extraParams: [_powerParam(7.0)],
   ),
   EscapeTimeConfig(
     id: 'burning_ship_power7',
     name: 'Burning Ship Power7',
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/parameter_plane/burning_ship_power7_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'burning_ship_power7_julia',
     name: 'Burning Ship Power7 Julia',
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/julia_sets/burning_ship_power7_julia_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'celtic2',
     name: 'Celtic2',
     shaderAsset: 'shaders/escape_time_family/families/celtic/celtic2_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'celtic_power7',
     name: 'Celtic Power7',
     shaderAsset:
         'shaders/escape_time_family/families/celtic/power_plane/celtic_power_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 7.0,
-      ),
-    ],
-    category: 'Escape-Time',
+    extraParams: [_powerParam(7.0)],
   ),
   EscapeTimeConfig(
     id: 'chebyshev_fractal',
     name: 'Chebyshev Fractal',
     shaderAsset:
         'shaders/escape_time_family/newton_and_orthogonal/high_order_root_methods/chebyshev_fractal_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'chebyshev_halley_param',
     name: 'Chebyshev Halley Param',
     shaderAsset: 'shaders/root_finding/chebyshev_halley_param_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'lambda',
@@ -449,81 +361,32 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Cosecant Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/cosecant_julia_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
-    extraParams: [
-      _floatParam(
-        id: 'cReal',
-        label: 'C real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.4,
-      ),
-      _floatParam(
-        id: 'cImag',
-        label: 'C imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.6,
-      ),
-    ],
+    extraParams: _complexConstantParams(-0.4, 0.6),
   ),
   EscapeTimeConfig(
     id: 'cosecant_mandelbrot',
     name: 'Cosecant Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/cosecant_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'cotangent_julia',
     name: 'Cotangent Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/cotangent_julia_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
-    extraParams: [
-      _floatParam(
-        id: 'cReal',
-        label: 'C real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.4,
-      ),
-      _floatParam(
-        id: 'cImag',
-        label: 'C imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.6,
-      ),
-    ],
+    extraParams: _complexConstantParams(-0.4, 0.6),
   ),
   EscapeTimeConfig(
     id: 'cotangent_mandelbrot',
     name: 'Cotangent Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/cotangent_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'dirichlet_eta',
     name: 'Dirichlet Eta',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/dirichlet_eta_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'domain_coloring',
@@ -531,27 +394,18 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     shaderAsset:
         'shaders/escape_time_family/orbit_and_domain/domain_coloring_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'exp_additive_mandelbrot',
     name: 'Exp Additive Mandelbrot',
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/iterative_maps/exp_additive_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'fractal_dream',
     name: 'Fractal Dream',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/discrete_attractors/fractal_dream_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'paramA',
@@ -592,9 +446,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Gray Scott Rd',
     shaderAsset: 'shaders/cellular_and_stochastic/gray_scott_rd_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'feedRate',
@@ -627,27 +478,18 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Hofstadter Butterfly',
     shaderAsset:
         'shaders/escape_time_family/geometry_and_ifs/hofstadter_butterfly_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'inverse_quadratic',
     name: 'Inverse Quadratic',
     shaderAsset:
         'shaders/escape_time_family/polynomial_maps/inverse_quadratic_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'jacobi_sn',
     name: 'Jacobi Sn',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/jacobi_sn_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'k',
@@ -663,18 +505,12 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'jarratt',
     name: 'Jarratt',
     shaderAsset: 'shaders/root_finding/jarratt_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'jason_rampe_1',
     name: 'Jason Rampe 1',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/discrete_attractors/jason_rampe_1_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'paramA',
@@ -715,9 +551,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Jason Rampe 2',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/discrete_attractors/jason_rampe_2_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       FractalParameter(
         id: 'paramA',
@@ -762,9 +595,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'King',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/discrete_attractors/king_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'beta',
@@ -780,9 +610,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'kleinian_limit_set',
     name: 'Kleinian Limit Set',
     shaderAsset: 'shaders/ifs_and_geometric/kleinian_limit_set_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'traceReal',
@@ -807,18 +634,12 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Laguerre Fractal',
     shaderAsset:
         'shaders/escape_time_family/newton_and_orthogonal/high_order_root_methods/laguerre_fractal_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'magnetic_pendulum',
     name: 'Magnetic Pendulum',
     shaderAsset:
         'shaders/escape_time_family/experimental_named/physical_simulation/magnetic_pendulum_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'friction',
@@ -834,17 +655,11 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'mandelbrot_et',
     name: 'Mandelbrot Et',
     shaderAsset: 'shaders/legacy/escape_time/mandelbrot_et.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'mandelbrot_hardgrad',
     name: 'Mandelbrot Hardgrad',
     shaderAsset: 'shaders/legacy/diagnostics/mandelbrot_hardgrad.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     setCustomTail: (shader, _, transparency) {
       shader.setFloat(9, transparency);
       // The diagnostic gradient sums the stop slots, even with no stops.
@@ -858,26 +673,17 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'mandelbrot_simple',
     name: 'Mandelbrot Simple',
     shaderAsset: 'shaders/legacy/diagnostics/mandelbrot_simple.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'mandelbrot_tex',
     name: 'Mandelbrot Tex',
     shaderAsset: 'shaders/legacy/escape_time/mandelbrot_tex.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     usesPaletteSampler: true,
   ),
   EscapeTimeConfig(
     id: 'mandel_julia_dual',
     name: 'Mandel Julia Dual',
     shaderAsset: 'shaders/escape_time_family/core/mandel_julia_dual_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       FractalParameter(
         id: 'juliaCReal',
@@ -908,18 +714,12 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'mandel_step_escape',
     name: 'Mandel Step Escape',
     shaderAsset: 'shaders/legacy/escape_time/mandel_step_escape.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'mittag_leffler',
     name: 'Mittag Leffler',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/mittag_leffler_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'alpha',
@@ -935,25 +735,16 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'muller',
     name: 'Muller',
     shaderAsset: 'shaders/root_finding/muller_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'ostrowski_squared_16',
     name: 'Ostrowski Squared (Order 16)',
     shaderAsset: 'shaders/root_finding/neta_order16_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'noor_newton',
     name: 'Noor Newton',
     shaderAsset: 'shaders/root_finding/noor_newton_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'a',
@@ -986,45 +777,30 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Nova Degree5',
     shaderAsset:
         'shaders/escape_time_family/families/nova/parameter_plane/nova_degree5_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'nova_degree5_julia',
     name: 'Nova Degree5 Julia',
     shaderAsset:
         'shaders/escape_time_family/families/nova/julia_sets/nova_degree5_julia_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'nova_mandelbrot',
     name: 'Nova Mandelbrot',
     shaderAsset:
         'shaders/escape_time_family/families/nova/parameter_plane/nova_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'orbit_trap_cross',
     name: 'Orbit Trap Cross',
     shaderAsset:
         'shaders/escape_time_family/orbit_and_domain/orbit_trap_cross_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'orbit_trap_point',
     name: 'Orbit Trap Point',
     shaderAsset:
         'shaders/escape_time_family/orbit_and_domain/orbit_trap_point_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'trapReal',
@@ -1049,9 +825,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Orbit Trap Ring',
     shaderAsset:
         'shaders/escape_time_family/orbit_and_domain/orbit_trap_ring_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'ringRadius',
@@ -1067,26 +840,17 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'ostrowski',
     name: 'Ostrowski',
     shaderAsset: 'shaders/root_finding/ostrowski_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'phase_portrait',
     name: 'Phase Portrait',
     shaderAsset:
         'shaders/escape_time_family/orbit_and_domain/phase_portrait_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'picard_mann_newton',
     name: 'Picard Mann Newton',
     shaderAsset: 'shaders/root_finding/picard_mann_newton_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'alpha',
@@ -1102,62 +866,30 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'schroeder_z5',
     name: 'Schroeder Z5',
     shaderAsset: 'shaders/root_finding/schroeder_z5_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'schroeder_z6',
     name: 'Schroeder Z6',
     shaderAsset: 'shaders/root_finding/schroeder_z6_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'secant_julia',
     name: 'Secant Julia',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/secant_julia_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
-    extraParams: [
-      _floatParam(
-        id: 'cReal',
-        label: 'C real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.4,
-      ),
-      _floatParam(
-        id: 'cImag',
-        label: 'C imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.6,
-      ),
-    ],
+    extraParams: _complexConstantParams(-0.4, 0.6),
   ),
   EscapeTimeConfig(
     id: 'secant_mandelbrot',
     name: 'Secant Mandelbrot',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/secant_mandelbrot_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'shape_modulus_julia',
     name: 'Shape Modulus Julia',
     shaderAsset:
         'shaders/escape_time_family/julia_variants/shape_modulus_julia_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     defaultZoom: 0.4,
     extraParams: [
       _floatParam(
@@ -1194,75 +926,37 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     id: 'sierpinski_julia_rational',
     name: 'Sierpinski Julia Rational',
     shaderAsset: 'shaders/ifs_and_geometric/sierpinski_julia_rational_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
-    extraParams: [
-      _floatParam(
-        id: 'cReal',
-        label: 'C real',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: -0.1,
-      ),
-      _floatParam(
-        id: 'cImag',
-        label: 'C imag',
-        min: -2.0,
-        max: 2.0,
-        step: 0.01,
-        defaultValue: 0.0,
-      ),
-    ],
+    extraParams: _complexConstantParams(-0.1, 0.0),
   ),
   EscapeTimeConfig(
     id: 'sprott_g',
     name: 'Sprott G',
     shaderAsset: 'shaders/strange_attractors/sprott_g_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_h',
     name: 'Sprott H',
     shaderAsset: 'shaders/strange_attractors/sprott_h_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_i',
     name: 'Sprott I',
     shaderAsset: 'shaders/strange_attractors/sprott_i_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_k',
     name: 'Sprott K',
     shaderAsset: 'shaders/strange_attractors/sprott_k_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_l',
     name: 'Sprott L',
     shaderAsset: 'shaders/strange_attractors/sprott_l_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_m',
     name: 'Sprott M',
     shaderAsset: 'shaders/strange_attractors/sprott_m_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_n',
@@ -1273,39 +967,26 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     defaultCenterX: -0.11033250391483307,
     defaultCenterY: -1.1267447471618652,
     defaultZoom: 0.2,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_o',
     name: 'Sprott O',
     shaderAsset: 'shaders/strange_attractors/sprott_o_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'sprott_s',
     name: 'Sprott S',
     shaderAsset: 'shaders/strange_attractors/sprott_s_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'steffensen',
     name: 'Steffensen',
     shaderAsset: 'shaders/root_finding/steffensen_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'steffensen_order8',
     name: 'Steffensen Order8',
     shaderAsset: 'shaders/root_finding/steffensen_order8_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'higher_order_root_basin_family',
@@ -1330,26 +1011,17 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Superexponential',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/exponential_iteration/superexponential_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'super_halley',
     name: 'Super Halley',
     shaderAsset: 'shaders/root_finding/super_halley_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'symmetric_icon',
     name: 'Symmetric Icon',
     shaderAsset:
         'shaders/escape_time_family/geometry_and_ifs/symmetric_icon_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'lambda',
@@ -1382,17 +1054,11 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Transcendental Sin',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/elementary_trig/transcendental_sin_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
   ),
   EscapeTimeConfig(
     id: 'traub_ostrowski',
     name: 'Traub Ostrowski',
     shaderAsset: 'shaders/root_finding/traub_ostrowski_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'alpha',
@@ -1409,12 +1075,9 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Weierstrass Elliptic',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/weierstrass_elliptic_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     defaultCenterX: -0.311764705882353,
     defaultCenterY: 0.0039215686274509665,
     defaultZoom: 1.0876470588235294,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'g2',
@@ -1431,9 +1094,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Weierstrass Function',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/weierstrass_function_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'a',
@@ -1722,8 +1382,6 @@ final List<EscapeTimeConfig> _kaleidoscopesCatalog = [
     name: 'Phoenix Julia',
     shaderAsset: 'shaders/escape_time_family/core/phoenix_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
-    category: 'Escape-Time',
     extraParams: [
       FractalParameter(
         id: 'juliaCReal',

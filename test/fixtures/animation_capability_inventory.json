@@ -80,6 +80,36 @@
     "capability": "static"
   },
   {
+    "id": "art_ford_circles",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_ford_circles_disc",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_fractal_spirograph",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_h_tree",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_hitomezashi_stitching",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_hyperbolic_tiling",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "art_kali_mandala",
     "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
     "capability": "static"
@@ -91,6 +121,11 @@
   },
   {
     "id": "art_lacunary_boundary",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_modular_times_table",
     "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
     "capability": "static"
   },
@@ -687,6 +722,21 @@
   {
     "id": "cubic_connectedness_locus",
     "shaderAsset": "shaders/escape_time_family/polynomial_maps/cubic_connectedness_locus_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "curved_chaos_game_curvature",
+    "shaderAsset": "shaders/ifs_and_geometric/curved_chaos_game_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "curved_chaos_game_hyperbolic",
+    "shaderAsset": "shaders/ifs_and_geometric/curved_chaos_game_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "curved_chaos_game_spherical",
+    "shaderAsset": "shaders/ifs_and_geometric/curved_chaos_game_gpu.frag",
     "capability": "static"
   },
   {
@@ -4715,6 +4765,11 @@
     "capability": "static"
   },
   {
+    "id": "sculpture_coiled_coil",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "sculpture_cube_flake",
     "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
@@ -4760,6 +4815,26 @@
     "capability": "static"
   },
   {
+    "id": "sculpture_puzzle_ball",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_pythagoras_cube_tree",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_recursive_aqueduct",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_recursive_cube_frame",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "sculpture_recursive_pagoda",
     "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
@@ -4776,6 +4851,11 @@
   },
   {
     "id": "sculpture_seashell_horn",
+    "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "sculpture_snow_crystal",
     "shaderAsset": "shaders/3d_and_hypercomplex/raymarched_volumes/fractal_sculpture_gallery_gpu.frag",
     "capability": "static"
   },

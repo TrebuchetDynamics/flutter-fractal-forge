@@ -75,8 +75,14 @@
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
   "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
+  "catalogStartHere": "Start here",
+  "catalogRecent": "Recent",
+  "catalogAllDimensions": "All dimensions",
+  "catalogSearchByNameFormulaOrFamily": "Search by name, formula or family",
+  "catalogNameFormulaOrFamily": "Name, formula or family",
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
+  "catalogApproximatePreview": "Approximate preview; reduced quality",
   "catalogMathDetails": "Formula and limits",
   "actionClearSearch": "Clear search",
   "catalogClearFilters": "Clear all",
@@ -777,6 +783,7 @@
   "looperPreview": "Preview",
   "looperStop": "Stop",
   "looperExportGif": "Export GIF",
+  "looperShareLoopTooLarge": "The loop was too large for the link.",
   "looperExportSuccess": "Looper GIF exported",
   "looperExportFailed": "Looper GIF export failed: {error}",
   "@looperExportFailed": {
@@ -839,7 +846,7 @@
       "type": {}
     }
   },
-  "homeFractalCountBadge": "1090 fractals",
+  "homeFractalCountBadge": "1106 fractals",
 
   "catalogAllFractals": "All Fractals",
   "catalogCategoriesScrollForward": "More categories",
@@ -930,7 +937,6 @@
   "kaleidoscopeMirrorWedgesDescription": "Reflect each wedge for sharper radial symmetry.",
 
   "hudPalette": "Palette",
-  "hudPreviousFractal": "Previous fractal",
   "hudKaleidoscope": "Kaleidoscope",
   "hudRotation": "Rotation",
   "hudResetViewLabel": "Reset view",
@@ -941,6 +947,24 @@
   "palettePickerSubtitle": "Choose a palette for this render.",
 
   "settingsAccessibilitySubtitle": "High contrast, reduced motion, large targets",
+  "settingsControlsSubtitle": "Adjust touch gestures and viewer tools",
+  "controlsDragSensitivity": "Drag sensitivity",
+  "controlsDragSensitivityValue": "{factor}×",
+  "@controlsDragSensitivityValue": {
+    "placeholders": {
+      "factor": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {"decimalDigits": 1}
+      }
+    }
+  },
+  "controlsDoubleTapZoom": "Double-tap zoom",
+  "controlsViewerToolbar": "Viewer toolbar",
+  "controlsMoveToolUp": "Move {tool} up",
+  "@controlsMoveToolUp": {"placeholders": {"tool": {"type": "String"}}},
+  "controlsMoveToolDown": "Move {tool} down",
+  "@controlsMoveToolDown": {"placeholders": {"tool": {"type": "String"}}},
   "settingsPaletteSubtitle": "Customize color palettes",
   "settingsFormulaLab": "Formula Lab",
   "settingsFormulaLabSubtitle": "Write & preview custom FRM formulas",
@@ -970,7 +994,7 @@
   "exportResolutionCustom": "Custom",
   "settingsColorTheme": "Color Theme",
   "settingsColorThemeSubtitle": "Choose a contrast and surface style.",
-  "settingsAboutBlurb": "GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.",
+  "settingsAboutBlurb": "GPU-accelerated exploration of 1106 production fractals, with deep zoom and real-time rendering.",
   "settingsSourceCode": "Source code",
   "settingsSourceCodeSubtitle": "View Fractal Forge on GitHub ↗",
   "settingsSourceCodeOpenFailed": "Unable to open source code.",
@@ -1072,7 +1096,8 @@
   "recursiveSineSphereRaySteps": "Ray step budget",
   "recursiveSineSphereAnimate": "Animate phase",
   "viewerFormulaDetails": "Formula details",
-  "viewerBackCompact": "Back",
+  "viewerUndo": "Undo",
+  "viewerRedo": "Redo",
   "viewerPlayCompact": "Play",
   "viewerEditCompact": "Edit",
   "viewerColorCompact": "Color",
@@ -1116,6 +1141,7 @@
   "paletteHueMagenta": "Magenta",
   "paletteHuePink": "Pink",
   "palettePreviewUnavailable": "Palette preview unavailable",
+  "mathStartingConfiguration": "Starting configuration",
   "mathCurrentRule": "Current rule / formula",
   "mathFibonacciStatus": "2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs."
 }

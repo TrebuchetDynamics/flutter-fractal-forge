@@ -494,6 +494,36 @@ abstract class AppLocalizations {
   /// **'Couldn’t save the favorite change. Try again.'**
   String get catalogFavoriteSaveFailed;
 
+  /// No description provided for @catalogStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get catalogStartHere;
+
+  /// No description provided for @catalogRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get catalogRecent;
+
+  /// No description provided for @catalogAllDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'All dimensions'**
+  String get catalogAllDimensions;
+
+  /// No description provided for @catalogSearchByNameFormulaOrFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, formula or family'**
+  String get catalogSearchByNameFormulaOrFamily;
+
+  /// No description provided for @catalogNameFormulaOrFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, formula or family'**
+  String get catalogNameFormulaOrFamily;
+
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:
@@ -505,6 +535,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No fractals match your search.'**
   String get catalogSearchEmpty;
+
+  /// No description provided for @catalogApproximatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate preview; reduced quality'**
+  String get catalogApproximatePreview;
 
   /// No description provided for @catalogMathDetails.
   ///
@@ -3501,6 +3537,12 @@ abstract class AppLocalizations {
   /// **'Export GIF'**
   String get looperExportGif;
 
+  /// No description provided for @looperShareLoopTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The loop was too large for the link.'**
+  String get looperShareLoopTooLarge;
+
   /// No description provided for @looperExportSuccess.
   ///
   /// In en, this message translates to:
@@ -3696,7 +3738,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeFractalCountBadge.
   ///
   /// In en, this message translates to:
-  /// **'1090 fractals'**
+  /// **'1106 fractals'**
   String get homeFractalCountBadge;
 
   /// No description provided for @catalogAllFractals.
@@ -4089,12 +4131,6 @@ abstract class AppLocalizations {
   /// **'Palette'**
   String get hudPalette;
 
-  /// No description provided for @hudPreviousFractal.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous fractal'**
-  String get hudPreviousFractal;
-
   /// No description provided for @hudKaleidoscope.
   ///
   /// In en, this message translates to:
@@ -4148,6 +4184,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'High contrast, reduced motion, large targets'**
   String get settingsAccessibilitySubtitle;
+
+  /// No description provided for @settingsControlsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust touch gestures and viewer tools'**
+  String get settingsControlsSubtitle;
+
+  /// No description provided for @controlsDragSensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag sensitivity'**
+  String get controlsDragSensitivity;
+
+  /// No description provided for @controlsDragSensitivityValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{factor}×'**
+  String controlsDragSensitivityValue(double factor);
+
+  /// No description provided for @controlsDoubleTapZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap zoom'**
+  String get controlsDoubleTapZoom;
+
+  /// No description provided for @controlsViewerToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer toolbar'**
+  String get controlsViewerToolbar;
+
+  /// No description provided for @controlsMoveToolUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {tool} up'**
+  String controlsMoveToolUp(String tool);
+
+  /// No description provided for @controlsMoveToolDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {tool} down'**
+  String controlsMoveToolDown(String tool);
 
   /// No description provided for @settingsPaletteSubtitle.
   ///
@@ -4296,7 +4374,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutBlurb.
   ///
   /// In en, this message translates to:
-  /// **'GPU-accelerated exploration of 1090 production fractals, with deep zoom and real-time rendering.'**
+  /// **'GPU-accelerated exploration of 1106 production fractals, with deep zoom and real-time rendering.'**
   String get settingsAboutBlurb;
 
   /// No description provided for @settingsSourceCode.
@@ -4773,11 +4851,17 @@ abstract class AppLocalizations {
   /// **'Formula details'**
   String get viewerFormulaDetails;
 
-  /// No description provided for @viewerBackCompact.
+  /// No description provided for @viewerUndo.
   ///
   /// In en, this message translates to:
-  /// **'Back'**
-  String get viewerBackCompact;
+  /// **'Undo'**
+  String get viewerUndo;
+
+  /// No description provided for @viewerRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get viewerRedo;
 
   /// No description provided for @viewerPlayCompact.
   ///
@@ -5036,6 +5120,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Palette preview unavailable'**
   String get palettePreviewUnavailable;
+
+  /// No description provided for @mathStartingConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting configuration'**
+  String get mathStartingConfiguration;
 
   /// No description provided for @mathCurrentRule.
   ///

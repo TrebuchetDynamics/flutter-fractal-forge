@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
@@ -41,6 +42,7 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
     bool supportsAuxiliaryTools = true,
     bool isExporting = false,
     bool looperAvailable = true,
+    RendererSettingsService? settings,
     ValueChanged<String>? onAction,
     VoidCallback? onAutoExploreSettings,
     Locale locale = const Locale('en'),
@@ -70,6 +72,7 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
   await tester.pumpWidget(MultiProvider(
     providers: [
       ChangeNotifierProvider<AccessibilityService>.value(value: accessibility),
+      if (settings != null) ChangeNotifierProvider.value(value: settings),
     ],
     child: MaterialApp(
       locale: locale,
@@ -158,6 +161,56 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 void main() {
+  void expectRail(WidgetTester tester, Iterable<String> keys) {
+    var left = double.negativeInfinity;
+    for (final key in [...keys, 'viewerToolsButton']) {
+      final tool = _tool(key);
+      expect(tool, findsOneWidget);
+      final dx = tester.getTopLeft(tool).dx;
+      expect(dx, greaterThan(left), reason: key);
+      left = dx;
+    }
+  }
+
+  testWidgets('rail skips a hidden palette and leaves Tools last',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800), settings: settings);
+    await settings.setViewerToolVisible(ViewerTool.palette, false);
+    await tester.pumpAndSettle();
+    expect(_tool('viewerPaletteButton'), findsNothing);
+    expectRail(tester, _orderedTools.where((key) => key != 'viewerPaletteButton'));
+  });
+
+  testWidgets('rail restores the order of all six tools and leaves Tools last',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await settings.setViewerToolOrder(ViewerToolLayout.rail.reversed.toList());
+    final restored = await RendererSettingsService.create();
+    addTearDown(restored.dispose);
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800), settings: restored);
+    expectRail(tester, _orderedTools.reversed);
+  });
+
+  testWidgets('custom rail still respects tool availability', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await settings.setViewerToolOrder(ViewerToolLayout.rail.reversed.toList());
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800),
+        settings: settings,
+        looperAvailable: false);
+    expect(_tool('viewerPlayButton'), findsNothing);
+    expect(_tool('viewerToolsButton'), findsOneWidget);
+  });
+
   for (final size in const [Size(390, 844), Size(360, 780), Size(1200, 800)]) {
     testWidgets('Edit uses compact paired settings at $size', (tester) async {
       final captureDir = Platform.environment['UI_CAPTURE_DIR'];
@@ -221,6 +274,24 @@ void main() {
     });
   }
   for (final locale in const [Locale('en'), Locale('es')]) {
+    testWidgets('Undo has one localized action name ${locale.languageCode}',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpToolbar(tester,
+          viewport: const Size(800, 800), locale: locale);
+      final tool = _tool('viewerPreviousFractalButton');
+      final button = tester.widget<FloatingActionButtonWidget>(tool);
+      final label = locale.languageCode == 'en' ? 'Undo' : 'Deshacer';
+      expect(button.icon, Icons.undo_rounded);
+      final cell = find.ancestor(of: tool, matching: find.byType(Stack)).first;
+      expect(find.descendant(of: cell, matching: find.text(label)),
+          findsOneWidget);
+      expect(button.tooltip, label);
+      expect(find.descendant(of: tool, matching: find.bySemanticsLabel(label)),
+          findsOneWidget);
+      semantics.dispose();
+    });
+
     for (final viewport in const [
       Size(320, 780),
       Size(360, 780),
@@ -243,7 +314,7 @@ void main() {
           final l10n =
               AppLocalizations.of(tester.element(_tool('viewerFabColumn')))!;
           final captions = {
-            'viewerPreviousFractalButton': l10n.viewerBackCompact,
+            'viewerPreviousFractalButton': l10n.viewerUndo,
             'viewerPlayButton': l10n.viewerPlayCompact,
             'viewerControlsButton': l10n.viewerEditCompact,
             'viewerPaletteButton': l10n.viewerColorCompact,
@@ -283,7 +354,7 @@ void main() {
           }
           // Full localized names remain in tooltips and semantics.
           for (final entry in {
-            'viewerPreviousFractalButton': l10n.hudPreviousFractal,
+            'viewerPreviousFractalButton': l10n.viewerUndo,
             'viewerPlayButton': l10n.tooltipStartExplore,
             'viewerControlsButton': l10n.tooltipOpenControls,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,

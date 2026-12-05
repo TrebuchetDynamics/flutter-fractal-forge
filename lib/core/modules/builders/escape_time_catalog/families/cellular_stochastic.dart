@@ -7,53 +7,23 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Wolfram Rule 30',
     shaderAsset: 'shaders/cellular_and_stochastic/wolfram_rule30_gpu.frag',
     defaultIterations: 240,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'rule',
-        label: 'Rule',
-        min: 0,
-        max: 255,
-        step: 1,
-        defaultValue: 30.0,
-      ),
-    ],
+    extraParams: [_cellularRuleParam(30.0)],
   ),
   EscapeTimeConfig(
     id: 'rule90_linear_ca',
     name: 'Rule 90 Linear CA',
     shaderAsset: 'shaders/cellular_and_stochastic/wolfram_rule30_gpu.frag',
     defaultIterations: 256,
-    defaultBailout: 4.0,
     category: 'Cellular Automata',
-    extraParams: [
-      _floatParam(
-        id: 'rule',
-        label: 'Rule',
-        min: 0,
-        max: 255,
-        step: 1,
-        defaultValue: 90.0,
-      ),
-    ],
+    extraParams: [_cellularRuleParam(90.0)],
   ),
   EscapeTimeConfig(
     id: 'rule150_linear_ca',
     name: 'Rule 150 Linear CA',
     shaderAsset: 'shaders/cellular_and_stochastic/wolfram_rule30_gpu.frag',
     defaultIterations: 256,
-    defaultBailout: 4.0,
     category: 'Cellular Automata',
-    extraParams: [
-      _floatParam(
-        id: 'rule',
-        label: 'Rule',
-        min: 0,
-        max: 255,
-        step: 1,
-        defaultValue: 150.0,
-      ),
-    ],
+    extraParams: [_cellularRuleParam(150.0)],
   ),
   EscapeTimeConfig(
     id: 'cyclic_cellular_automaton',
@@ -62,7 +32,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
         'shaders/cellular_and_stochastic/cyclic_cellular_automaton_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 64,
-    defaultBailout: 4.0,
     category: 'Cellular Automata',
     extraParams: [
       _floatParam(
@@ -90,7 +59,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
         'shaders/cellular_and_stochastic/greenberg_hastings_ca_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 64,
-    defaultBailout: 4.0,
     category: 'Cellular Automata',
     extraParams: [
       _floatParam(
@@ -117,7 +85,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset:
         'shaders/cellular_and_stochastic/klausmeier_vegetation_gpu.frag',
     defaultIterations: 64,
-    defaultBailout: 4.0,
     category: 'Reaction-Diffusion',
     extraParams: [
       _floatParam(
@@ -169,7 +136,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
         'shaders/cellular_and_stochastic/gerhardt_schuster_tyson_ca_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 64,
-    defaultBailout: 4.0,
     category: 'Cellular Automata',
     extraParams: [
       _floatParam(
@@ -212,7 +178,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset:
         'shaders/cellular_and_stochastic/mimura_murray_predator_prey_gpu.frag',
     defaultIterations: 64,
-    defaultBailout: 4.0,
     category: 'Reaction-Diffusion',
     extraParams: [
       _floatParam(
@@ -263,7 +228,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset:
         'shaders/cellular_and_stochastic/stable_square_turing_model_gpu.frag',
     defaultIterations: 80,
-    defaultBailout: 4.0,
     category: 'Reaction-Diffusion',
     extraParams: [
       _floatParam(
@@ -289,7 +253,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Flow-Lenia',
     shaderAsset: 'shaders/cellular_and_stochastic/flow_lenia_gpu.frag',
     defaultIterations: 80,
-    defaultBailout: 4.0,
     category: 'Cellular Automata',
     extraParams: [
       _floatParam(
@@ -331,8 +294,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Coupled Logistic Map Lattice',
     shaderAsset:
         'shaders/cellular_and_stochastic/coupled_logistic_map_lattice_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     category: 'Spatiotemporal Chaos',
     extraParams: [
       _floatParam(
@@ -358,14 +319,12 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Turmite',
     shaderAsset: 'shaders/cellular_and_stochastic/turmite_gpu.frag',
     defaultIterations: 280,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'wireworld',
     name: 'Wireworld',
     shaderAsset: 'shaders/cellular_and_stochastic/wireworld_gpu.frag',
     defaultIterations: 220,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'sandpile',
@@ -373,28 +332,24 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     category: 'Cellular Automata',
     shaderAsset: 'shaders/cellular_and_stochastic/sandpile_gpu.frag',
     defaultIterations: 280,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'dla',
     name: 'DLA (Approximation)',
     shaderAsset: 'shaders/cellular_and_stochastic/dla_gpu.frag',
     defaultIterations: 220,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'forest_fire',
     name: 'Forest Fire Model',
     shaderAsset: 'shaders/cellular_and_stochastic/forest_fire_gpu.frag',
     defaultIterations: 220,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'percolation',
     name: 'Percolation Cluster',
     shaderAsset: 'shaders/cellular_and_stochastic/percolation_gpu.frag',
     defaultIterations: 240,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'brian_brain',
@@ -402,7 +357,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset: 'shaders/cellular_and_stochastic/brian_brain_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 260,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'highlife',
@@ -410,7 +364,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset: 'shaders/cellular_and_stochastic/highlife_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 260,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'day_night',
@@ -418,21 +371,18 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset: 'shaders/cellular_and_stochastic/day_night_gpu.frag',
     animationCapability: FractalAnimationCapability.timeDriven,
     defaultIterations: 260,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'seeds_ca',
     name: 'Seeds CA',
     shaderAsset: 'shaders/cellular_and_stochastic/seeds_ca_gpu.frag',
     defaultIterations: 240,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'maze_ca',
     name: 'Maze CA',
     shaderAsset: 'shaders/cellular_and_stochastic/maze_ca_gpu.frag',
     defaultIterations: 260,
-    defaultBailout: 4.0,
     extraParams: [
       _floatParam(
         id: 'birthMask',
@@ -457,7 +407,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Cyclic CA',
     shaderAsset: 'shaders/cellular_and_stochastic/cyclic_ca_gpu.frag',
     defaultIterations: 260,
-    defaultBailout: 4.0,
     extraParams: [
       _floatParam(
         id: 'states',
@@ -474,7 +423,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Replicator CA',
     shaderAsset: 'shaders/cellular_and_stochastic/replicator_ca_gpu.frag',
     defaultIterations: 260,
-    defaultBailout: 4.0,
     extraParams: [
       _floatParam(
         id: 'birthMask',
@@ -499,14 +447,12 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Hodgepodge Machine',
     shaderAsset: 'shaders/cellular_and_stochastic/hodgepodge_machine_gpu.frag',
     defaultIterations: 260,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'eden_growth',
     name: 'Eden Growth Model',
     shaderAsset: 'shaders/cellular_and_stochastic/eden_growth_gpu.frag',
     defaultIterations: 280,
-    defaultBailout: 4.0,
   ),
 
 // All remaining fractals already registered by subagent batches above.
@@ -519,42 +465,36 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     defaultIterations: 140,
     defaultCenterX: 0.0,
     defaultCenterY: 0.2,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'cayley_graph',
     name: 'Cayley Graph Fractal',
     shaderAsset: 'shaders/ifs_and_geometric/cayley_graph_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'sierpinski_arrowhead',
     name: 'Sierpinski Arrowhead',
     shaderAsset: 'shaders/ifs_and_geometric/sierpinski_arrowhead_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'mcworter_pentigree',
     name: "McWorter's Pentigree",
     shaderAsset: 'shaders/ifs_and_geometric/mcworter_pentigree_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'ammann_beenker',
     name: 'Ammann-Beenker Tiling',
     shaderAsset: 'shaders/ifs_and_geometric/ammann_beenker_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'moore_curve',
     name: 'Moore Curve',
     shaderAsset: 'shaders/ifs_and_geometric/moore_curve_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'lambda_w',
@@ -579,7 +519,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Riemann Zeta Fractal',
     shaderAsset:
         'shaders/trigonometric_and_transcendental/special_functions/zeta_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     extraPresets: [
       catalogPreset(
@@ -622,7 +561,6 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/popcorn2_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'chebyshev',
@@ -688,30 +626,19 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Newton sin(z)',
     shaderAsset: 'shaders/root_finding/newton_sin_gpu.frag',
     defaultIterations: 90,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'newton_general',
     name: 'Newton Fractal (z⁴ - 1)',
     shaderAsset: 'shaders/root_finding/newton_general_gpu.frag',
     defaultIterations: 90,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'multibrot4',
     name: 'Multibrot d=4',
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 4.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(4.0)],
     defaultIterations: 160,
     extraPresets: [
       catalogPreset(
@@ -729,16 +656,7 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Multibrot d=5',
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 5.0,
-      ),
-    ],
+    extraParams: [_signedPowerParam(5.0)],
     defaultZoom: 0.4, // Frame the boundary, not only the bounded interior.
     defaultIterations: 170,
     extraPresets: [
@@ -757,14 +675,12 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     name: 'Sierpinski Tetrahedron (2D Projection)',
     shaderAsset: 'shaders/ifs_and_geometric/sierpinski_tetrahedron_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'jerusalem_cube',
     name: 'Jerusalem Cube (2D Cross-Section)',
     shaderAsset: 'shaders/ifs_and_geometric/jerusalem_cube_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'menger_3d_slice',
@@ -772,20 +688,17 @@ final List<EscapeTimeConfig> _cellularStochasticCatalog = [
     shaderAsset:
         'shaders/ifs_and_geometric/self_similar_sets/menger_3d_slice_gpu.frag',
     defaultIterations: 150,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'pola_sierpinski',
     name: 'Pola-Sierpinski Hybrid',
     shaderAsset: 'shaders/ifs_and_geometric/pola_sierpinski_gpu.frag',
     defaultIterations: 170,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'fibonacci_spiral',
     name: 'Fibonacci Spiral Fractal',
     shaderAsset: 'shaders/ifs_and_geometric/fibonacci_spiral_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
   ),
 ];

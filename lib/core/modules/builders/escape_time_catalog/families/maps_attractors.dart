@@ -225,7 +225,6 @@ final List<EscapeTimeConfig> _mapsAttractorsCatalog = [
     name: "Arnold's Cat Map",
     shaderAsset: 'shaders/strange_attractors/arnold_cat_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
   ),
   EscapeTimeConfig(
     id: 'standard_map',
@@ -294,7 +293,6 @@ final List<EscapeTimeConfig> _mapsAttractorsCatalog = [
     defaultBailout: 10.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
   ),
   EscapeTimeConfig(
     id: 'four_wing',
@@ -304,7 +302,6 @@ final List<EscapeTimeConfig> _mapsAttractorsCatalog = [
     defaultBailout: 12.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
   ),
   EscapeTimeConfig(
     id: 'lorenz_2d',
@@ -314,7 +311,6 @@ final List<EscapeTimeConfig> _mapsAttractorsCatalog = [
     defaultBailout: 16.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
   ),
   EscapeTimeConfig(
     id: 'rossler_2d',
