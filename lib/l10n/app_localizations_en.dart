@@ -337,6 +337,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionClose => 'Close';
 
   @override
+  String get actionDismiss => 'Dismiss';
+
+  @override
   String get actionCancel => 'Cancel';
 
   @override
@@ -2307,6 +2310,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Show the Report fractal button in the viewer';
+
+  @override
+  String get settingsExplorationReminder => 'Exploration time reminder';
+
+  @override
+  String get settingsExplorationReminderInterval => 'Reminder interval';
+
+  @override
+  String settingsExplorationReminderMinutes(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
+  String viewerExplorationReminder(int minutes) {
+    return 'You have been exploring for $minutes minutes.';
+  }
 
   @override
   String get settingsAbout => 'About';
