@@ -2991,6 +2991,18 @@ abstract class AppLocalizations {
   /// **'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.'**
   String get autoExploreZoomOnlyDescription;
 
+  /// No description provided for @autoExploreContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to next fractal'**
+  String get autoExploreContinueTitle;
+
+  /// No description provided for @autoExploreContinueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore a random fractal after each dive.'**
+  String get autoExploreContinueSubtitle;
+
   /// No description provided for @actionResume.
   ///
   /// In en, this message translates to:

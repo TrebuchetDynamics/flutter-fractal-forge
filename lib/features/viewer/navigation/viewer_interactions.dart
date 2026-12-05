@@ -214,10 +214,11 @@ List<FractalModule> viewerRandomFractalCandidates(
   ];
 }
 
-void _viewerJumpToRandomFractal(
+Future<void>? _viewerJumpToRandomFractal(
   _FractalViewerScreenState state,
   BuildContext context, {
   Set<String>? allowedCategories,
+  bool Function()? canContinue,
 }) {
   state._log.info('action', 'Random fractal');
   final registry = context.read<ModuleRegistry>();
@@ -227,7 +228,12 @@ void _viewerJumpToRandomFractal(
     currentModuleId: controller.module.id,
     allowedCategories: allowedCategories,
   );
-  if (candidates.isEmpty) return;
+  if (canContinue != null && controller.module.id == 'burning_ship') {
+    // The controller resolves these entries back to the current module.
+    candidates
+        .removeWhere((module) => burningShipDegrees.containsKey(module.id));
+  }
+  if (candidates.isEmpty) return null;
   final rng = math.Random();
   final pick = candidates[rng.nextInt(candidates.length)];
   final paletteParams = pick.parameters.where(
@@ -258,12 +264,48 @@ void _viewerJumpToRandomFractal(
   // flash that is especially unsafe for photosensitive users.
   final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
       (context.read<AccessibilityService?>()?.reducedMotionEnabled ?? false);
-  controller.selectModule(
-    pick,
-    animate: !reduceMotion,
-    resetView: true,
-    initialParams: initialParams,
-  );
+  if (canContinue == null) {
+    controller.selectModule(pick,
+        animate: !reduceMotion, resetView: true, initialParams: initialParams);
+    return null;
+  }
+
+  Future<void> select() async {
+    if (!canContinue()) return;
+    if (pick.id == 'number_wall') {
+      // Number Wall generates an exact grid before publishing the new view.
+      // Wait in the dark (if fading) and let a user interruption cancel it.
+      await controller.loadState(
+        module: pick,
+        params: {...pick.defaultPreset.params, ...initialParams},
+        view: pick.defaultPreset.view,
+        transparentBackground: controller.transparentBackground,
+        shouldCommit: canContinue,
+      );
+    } else {
+      controller.selectModule(pick,
+          animate: false, resetView: true, initialParams: initialParams);
+    }
+  }
+
+  return reduceMotion ? select() : _viewerFadeToNextFractal(state, select);
+}
+
+Future<void> _viewerFadeToNextFractal(
+  _FractalViewerScreenState state,
+  Future<void> Function() select,
+) async {
+  final fade = state._autoExploreFade;
+  try {
+    await fade.forward().orCancel;
+    try {
+      await select();
+    } finally {
+      if (state.mounted) await fade.reverse().orCancel;
+    }
+  } on TickerCanceled {
+    // The viewer was disposed during the handoff.
+  }
 }
 
 void _viewerOnRandomFractalFab(
