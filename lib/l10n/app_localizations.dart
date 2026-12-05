@@ -3003,6 +3003,30 @@ abstract class AppLocalizations {
   /// **'Explore a random fractal after each dive.'**
   String get autoExploreContinueSubtitle;
 
+  /// No description provided for @autoExploreTourLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour length'**
+  String get autoExploreTourLength;
+
+  /// No description provided for @autoExploreEndlessTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Endless'**
+  String get autoExploreEndlessTour;
+
+  /// No description provided for @autoExploreTourFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour finished'**
+  String get autoExploreTourFinished;
+
+  /// No description provided for @autoExploreContinueTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get autoExploreContinueTour;
+
   /// No description provided for @actionResume.
   ///
   /// In en, this message translates to:

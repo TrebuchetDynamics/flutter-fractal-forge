@@ -1,3 +1,4 @@
+// Third-party: schull-addiction-by-design, see THIRD_PARTY_NOTICES.md.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -276,6 +277,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Auto-explore service
   @override
   AutoExploreService? _autoExploreService;
+  int _tourFractalsVisited = 1;
+  bool _tourFinished = false;
   late final _autoExploreFade = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 400),
@@ -495,6 +498,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _detectEmulatorProfile();
 
       // Initialize auto-explore service
+      _tourFractalsVisited = 1;
+      _tourFinished = false;
       _autoExploreService?.dispose();
       _autoExploreService = AutoExploreService(
         controller: controller,
@@ -517,8 +522,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _flushViewerSession();
       }
     }
-    _autoExploreService?.diveReportingEnabled =
-        settings?.autoExploreContinueToNext ?? false;
+    final continuous = settings?.autoExploreContinueToNext ?? false;
+    _autoExploreService?.diveReportingEnabled = continuous;
+    if (!continuous) {
+      _tourFractalsVisited = 1;
+      _tourFinished = false;
+    }
   }
 
   @override
@@ -535,7 +544,19 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   }
 
   // The running indicator and the chrome need to lay out together.
-  void _onAutoExploreChanged() => setState(() {});
+  void _onAutoExploreChanged() {
+    final service = _autoExploreService!;
+    setState(() {
+      if (!service.isExploring ||
+          service.isPaused ||
+          service.pausedByUserCorrection) {
+        // A restart (including after a gesture yield) begins on this fractal.
+        _tourFractalsVisited = 1;
+      } else {
+        _tourFinished = false;
+      }
+    });
+  }
 
   void _syncChromeIdle() {
     final explore = _autoExploreService;
@@ -592,6 +613,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         settings?.autoExploreContinueToNext == true;
 
     if (!canContinue() || !_autoExploreFade.isDismissed) return null;
+    final length = settings!.autoExploreTourLength;
+    if (length != RendererSettingsService.endlessAutoExploreTour &&
+        _tourFractalsVisited >= length) {
+      _tourFinished = true;
+      _autoExploreService!.stop();
+      return null;
+    }
     return _jumpToRandomFractal(context, canContinue: canContinue);
   }
 
@@ -2012,9 +2040,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         onPressed: onPressed,
       );
 
-  Widget _buildExplorationReminder(AppLocalizations l10n, int minutes) {
+  Widget _buildViewerNote(
+    String message,
+    String action,
+    VoidCallback? onPressed,
+  ) {
     final media = MediaQuery.of(context);
-    final message = l10n.viewerExplorationReminder(minutes);
     return SafeArea(
       top: false,
       minimum: EdgeInsets.fromLTRB(
@@ -2059,9 +2090,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       style: TextButton.styleFrom(
                         minimumSize: const Size(48, 48),
                       ),
-                      onPressed: () =>
-                          setState(() => _shownReminderMinutes = null),
-                      child: Text(l10n.actionDismiss),
+                      onPressed: onPressed,
+                      child: Text(action),
                     ),
                   ],
                 ),
@@ -2137,9 +2167,19 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         child: Scaffold(
           key: const Key('fractalViewerRoot'),
           extendBody: true,
-          bottomNavigationBar: reminderMinutes == null
-              ? null
-              : _buildExplorationReminder(l10n, reminderMinutes),
+          bottomNavigationBar: _tourFinished
+              ? _buildViewerNote(
+                  l10n.autoExploreTourFinished,
+                  l10n.autoExploreContinueTour,
+                  isNavigationBlocked ? null : _autoExploreService!.start,
+                )
+              : reminderMinutes == null
+                  ? null
+                  : _buildViewerNote(
+                      l10n.viewerExplorationReminder(reminderMinutes),
+                      l10n.actionDismiss,
+                      () => setState(() => _shownReminderMinutes = null),
+                    ),
           body: LayoutBuilder(
             builder: (context, constraints) {
               if (_gaussianWalk &&
