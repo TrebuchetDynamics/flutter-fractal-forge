@@ -249,6 +249,68 @@ void main() {
       service.stop();
     });
 
+    testWidgets(
+        'an inward sample can qualify during the same dive on the way out',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      final pending = Completer<AutoExploreFrameSample>();
+      var sampled = 0;
+      var discoveries = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        config: const AutoExploreConfig(
+          travelDuration: Duration(milliseconds: 250),
+          maxDurationScale: 1,
+        ),
+        frameSampler: () {
+          if (++sampled == 1) return frame(0.2);
+          return pending.future;
+        },
+        onDiscovery: () => discoveries++,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      // Fire the in-leg sample timer without completing the wall-clock leg.
+      await tester.pump(const Duration(seconds: 1));
+      expect(sampled, 2);
+      expect(discoveries, 0);
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 275),
+          ));
+      // The timer reaches peak zoom and starts the outward leg. A discovery
+      // from the pending read must not cancel or redirect that leg.
+      await tester.pump(const Duration(milliseconds: 17));
+      final peak = controller.view.zoom;
+      pending.complete(frame(1));
+      await tester.pump();
+      expect(discoveries, 1);
+      expect(controller.view.zoom, peak);
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 30),
+          ));
+      await tester.pump(const Duration(milliseconds: 17));
+      expect(controller.view.zoom, lessThan(peak));
+      service.stop();
+    });
+
+    testWidgets('a failed discovery notification does not stall motion',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () => frame(1),
+        onDiscovery: () => throw StateError('notification failed'),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      final startZoom = controller.view.zoom;
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.view.zoom, greaterThan(startZoom));
+      service.stop();
+    });
+
     for (final reportCompletion in [true, false]) {
       testWidgets(
           'a completed dive resets discovery (report=$reportCompletion)',

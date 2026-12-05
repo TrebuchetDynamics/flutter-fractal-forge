@@ -335,7 +335,8 @@ class AutoExploreService extends ChangeNotifier {
     );
   }
 
-  Future<AutoExploreFrameSample?> _readFrame(bool Function() ownsSample) async {
+  Future<AutoExploreFrameSample?> _readFrame() async {
+    final dive = _diveGeneration;
     final read = Future<AutoExploreFrameSample?>.sync(frameSampler!)
         .onError<Object>((error, _) {
       AppLogger.instance.debug('auto_explore', 'Frame sample unavailable',
@@ -345,7 +346,11 @@ class AutoExploreService extends ChangeNotifier {
     _sampleInFlight = read;
     try {
       final sample = await read;
-      if (sample != null && ownsSample()) _considerDiscovery(sample);
+      // A read at the end of the inward leg may finish on the way out.
+      // It still belongs to this dive, but cannot steer the next leg.
+      if (sample != null && dive == _diveGeneration) {
+        _considerDiscovery(sample);
+      }
       return sample;
     } finally {
       // Measure from completion: the callback can defer the GPU read until
@@ -363,7 +368,13 @@ class AutoExploreService extends ChangeNotifier {
     if (variance >= _discoveryMinVariance &&
         variance >= previousBest * _discoveryImprovement) {
       _reportedDiscovery = true;
-      onDiscovery!();
+      try {
+        onDiscovery!();
+      } catch (error) {
+        // Discovery is advisory; a notification failure must not stop motion.
+        AppLogger.instance.warn('auto_explore', 'Discovery notification failed',
+            data: {'error': error.toString()});
+      }
     }
   }
 
@@ -399,8 +410,8 @@ class AutoExploreService extends ChangeNotifier {
   bool _reportDiveComplete() {
     _reachedInwardTarget = false;
     _resetDiscovery();
+    final generation = ++_diveGeneration;
     if (!_diveReportingEnabled) return false;
-    final generation = _diveGeneration;
     bool isCurrent() =>
         generation == _diveGeneration && _runtimeState.canScheduleZoomLeg;
     final handoff = onDiveComplete?.call(isCurrent);
@@ -447,7 +458,7 @@ class AutoExploreService extends ChangeNotifier {
           if (ownsMotion()) _scheduleNext();
           return;
         }
-        final sample = await _readFrame(ownsMotion);
+        final sample = await _readFrame();
         if (!ownsMotion()) return;
         if (sample != null) {
           target = sample.detailTarget();
@@ -562,7 +573,7 @@ class AutoExploreService extends ChangeNotifier {
     void scheduleDetailCheck() {
       detailCheck = Timer(_sampleInterval, () async {
         if (!ownsLeg()) return;
-        final sample = await _readFrame(ownsLeg);
+        final sample = await _readFrame();
         if (!ownsLeg()) return;
         if (sample?.isUniform ?? false) {
           _cancelScheduledMotion(interruptDive: false);
