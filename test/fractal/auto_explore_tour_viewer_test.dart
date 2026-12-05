@@ -136,6 +136,17 @@ void main() {
           service.pause();
           service.resume();
         case 'gesture':
+          // The viewer hides its chrome while a continuous tour runs, and the
+          // touch that reveals it does not reach the canvas. Reveal it first.
+          final chrome = tester
+              .widget(find.byKey(const Key('viewerAmbientChrome')).first);
+          final hidden = chrome is AnimatedOpacity
+              ? chrome.opacity == 0
+              : (chrome as Opacity).opacity == 0;
+          if (hidden) {
+            await tester.tapAt(const Offset(400, 300));
+            await tester.pump();
+          }
           final gesture = await tester.startGesture(const Offset(400, 300));
           await gesture.moveBy(const Offset(40, 0));
           expect(service.pausedByUserCorrection, isTrue);
