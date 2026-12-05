@@ -15,10 +15,37 @@ Map<String, Object?> _presetIdentity(FractalPreset preset) => {
       'view': preset.toJson()['view'],
     };
 
+// Modules added after the capture below. They are not part of the refactor
+// this test protects, so leave them out of the pinned dump.
+const _addedAfterCapture = {
+  // Sculpture gallery batch 4.
+  'sculpture_coiled_coil',
+  'sculpture_puzzle_ball',
+  'sculpture_pythagoras_cube_tree',
+  'sculpture_recursive_aqueduct',
+  'sculpture_recursive_cube_frame',
+  'sculpture_snow_crystal',
+  // Curved chaos games.
+  'curved_chaos_game_curvature',
+  'curved_chaos_game_hyperbolic',
+  'curved_chaos_game_spherical',
+  // Fractal art gallery batch 5.
+  'art_ford_circles',
+  'art_ford_circles_disc',
+  'art_fractal_spirograph',
+  'art_h_tree',
+  'art_hitomezashi_stitching',
+  'art_hyperbolic_tiling',
+  'art_modular_times_table',
+};
+
 void main() {
   test('registry modules preserve their pre-refactor catalog identity', () {
     final l10n = AppLocalizationsEn();
-    final dump = ModuleRegistry().modules.map((module) {
+    final dump = ModuleRegistry()
+        .modules
+        .where((module) => !_addedAfterCapture.contains(module.id))
+        .map((module) {
       return jsonEncode({
         'id': module.id,
         'name': module.displayName(l10n),
