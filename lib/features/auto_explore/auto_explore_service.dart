@@ -18,12 +18,19 @@ export 'auto_explore_zoom_planner.dart'
 class AutoExploreService extends ChangeNotifier {
   static const Cubic _cinematicCurve = Cubic(0.22, 0.0, 0.15, 1.0);
   static const Duration _sampleInterval = Duration(seconds: 1);
+  static const Duration _diveTimeout = Duration(minutes: 3);
 
   final FractalController controller;
   final AutoExploreConfig config;
 
   /// Supplies a painted frame. A missing or failed read is treated as no frame.
   final FutureOr<AutoExploreFrameSample?> Function()? frameSampler;
+
+  /// Reports a finished dive (or the three-minute fallback). A consumer that
+  /// waits before acting must recheck the supplied predicate: playback may
+  /// have been interrupted or the module may have changed in the meantime.
+  final void Function(bool Function() isCurrent)? onDiveComplete;
+
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
   );
@@ -47,12 +54,16 @@ class AutoExploreService extends ChangeNotifier {
   double? _lastCorrectionZoom;
   double? _interactionStartZoom;
   bool _zoomingIn = true;
+  bool _reachedInwardTarget = false;
+  Timer? _diveFallback;
+  int _diveGeneration = 0;
   late String _lastModuleId;
 
   AutoExploreService({
     required this.controller,
     this.config = const AutoExploreConfig(),
     this.frameSampler,
+    this.onDiveComplete,
   }) {
     _lastModuleId = controller.module.id;
     controller.addListener(_handleControllerChanged);
@@ -240,7 +251,13 @@ class AutoExploreService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _cancelScheduledMotion() {
+  void _cancelScheduledMotion({bool interruptDive = true}) {
+    if (interruptDive) {
+      _diveGeneration++;
+      _reachedInwardTarget = false;
+      _diveFallback?.cancel();
+      _diveFallback = null;
+    }
     _motionGeneration++;
     _timer?.cancel();
     _timer = null;
@@ -325,10 +342,23 @@ class AutoExploreService extends ChangeNotifier {
     }
   }
 
+  void _reportDiveComplete() {
+    _reachedInwardTarget = false;
+    final generation = _diveGeneration;
+    onDiveComplete?.call(() =>
+        generation == _diveGeneration && _runtimeState.canScheduleZoomLeg);
+  }
+
   void _scheduleNext({bool retrySample = false}) {
     _timer?.cancel();
     _timer = null;
     if (!_runtimeState.canScheduleZoomLeg) return;
+
+    if (onDiveComplete != null) {
+      // Keep an expired timer until a real dive finishes or playback is
+      // interrupted, so a stalled view reports the fallback only once.
+      _diveFallback ??= Timer(_diveTimeout, _reportDiveComplete);
+    }
 
     final seekDetail = _zoomingIn &&
         frameSampler != null &&
@@ -381,8 +411,15 @@ class AutoExploreService extends ChangeNotifier {
       if (!ownsMotion()) return;
       if (reachedTarget) {
         _zoomingIn = !_zoomingIn;
+        if (!_zoomingIn) {
+          _reachedInwardTarget = true;
+        } else if (_reachedInwardTarget) {
+          _diveFallback?.cancel();
+          _diveFallback = null;
+          _reportDiveComplete();
+        }
       }
-      _scheduleNext();
+      if (ownsMotion()) _scheduleNext();
     });
   }
 
@@ -464,7 +501,7 @@ class AutoExploreService extends ChangeNotifier {
         final sample = await _readFrame();
         if (!ownsLeg()) return;
         if (sample?.isUniform ?? false) {
-          _cancelScheduledMotion();
+          _cancelScheduledMotion(interruptDive: false);
           _zoomingIn = false;
           _scheduleNext();
         } else {

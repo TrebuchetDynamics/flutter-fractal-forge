@@ -218,6 +218,7 @@ void _viewerJumpToRandomFractal(
   _FractalViewerScreenState state,
   BuildContext context, {
   Set<String>? allowedCategories,
+  bool Function()? canContinue,
 }) {
   state._log.info('action', 'Random fractal');
   final registry = context.read<ModuleRegistry>();
@@ -227,6 +228,14 @@ void _viewerJumpToRandomFractal(
     currentModuleId: controller.module.id,
     allowedCategories: allowedCategories,
   );
+  if (canContinue != null) {
+    // Keep the dock's full random pool, but an automatic jump must land on a
+    // different module where the viewer allows auto-explore to keep running.
+    candidates.removeWhere((module) =>
+        module.hidesEffectControls ||
+        (controller.module.id == 'burning_ship' &&
+            burningShipDegrees.containsKey(module.id)));
+  }
   if (candidates.isEmpty) return;
   final rng = math.Random();
   final pick = candidates[rng.nextInt(candidates.length)];
@@ -258,12 +267,33 @@ void _viewerJumpToRandomFractal(
   // flash that is especially unsafe for photosensitive users.
   final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
       (context.read<AccessibilityService?>()?.reducedMotionEnabled ?? false);
-  controller.selectModule(
-    pick,
-    animate: !reduceMotion,
-    resetView: true,
-    initialParams: initialParams,
-  );
+  void select() => controller.selectModule(
+        pick,
+        animate: canContinue == null && !reduceMotion,
+        resetView: true,
+        initialParams: initialParams,
+      );
+
+  if (canContinue == null || reduceMotion) {
+    select();
+  } else {
+    unawaited(_viewerFadeToNextFractal(state, canContinue, select));
+  }
+}
+
+Future<void> _viewerFadeToNextFractal(
+  _FractalViewerScreenState state,
+  bool Function() canContinue,
+  VoidCallback select,
+) async {
+  final fade = state._autoExploreFade;
+  try {
+    await fade.forward().orCancel;
+    if (canContinue()) select();
+    await fade.reverse().orCancel;
+  } on TickerCanceled {
+    // The viewer was disposed during the handoff.
+  }
 }
 
 void _viewerOnRandomFractalFab(

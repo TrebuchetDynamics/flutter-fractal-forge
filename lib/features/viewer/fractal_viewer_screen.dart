@@ -16,6 +16,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector2;
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
+import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -270,6 +271,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Auto-explore service
   @override
   AutoExploreService? _autoExploreService;
+  late final _autoExploreFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 400),
+  );
   @override
   LooperController? _looperController;
   bool _looperWasPlaying = false;
@@ -418,6 +423,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _autoExploreService = AutoExploreService(
         controller: controller,
         frameSampler: _sampleAutoExploreFrame,
+        onDiveComplete: _onAutoExploreDiveComplete,
       )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
@@ -452,6 +458,17 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   // The running indicator and the chrome need to lay out together.
   void _onAutoExploreChanged() => setState(() {});
+
+  void _onAutoExploreDiveComplete(bool Function() isCurrent) {
+    bool canContinue() =>
+        mounted &&
+        isCurrent() &&
+        !isNavigationBlocked &&
+        context.read<RendererSettingsService>().autoExploreContinueToNext;
+
+    if (!canContinue() || !_autoExploreFade.isDismissed) return;
+    _jumpToRandomFractal(context, canContinue: canContinue);
+  }
 
   void _onLooperChanged() {
     if (!mounted) return;
@@ -747,6 +764,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
     _lastGpuSnapshot?.dispose();
     _fabController.dispose();
+    _autoExploreFade.dispose();
     _debugRunner?.dispose();
     _autoExploreService?.dispose();
     // Detach before disposing: LooperController.stop() notifies, and a
@@ -1837,9 +1855,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _ensureCompareController(BuildContext context) =>
       _viewerEnsureCompareController(this, context);
 
-  void _jumpToRandomFractal(BuildContext context) =>
-      _viewerJumpToRandomFractal(this, context,
-          allowedCategories: _randomCategoryFilter);
+  void _jumpToRandomFractal(BuildContext context,
+      {bool Function()? canContinue}) {
+    _viewerJumpToRandomFractal(this, context,
+        allowedCategories: _randomCategoryFilter, canContinue: canContinue);
+  }
 
   void _onRandomFractalFab(BuildContext context) =>
       _viewerOnRandomFractalFab(this, context);
@@ -2392,6 +2412,16 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         ),
                       ),
                     ),
+
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: FadeTransition(
+                        key: const Key('autoExploreFade'),
+                        opacity: _autoExploreFade,
+                        child: const ColoredBox(color: Colors.black),
+                      ),
+                    ),
+                  ),
 
                   if (_activeQuoteText != null)
                     Positioned.fill(

@@ -43,6 +43,7 @@ class RendererSettingsService extends ChangeNotifier {
   static const _keyDragSensitivity = 'drag_sensitivity';
   static const _keyDoubleTapZoom = 'double_tap_zoom_enabled';
   static const _keyViewerToolOrder = 'viewer_tool_order';
+  static const _keyAutoExploreContinue = 'auto_explore_continue_to_next';
   static const _keyHiddenViewerTools = 'viewer_hidden_tools';
 
   static const defaultDragSensitivity = 1.0;
@@ -63,6 +64,7 @@ class RendererSettingsService extends ChangeNotifier {
   bool _debugModeEnabled;
   double _dragSensitivity;
   bool _doubleTapZoomEnabled;
+  bool _autoExploreContinueToNext;
   List<ViewerTool> _viewerToolOrder;
   Set<ViewerTool> _hiddenViewerTools;
   bool _disposed = false;
@@ -78,6 +80,8 @@ class RendererSettingsService extends ChangeNotifier {
             ? _prefs.get(_keyDragSensitivity) as double
             : defaultDragSensitivity,
         _doubleTapZoomEnabled = _prefs.get(_keyDoubleTapZoom) != false,
+        _autoExploreContinueToNext =
+            _prefs.get(_keyAutoExploreContinue) == true,
         _viewerToolOrder = _decodeOrder(_prefs.get(_keyViewerToolOrder)),
         _hiddenViewerTools = Set.unmodifiable(
             _decodeRailTools(_prefs.get(_keyHiddenViewerTools)) ?? const []);
@@ -123,6 +127,17 @@ class RendererSettingsService extends ChangeNotifier {
     if (_doubleTapZoomEnabled == enabled) return;
     _doubleTapZoomEnabled = enabled;
     await _prefs.setBool(_keyDoubleTapZoom, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Whether auto-explore should pick another fractal after a dive.
+  bool get autoExploreContinueToNext => _autoExploreContinueToNext;
+
+  /// Saves the user's opt-in to continuous auto-explore.
+  Future<void> setAutoExploreContinueToNext(bool enabled) async {
+    if (_autoExploreContinueToNext == enabled) return;
+    _autoExploreContinueToNext = enabled;
+    await _prefs.setBool(_keyAutoExploreContinue, enabled);
     _notifyIfAlive();
   }
 

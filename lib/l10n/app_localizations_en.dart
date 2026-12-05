@@ -1587,6 +1587,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
+  String get autoExploreContinueTitle => 'Continue to next fractal';
+
+  @override
+  String get autoExploreContinueSubtitle =>
+      'Explore a random fractal after each dive.';
+
+  @override
   String get actionResume => 'Resume';
 
   @override
