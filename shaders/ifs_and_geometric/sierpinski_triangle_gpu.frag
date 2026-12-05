@@ -59,6 +59,15 @@ void main() {
 
   vec2 p = uv / max(0.000001, uZoom) + uCenter;
 
+  // Clip the original folds in world space to an upright, unit-wide triangle.
+  // The apex is at the first fold (y = h/2) and the base at y = 2h.
+  float h = 1.0 / SQRT3;
+  vec4 background = (uTransparentBg > 0.5) ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);
+  if (p.y < h * (0.5 + 3.0 * abs(p.x)) || p.y > 2.0 * h) {
+    fragColor = background;
+    return;
+  }
+
   int target = int(clamp(uIterations, 1.0, float(MAX_ITERS)));
   float bailout = max(1.0, uBailout);
 
@@ -71,7 +80,6 @@ void main() {
     p *= 2.0;
     p.x = abs(p.x);
 
-    float h = 1.0 / SQRT3;
     if (p.y > h) {
       p = vec2(p.x - 0.5, h * 2.0 - p.y);
       holeScore += 1.0;
@@ -92,7 +100,7 @@ void main() {
   color *= 0.5 + 0.8 * smoothstep(0.25, 0.0, trap);
 
   if (depth < 0.0001) {
-    fragColor = (uTransparentBg > 0.5) ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);
+    fragColor = background;
     return;
   }
 

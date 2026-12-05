@@ -664,6 +664,12 @@ const catalogDefaultFramingPaths = [
 // Only Barnsley Fern default view fields; no named presets.
 const _catalogDefaultFramingDeltaHash =
     'd81106d4c07e023572be93a5e34586edd47ce7e88cc7ee371821b7e8a0dd5961';
+const sierpinskiTriangleFramingTask = 'SIERPINSKI-TRIANGLE-FRAMING-337';
+const _sierpinskiTriangleShader =
+    'shaders/ifs_and_geometric/sierpinski_triangle_gpu.frag';
+// Like #232, only this module's default pan and zoom fields may change.
+const _sierpinskiTriangleFramingDeltaHash =
+    '37c44480fbfd2cda30fc9ab44faf9808588eed035eb2ed355e33d9725abfd9af';
 const catalogStartHereTask = 'CATALOG-START-HERE-203';
 const _catalogStartHerePaths = [
   'lib/features/catalog/data/catalog_repository.dart',
@@ -1081,6 +1087,11 @@ void validateVisualStage(Map stage,
         offsetDefaultViewsTask => offsetDefaultViewsPaths,
         focalZoomClampTask => focalZoomClampPaths,
         catalogDefaultFramingTask => catalogDefaultFramingPaths,
+        sierpinskiTriangleFramingTask => const [
+            ...catalogDefaultFramingPaths,
+            _sierpinskiTriangleShader,
+            'test/migration/support/reference_capture.dart',
+          ],
         catalogStartHereTask => _catalogStartHerePaths,
         escapeTimeUniformDefaultsTask => const [
             'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1151,6 +1162,8 @@ void validateVisualStage(Map stage,
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
+  final sierpinskiTriangleFraming =
+      stage['task'] == sierpinskiTriangleFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -1231,6 +1244,7 @@ void validateVisualStage(Map stage,
         catalogVisibility ||
         offsetDefaultViews ||
         catalogDefaultFraming ||
+        sierpinskiTriangleFraming ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -1295,6 +1309,9 @@ void validateVisualStage(Map stage,
   } else if (catalogDefaultFraming) {
     visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
         'unapproved catalog default framing semantic deltas');
+  } else if (sierpinskiTriangleFraming) {
+    visualRequire(visualHash(deltas) == _sierpinskiTriangleFramingDeltaHash,
+        'unapproved Sierpinski Triangle default framing semantic deltas');
   } else if (catalogVisibility) {
     final changes = deltas['modules'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
@@ -1334,17 +1351,24 @@ void validateVisualStage(Map stage,
     visualRequire((stage['compiled_artifacts'] as List).isEmpty,
         'maintenance cannot change compiled artifacts');
   }
-  for (final artifact in (stage['compiled_artifacts'] as List).cast<Map>()) {
+  final artifacts = (stage['compiled_artifacts'] as List).cast<Map>();
+  if (sierpinskiTriangleFraming) {
+    visualRequire(artifacts.length == 1, 'Sierpinski Triangle compiled shader');
+  }
+  for (final artifact in artifacts) {
+    final asset = artifact['asset'];
     visualRequire(
-        stage['task'] == visualSurfaceTask &&
+        ((stage['task'] == visualSurfaceTask &&
+                    _surfacePaths.contains(asset) &&
+                    (asset as String).endsWith('.frag')) ||
+                (sierpinskiTriangleFraming &&
+                    asset == _sierpinskiTriangleShader)) &&
             _equal.equals(artifact.keys.toSet(), {
               'asset',
               'source_sha256',
               'compiled_sha256',
               'backend_sha256',
-            }) &&
-            _surfacePaths.contains(artifact['asset']) &&
-            (artifact['asset'] as String).endsWith('.frag'),
+            }),
         'compiled artifact keys');
     visualRequire(
         maps['reference']['after'][artifact['asset']] ==
@@ -1618,7 +1642,8 @@ void validateVisualSourceChain(
         '${batch4Total + curvedChaosGameModuleIds.length} production fractals';
     const chaosRegistration = '    - $_curvedChaosShader\n';
     const chaosAnchor = '    - $_sculptureGalleryShader\n';
-    for (final stage in ordered.where((s) => s['task'] == curvedChaosGamesTask)) {
+    for (final stage
+        in ordered.where((s) => s['task'] == curvedChaosGamesTask)) {
       final record = stage['binding_maps'][name] as Map;
       final before = pubspecAt(stage['base_revision'])
           .replaceFirst(galleryCount, batch4Count);
@@ -1639,7 +1664,8 @@ void validateVisualSourceChain(
     // chaos games' result.
     final art5Count =
         '${batch4Total + curvedChaosGameModuleIds.length + artGalleryBatch5ModuleIds.length} production fractals';
-    for (final stage in ordered.where((s) => s['task'] == artGalleryBatch5Task)) {
+    for (final stage
+        in ordered.where((s) => s['task'] == artGalleryBatch5Task)) {
       final record = stage['binding_maps'][name] as Map;
       final before = pubspecAt(stage['base_revision'])
           .replaceFirst(galleryCount, chaosCount)
@@ -2059,6 +2085,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == offsetDefaultViewsTask ||
               stage['task'] == focalZoomClampTask ||
               stage['task'] == catalogDefaultFramingTask ||
+              stage['task'] == sierpinskiTriangleFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),

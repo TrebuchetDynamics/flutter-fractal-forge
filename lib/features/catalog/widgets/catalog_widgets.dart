@@ -1857,7 +1857,8 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
     if (paletteIndex != null) {
       controller.updateParam('colorScheme', paletteIndex);
     }
-    final viewOverride = CatalogThumbnailCache.viewOverrideFor(catalogId);
+    final viewOverride =
+        CatalogThumbnailCache.viewOverrideFor(catalogId, module);
     if (viewOverride != null) {
       final pan = controller.view.pan
         ..setValues(viewOverride.centerX, viewOverride.centerY);

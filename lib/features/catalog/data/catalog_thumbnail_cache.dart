@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 
@@ -53,12 +54,29 @@ class CatalogThumbnailCache {
   static int maxIterationsFor(String catalogId) =>
       catalogId == 'core.barnsley_fern' ? (kIsWeb ? 64 : 120) : maxIterations;
 
+  /// Camera override for a thumbnail that does not use the viewer default.
   static ({double centerX, double centerY, double zoom})? viewOverrideFor(
     String catalogId,
-  ) =>
-      catalogId == 'core.barnsley_fern'
-          ? (centerX: 0.0, centerY: 0.5, zoom: 1.0)
-          : null;
+    FractalModule module,
+  ) {
+    if (catalogId == 'core.barnsley_fern') {
+      return (centerX: 0.0, centerY: 0.5, zoom: 1.0);
+    }
+    if (catalogId == 'core.sierpinski_triangle') {
+      final view = _recipeView(module);
+      return (centerX: view.pan.x, centerY: view.pan.y, zoom: view.zoom);
+    }
+    return null;
+  }
+
+  // Keep the original cache recipe when the viewer alone is reframed.
+  static FractalViewState _recipeView(FractalModule module) =>
+      switch (module.id) {
+        'barnsley_fern' || 'sierpinski_triangle' => module.builtInPresets
+            .firstWhere((preset) => preset.id == '${module.id}-classic')
+            .view,
+        _ => module.defaultPreset.view,
+      };
 
   /// Bump when thumbnail rendering changes (resolution, caps, palette logic)
   /// so existing on-disk artifacts are keyed apart instead of served stale.
@@ -140,13 +158,7 @@ class CatalogThumbnailCache {
     CatalogThumbnailLayout layout = CatalogThumbnailLayout.square,
   }) {
     final paletteIndex = paletteIndexForModule(module);
-    // The Fern keeps its thumbnail override. Use its original view (retained
-    // by Classic) for the recipe so its unchanged thumbnails stay cached.
-    final view = module.id == 'barnsley_fern'
-        ? module.builtInPresets
-            .firstWhere((preset) => preset.id == 'barnsley_fern-classic')
-            .view
-        : module.defaultPreset.view;
+    final view = _recipeView(module);
     return renderSignature(
       catalogId: catalogId,
       maxIterations: maxIterationsFor(catalogId),
