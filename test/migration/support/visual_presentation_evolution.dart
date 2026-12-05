@@ -637,6 +637,7 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/storage/renderer_settings_service.dart',
     'lib/features/auto_explore/auto_explore_controls.dart',
     'lib/features/auto_explore/auto_explore_service.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
     'lib/features/viewer/fractal_viewer_screen.dart',
     'lib/features/viewer/navigation/viewer_interactions.dart',
     'lib/l10n/app_localizations.dart',

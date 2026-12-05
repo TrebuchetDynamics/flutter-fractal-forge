@@ -55,6 +55,7 @@ class AutoExploreService extends ChangeNotifier {
   double? _interactionStartZoom;
   bool _zoomingIn = true;
   bool _reachedInwardTarget = false;
+  bool _diveReportingEnabled = true;
   Timer? _diveFallback;
   int _diveGeneration = 0;
   late String _lastModuleId;
@@ -342,9 +343,33 @@ class AutoExploreService extends ChangeNotifier {
     }
   }
 
+  /// Enables dive notifications without changing the current zoom leg.
+  /// Opting in mid-run starts a fresh fallback window.
+  set diveReportingEnabled(bool enabled) {
+    if (_disposed || _diveReportingEnabled == enabled) return;
+    _diveReportingEnabled = enabled;
+    if (enabled) {
+      _armDiveFallback();
+    } else {
+      _diveFallback?.cancel();
+      _diveFallback = null;
+    }
+  }
+
+  void _armDiveFallback() {
+    if (_diveReportingEnabled &&
+        onDiveComplete != null &&
+        _runtimeState.canScheduleZoomLeg) {
+      // Keep an expired timer until a real dive finishes or playback is
+      // interrupted, so a stalled view reports the fallback only once.
+      _diveFallback ??= Timer(_diveTimeout, _reportDiveComplete);
+    }
+  }
+
   /// Returns true if the consumer is holding the current module's motion.
   bool _reportDiveComplete() {
     _reachedInwardTarget = false;
+    if (!_diveReportingEnabled) return false;
     final generation = _diveGeneration;
     bool isCurrent() =>
         generation == _diveGeneration && _runtimeState.canScheduleZoomLeg;
@@ -367,11 +392,7 @@ class AutoExploreService extends ChangeNotifier {
     _timer = null;
     if (!_runtimeState.canScheduleZoomLeg) return;
 
-    if (onDiveComplete != null) {
-      // Keep an expired timer until a real dive finishes or playback is
-      // interrupted, so a stalled view reports the fallback only once.
-      _diveFallback ??= Timer(_diveTimeout, _reportDiveComplete);
-    }
+    _armDiveFallback();
 
     final seekDetail = _zoomingIn &&
         frameSampler != null &&

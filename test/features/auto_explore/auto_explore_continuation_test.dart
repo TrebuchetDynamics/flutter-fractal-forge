@@ -82,8 +82,17 @@ void main() {
       final play = find.byKey(const Key('viewerAutoExploreButton'));
       final service = tester.element(play).read<AutoExploreService?>()!;
       await tester.ensureVisible(play);
+      await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(service.isExploring, isTrue);
       if (scenario == 'fade') {
-        // Start from the real Explore settings sheet, not a pre-enabled store.
+        // Leave default playback running past the fallback deadline, then
+        // opt in through the real sheet without restarting the run.
+        await tester.pump(const Duration(minutes: 3));
+        expect(controller.module, same(initialModule));
+        await tester.tap(find.byKey(const Key('viewerToolsButton')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(play);
         await tester.longPress(play);
         await tester.pumpAndSettle();
         final setting = find.text('Continue to next fractal');
@@ -93,13 +102,9 @@ void main() {
         expect(settings.autoExploreContinueToNext, isTrue);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('viewerToolsButton')));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(play);
+        expect(service.isExploring, isTrue);
+        expect(service.isPaused, isFalse);
       }
-      await tester.tap(play);
-      await tester.pumpAndSettle();
-      expect(service.isExploring, isTrue);
       final fade = tester
           .widget<FadeTransition>(find.byKey(const Key('autoExploreFade')))
           .opacity;
@@ -172,6 +177,18 @@ void main() {
         await tester.pump(const Duration(minutes: 3));
         expect(controller.module.id, 'number_wall');
         expect(opacityChanges, everyElement(0.0));
+
+        // Special modules still need an accessible resume affordance when a
+        // continuous run lands on them and the user pauses.
+        await tester.tap(find.byKey(const Key('viewerAutoExploreStopButton')));
+        await tester.pumpAndSettle();
+        expect(service.isPaused, isTrue);
+        await tester.tap(find.byKey(const Key('viewerToolsButton')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(play);
+        await tester.tap(play);
+        await tester.pumpAndSettle();
+        expect(service.isPaused, isFalse);
       }
       service.stop();
       await tester.pumpWidget(const SizedBox.shrink());

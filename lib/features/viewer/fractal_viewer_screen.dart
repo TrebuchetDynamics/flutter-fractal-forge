@@ -441,6 +441,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _flushViewerSession();
       }
     }
+    final settings = Provider.of<RendererSettingsService?>(context);
+    _autoExploreService?.diveReportingEnabled =
+        settings?.autoExploreContinueToNext ?? false;
   }
 
   @override
@@ -461,13 +464,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   Future<void>? _onAutoExploreDiveComplete(bool Function() isCurrent) {
     final categories = _randomCategoryFilter;
-    final settings = context.read<RendererSettingsService>();
+    final settings = context.read<RendererSettingsService?>();
     bool canContinue() =>
         mounted &&
         isCurrent() &&
         !isNavigationBlocked &&
         categories == _randomCategoryFilter &&
-        settings.autoExploreContinueToNext;
+        settings?.autoExploreContinueToNext == true;
 
     if (!canContinue() || !_autoExploreFade.isDismissed) return null;
     return _jumpToRandomFractal(context, canContinue: canContinue);
@@ -569,11 +572,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (!exportOwnsController) _recordHistory(context);
     if (controller.module.id == 'number_wall' ||
         controller.module.id == 'langton_ant') {
-      // A continuous run can visit these catalog entries too. The visible
-      // exploration pill still lets the user pause, without enabling the
-      // modules' unsupported auxiliary tools or ordinary Play.
+      // A continuous run can visit these entries without enabling ordinary
+      // Play, the looper, or unsupported effects on them.
       if (_autoExploreService?.isExploring != true ||
-          !context.read<RendererSettingsService>().autoExploreContinueToNext) {
+          context.read<RendererSettingsService?>()?.autoExploreContinueToNext !=
+              true) {
         _autoExploreService?.stop();
       }
       _looperController?.stop();
