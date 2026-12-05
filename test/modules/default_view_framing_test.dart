@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -10,6 +11,7 @@ import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.d
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -99,16 +101,29 @@ void main() {
       'rotY': 0.0,
       'rotZ': 0.0,
     });
-    expect(CatalogThumbnailCache.viewOverrideFor('core.$_triangleId', module), (
-      centerX: classic.view.pan.x,
-      centerY: classic.view.pan.y,
-      zoom: classic.view.zoom,
-    ));
+    expect(
+        CatalogThumbnailCache.moduleForRender(module)
+            .defaultPreset
+            .toJson()['view'],
+        classic.toJson()['view']);
     expect(
       CatalogThumbnailCache.renderSignatureForModule(
           'core.$_triangleId', module),
       'core.sierpinski_triangle-5e82mp',
     );
+  });
+
+  test('an uncached Sierpinski thumbnail keeps the unmasked pixels', () async {
+    // The retained render uses the original camera and recipe at time zero.
+    // At its reference settings the thumbnail render path must be pixel exact.
+    final module =
+        CatalogThumbnailCache.moduleForRender(registry.byId(_triangleId));
+    final retained = img.decodePng(
+        File('migration/baseline/reference-renders/$_triangleId.png')
+            .readAsBytesSync())!;
+    final bytes = await _renderDefault(module, retained.width, retained.height);
+    expect(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        retained.getBytes(order: img.ChannelOrder.rgba));
   });
 
   for (final transparent in [false, true]) {

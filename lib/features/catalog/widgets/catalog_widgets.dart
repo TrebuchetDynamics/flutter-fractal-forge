@@ -1836,7 +1836,8 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
     FractalModule module,
   ) {
     final controller = FractalController(context.read<ModuleRegistry>());
-    controller.selectModule(module, animate: false);
+    controller.selectModule(CatalogThumbnailCache.moduleForRender(module),
+        animate: false);
     final maxIterations = CatalogThumbnailCache.maxIterationsFor(catalogId);
     final iterations = controller.params['iterations'];
     if (iterations is int && iterations > maxIterations) {
@@ -1857,8 +1858,7 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
     if (paletteIndex != null) {
       controller.updateParam('colorScheme', paletteIndex);
     }
-    final viewOverride =
-        CatalogThumbnailCache.viewOverrideFor(catalogId, module);
+    final viewOverride = CatalogThumbnailCache.viewOverrideFor(catalogId);
     if (viewOverride != null) {
       final pan = controller.view.pan
         ..setValues(viewOverride.centerX, viewOverride.centerY);

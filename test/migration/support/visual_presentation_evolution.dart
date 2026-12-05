@@ -1741,8 +1741,7 @@ void validateVisualSourceChain(
         '${batch4Total + curvedChaosGameModuleIds.length} production fractals';
     const chaosRegistration = '    - $_curvedChaosShader\n';
     const chaosAnchor = '    - $_sculptureGalleryShader\n';
-    for (final stage
-        in ordered.where((s) => s['task'] == curvedChaosGamesTask)) {
+    for (final stage in ordered.where((s) => s['task'] == curvedChaosGamesTask)) {
       final record = stage['binding_maps'][name] as Map;
       final before = pubspecAt(stage['base_revision'])
           .replaceFirst(galleryCount, batch4Count);
@@ -1763,8 +1762,7 @@ void validateVisualSourceChain(
     // chaos games' result.
     final art5Count =
         '${batch4Total + curvedChaosGameModuleIds.length + artGalleryBatch5ModuleIds.length} production fractals';
-    for (final stage
-        in ordered.where((s) => s['task'] == artGalleryBatch5Task)) {
+    for (final stage in ordered.where((s) => s['task'] == artGalleryBatch5Task)) {
       final record = stage['binding_maps'][name] as Map;
       final before = pubspecAt(stage['base_revision'])
           .replaceFirst(galleryCount, chaosCount)

@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.dart';
 
@@ -28,15 +27,12 @@ void main() {
         CatalogThumbnailCache.maxIterationsFor('core.mandelbrot'),
         CatalogThumbnailCache.maxIterations,
       );
-      final registry = ModuleRegistry();
       expect(
-        CatalogThumbnailCache.viewOverrideFor(
-            'core.barnsley_fern', registry.byId('barnsley_fern')),
+        CatalogThumbnailCache.viewOverrideFor('core.barnsley_fern'),
         (centerX: 0.0, centerY: 0.5, zoom: 1.0),
       );
       expect(
-        CatalogThumbnailCache.viewOverrideFor(
-            'core.mandelbrot', registry.byId('mandelbrot')),
+        CatalogThumbnailCache.viewOverrideFor('core.mandelbrot'),
         isNull,
       );
     });

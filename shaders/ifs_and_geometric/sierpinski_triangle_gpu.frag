@@ -63,7 +63,9 @@ void main() {
   // The apex is at the first fold (y = h/2) and the base at y = 2h.
   float h = 1.0 / SQRT3;
   vec4 background = (uTransparentBg > 0.5) ? vec4(0.0) : vec4(0.0, 0.0, 0.0, 1.0);
-  if (p.y < h * (0.5 + 3.0 * abs(p.x)) || p.y > 2.0 * h) {
+  // The catalog thumbnail alone retains the old opaque, unmasked renderer.
+  bool legacyThumbnail = uTransparentBg == -1.0;
+  if (!legacyThumbnail && (p.y < h * (0.5 + 3.0 * abs(p.x)) || p.y > 2.0 * h)) {
     fragColor = background;
     return;
   }
