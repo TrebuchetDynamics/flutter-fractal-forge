@@ -224,6 +224,7 @@ void main() {
       curvedChaosGamesTask,
       artGalleryBatch5Task,
       catalogDefaultFramingTask,
+      mandelboxFramingTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)
