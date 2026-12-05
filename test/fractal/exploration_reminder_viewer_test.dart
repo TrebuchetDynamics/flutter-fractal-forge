@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
@@ -83,6 +84,38 @@ void main() {
     expect(autoExplore.isPaused, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
     semantics.dispose();
+  });
+
+  testWidgets('The reminder leaves the camera looper actions reachable',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(411, 914));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await openViewer(tester);
+    final viewer = find.byType(FractalViewerScreen);
+    final controller = tester.element(viewer).read<FractalController>();
+    controller.selectModule(controller.registry.byId('julia'), animate: false);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+    controller.updateZoom(2);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('looperSetBButton')));
+    await tester.pump();
+
+    final export = find.byKey(const ValueKey('looperExportGifButton'));
+    await tester.ensureVisible(export);
+    await tester.pump();
+    expect(tester.widget<OutlinedButton>(export).onPressed, isNotNull);
+    expect(export.hitTestable(), findsOneWidget);
+
+    await tester.pump(thirtyMinutes);
+    expect(firstNote, findsOneWidget);
+    await tester.ensureVisible(export);
+    await tester.pump();
+    expect(export.hitTestable(), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Dismiss').hitTestable(),
+        findsOneWidget);
   });
 
   testWidgets('Five minutes in background reset the viewing countdown',

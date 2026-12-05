@@ -1953,7 +1953,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     ),
                   ),
                   TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    style:
+                        TextButton.styleFrom(minimumSize: const Size(48, 48)),
                     onPressed: () =>
                         setState(() => _shownReminderMinutes = null),
                     child: Text(l10n.actionDismiss),
@@ -2772,7 +2773,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     Positioned(
                       left: safeInsets.left,
                       right: safeInsets.right,
-                      bottom: 0,
+                      // With extendBody, Scaffold reports the reminder's
+                      // height as bottom padding. Keep sheet actions above it.
+                      bottom:
+                          reminderMinutes == null ? 0 : media.padding.bottom,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           // On short phones, reserve room for a body action

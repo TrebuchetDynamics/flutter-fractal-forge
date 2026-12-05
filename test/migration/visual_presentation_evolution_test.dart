@@ -355,9 +355,11 @@ void main() {
       'Art gallery batch 5 is the catalog-addition chain end after the chaos games',
       () {
     final stages = orderedVisualStages(readVisualStages());
-    final stage = stages.lastWhere((s) => s['kind'] == 'catalog-addition');
+    // The reminder appends exactly one source-only stage to the existing tail.
+    expect(stages.last['task'], 'EXPLORATION-TIME-REMINDER-349');
+    final stage = stages[stages.length - 2];
     expect(stage['task'], artGalleryBatch5Task);
-    expect(stages[stages.indexOf(stage) - 1]['task'], curvedChaosGamesTask);
+    expect(stages[stages.length - 3]['task'], curvedChaosGamesTask);
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], artGalleryBatch5ModuleIds);
     expect(stage['added_paths'], isEmpty);
