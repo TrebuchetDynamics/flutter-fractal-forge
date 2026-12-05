@@ -2,8 +2,10 @@ import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_preset.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_entry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -94,6 +96,65 @@ void main() {
   ];
 
   group('CatalogFilter.apply', () {
+    final exploreEntries =
+        CatalogRepository.fromRegistry(ModuleRegistry()).exploreEntries;
+
+    for (final (query, firstId) in [
+      ('mandel', 'mandelbrot'),
+      ('sierpinski', 'sierpinski_triangle'),
+      ('Mandelbrot', 'mandelbrot'),
+      ('julia', 'julia'),
+      ('mandelbox', 'mandelbox'),
+    ]) {
+      test('ranks $firstId first for "$query" in Explore', () {
+        final result = CatalogFilter.apply(
+          entries: exploreEntries,
+          criteria: CatalogFilterCriteria(query: query),
+          l10n: l10n,
+        );
+        expect(result.filteredEntries.first.module.id, firstId);
+      });
+    }
+
+    test('sorts equal-score curated matches in Start here order', () {
+      final result = CatalogFilter.apply(
+        entries: exploreEntries,
+        criteria: const CatalogFilterCriteria(query: 'mandel'),
+        l10n: l10n,
+      );
+      expect(result.filteredEntries.take(3).map((entry) => entry.module.id), [
+        'mandelbrot',
+        'mandelbulb',
+        'mandelbox',
+      ]);
+    });
+
+    test('a better match outranks an earlier Start here entry', () {
+      final result = CatalogFilter.apply(
+        entries: [
+          entry(
+            id: 'mandelbrot',
+            name: 'Mandelbrot',
+            dimension: FractalDimension.twoD,
+            category: 'Escape-Time',
+            aliases: ['Mandelbox relative'],
+          ),
+          entry(
+            id: 'mandelbox',
+            name: 'Mandelbox',
+            dimension: FractalDimension.threeD,
+            category: '3D Fractals',
+          ),
+        ],
+        criteria: const CatalogFilterCriteria(query: 'mandelbox'),
+        l10n: l10n,
+      );
+      expect(result.filteredEntries.map((entry) => entry.module.id), [
+        'mandelbox',
+        'mandelbrot',
+      ]);
+    });
+
     test('broad search evaluates localized names at most twice per entry', () {
       var nameReads = 0;
       final manyEntries = List.generate(

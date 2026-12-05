@@ -114,6 +114,14 @@ void main() {
     final scroll = tester.widget<CustomScrollView>(results).controller!;
     await tester.enterText(field, 'mandel');
     await tester.pump(const Duration(milliseconds: 300));
+    final firstCard = find.byWidgetPredicate((widget) {
+      final key = widget.key;
+      return key is ValueKey<String> &&
+          key.value.startsWith('catalogModuleCard_');
+    }).first;
+    expect(tester.widget(firstCard).key,
+        const Key('catalogModuleCard_core.mandelbrot'));
+
     await tester.drag(results, const Offset(0, -1500));
     await tester.pump();
     final scrolledOffset = scroll.offset;
