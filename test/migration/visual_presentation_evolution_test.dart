@@ -439,15 +439,21 @@ void main() {
     expect(() => validateVisualStage(tampered), throwsStateError);
   });
 
-  for (final (task, prior, paths) in [
+  for (final (title, task, prior, paths) in [
     (
+      'catalog framing binds only its sources and exact default views',
       catalogDefaultFramingTask,
       artGalleryBatch5Task,
-      catalogDefaultFramingPaths
+      catalogDefaultFramingPaths,
     ),
-    (mandelboxFramingTask, catalogDefaultFramingTask, mandelboxFramingPaths),
+    (
+      'Mandelbox framing binds only its sources and exact default view',
+      mandelboxFramingTask,
+      _performanceStageTask,
+      mandelboxFramingPaths,
+    ),
   ]) {
-    test('$task binds only its sources and exact default view', () {
+    test(title, () {
       final stages = _orderedVisualStages;
       final stage = stages.singleWhere((s) => s['task'] == task);
       expect(stages[stages.indexOf(stage) - 1]['task'], prior);
@@ -468,6 +474,17 @@ void main() {
           (delta['path'] as String).replaceFirst('/default/', '/built_in/0/');
       seal(tampered);
       expect(() => validateVisualStage(tampered), throwsStateError);
+
+      if (task == mandelboxFramingTask) {
+        final widened = copy(stage);
+        final maps = widened['binding_maps'] as Map;
+        final shader = paths.singleWhere((p) => p.endsWith('.frag'));
+        expect(maps['param-interpolation']['before'][shader], isNull);
+        maps['param-interpolation']['after'][shader] =
+            maps['shader-contracts']['after'][shader];
+        seal(widened);
+        expect(() => validateVisualStage(widened), throwsStateError);
+      }
     });
   }
 

@@ -1221,6 +1221,7 @@ void validateVisualStage(Map stage,
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
+  final mandelboxFraming = stage['task'] == mandelboxFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -1301,6 +1302,7 @@ void validateVisualStage(Map stage,
         catalogVisibility ||
         offsetDefaultViews ||
         catalogDefaultFraming ||
+        mandelboxFraming ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -1365,7 +1367,7 @@ void validateVisualStage(Map stage,
   } else if (catalogDefaultFraming) {
     visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
         'unapproved catalog default framing semantic deltas');
-  } else if (stage['task'] == mandelboxFramingTask) {
+  } else if (mandelboxFraming) {
     visualRequire(visualHash(deltas) == _mandelboxFramingDeltaHash,
         'unapproved Mandelbox framing semantic deltas');
   } else if (catalogVisibility) {
@@ -1888,6 +1890,15 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
         delta['after'] == true;
   }
   final id = record['module_id'];
+  if (task == mandelboxFramingTask) {
+    // The stage digest fixes the values; also check the record's identity.
+    return name == 'presets' &&
+        id == 'mandelbox' &&
+        path.length == 6 &&
+        path[3] == 'default' &&
+        path[4] == 'view' &&
+        ['zoom', 'rotX', 'rotY'].contains(path[5]);
+  }
   if (task == mandelbrotDf2Task) {
     if (name != 'capabilities' ||
         id != 'mandelbrot' ||
@@ -2172,7 +2183,6 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == offsetDefaultViewsTask ||
               stage['task'] == focalZoomClampTask ||
               stage['task'] == catalogDefaultFramingTask ||
-              stage['task'] == mandelboxFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),
