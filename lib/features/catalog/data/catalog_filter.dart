@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_entry.dart';
+import 'package:flutter_fractals/features/catalog/data/featured_launch_set.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 
 const _searchAccentReplacements = <String, String>{
@@ -128,6 +129,24 @@ final class CatalogSearchQuery {
   }
 }
 
+/// A match for a non-empty query with its score and localized name resolved.
+typedef CatalogSearchMatch = ({CatalogEntry entry, int score, String name});
+
+/// Orders matches by relevance, then Start here order, then display name.
+int compareCatalogSearchMatches(CatalogSearchMatch a, CatalogSearchMatch b) {
+  final scoreComparison = a.score.compareTo(b.score);
+  if (scoreComparison != 0) return scoreComparison;
+
+  int startHereRank(CatalogEntry entry) {
+    final index = kCatalogStartHereIds.indexOf(entry.catalogId);
+    return index == -1 ? kCatalogStartHereIds.length : index;
+  }
+
+  final rankComparison =
+      startHereRank(a.entry).compareTo(startHereRank(b.entry));
+  return rankComparison != 0 ? rankComparison : a.name.compareTo(b.name);
+}
+
 /// Dimension/category refinement selected in the catalog filter bar.
 enum CatalogDimensionFilter { all, twoD, threeD, kaleidoscope }
 
@@ -200,7 +219,7 @@ final class CatalogFilter {
       matchesSearch = entries.toList();
     } else {
       // Resolve expensive localized metadata once, never inside the comparator.
-      final ranked = <({CatalogEntry entry, int score, String name})>[];
+      final ranked = <CatalogSearchMatch>[];
       for (final entry in entries) {
         final score = query.relevanceScore(entry, l10n);
         if (score == null) continue;
@@ -210,10 +229,7 @@ final class CatalogFilter {
           name: entry.module.displayName(l10n),
         ));
       }
-      ranked.sort((a, b) {
-        final scoreCompare = a.score.compareTo(b.score);
-        return scoreCompare != 0 ? scoreCompare : a.name.compareTo(b.name);
-      });
+      ranked.sort(compareCatalogSearchMatches);
       matchesSearch = ranked.map((match) => match.entry).toList();
     }
 

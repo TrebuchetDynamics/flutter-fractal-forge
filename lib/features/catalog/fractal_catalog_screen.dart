@@ -547,9 +547,14 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     AppLocalizations l10n, {
     required CatalogSearchQuery query,
   }) {
-    final relevance = {
-      for (final entry in entries)
-        entry: query.isEmpty ? 0 : query.relevanceScore(entry, l10n) ?? 999,
+    final searchMatches = <CatalogEntry, CatalogSearchMatch>{
+      if (!query.isEmpty)
+        for (final entry in entries)
+          entry: (
+            entry: entry,
+            score: query.relevanceScore(entry, l10n) ?? 999,
+            name: entry.module.displayName(l10n),
+          ),
     };
     final grouped = <String, List<CatalogEntry>>{};
     for (final entry in entries) {
@@ -560,10 +565,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       ..sort((a, b) {
         if (!query.isEmpty) {
           final aScore = a.value
-              .map((entry) => relevance[entry] ?? 999)
+              .map((entry) => searchMatches[entry]!.score)
               .reduce((left, right) => left < right ? left : right);
           final bScore = b.value
-              .map((entry) => relevance[entry] ?? 999)
+              .map((entry) => searchMatches[entry]!.score)
               .reduce((left, right) => left < right ? left : right);
           final scoreCompare = aScore.compareTo(bScore);
           if (scoreCompare != 0) return scoreCompare;
@@ -580,15 +585,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     for (final section in sortedEntries) {
       final sorted = List<CatalogEntry>.from(section.value)
         ..sort((a, b) {
-          if (!query.isEmpty) {
-            final scoreCompare =
-                (relevance[a] ?? 999).compareTo(relevance[b] ?? 999);
-            if (scoreCompare != 0) return scoreCompare;
-          }
-          final nameCompare =
-              a.module.displayName(l10n).compareTo(b.module.displayName(l10n));
-          return nameCompare != 0
-              ? nameCompare
+          final comparison = query.isEmpty
+              ? a.module.displayName(l10n).compareTo(b.module.displayName(l10n))
+              : compareCatalogSearchMatches(
+                  searchMatches[a]!, searchMatches[b]!);
+          return comparison != 0
+              ? comparison
               : a.catalogId.compareTo(b.catalogId);
         });
       final variants = <String, List<CatalogEntry>>{};
