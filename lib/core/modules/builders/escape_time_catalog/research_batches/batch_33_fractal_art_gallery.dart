@@ -242,7 +242,6 @@ EscapeTimeConfig _artEntry({
     shaderAsset:
         'shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag',
     defaultIterations: iterations,
-    defaultBailout: 4,
     defaultColorScheme: 1,
     defaultCenterX: 0,
     defaultCenterY: 0,

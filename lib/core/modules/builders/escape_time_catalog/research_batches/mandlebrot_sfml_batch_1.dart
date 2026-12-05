@@ -12,7 +12,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/polynomial_variants/washed_away_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
   ),
 
@@ -98,7 +97,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     name: 'Feather Fractal',
     shaderAsset: 'shaders/escape_time_family/julia_variants/feather_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'feather-relief',
@@ -120,7 +118,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/parameter_plane/burning_ship_cubic_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'burning-ship-cubic-relief',
@@ -142,17 +139,7 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/power_plane/celtic_power_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-    ],
+    extraParams: [_powerParam(3.0)],
     extraPresets: [
       catalogPreset(
         id: 'celtic-cubic-relief',
@@ -174,7 +161,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/exterior_coloring/mandelbrot_orbit_trap_gpu.frag',
     defaultIterations: 300,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraParams: [
       FractalParameter(
@@ -204,17 +190,7 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 150,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 1.5,
-      ),
-    ],
+    extraParams: [_signedPowerParam(1.5)],
     extraPresets: [
       catalogPreset(
         id: 'multibrot15-relief',
@@ -232,7 +208,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/celtic/perp_celtic_cubic_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'perp-celtic-cubic-relief',
@@ -250,7 +225,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/exterior_coloring/mandelbrot_curvature_avg_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -276,7 +250,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     name: 'Julia DE Glow',
     shaderAsset: 'shaders/escape_time_family/julia_variants/julia_de_gpu.frag',
     defaultIterations: 250,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'julia-de-dragon',
@@ -302,7 +275,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/exterior_coloring/mandelbrot_de_gpu.frag',
     defaultIterations: 250,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -329,17 +301,7 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/tricorn/parameter_plane/tricorn_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-    ],
+    extraParams: [_powerParam(3.0)],
     extraPresets: [
       catalogPreset(
         id: 'tricorn-cubic-relief',
@@ -357,7 +319,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/exterior_coloring/mandelbrot_tia_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -384,17 +345,7 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/buffalo/power_plane/buffalo_power_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: 1.0,
-        max: 24.0,
-        step: 0.05,
-        defaultValue: 3.0,
-      ),
-    ],
+    extraParams: [_powerParam(3.0)],
     extraPresets: [
       catalogPreset(
         id: 'buffalo-cubic-relief',
@@ -412,7 +363,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/mandelbrot_variants/exterior_coloring/mandelbrot_stripe_avg_gpu.frag',
     defaultIterations: 200,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(
@@ -439,7 +389,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/julia_sets/burning_ship_perp_julia_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
     extraPresets: [
       catalogPreset(
         id: 'perp-ship-julia-relief',
@@ -457,17 +406,7 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/multibrot/integer_powers/multibrot3_gpu.frag',
     defaultIterations: 150,
-    defaultBailout: 4.0,
-    extraParams: [
-      _floatParam(
-        id: 'power',
-        label: 'Power',
-        min: -8,
-        max: 24,
-        step: 0.05,
-        defaultValue: 2.5,
-      ),
-    ],
+    extraParams: [_signedPowerParam(2.5)],
     extraPresets: [
       catalogPreset(
         id: 'multibrot25-relief',
@@ -485,7 +424,6 @@ final List<EscapeTimeConfig> _mandlebrotSfmlBatch1Catalog = [
     shaderAsset:
         'shaders/escape_time_family/families/burning_ship/parameter_plane/burning_ship_perp_gpu.frag',
     defaultIterations: 180,
-    defaultBailout: 4.0,
     defaultCenterX: -0.5,
     extraPresets: [
       catalogPreset(

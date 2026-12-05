@@ -82,7 +82,6 @@ final List<EscapeTimeConfig> _batch28FractalishMotionCatalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/procedural_motion/fractalish_motion_gpu.frag',
     defaultIterations: 48,
-    defaultBailout: 4,
     defaultColorScheme: 4,
     defaultCenterX: 0,
     defaultCenterY: 0,
@@ -106,7 +105,6 @@ final List<EscapeTimeConfig> _batch28FractalishMotionCatalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/procedural_motion/fractalish_motion_gpu.frag',
     defaultIterations: 46,
-    defaultBailout: 4,
     defaultColorScheme: 15,
     defaultCenterX: 0,
     defaultCenterY: 0,
@@ -130,7 +128,6 @@ final List<EscapeTimeConfig> _batch28FractalishMotionCatalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/procedural_motion/fractalish_motion_gpu.frag',
     defaultIterations: 50,
-    defaultBailout: 4,
     defaultColorScheme: 27,
     defaultCenterX: 0,
     defaultCenterY: 0,
@@ -154,7 +151,6 @@ final List<EscapeTimeConfig> _batch28FractalishMotionCatalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/procedural_motion/fractalish_motion_gpu.frag',
     defaultIterations: 42,
-    defaultBailout: 4,
     defaultColorScheme: 36,
     defaultCenterX: 0,
     defaultCenterY: 0.06,
@@ -178,7 +174,6 @@ final List<EscapeTimeConfig> _batch28FractalishMotionCatalog = [
     shaderAsset:
         'shaders/escape_time_family/experimental_named/procedural_motion/fractalish_motion_gpu.frag',
     defaultIterations: 44,
-    defaultBailout: 4,
     defaultColorScheme: 48,
     defaultCenterX: 0,
     defaultCenterY: 0,

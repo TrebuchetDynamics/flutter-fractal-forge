@@ -40,7 +40,12 @@ def check_bindings(guide):
             module = re.search(r"\bid:\s*'([^']+)'", config)
             if module and module[1] in modules:
                 asset = re.search(r"shaderAsset:\s*'([^']+)'", config)
-                power = re.search(r"id:\s*'power'[\s\S]*?defaultValue:\s*([\d.]+)", config)
+                # Power defaults are inline or passed to a fixed schema helper.
+                power = re.search(
+                    r"(?:id:\s*'power'[\s\S]*?defaultValue:\s*|"
+                    r"_(?:power|signedPower|power16)Param\()([\d.]+)",
+                    config,
+                )
                 assert asset and power, module[1]
                 expected[module[1]] = (asset[1], float(power[1]))
     assert expected.keys() == modules, "incomplete bounded catalog inventory"

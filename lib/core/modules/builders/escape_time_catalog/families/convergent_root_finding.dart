@@ -16,7 +16,6 @@ final List<EscapeTimeConfig> _convergentRootFindingCatalog = [
     name: 'Newton Fractal (z³ - 1)',
     shaderAsset: 'shaders/root_finding/newton_z3_gpu.frag',
     defaultIterations: 80,
-    defaultBailout: 4.0,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
     defaultZoom: 0.45,
@@ -45,7 +44,6 @@ final List<EscapeTimeConfig> _convergentRootFindingCatalog = [
     name: "Halley's Fractal",
     shaderAsset: 'shaders/root_finding/halley_gpu.frag',
     defaultIterations: 80,
-    defaultBailout: 4.0,
     extraParams: [_unitRelaxation],
   ),
   EscapeTimeConfig(
@@ -53,7 +51,6 @@ final List<EscapeTimeConfig> _convergentRootFindingCatalog = [
     name: 'Householder Fractal',
     shaderAsset: 'shaders/root_finding/householder_gpu.frag',
     defaultIterations: 80,
-    defaultBailout: 4.0,
     extraParams: [
       FractalParameter(
         id: 'relaxation',
@@ -71,7 +68,6 @@ final List<EscapeTimeConfig> _convergentRootFindingCatalog = [
     name: 'Riemann Zeta Newton Basins',
     shaderAsset: 'shaders/root_finding/zeta_newton_gpu.frag',
     defaultIterations: 60,
-    defaultBailout: 4.0,
     // The shader places the local Y origin at Im(s) = 16. Frame the
     // critical line Re(s) = 1/2 and its first zeros (~14.13, 21.02, 25.01).
     defaultCenterX: 0.5,

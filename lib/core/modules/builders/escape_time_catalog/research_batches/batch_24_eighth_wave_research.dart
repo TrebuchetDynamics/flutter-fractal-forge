@@ -12,11 +12,8 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     shaderAsset:
         'shaders/escape_time_family/families/iteration_schemes/fixed_point_iteration_gpu.frag',
     defaultIterations: 140,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
-    defaultZoom: 1.0,
     maxIterations: 240,
-    category: 'Escape-Time',
     extraParams: [
       _floatParam(
         id: 'scheme',
@@ -57,11 +54,9 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     name: 'Minkowski Question-Mark / Stern-Brocot',
     shaderAsset: 'shaders/number_theory/minkowski_question_mark_gpu.frag',
     defaultIterations: 32,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 32,
     category: 'Number Theory',
     extraParams: [
@@ -81,8 +76,6 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     shaderAsset:
         'shaders/escape_time_family/julia_variants/mobius_transformation_julia_gpu.frag',
     defaultIterations: 140,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
     defaultCenterX: -0.4,
     defaultZoom: 0.9,
     maxIterations: 240,
@@ -127,8 +120,6 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     name: 'Fractional Complex Cosine Map',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/fractional_complex_cosine_gpu.frag',
-    defaultIterations: 120,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
@@ -160,7 +151,6 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     shaderAsset:
         'shaders/escape_time_family/julia_variants/parabolic_petal_julia_gpu.frag',
     defaultIterations: 160,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
     defaultCenterX: 0.0,
     defaultZoom: 0.9,
@@ -191,10 +181,8 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/herman_ring_julia_gpu.frag',
     defaultIterations: 140,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 240,
     category: 'Complex Dynamics',
     extraParams: [
@@ -222,10 +210,7 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/sierpinski_curve_julia_gpu.frag',
     defaultIterations: 140,
-    defaultBailout: 4.0,
-    defaultColorScheme: 0,
     defaultCenterX: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 240,
     category: 'Complex Dynamics',
     extraParams: [
@@ -252,11 +237,9 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     name: 'Meromorphic Sine Julia (z·sin z)',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/meromorphic_sine_julia_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 200,
     category: 'Complex Dynamics',
     extraParams: [
@@ -276,11 +259,9 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     shaderAsset:
         'shaders/cellular_and_stochastic/mandelbrot_percolation_carpet_gpu.frag',
     defaultIterations: 24,
-    defaultBailout: 4.0,
     defaultColorScheme: 1,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     category: 'Cellular / Stochastic',
     extraParams: [
@@ -307,11 +288,9 @@ final List<EscapeTimeConfig> _batch24EighthWaveResearchCatalog = [
     name: 'Dedekind Eta Fractal Field',
     shaderAsset: 'shaders/number_theory/dedekind_eta_field_gpu.frag',
     defaultIterations: 24,
-    defaultBailout: 4.0,
     defaultColorScheme: 2,
     defaultCenterX: 0.0,
     defaultCenterY: 0.0,
-    defaultZoom: 1.0,
     maxIterations: 40,
     category: 'Number Theory',
     extraParams: [

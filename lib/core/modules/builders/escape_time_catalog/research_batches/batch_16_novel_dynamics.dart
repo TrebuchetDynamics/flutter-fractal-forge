@@ -33,7 +33,6 @@ final List<EscapeTimeConfig> _batch16NovelDynamicsCatalog = [
     name: 'Blaschke Product',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/blaschke_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 8.0,
     extraPresets: [
       catalogPreset(
@@ -59,7 +58,6 @@ final List<EscapeTimeConfig> _batch16NovelDynamicsCatalog = [
     name: 'Fatou Exponential',
     shaderAsset:
         'shaders/escape_time_family/transcendental_maps/fatou_exp_gpu.frag',
-    defaultIterations: 120,
     defaultBailout: 50.0,
     extraPresets: [
       catalogPreset(
