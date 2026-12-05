@@ -123,13 +123,14 @@ vec3 palette(float t, float scheme) {
 void mandelboxStep(inout vec3 z, vec3 c, inout float DE,
                    float foldLimit, float foldValue,
                    float mR2, float fR2, float scale) {
-    // Box fold: reflect about ±foldLimit on each axis.
+    // Reflect once per axis. A large positive coordinate can land past
+    // -foldLimit; reflecting it a second time created distant false hits.
     if (z.x >  foldLimit) z.x =  foldValue - z.x;
-    if (z.x < -foldLimit) z.x = -foldValue - z.x;
+    else if (z.x < -foldLimit) z.x = -foldValue - z.x;
     if (z.y >  foldLimit) z.y =  foldValue - z.y;
-    if (z.y < -foldLimit) z.y = -foldValue - z.y;
+    else if (z.y < -foldLimit) z.y = -foldValue - z.y;
     if (z.z >  foldLimit) z.z =  foldValue - z.z;
-    if (z.z < -foldLimit) z.z = -foldValue - z.z;
+    else if (z.z < -foldLimit) z.z = -foldValue - z.z;
 
     // Sphere fold.
     float r2 = dot(z, z);
@@ -195,13 +196,21 @@ vec3 calculateLighting(vec3 position, vec3 normal, vec3 baseColor, vec3 cameraPo
 
 // Ray march: sphere trace toward the mandelbox.
 // Returns vec4(hitPos, stepCount) on hit, vec4(0,0,0,-1) on miss.
-vec4 rayMarch(vec3 origin, vec3 direction) {
-    float totalDist = 0.0;
+vec4 rayMarch(vec3 origin, vec3 direction, float sceneRadius) {
+    // Intersect the object's enclosing sphere instead of clipping at a
+    // fixed distance from the eye (which may not even reach the object).
+    float closest = -dot(origin, direction);
+    vec3 offset = origin + closest * direction;
+    float halfChordSq = sceneRadius * sceneRadius - dot(offset, offset);
+    if (halfChordSq < 0.0) return vec4(0.0, 0.0, 0.0, -1.0);
+    float halfChord = sqrt(halfChordSq);
+    float totalDist = max(0.0, closest - halfChord);
+    float endDist = closest + halfChord;
     int   maxSteps  = int(uMaxSteps);
     float minDist   = 0.001 / max(uZoom, 0.1);
 
     for (int i = 0; i < 150; i++) {
-        if (i >= maxSteps) break;
+        if (i >= maxSteps || totalDist > endDist) break;
         vec3  pos  = origin + totalDist * direction;
         float dist = mandelboxDE(pos);
 
@@ -210,8 +219,6 @@ vec4 rayMarch(vec3 origin, vec3 direction) {
         }
 
         totalDist += dist * 0.9;   // conservative step
-
-        if (totalDist > 20.0) break;
     }
     return vec4(0.0, 0.0, 0.0, -1.0);
 }
@@ -239,15 +246,23 @@ void main() {
     vec2 uv = (fragCoord - 0.5 * uResolution) * 2.0 / uResolution.y;
 
     // Build camera from pan target, rotation, and zoom.
+    // Beyond this extent on any axis, successive reflections alternate
+    // signs and grow every two steps. The sphere encloses that entire box.
+    float extent = uFoldValue * (uScale + 1.0) / (uScale - 1.0);
+    float zoom = max(uZoom, 1.0e-6);
+    // Dolly as before for close views. Once outside the box, widen the
+    // lens instead so the portrait zoom factor scales the whole silhouette.
+    float cameraDistance = min(3.0 / zoom, 2.0 * extent);
+    float focalLength = zoom * cameraDistance / 3.0;
     vec3 target  = vec3(uMousePos, 0.0);
     mat3 rot     = rotationMatrix(uRotation);
-    vec3 camPos  = target + rot * vec3(0.0, 0.0, 3.0 / max(uZoom, 0.1));
+    vec3 camPos  = target + rot * vec3(0.0, 0.0, cameraDistance);
     vec3 forward = normalize(target - camPos);
     vec3 right   = normalize(cross(vec3(0.0, 1.0, 0.0), forward));
     vec3 up      = cross(forward, right);
-    vec3 rayDir  = normalize(forward + uv.x * right + uv.y * up);
+    vec3 rayDir  = normalize(focalLength * forward + uv.x * right + uv.y * up);
 
-    vec4 hit = rayMarch(camPos, rayDir);
+    vec4 hit = rayMarch(camPos, rayDir, sqrt(3.0) * extent);
 
     vec3 color;
     float alpha;

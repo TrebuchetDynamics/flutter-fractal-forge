@@ -57,6 +57,15 @@ void main() {
           ..['panX'] = 0.0
           ..['panY'] = 0.2
           ..['zoom'] = 0.7241176470588235;
+      } else if (module.id == 'mandelbox') {
+        // #346 changes only the default camera. Retain the historical hash.
+        final view = defaultPreset['view'] as Map<String, Object?>;
+        expect((view['zoom'], view['rotX'], view['rotY']), (0.162, 0.35, 0.0),
+            reason: 'Mandelbox default framing');
+        view
+          ..['zoom'] = 0.55
+          ..['rotX'] = 0.3
+          ..['rotY'] = -0.4;
       }
       return jsonEncode({
         'id': module.id,

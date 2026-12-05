@@ -61,19 +61,21 @@ void main() {
     );
   });
 
-  for (final (width, height, margin) in [(512, 512, 20), (288, 640, 10)]) {
-    test('$id default view fits ${width}x$height', () async {
-      final module = registry.byId(id);
-      final box = await _foregroundBounds(module, width, height);
-      expect(box, isNotNull, reason: 'The default must show a shape');
-      expect(
-        [box!.left, box.top, width - box.right, height - box.bottom],
-        everyElement(greaterThanOrEqualTo(margin)),
-        reason: 'Foreground bounds: $box',
-      );
-      expect(math.max(box.width, box.height), greaterThanOrEqualTo(256),
-          reason: 'Foreground bounds: $box');
-    });
+  for (final moduleId in [id, 'mandelbox']) {
+    for (final (width, height, margin) in [(512, 512, 20), (288, 640, 10)]) {
+      test('$moduleId default view fits ${width}x$height', () async {
+        final module = registry.byId(moduleId);
+        final box = await _foregroundBounds(module, width, height);
+        expect(box, isNotNull, reason: 'The default must show a shape');
+        expect(
+          [box!.left, box.top, width - box.right, height - box.bottom],
+          everyElement(greaterThanOrEqualTo(margin)),
+          reason: 'Foreground bounds: $box',
+        );
+        expect(math.max(box.width, box.height), greaterThanOrEqualTo(256),
+            reason: 'Foreground bounds: $box');
+      });
+    }
   }
 }
 
@@ -82,12 +84,15 @@ Future<ui.Rect?> _foregroundBounds(
   final program = await ui.FragmentProgram.fromAsset(module.shaderAsset);
   final shader = program.fragmentShader();
   final size = ui.Size(width.toDouble(), height.toDouble());
+  final is3D = module.dimension == FractalDimension.threeD;
+  final view = module.defaultPreset.view;
+  // Match the catalog's initial camera, including the 3D portrait fit.
   module.setUniforms(
     shader,
     FractalRenderState(
       params: module.defaultPreset.params,
-      view: module.defaultPreset.view,
-      transparentBackground: false,
+      view: is3D ? view.fitRayMarchedPortrait(size) : view,
+      transparentBackground: is3D,
     ),
     size,
     0,
@@ -101,14 +106,17 @@ Future<ui.Rect?> _foregroundBounds(
     try {
       final bytes =
           (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      // Mandelbox marks misses with zero alpha; keep the fern's RGB check.
       var left = width, top = height, right = 0, bottom = 0;
       for (var y = 0; y < height; y++) {
         for (var x = 0; x < width; x++) {
           final i = (y * width + x) * 4;
-          final foreground = bytes.getUint8(i) +
-                  bytes.getUint8(i + 1) +
-                  bytes.getUint8(i + 2) >
-              30;
+          final foreground = is3D
+              ? bytes.getUint8(i + 3) > 0
+              : bytes.getUint8(i) +
+                      bytes.getUint8(i + 1) +
+                      bytes.getUint8(i + 2) >
+                  30;
           if (!foreground) continue;
           left = math.min(left, x);
           top = math.min(top, y);

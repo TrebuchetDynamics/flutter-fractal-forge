@@ -330,6 +330,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == focalZoomClampTask ||
           s['task'] == catalogStartHereTask ||
           s['task'] == catalogDefaultFramingTask ||
+          s['task'] == mandelboxFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
