@@ -39,6 +39,11 @@ enum ViewerTool {
 class RendererSettingsService extends ChangeNotifier {
   static const String _keyBackendMode = 'renderer_backend_mode';
   static const String _keyDebugMode = 'debug_mode_enabled';
+  static const _keyExplorationReminder = 'exploration_reminder_enabled';
+  static const _keyExplorationReminderMinutes = 'exploration_reminder_minutes';
+
+  /// Available exploration reminder intervals, in minutes.
+  static const explorationReminderIntervals = [30, 45, 60];
 
   static const _keyDragSensitivity = 'drag_sensitivity';
   static const _keyDoubleTapZoom = 'double_tap_zoom_enabled';
@@ -62,6 +67,8 @@ class RendererSettingsService extends ChangeNotifier {
 
   RendererBackendMode _backendMode;
   bool _debugModeEnabled;
+  bool _explorationReminderEnabled;
+  int _explorationReminderMinutes;
   double _dragSensitivity;
   bool _doubleTapZoomEnabled;
   bool _autoExploreContinueToNext;
@@ -76,6 +83,10 @@ class RendererSettingsService extends ChangeNotifier {
   RendererSettingsService(this._prefs)
       : _backendMode = _decode(_prefs.get(_keyBackendMode)),
         _debugModeEnabled = _prefs.getBool(_keyDebugMode) ?? false,
+        _explorationReminderEnabled =
+            _prefs.get(_keyExplorationReminder) == true,
+        _explorationReminderMinutes = _decodeExplorationReminderMinutes(
+            _prefs.get(_keyExplorationReminderMinutes)),
         _dragSensitivity = _validSensitivity(_prefs.get(_keyDragSensitivity))
             ? _prefs.get(_keyDragSensitivity) as double
             : defaultDragSensitivity,
@@ -101,6 +112,32 @@ class RendererSettingsService extends ChangeNotifier {
     await _prefs.setBool(_keyDebugMode, enabled);
     _notifyIfAlive();
   }
+
+  /// Whether to show periodic notes during an exploration session.
+  bool get explorationReminderEnabled => _explorationReminderEnabled;
+
+  /// The chosen interval, in minutes, even when reminders are off.
+  int get explorationReminderMinutes => _explorationReminderMinutes;
+
+  /// Persists whether exploration reminders are enabled.
+  Future<void> setExplorationReminderEnabled(bool enabled) async {
+    if (_explorationReminderEnabled == enabled) return;
+    _explorationReminderEnabled = enabled;
+    await _prefs.setBool(_keyExplorationReminder, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Persists an interval from [explorationReminderIntervals].
+  Future<void> setExplorationReminderMinutes(int minutes) async {
+    if (!explorationReminderIntervals.contains(minutes) ||
+        _explorationReminderMinutes == minutes) return;
+    _explorationReminderMinutes = minutes;
+    await _prefs.setInt(_keyExplorationReminderMinutes, minutes);
+    _notifyIfAlive();
+  }
+
+  static int _decodeExplorationReminderMinutes(Object? raw) =>
+      raw is int && explorationReminderIntervals.contains(raw) ? raw : 45;
 
   Future<void> setBackendMode(RendererBackendMode mode) async {
     if (_backendMode == mode) return;

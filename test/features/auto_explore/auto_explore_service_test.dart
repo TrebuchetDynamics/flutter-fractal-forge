@@ -630,12 +630,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
 
-    testWidgets('completes repeated legs without a continuation consumer',
+    testWidgets('completes repeated legs without notifying when opted out',
         (tester) async {
       final controller = FractalController(ModuleRegistry())..updateZoom(1);
       final initialModule = controller.module;
-      final service =
-          AutoExploreService(controller: controller, config: shortLegs);
+      var completions = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        config: shortLegs,
+        onDiveComplete: (_) => completions++,
+      )..diveReportingEnabled = false;
       addTearDown(controller.dispose);
       addTearDown(service.dispose);
       service.start();
@@ -646,6 +650,7 @@ void main() {
         await finishLeg(tester);
         expect(controller.view.zoom, AutoExploreConfig.defaultMinZoom);
         expect(controller.module, same(initialModule));
+        expect(completions, 0);
       }
       service.stop();
     });

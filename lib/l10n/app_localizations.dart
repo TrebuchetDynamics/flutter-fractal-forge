@@ -668,6 +668,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get actionClose;
 
+  /// No description provided for @actionDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get actionDismiss;
+
   /// No description provided for @actionCancel.
   ///
   /// In en, this message translates to:
@@ -4268,6 +4274,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show the Report fractal button in the viewer'**
   String get settingsDebugModeSubtitle;
+
+  /// No description provided for @settingsExplorationReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploration time reminder'**
+  String get settingsExplorationReminder;
+
+  /// No description provided for @settingsExplorationReminderInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder interval'**
+  String get settingsExplorationReminderInterval;
+
+  /// No description provided for @settingsExplorationReminderMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String settingsExplorationReminderMinutes(int minutes);
+
+  /// No description provided for @viewerExplorationReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'You have been exploring for {minutes} minutes.'**
+  String viewerExplorationReminder(int minutes);
 
   /// No description provided for @settingsAbout.
   ///

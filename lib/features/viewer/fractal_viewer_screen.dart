@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -282,6 +283,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
+  ModalRoute<dynamic>? _explorationRoute;
+  Duration? _reminderInterval;
+  // Flutter's sampling clock keeps the stopwatch in sync with widget-test timers.
+  late final _explorationTime =
+      GestureBinding.instance.samplingClock.stopwatch();
+  DateTime? _explorationHiddenAt;
+  Duration _nextReminderAt = Duration.zero;
+  Timer? _reminderTimer;
+  int? _shownReminderMinutes;
   ViewerSessionStore? _viewerSessionStore;
   Timer? _viewerSessionSaveTimer;
   ViewerSessionSnapshot? _pendingViewerSession;
@@ -362,6 +372,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _exportSession = _exportSession.withoutAutoExploreResume();
       }
     });
+    _syncExplorationReminder();
     if (visible && _fourierEnabled && _fourierController != null) {
       _startFourierCaptureTimer();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -370,9 +381,69 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
+  void _syncExplorationReminder() {
+    final interval = _reminderInterval;
+    if (interval == null) return;
+    final clock = GestureBinding.instance.samplingClock;
+    if (!_appVisible || _explorationRoute?.isCurrent == false) {
+      _explorationHiddenAt ??= clock.now();
+      _explorationTime.stop();
+      _reminderTimer?.cancel();
+      _shownReminderMinutes = null;
+      return;
+    }
+    if (_explorationTime.isRunning) return;
+    final hiddenAt = _explorationHiddenAt;
+    // Use wall time for the break so it includes time spent with the device asleep.
+    if (hiddenAt != null &&
+        clock.now().difference(hiddenAt) >= const Duration(minutes: 5)) {
+      _explorationTime.reset();
+      _nextReminderAt = interval;
+    }
+    _explorationHiddenAt = null;
+    _explorationTime.start();
+    _scheduleExplorationReminder(interval);
+  }
+
+  void _scheduleExplorationReminder(Duration interval) {
+    _reminderTimer = Timer(_nextReminderAt - _explorationTime.elapsed, () {
+      if (!_appVisible || _explorationRoute?.isCurrent == false) {
+        // A route can be covered before the dependency change is built.
+        setState(_syncExplorationReminder);
+        return;
+      }
+      // If the callback was delayed, show at most one note, not a backlog.
+      final elapsedMinutes = math.max(
+        _nextReminderAt.inMinutes,
+        _explorationTime.elapsed.inMinutes,
+      );
+      final minutes = elapsedMinutes ~/ interval.inMinutes * interval.inMinutes;
+      setState(() => _shownReminderMinutes = minutes);
+      _nextReminderAt = Duration(minutes: minutes + interval.inMinutes);
+      _scheduleExplorationReminder(interval);
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _explorationRoute = ModalRoute.of(context);
+    final settings = Provider.of<RendererSettingsService?>(context);
+    final interval =
+        !widget.captureMode && settings?.explorationReminderEnabled == true
+            ? Duration(minutes: settings!.explorationReminderMinutes)
+            : null;
+    if (_reminderInterval != interval) {
+      _reminderInterval = interval;
+      _reminderTimer?.cancel();
+      _explorationTime
+        ..stop()
+        ..reset();
+      _explorationHiddenAt = null;
+      _nextReminderAt = interval ?? Duration.zero;
+      _shownReminderMinutes = null;
+    }
+    _syncExplorationReminder();
     _viewerSessionStore ??= context.read<ViewerSessionStore?>();
     _historyProvider ??= context.read<HistoryProvider?>();
     final controller = context.read<FractalController>();
@@ -441,7 +512,6 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _flushViewerSession();
       }
     }
-    final settings = Provider.of<RendererSettingsService?>(context);
     _autoExploreService?.diveReportingEnabled =
         settings?.autoExploreContinueToNext ?? false;
   }
@@ -754,6 +824,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   void dispose() {
+    _reminderTimer?.cancel();
     _renderConfirmTimer?.cancel();
     _renderConfirmGeneration++;
     _browserUrlSync?.dispose();
@@ -1889,6 +1960,67 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         onPressed: onPressed,
       );
 
+  Widget _buildExplorationReminder(AppLocalizations l10n, int minutes) {
+    final media = MediaQuery.of(context);
+    final message = l10n.viewerExplorationReminder(minutes);
+    return SafeArea(
+      top: false,
+      minimum: EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        math.max(AppSpacing.sm, media.systemGestureInsets.bottom),
+      ),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 440,
+            // Keep the note from taking over short views at large text scales.
+            maxHeight: math.max(48.0, media.size.height / 3),
+          ),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Flex(
+                  direction: constraints.maxWidth < media.textScaler.scale(170)
+                      ? Axis.vertical
+                      : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Semantics(
+                        container: true,
+                        liveRegion: true,
+                        label: message,
+                        child: SingleChildScrollView(
+                          child: ExcludeSemantics(child: Text(message)),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: () =>
+                          setState(() => _shownReminderMinutes = null),
+                      child: Text(l10n.actionDismiss),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _browserUrlSync?.schedule();
@@ -1906,6 +2038,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
 
     final looper = _looperController;
+    final reminderMinutes = _shownReminderMinutes;
+    final systemPadding = MediaQuery.paddingOf(context);
     final handlesBack = _exporting ||
         _showLooperEditor ||
         _showControlsHud ||
@@ -1934,6 +2068,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         child: Scaffold(
           key: const Key('fractalViewerRoot'),
           extendBody: true,
+          bottomNavigationBar: reminderMinutes == null
+              ? null
+              : _buildExplorationReminder(l10n, reminderMinutes),
           body: LayoutBuilder(
             builder: (context, constraints) {
               if (_gaussianWalk &&
@@ -1961,6 +2098,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               final landscape = constraints.maxWidth > constraints.maxHeight;
               final media = MediaQuery.of(context);
               final sideRail = isShortLandscape(media.size);
+              // extendBody includes the reminder in padding.bottom for chrome
+              // placement. Only the actual system inset needs an opaque surface.
+              final systemBottomInset = math.max(
+                math.max(systemPadding.bottom, media.viewPadding.bottom),
+                media.systemGestureInsets.bottom,
+              );
+              final looperBottom =
+                  reminderMinutes == null ? 0.0 : media.padding.bottom;
               final safeInsets = EdgeInsets.fromLTRB(
                 math.max(math.max(media.padding.left, media.viewPadding.left),
                     media.systemGestureInsets.left),
@@ -1968,9 +2113,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     media.systemGestureInsets.top),
                 math.max(math.max(media.padding.right, media.viewPadding.right),
                     media.systemGestureInsets.right),
-                math.max(
-                    math.max(media.padding.bottom, media.viewPadding.bottom),
-                    media.systemGestureInsets.bottom),
+                math.max(media.padding.bottom, systemBottomInset),
               );
               final topInset = safeInsets.top;
               final compactHeader = constraints.maxHeight < 320;
@@ -2594,12 +2737,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           ),
                         ),
                       ),
-                    if (safeInsets.bottom > 0)
+                    if (systemBottomInset > 0)
                       Positioned(
                         bottom: 0,
                         left: 0,
                         right: 0,
-                        height: safeInsets.bottom,
+                        height: systemBottomInset,
                         child: IgnorePointer(
                           child: ColoredBox(
                             key: const Key('viewerNavigationBarSurface'),
@@ -2700,19 +2843,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     Positioned(
                       left: safeInsets.left,
                       right: safeInsets.right,
-                      bottom: 0,
+                      // With extendBody, Scaffold reports the reminder's
+                      // height as bottom padding. Keep sheet actions above it.
+                      bottom: looperBottom,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           // On short phones, reserve room for a body action
                           // below the fixed header, but keep at least half the
                           // canvas exposed once half-height fits that budget.
-                          maxHeight: landscape
-                              ? constraints.maxHeight * 0.85
-                              : math.min(432.0, media.textScaler.scale(144))
-                                  .clamp(
-                                    constraints.maxHeight * 0.5,
-                                    constraints.maxHeight * 0.75,
-                                  ),
+                          maxHeight: math.min(
+                            math.max(0, constraints.maxHeight - looperBottom),
+                            landscape
+                                ? constraints.maxHeight * 0.85
+                                : math
+                                    .min(432.0, media.textScaler.scale(144))
+                                    .clamp(
+                                      constraints.maxHeight * 0.5,
+                                      constraints.maxHeight * 0.75,
+                                    ),
+                          ),
                         ),
                         child: FocusScope(
                           node: _looperFocus,

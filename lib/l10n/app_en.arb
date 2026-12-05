@@ -115,6 +115,7 @@
   "batchExportContactSheet": "Contact sheet",
   "batchExportCancel": "Cancel",
   "actionClose": "Close",
+  "actionDismiss": "Dismiss",
   "actionCancel": "Cancel",
   "actionApply": "Apply",
   "builtInPresets": "Built-in",
@@ -972,6 +973,16 @@
   "settingsFormulaLabSubtitle": "Write & preview custom FRM formulas",
   "settingsDebugMode": "Debug mode",
   "settingsDebugModeSubtitle": "Show the Report fractal button in the viewer",
+  "settingsExplorationReminder": "Exploration time reminder",
+  "settingsExplorationReminderInterval": "Reminder interval",
+  "settingsExplorationReminderMinutes": "{minutes} minutes",
+  "@settingsExplorationReminderMinutes": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "viewerExplorationReminder": "You have been exploring for {minutes} minutes.",
+  "@viewerExplorationReminder": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
   "settingsAbout": "About",
   "settingsVersion": "Version {version}",
   "@settingsVersion": {
