@@ -1,11 +1,24 @@
 part of '../../escape_time_catalog.dart';
 
+const _legacySierpinskiTriangle = EscapeTimeConfig(
+  id: 'sierpinski_triangle',
+  name: 'Sierpinski Triangle',
+  shaderAsset: 'shaders/ifs_and_geometric/sierpinski_triangle_gpu.frag',
+);
+
 final List<EscapeTimeConfig> _ifsGeometricFractalsCatalog = [
 // ── XI. IFS / Geometric Fractals ───────────────────────
   EscapeTimeConfig(
-    id: 'sierpinski_triangle',
-    name: 'Sierpinski Triangle',
-    shaderAsset: 'shaders/ifs_and_geometric/sierpinski_triangle_gpu.frag',
+    id: _legacySierpinskiTriangle.id,
+    name: _legacySierpinskiTriangle.name,
+    shaderAsset: _legacySierpinskiTriangle.shaderAsset,
+    defaultCenterX: 0.0,
+    defaultCenterY: 0.7216878364870323, // Midway between the apex and base.
+    defaultZoom: 0.9,
+    // Keep the pre-framing Classic on both native and web, which resolved
+    // different auto-defaults from the same ID.
+    classicPreset:
+        buildEscapeTimeModule(_legacySierpinskiTriangle).builtInPresets.single,
   ),
   EscapeTimeConfig(
     id: 'sierpinski_carpet',

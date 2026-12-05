@@ -207,6 +207,23 @@ Uint8List readReferencePng(String directory, Map record) {
   return rgba;
 }
 
+// #337 keeps the original pattern and clips to the triangle with apex
+// (0, h/2) and base endpoints (±0.5, 2h), where h = 1/sqrt(3).
+Uint8List _maskSierpinskiReference(Uint8List retained, FractalPreset preset) {
+  final expected = Uint8List.fromList(retained);
+  const h = 0.5773502691896258;
+  for (var y = 0; y < 256; y++) {
+    final py = (y + 0.5 - 128) / 256 / preset.view.zoom + preset.view.pan.y;
+    for (var x = 0; x < 256; x++) {
+      final px = (x + 0.5 - 128) / 256 / preset.view.zoom + preset.view.pan.x;
+      if (py <= 2 * h && px.abs() <= (py - h / 2) / (3 * h)) continue;
+      final offset = (y * 256 + x) * 4;
+      expected.fillRange(offset, offset + 3, 0);
+    }
+  }
+  return expected;
+}
+
 /// Descriptive same-backend variance only: no hardware parity threshold.
 Map<String, Object> referenceVariance(Uint8List a, Uint8List b) {
   expect(a.length, b.length);
@@ -423,29 +440,31 @@ class ReferenceCapture {
       for (final key in ['inputs', 'input_sha256', 'path', 'mathematics']) {
         expect(record[key], old[key], reason: '$stateId $key');
       }
-      final variance =
-          referenceVariance(readReferencePng(referenceRoot, old), rgba);
+      final legacyRgba = readReferencePng(referenceRoot, old);
+      final variance = referenceVariance(legacyRgba, rgba);
+      final oldSource =
+          retained!['provenance']['source_bindings'][module.shaderAsset];
+      final source = (provenance['source_bindings'] as Map)[module.shaderAsset];
       // This transition qualifies only the retained same-backend image contract.
       expect(objectHash(backend), retained!['provenance']['backend_sha256']);
-      expect(variance['equal'], isTrue,
-          reason:
-              '$stateId legacy inputs must preserve exact same-backend pixels');
-      for (final key in [
-        'health',
-        'png_sha256',
-        'rgba_sha256',
-        'pixel_format',
-        'alpha'
-      ]) {
+      if (stateId == 'sierpinski_triangle' && source != oldSource) {
+        final expected = _maskSierpinskiReference(legacyRgba, preset);
+        expect(referenceVariance(expected, rgba)['equal'], isTrue,
+            reason: 'Only pixels outside the Sierpinski Triangle may change');
+      } else {
+        expect(variance['equal'], isTrue,
+            reason:
+                '$stateId legacy inputs must preserve exact same-backend pixels');
+        for (final key in ['health', 'png_sha256', 'rgba_sha256']) {
+          expect(record[key], old[key], reason: '$stateId retained $key');
+        }
+      }
+      for (final key in ['pixel_format', 'alpha']) {
         expect(record[key], old[key], reason: '$stateId retained $key');
       }
       // Original artifacts stay attached to the original source and manifests.
       // Changed candidates bind their own compiled bytes to their own source.
       if (record.containsKey('compiled_shader_sha256')) {
-        final oldSource =
-            retained!['provenance']['source_bindings'][module.shaderAsset];
-        final source =
-            (provenance['source_bindings'] as Map)[module.shaderAsset];
         if (source == oldSource) {
           expect(
               record['compiled_shader_sha256'], old['compiled_shader_sha256']);

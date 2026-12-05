@@ -721,6 +721,12 @@ const mandelboxFramingPaths = [
 // Only Mandelbox default zoom and X/Y rotation; no named presets.
 const _mandelboxFramingDeltaHash =
     'e5fd0f3e3a828bd895ee7f95fd2d35473049d55f7e47da13bc7ad32d759548c2';
+const sierpinskiTriangleFramingTask = 'SIERPINSKI-TRIANGLE-FRAMING-337';
+const _sierpinskiTriangleShader =
+    'shaders/ifs_and_geometric/sierpinski_triangle_gpu.frag';
+// Like #232, only this module's default pan and zoom fields may change.
+const _sierpinskiTriangleFramingDeltaHash =
+    '37c44480fbfd2cda30fc9ab44faf9808588eed035eb2ed355e33d9725abfd9af';
 const catalogStartHereTask = 'CATALOG-START-HERE-203';
 const _catalogStartHerePaths = [
   'lib/features/catalog/data/catalog_repository.dart',
@@ -1161,6 +1167,11 @@ void validateVisualStage(Map stage,
         focalZoomClampTask => focalZoomClampPaths,
         catalogDefaultFramingTask => catalogDefaultFramingPaths,
         mandelboxFramingTask => mandelboxFramingPaths,
+        sierpinskiTriangleFramingTask => const [
+            ...catalogDefaultFramingPaths,
+            _sierpinskiTriangleShader,
+            'test/migration/support/reference_capture.dart',
+          ],
         catalogStartHereTask => _catalogStartHerePaths,
         escapeTimeUniformDefaultsTask => const [
             'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1232,6 +1243,8 @@ void validateVisualStage(Map stage,
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
   final mandelboxFraming = stage['task'] == mandelboxFramingTask;
+  final sierpinskiTriangleFraming =
+      stage['task'] == sierpinskiTriangleFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -1313,6 +1326,7 @@ void validateVisualStage(Map stage,
         offsetDefaultViews ||
         catalogDefaultFraming ||
         mandelboxFraming ||
+        sierpinskiTriangleFraming ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -1380,6 +1394,9 @@ void validateVisualStage(Map stage,
   } else if (mandelboxFraming) {
     visualRequire(visualHash(deltas) == _mandelboxFramingDeltaHash,
         'unapproved Mandelbox framing semantic deltas');
+  } else if (sierpinskiTriangleFraming) {
+    visualRequire(visualHash(deltas) == _sierpinskiTriangleFramingDeltaHash,
+        'unapproved Sierpinski Triangle default framing semantic deltas');
   } else if (catalogVisibility) {
     final changes = deltas['modules'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
@@ -1419,17 +1436,24 @@ void validateVisualStage(Map stage,
     visualRequire((stage['compiled_artifacts'] as List).isEmpty,
         'maintenance cannot change compiled artifacts');
   }
-  for (final artifact in (stage['compiled_artifacts'] as List).cast<Map>()) {
+  final artifacts = (stage['compiled_artifacts'] as List).cast<Map>();
+  if (sierpinskiTriangleFraming) {
+    visualRequire(artifacts.length == 1, 'Sierpinski Triangle compiled shader');
+  }
+  for (final artifact in artifacts) {
+    final asset = artifact['asset'];
     visualRequire(
-        stage['task'] == visualSurfaceTask &&
+        ((stage['task'] == visualSurfaceTask &&
+                    _surfacePaths.contains(asset) &&
+                    (asset as String).endsWith('.frag')) ||
+                (sierpinskiTriangleFraming &&
+                    asset == _sierpinskiTriangleShader)) &&
             _equal.equals(artifact.keys.toSet(), {
               'asset',
               'source_sha256',
               'compiled_sha256',
               'backend_sha256',
-            }) &&
-            _surfacePaths.contains(artifact['asset']) &&
-            (artifact['asset'] as String).endsWith('.frag'),
+            }),
         'compiled artifact keys');
     visualRequire(
         maps['reference']['after'][artifact['asset']] ==
@@ -2193,6 +2217,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == offsetDefaultViewsTask ||
               stage['task'] == focalZoomClampTask ||
               stage['task'] == catalogDefaultFramingTask ||
+              stage['task'] == sierpinskiTriangleFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),

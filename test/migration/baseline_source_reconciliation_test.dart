@@ -225,6 +225,7 @@ void main() {
       artGalleryBatch5Task,
       catalogDefaultFramingTask,
       mandelboxFramingTask,
+      sierpinskiTriangleFramingTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

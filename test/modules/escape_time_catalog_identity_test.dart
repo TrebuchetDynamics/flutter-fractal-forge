@@ -66,6 +66,22 @@ void main() {
           ..['zoom'] = 0.55
           ..['rotX'] = 0.3
           ..['rotY'] = -0.4;
+      } else if (module.id == 'sierpinski_triangle') {
+        // #337 changes only the default view, not Classic or catalog identity.
+        final view = defaultPreset['view'] as Map<String, Object?>;
+        expect((
+          view['panX'],
+          view['panY'],
+          view['zoom']
+        ), (
+          0.0,
+          0.7216878364870323,
+          0.9
+        ), reason: 'Sierpinski Triangle default framing');
+        view
+          ..['panX'] = -0.7941176470588236
+          ..['panY'] = 0.08078431372549018
+          ..['zoom'] = 0.7947058823529412;
       }
       return jsonEncode({
         'id': module.id,
