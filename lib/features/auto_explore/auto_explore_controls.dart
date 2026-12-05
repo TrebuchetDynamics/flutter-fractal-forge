@@ -197,6 +197,28 @@ class AutoExploreSettingsSheet extends StatelessWidget {
             value: settings.autoExploreContinueToNext,
             onChanged: settings.setAutoExploreContinueToNext,
           ),
+          if (settings.autoExploreContinueToNext)
+            DropdownButtonFormField<int>(
+              decoration: InputDecoration(
+                labelText: l10n?.autoExploreTourLength ?? 'Tour length',
+              ),
+              initialValue: settings.autoExploreTourLength,
+              isExpanded: true,
+              items: [
+                for (final length
+                    in RendererSettingsService.autoExploreTourLengths)
+                  DropdownMenuItem(
+                    value: length,
+                    child: Text(
+                        length == RendererSettingsService.endlessAutoExploreTour
+                            ? l10n?.autoExploreEndlessTour ?? 'Endless'
+                            : '$length'),
+                  ),
+              ],
+              onChanged: (length) {
+                if (length != null) settings.setAutoExploreTourLength(length);
+              },
+            ),
           const SizedBox(height: AppSpacing.md),
           LayoutBuilder(
             builder: (context, constraints) {

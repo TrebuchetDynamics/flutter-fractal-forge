@@ -45,10 +45,21 @@ void main() {
       expect(find.text('Explore a random fractal after each dive.'),
           findsOneWidget);
       expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(find.text('Tour length'), findsNothing);
       await tester.ensureVisible(toggle);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(find.text('Tour length'), findsOneWidget);
+      expect(find.text('10'), findsOneWidget);
+      await tester.ensureVisible(find.text('10'));
+      await tester.tap(find.text('10'));
+      await tester.pumpAndSettle();
+      expect(find.text('20'), findsOneWidget);
+      expect(find.text('Endless'), findsOneWidget);
+      await tester.tap(find.text('5'));
+      await tester.pumpAndSettle();
+      expect(find.text('5'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await (await SharedPreferences.getInstance()).reload();
@@ -58,6 +69,16 @@ void main() {
           find.text('Explora un fractal aleatorio después de cada inmersión.'),
           findsOneWidget);
       expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(find.text('Duración del recorrido'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('Duración del recorrido'), findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('5'), findsOneWidget);
     });
 
     testWidgets('shows resume affordance while auto-explore is yielded',

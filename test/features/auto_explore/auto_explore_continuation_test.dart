@@ -130,6 +130,8 @@ void main() {
           case 'stop':
             service.stop();
           case 'gesture':
+            await tester.tapAt(const Offset(400, 300)); // Reveal only.
+            await tester.pump();
             final gesture = await tester.startGesture(const Offset(400, 300));
             await gesture.moveBy(const Offset(40, 0));
             expect(service.pausedByUserCorrection, isTrue);
@@ -180,7 +182,10 @@ void main() {
 
         // Special modules still need an accessible resume affordance when a
         // continuous run lands on them and the user pauses.
-        await tester.tap(find.byKey(const Key('viewerAutoExploreStopButton')));
+        final stop = find.byKey(const Key('viewerAutoExploreStopButton'));
+        await tester.tapAt(tester.getCenter(stop)); // Reveal only.
+        await tester.pumpAndSettle();
+        await tester.tap(stop);
         await tester.pumpAndSettle();
         expect(service.isPaused, isTrue);
         await tester.tap(find.byKey(const Key('viewerToolsButton')));
