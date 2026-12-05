@@ -123,7 +123,7 @@ class _ViewerToolSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final label = switch (tool) {
-      ViewerTool.previous => l10n.viewerBackCompact,
+      ViewerTool.previous => l10n.viewerUndo,
       ViewerTool.play => l10n.viewerPlayCompact,
       ViewerTool.controls => l10n.viewerEditCompact,
       ViewerTool.palette => l10n.viewerColorCompact,

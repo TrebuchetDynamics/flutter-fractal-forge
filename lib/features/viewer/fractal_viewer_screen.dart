@@ -20,6 +20,7 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
@@ -170,9 +171,13 @@ class FractalViewerScreen extends StatefulWidget {
   /// Worker seam used by lifecycle tests; production uses one isolate backend.
   final FourierAnalysisBackendFactory fourierBackendFactory;
 
+  /// A loop to install once when the viewer first opens from a link.
+  final DeepLinkLoop? initialLoop;
+
   const FractalViewerScreen({
     Key? key,
     this.captureMode = false,
+    this.initialLoop,
     this.catalogFamily = CatalogFamily.core,
     this.exportService,
     this.wallpaperService,
@@ -187,6 +192,9 @@ class FractalViewerScreen extends StatefulWidget {
 /// Narrow handle for the route owner; viewer implementation stays private.
 abstract class FractalViewerRouteState extends State<FractalViewerScreen> {
   bool get isNavigationBlocked;
+
+  /// Installs the linked loop after committing state into this viewer.
+  void loadLinkedLoop(DeepLinkLoop loop);
 
   /// Number of GPU health-probe schedule requests, including ones that widget
   /// tests skip because they render a placeholder surface.
@@ -420,11 +428,26 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         controller: controller,
         exportIsBusy: () => _exporting || _exportService.coordinator.isBusy,
         onWillPlay: () => _autoExploreService?.pause(),
-      )..addListener(_onLooperChanged);
+      );
+      if (widget.initialLoop case final loop?) loadLinkedLoop(loop);
+      _looperController!.addListener(_onLooperChanged);
       if (!_viewerSessionRestorePending) {
         _flushViewerSession();
       }
     }
+  }
+
+  @override
+  void loadLinkedLoop(DeepLinkLoop loop) {
+    final looper = _looperController;
+    if (looper == null || looper.controller.module.hidesEffectControls) return;
+    looper.loadPlan(
+      [
+        for (final point in loop.points)
+          LooperPoint(view: point.view, params: point.params)
+      ],
+      loop.duration,
+    );
   }
 
   // The running indicator and the chrome need to lay out together.
@@ -1242,7 +1265,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       params: controller.params,
       view: controller.view,
       controller: controller,
-    );
+    ).uri;
   }
 
   void _openShareLink(BuildContext context) {
@@ -1536,6 +1559,20 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _autoExploreService?.stop();
     final controller = _activeController(context);
     history.replayBack(controller,
+        shouldCommit: () =>
+            mounted &&
+            (ModalRoute.of(this.context)?.isCurrent ?? true) &&
+            identical(_activeController(this.context), controller));
+    HapticService.light();
+  }
+
+  void _goToNextFractal(BuildContext context) {
+    final history = context.read<HistoryProvider?>();
+    if (history == null || !history.canGoForward) return;
+    _looperController?.stop();
+    _autoExploreService?.stop();
+    final controller = _activeController(context);
+    history.replayForward(controller,
         shouldCommit: () =>
             mounted &&
             (ModalRoute.of(this.context)?.isCurrent ?? true) &&
@@ -2132,6 +2169,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         canGoPreviousFractal:
                             context.watch<HistoryProvider?>()?.canGoBack ??
                                 false,
+                        canGoNextFractal:
+                            context.watch<HistoryProvider?>()?.canGoForward ??
+                                false,
                         fourierEnabled: _fourierEnabled,
                         textOverlayEnabled: _textOverlay.enabled,
                         showFractalReport: !kIsWeb &&
@@ -2190,6 +2230,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             randomizePalette: () => _randomizePalette(context),
                             previousFractal: () =>
                                 _goToPreviousFractal(context),
+                            nextFractal: () => _goToNextFractal(context),
                             openRandomCategories: () =>
                                 _openRandomCategories(context),
                           ),

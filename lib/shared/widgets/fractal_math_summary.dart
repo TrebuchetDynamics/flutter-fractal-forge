@@ -196,7 +196,6 @@ class FractalMathSummary extends StatelessWidget {
     final sourceFormula = math.formula(params ?? module.defaultPreset.params);
     final formula = mathematicalLabel(context, sourceFormula);
     final qualification = mathematicalLabel(context, math.qualification);
-    final spanish = Localizations.localeOf(context).languageCode == 'es';
     final style = AppTypography.labelSmall.copyWith(
       color: AppColors.textSecondary,
       fontSize: compact ? 11 : 12,
@@ -226,7 +225,7 @@ class FractalMathSummary extends StatelessWidget {
         abbreviateFormula: !sourceFormula.startsWith('Unverified'),
         details: [
           Text(
-            '${spanish ? 'Configuración inicial' : 'Starting configuration'}: ${module.displayName(l10n)}',
+            '${l10n.mathStartingConfiguration}: ${module.displayName(l10n)}',
             style: readableStyle,
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -249,12 +248,12 @@ class FractalMathSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${spanish ? 'Configuración inicial' : 'Starting configuration'}: ${module.displayName(l10n)}',
+            '${l10n.mathStartingConfiguration}: ${module.displayName(l10n)}',
             style: style,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            spanish ? 'Regla / fórmula actual' : 'Current rule / formula',
+            l10n.mathCurrentRule,
             style:
                 AppTypography.labelSmall.copyWith(color: AppColors.textPrimary),
           ),
@@ -320,9 +319,6 @@ class _MathDisclosureState extends State<_MathDisclosure> {
                 overflow: abbreviate ? TextOverflow.ellipsis : null,
                 style: style),
             const SizedBox(height: AppSpacing.xs),
-            Text(widget.qualification,
-                key: const Key('currentMathematicalQualification'),
-                style: style.copyWith(color: colors.onSurfaceVariant)),
             ExpansionTile(
               title: Text(AppLocalizations.of(context)!.viewerFormulaDetails,
                   style: style),
@@ -335,7 +331,12 @@ class _MathDisclosureState extends State<_MathDisclosure> {
               collapsedIconColor: colors.onSurface,
               tilePadding: EdgeInsets.zero,
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              children: widget.details,
+              children: [
+                Text(widget.qualification,
+                    key: const Key('currentMathematicalQualification'),
+                    style: style.copyWith(color: colors.onSurfaceVariant)),
+                ...widget.details,
+              ],
             ),
           ],
         ),

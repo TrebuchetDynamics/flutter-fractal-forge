@@ -17,6 +17,16 @@ const List<String> kFeaturedLaunchSetModuleIds = [
   'lorenz_2d',
 ];
 
+/// Showcase order on unfiltered Explore, independent of the visual-audit set.
+const List<String> kCatalogStartHereIds = [
+  'core.mandelbrot',
+  'core.julia',
+  'core.burning_ship',
+  'core.mandelbulb',
+  'core.mandelbox',
+  'core.sierpinski_triangle',
+];
+
 /// Catalog IDs corresponding to [kFeaturedLaunchSetModuleIds].
 final List<String> kFeaturedLaunchSetCatalogIds =
     kFeaturedLaunchSetModuleIds.map((id) => 'core.$id').toList(growable: false);

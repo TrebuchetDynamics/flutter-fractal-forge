@@ -15,6 +15,7 @@ enum RendererBackendMode { auto, cpuOnly, gpuOnly }
 /// Stable identities for viewer commands, including the configurable rail.
 enum ViewerTool {
   previous,
+  redo,
   play,
   controls,
   palette,

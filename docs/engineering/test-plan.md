@@ -610,6 +610,21 @@ Consumers append a separate schema-1 stage under `migration/oracles/visual-prese
 - `compiled_artifacts` entries contain `asset`, `source_sha256`, `compiled_sha256`, `backend_sha256`; source must match the candidate reference map and the actual current compiled artifact is checked during readback on that backend. No entries are preapproved by the proof stage.
 - `candidate_identity` is the SHA-256 of canonical JSON of `{binding_maps, semantic_deltas, compiled_artifacts}` (sorted object keys, preserved list order, trailing newline). Empty source-change approvals fail. Run **both** original and candidate checks after appending; never edit an original oracle/clock sidecar to fix a rejection.
 
+### Check and append a source-only maintenance stage
+
+From the repository root, use the Python 3 [provenance stage tool](../../tool/provenance_stage.py):
+
+```sh
+python3 tool/provenance_stage.py check
+python3 tool/provenance_stage.py add TASK --base REVISION
+```
+
+`check` prints one uncovered path per line for changed or missing bound repository files and exits 1. A clean check prints nothing and exits 0. SDK bindings are copied, not checked as repository paths. For a changed Dart file, `check` warns on stderr if its import lines differ from `git show <base>:<path>` (using the terminal stage's `base_revision`) or cannot be compared.
+
+For `add`, replace `TASK` with a unique task name and `REVISION` with the full 40-digit hexadecimal SHA of the actual base commit. The command refuses a duplicate task or a clean binding set. It appends one `MaintenanceStage` record to the [`maintenanceStages` table](../../test/migration/support/visual_presentation_evolution.dart) before hashing that bound file, then writes `<task in lower case>.json` in the [visual presentation oracle directory](../../migration/oracles/visual-presentation/). The stage starts from the terminal active candidate's `after` maps, never from an archived record. For intended binding removals, pass `--drop PATH [PATH ...]`; restore missing files that should still be bound. Run `check` again to verify the working tree is covered.
+
+The tool only writes source-only stages: `semantic_deltas` stays `{}` and `compiled_artifacts` stays `[]`. It cannot determine whether your change needs semantic deltas or compiled artifact evidence. It also does not recompute the Dart import closures: when an import is added or removed, a binding may need to be added or removed. Resolve any resulting closure or semantic differences explicitly instead of relying on a clean `check`. **`flutter test test/migration` remains the gate.**
+
 Failures begin `Visual presentation:` and distinguish undeclared semantics/paths, stale bindings and broken adjacency. Repair by correcting the bounded change and appending its exact final-source stage, not by blessing altered history. The host count regression also requires the concrete incomplete-capture error and repair instruction; a missing plugin or skipped shader cannot become a green run.
 
 ### Five-ID production-path capture and timing entry point

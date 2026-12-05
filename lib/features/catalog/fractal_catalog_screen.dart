@@ -23,6 +23,7 @@ import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.d
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_render_gate.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_telemetry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_plan.dart';
+import 'package:flutter_fractals/features/catalog/data/featured_launch_set.dart';
 import 'package:flutter_fractals/core/widgets/animated_widgets.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
@@ -453,9 +454,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       case CatalogViewMode.grid:
         return l10n.catalogSwitchToList;
       case CatalogViewMode.list:
-        return Localizations.localeOf(context).languageCode == 'es'
-            ? 'Cambiar a miniaturas'
-            : 'Switch to miniatures';
+        return l10n.catalogSwitchToMiniatures;
       case CatalogViewMode.miniatures:
         return l10n.catalogSwitchToGrid;
     }
@@ -669,10 +668,24 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ],
             }
           : _groupAndSort(entries, l10n, query: query);
+      var startHere = const <CatalogEntry>[];
+      if (_selectedCollection == null &&
+          query.isEmpty &&
+          criteria.selectedCategory == null &&
+          criteria.dimensionFilter == CatalogDimensionFilter.all) {
+        final byId = {for (final entry in entries) entry.catalogId: entry};
+        startHere = [
+          for (final id in kCatalogStartHereIds)
+            if (byId[id] case final entry?) entry,
+        ];
+      }
       _filteredCatalog = filteredCatalog = (
         key: filterKey,
         result: result,
-        groups: groups,
+        groups: {
+          if (startHere.isNotEmpty) l10n.catalogStartHere: startHere,
+          ...groups,
+        },
       );
     }
     final filterResult = filteredCatalog.result;
@@ -696,7 +709,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               delegate: _FilterHeaderDelegate(
                 vsync: floating ? this : null,
                 height: _pinnedFilterBarHeight(context),
-                child: _buildPinnedTopBar(context, l10n, filterResult),
+                child: _buildPinnedTopBar(l10n, filterResult),
               ),
             ),
             if (filterResult.filteredEntries.isEmpty)
@@ -745,12 +758,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   String _categoryDisplayLabel(String? category) {
-    if (category == null) return _allCategoriesLabel(context);
-    final isSpanish = Localizations.localeOf(context).languageCode == 'es';
-    if (category == _favoritesCategory) {
-      return isSpanish ? 'Favoritos' : 'Favorites';
-    }
-    if (category == _recentCategory) return isSpanish ? 'Recientes' : 'Recent';
+    final l10n = AppLocalizations.of(context)!;
+    if (category == null) return l10n.randomCategoriesAll;
+    if (category == _favoritesCategory) return l10n.tabFavorites;
+    if (category == _recentCategory) return l10n.catalogRecent;
     return mathematicalLabel(context, category);
   }
 
@@ -785,7 +796,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   Widget _buildPinnedTopBar(
-    BuildContext context,
     AppLocalizations l10n,
     CatalogFilterResult filterResult,
   ) {
@@ -799,19 +809,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildSearchAndCollections(context, l10n, filterResult),
-          _buildFilterAndSortBar(context, l10n, filterResult),
+          _buildSearchAndCollections(l10n, filterResult),
+          _buildFilterAndSortBar(l10n, filterResult),
         ],
       ),
     );
   }
 
   Widget _buildSearchAndCollections(
-    BuildContext context,
     AppLocalizations l10n,
     CatalogFilterResult result,
   ) {
-    final isSpanish = Localizations.localeOf(context).languageCode == 'es';
     return LayoutBuilder(builder: (context, constraints) {
       final compactDimension = constraints.maxWidth < 340;
       return Padding(
@@ -820,7 +828,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildCompactSearchField(context, l10n),
+            _buildCompactSearchField(l10n),
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
@@ -832,7 +840,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                       children: [
                         _DimChip(
                           chipKey: const Key('catalogCollectionChip_explore'),
-                          label: isSpanish ? 'Explorar' : 'Explore',
+                          label: l10n.tabExplore,
                           count: _catalog!.exploreEntries.length,
                           selected: _selectedCollection == null,
                           onTap: () => _setSelectedCollection(null),
@@ -859,7 +867,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _buildDimensionMenu(context, l10n, result,
+                _buildDimensionMenu(l10n, result,
                     compact: compactDimension),
               ],
             ),
@@ -870,16 +878,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   Widget _buildDimensionMenu(
-      BuildContext context, AppLocalizations l10n, CatalogFilterResult result,
+      AppLocalizations l10n, CatalogFilterResult result,
       {required bool compact}) {
     // At phone widths the text menu crowds the three collection tabs. Keep the
     // same menu and tooltip, but present it as a single 48-pixel icon there.
     final compactMenu = compact;
-    final allLabel = Localizations.localeOf(context).languageCode == 'es'
-        ? 'Todas las dimensiones'
-        : 'All dimensions';
     String label(CatalogDimensionFilter filter) => switch (filter) {
-          CatalogDimensionFilter.all => allLabel,
+          CatalogDimensionFilter.all => l10n.catalogAllDimensions,
           CatalogDimensionFilter.twoD => l10n.dimension2d,
           CatalogDimensionFilter.threeD => l10n.dimension3d,
           // A persisted compatibility value is readable, never a new choice.
@@ -955,7 +960,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   Widget _buildFilterAndSortBar(
-    BuildContext context,
     AppLocalizations l10n,
     CatalogFilterResult filterResult,
   ) {
@@ -965,7 +969,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     );
     final categoryCounts = filterResult.categoryCounts;
     final totalCategoryCount = filterResult.categoryBaseEntries.length;
-    final allCategoriesLabel = _allCategoriesLabel(context);
     final showLocalActions = widget.toolbarController == null;
 
     return Padding(
@@ -977,7 +980,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         children: [
           Expanded(
             child: _CategoryFilterRail(
-              allCategoriesLabel: allCategoriesLabel,
+              allCategoriesLabel: l10n.randomCategoriesAll,
               totalCategoryCount: totalCategoryCount,
               categories: categories,
               categoryCounts: categoryCounts,
@@ -1009,14 +1012,9 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     );
   }
 
-  Widget _buildCompactSearchField(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
+  Widget _buildCompactSearchField(AppLocalizations l10n) {
     return Semantics(
-      label: Localizations.localeOf(context).languageCode == 'es'
-          ? 'Buscar por nombre, fórmula o familia'
-          : 'Search by name, formula or family',
+      label: l10n.catalogSearchByNameFormulaOrFamily,
       textField: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
@@ -1034,9 +1032,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               isDense: true,
               filled: true,
               fillColor: AppColors.surfaceVariant,
-              hintText: Localizations.localeOf(context).languageCode == 'es'
-                  ? 'Nombre, fórmula o familia'
-                  : 'Name, formula or family',
+              hintText: l10n.catalogNameFormulaOrFamily,
               hintStyle:
                   AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
               prefixIcon: Icon(
@@ -1084,12 +1080,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     );
   }
 
-  String _allCategoriesLabel(BuildContext context) {
-    return Localizations.localeOf(context).languageCode == 'es'
-        ? 'Todas las categorías'
-        : 'All categories';
-  }
-
   Widget _buildListContentSliver(
     Map<String, List<CatalogEntry>> groupedEntries,
     AppLocalizations l10n,
@@ -1102,7 +1092,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       flatItems.add(_ListItem.header(section.key, section.value.length));
       if (!collapsed) {
         for (final entry in section.value) {
-          flatItems.add(_ListItem.card(entry));
+          flatItems.add(_ListItem.card(
+            entry,
+            startHere: section.key == l10n.catalogStartHere,
+          ));
         }
       }
       flatItems.add(_ListItem.spacing());
@@ -1137,6 +1130,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               child: RepaintBoundary(
                 child: _ModuleCard(
                   entry: entry,
+                  startHere: item.startHere,
                   isFavorite: _favoriteCatalogIds.contains(entry.catalogId),
                   onFavoriteToggle: () => _toggleFavorite(entry.catalogId),
                   onTap: () => _openViewer(
@@ -1189,9 +1183,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       var sectionIndex = 0;
 
       for (final section in groupedEntries.entries) {
-        final sectionSlug = slugify(section.key);
-        final sectionKey = '${sectionSlug}_$sectionIndex';
-        sectionIndex += 1;
+        final startHere = section.key == l10n.catalogStartHere;
+        final sectionKey = startHere
+            ? 'start_here'
+            : '${slugify(section.key)}_${sectionIndex++}';
         children.add(
           SliverToBoxAdapter(
             child: Padding(
@@ -1228,6 +1223,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   return RepaintBoundary(
                     child: _ModuleGridTile(
                       entry: entry,
+                      startHere: startHere,
                       l10n: l10n,
                       isFavorite: _favoriteCatalogIds.contains(entry.catalogId),
                       onFavoriteToggle: () => _toggleFavorite(entry.catalogId),
@@ -1358,14 +1354,21 @@ class _ListItem {
   final CatalogEntry? entry;
   final String? title;
   final int? count;
+  final bool startHere;
 
-  const _ListItem._({required this.type, this.entry, this.title, this.count});
+  const _ListItem._({
+    required this.type,
+    this.entry,
+    this.title,
+    this.count,
+    this.startHere = false,
+  });
 
   factory _ListItem.header(String title, int count) =>
       _ListItem._(type: _ListItemType.header, title: title, count: count);
 
-  factory _ListItem.card(CatalogEntry entry) =>
-      _ListItem._(type: _ListItemType.card, entry: entry);
+  factory _ListItem.card(CatalogEntry entry, {required bool startHere}) =>
+      _ListItem._(type: _ListItemType.card, entry: entry, startHere: startHere);
 
   factory _ListItem.spacing() => _ListItem._(type: _ListItemType.spacing);
 

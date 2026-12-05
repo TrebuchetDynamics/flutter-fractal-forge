@@ -68,8 +68,14 @@
   "viewerAddedToFavorites": "Añadido a favoritos",
   "viewerRemovedFromFavorites": "Quitado de favoritos",
   "catalogFavoriteSaveFailed": "No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.",
+  "catalogStartHere": "Empieza aquí",
+  "catalogRecent": "Recientes",
+  "catalogAllDimensions": "Todas las dimensiones",
+  "catalogSearchByNameFormulaOrFamily": "Buscar por nombre, fórmula o familia",
+  "catalogNameFormulaOrFamily": "Nombre, fórmula o familia",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
+  "catalogApproximatePreview": "Vista previa aproximada; calidad reducida",
   "catalogMathDetails": "Fórmula y límites",
   "actionClearSearch": "Borrar búsqueda",
   "catalogClearFilters": "Limpiar todo",
@@ -741,6 +747,7 @@
   "looperPreview": "Previsualizar",
   "looperStop": "Detener",
   "looperExportGif": "Exportar GIF",
+  "looperShareLoopTooLarge": "El bucle era demasiado grande para el enlace.",
   "looperExportSuccess": "GIF en bucle exportado",
   "looperExportFailed": "Error al exportar el GIF en bucle: {error}",
   "@looperExportFailed": {
@@ -894,7 +901,6 @@
   "kaleidoscopeMirrorWedgesDescription": "Refleja cada sector para lograr una simetría radial más nítida.",
 
   "hudPalette": "Paleta",
-  "hudPreviousFractal": "Fractal anterior",
   "hudKaleidoscope": "Kaleidoscopio",
   "hudRotation": "Rotación",
   "hudResetViewLabel": "Restablecer vista",
@@ -1043,7 +1049,8 @@
   "recursiveSineSphereRaySteps": "Límite de pasos del rayo",
   "recursiveSineSphereAnimate": "Animar fase",
   "viewerFormulaDetails": "Detalles de la fórmula",
-  "viewerBackCompact": "Atrás",
+  "viewerUndo": "Deshacer",
+  "viewerRedo": "Rehacer",
   "viewerPlayCompact": "Bucle",
   "viewerEditCompact": "Editar",
   "viewerColorCompact": "Color",
@@ -1087,6 +1094,7 @@
   "paletteHueMagenta": "Magenta",
   "paletteHuePink": "Rosa",
   "palettePreviewUnavailable": "Vista previa de paleta no disponible",
+  "mathStartingConfiguration": "Configuración inicial",
   "mathCurrentRule": "Regla / fórmula actual",
   "mathFibonacciStatus": "Sección inicial 2D de C², no invariante. Oscuro: sin escape en N, no demuestra acotación. Las comparaciones flotantes no son pruebas."
 }

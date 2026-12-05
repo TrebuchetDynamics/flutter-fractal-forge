@@ -236,11 +236,31 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.';
 
   @override
+  String get catalogStartHere => 'Empieza aquí';
+
+  @override
+  String get catalogRecent => 'Recientes';
+
+  @override
+  String get catalogAllDimensions => 'Todas las dimensiones';
+
+  @override
+  String get catalogSearchByNameFormulaOrFamily =>
+      'Buscar por nombre, fórmula o familia';
+
+  @override
+  String get catalogNameFormulaOrFamily => 'Nombre, fórmula o familia';
+
+  @override
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
   String get catalogSearchEmpty =>
       'No hay fractales que coincidan con tu búsqueda.';
+
+  @override
+  String get catalogApproximatePreview =>
+      'Vista previa aproximada; calidad reducida';
 
   @override
   String get catalogMathDetails => 'Fórmula y límites';
@@ -1902,6 +1922,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get looperExportGif => 'Exportar GIF';
 
   @override
+  String get looperShareLoopTooLarge =>
+      'El bucle era demasiado grande para el enlace.';
+
+  @override
   String get looperExportSuccess => 'GIF en bucle exportado';
 
   @override
@@ -2232,9 +2256,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hudPalette => 'Paleta';
-
-  @override
-  String get hudPreviousFractal => 'Fractal anterior';
 
   @override
   String get hudKaleidoscope => 'Kaleidoscopio';
@@ -2638,7 +2659,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerFormulaDetails => 'Detalles de la fórmula';
 
   @override
-  String get viewerBackCompact => 'Atrás';
+  String get viewerUndo => 'Deshacer';
+
+  @override
+  String get viewerRedo => 'Rehacer';
 
   @override
   String get viewerPlayCompact => 'Bucle';
@@ -2770,6 +2794,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get palettePreviewUnavailable =>
       'Vista previa de paleta no disponible';
+
+  @override
+  String get mathStartingConfiguration => 'Configuración inicial';
 
   @override
   String get mathCurrentRule => 'Regla / fórmula actual';

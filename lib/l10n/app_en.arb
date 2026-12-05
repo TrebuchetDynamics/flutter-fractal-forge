@@ -75,8 +75,14 @@
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
   "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
+  "catalogStartHere": "Start here",
+  "catalogRecent": "Recent",
+  "catalogAllDimensions": "All dimensions",
+  "catalogSearchByNameFormulaOrFamily": "Search by name, formula or family",
+  "catalogNameFormulaOrFamily": "Name, formula or family",
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
+  "catalogApproximatePreview": "Approximate preview; reduced quality",
   "catalogMathDetails": "Formula and limits",
   "actionClearSearch": "Clear search",
   "catalogClearFilters": "Clear all",
@@ -777,6 +783,7 @@
   "looperPreview": "Preview",
   "looperStop": "Stop",
   "looperExportGif": "Export GIF",
+  "looperShareLoopTooLarge": "The loop was too large for the link.",
   "looperExportSuccess": "Looper GIF exported",
   "looperExportFailed": "Looper GIF export failed: {error}",
   "@looperExportFailed": {
@@ -930,7 +937,6 @@
   "kaleidoscopeMirrorWedgesDescription": "Reflect each wedge for sharper radial symmetry.",
 
   "hudPalette": "Palette",
-  "hudPreviousFractal": "Previous fractal",
   "hudKaleidoscope": "Kaleidoscope",
   "hudRotation": "Rotation",
   "hudResetViewLabel": "Reset view",
@@ -1090,7 +1096,8 @@
   "recursiveSineSphereRaySteps": "Ray step budget",
   "recursiveSineSphereAnimate": "Animate phase",
   "viewerFormulaDetails": "Formula details",
-  "viewerBackCompact": "Back",
+  "viewerUndo": "Undo",
+  "viewerRedo": "Redo",
   "viewerPlayCompact": "Play",
   "viewerEditCompact": "Edit",
   "viewerColorCompact": "Color",
@@ -1134,6 +1141,7 @@
   "paletteHueMagenta": "Magenta",
   "paletteHuePink": "Pink",
   "palettePreviewUnavailable": "Palette preview unavailable",
+  "mathStartingConfiguration": "Starting configuration",
   "mathCurrentRule": "Current rule / formula",
   "mathFibonacciStatus": "2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs."
 }
