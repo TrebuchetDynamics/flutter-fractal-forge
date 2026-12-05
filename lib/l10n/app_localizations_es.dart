@@ -340,6 +340,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actionClose => 'Cerrar';
 
   @override
+  String get actionDismiss => 'Descartar';
+
+  @override
   String get actionCancel => 'Cancelar';
 
   @override
@@ -2334,6 +2337,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Mostrar el botón para reportar fractales en el visor';
+
+  @override
+  String get settingsExplorationReminder =>
+      'Recordatorio de tiempo de exploración';
+
+  @override
+  String get settingsExplorationReminderInterval =>
+      'Intervalo del recordatorio';
+
+  @override
+  String settingsExplorationReminderMinutes(int minutes) {
+    return '$minutes minutos';
+  }
+
+  @override
+  String viewerExplorationReminder(int minutes) {
+    return 'Llevas $minutes minutos explorando.';
+  }
 
   @override
   String get settingsAbout => 'Acerca de';
