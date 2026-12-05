@@ -667,6 +667,9 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('MIGRATION-TEST-PERFORMANCE-359', [
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
@@ -1029,7 +1032,26 @@ void visualRequire(bool condition, String message) {
 }
 
 Map _copy(Map value) => jsonDecode(jsonEncode(value)) as Map;
-List<Map> readVisualStages() {
+
+List<Map>? _diskStages;
+List<Map>? _orderedDiskStages;
+final _validatedDiskStages = Expando<bool>();
+
+/// Load the checkout's evidence once per isolate as a deeply read-only snapshot.
+/// Tamper cases should copy the stage they intend to change.
+List<Map> readVisualStages() => _diskStages ??= _readVisualStages();
+
+Map _readVisualStage(File file) {
+  final stage = jsonDecode(file.readAsStringSync(), reviver: (_, value) {
+    if (value is Map) return Map.unmodifiable(value);
+    if (value is List) return List.unmodifiable(value);
+    return value;
+  }) as Map;
+  _validatedDiskStages[stage] = false;
+  return stage;
+}
+
+List<Map> _readVisualStages() {
   final directory = Directory(visualStageRoot);
   final archive = Directory('$visualStageRoot/archived-candidates');
   final archived = validateVisualArchive({
@@ -1040,9 +1062,7 @@ List<Map> readVisualStages() {
   });
   final files = directory.listSync().whereType<File>().toList()
     ..sort((a, b) => a.path.compareTo(b.path));
-  final stages = [
-    for (final file in files) jsonDecode(file.readAsStringSync()) as Map
-  ];
+  final stages = List<Map>.unmodifiable(files.map(_readVisualStage));
   visualRequire(!stages.any((s) => s['task'] == syntheticCatalogAdditionTask),
       'synthetic catalog addition cannot be loaded from disk');
   final historical = orderedVisualStages([
@@ -1079,6 +1099,11 @@ Map validateVisualArchive(Map<String, List<int>> entries) {
 /// Complete maps are evidence, not a wildcard for future paths or hashes.
 void validateVisualStage(Map stage,
     {List<MaintenanceStage> policies = maintenanceStages}) {
+  // A caller-supplied stage or policy can change after a successful check.
+  final diskStage = identical(policies, maintenanceStages)
+      ? _validatedDiskStages[stage]
+      : null;
+  if (diskStage == true) return;
   final maintenancePolicy =
       policies.where((policy) => policy.task == stage['task']).firstOrNull;
   final catalogPolicy = _catalogAdditionPolicies[stage['task']];
@@ -1399,6 +1424,7 @@ void validateVisualStage(Map stage,
               for (final key in _catalogStageKeys) key: stage[key],
           }),
       'candidate identity');
+  if (diskStage == false) _validatedDiskStages[stage] = true;
 }
 
 String _inventoryRecordKey(String name) => switch (name) {
@@ -1473,44 +1499,83 @@ void validateVisualFixtureRegistration(String before, String after) {
   visualRequire(_equal.equals(old, next), 'unlisted pubspec change');
 }
 
+// Used only after validation: every binding is a path -> SHA-256 string.
+// The hash indexes bundles; collisions still compare every map and binding.
+class _BindingBundle {
+  _BindingBundle(Map stage, String edge)
+      : _maps = {
+          for (final entry in (stage['binding_maps'] as Map).entries)
+            entry.key: entry.value[edge] as Map,
+        };
+
+  final Map<Object?, Map> _maps;
+
+  @override
+  late final int hashCode = Object.hashAllUnordered(_maps.entries.map((map) =>
+      Object.hash(
+          map.key,
+          Object.hashAllUnordered(map.value.entries
+              .map((binding) => Object.hash(binding.key, binding.value))))));
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! _BindingBundle || _maps.length != other._maps.length) {
+      return false;
+    }
+    for (final entry in _maps.entries) {
+      final bindings = other._maps[entry.key];
+      if (bindings == null || bindings.length != entry.value.length) {
+        return false;
+      }
+      for (final binding in entry.value.entries) {
+        if (bindings[binding.key] != binding.value) return false;
+      }
+    }
+    return true;
+  }
+}
+
 /// Order complete bundles, not individual maps (which may be identities).
 /// Semantics must follow the very same uniquely adjacent source chain.
 List<Map> orderedVisualStages(List<Map> stages,
     {List<MaintenanceStage> policies = maintenanceStages}) {
   if (stages.isEmpty) return [];
-  final pending = [...stages];
-  visualRequire(pending.map((s) => s['task']).toSet().length == pending.length,
+  final diskOrder = identical(policies, maintenanceStages) &&
+      (identical(stages, _diskStages) || identical(stages, _orderedDiskStages));
+  if (diskOrder && _orderedDiskStages != null) return _orderedDiskStages!;
+  visualRequire(stages.map((s) => s['task']).toSet().length == stages.length,
       'duplicate candidate task');
-  for (final stage in pending) {
+  for (final stage in stages) {
     validateVisualStage(stage, policies: policies);
   }
-  Map bundle(Map stage, String edge) => {
-        for (final name in (stage['binding_maps'] as Map).keys)
-          name: stage['binding_maps'][name][edge],
-      };
-  final roots = pending
-      .where((stage) => !pending.any((other) =>
-          _equal.equals(bundle(other, 'after'), bundle(stage, 'before'))))
-      .toList();
-  visualRequire(roots.length == 1, 'broken/ambiguous candidate bundle root');
-  var cursor = bundle(roots.single, 'before');
-  final seen = [cursor];
-  final ordered = <Map>[];
-  while (pending.isNotEmpty) {
-    final adjacent = pending
-        .where((s) => _equal.equals(bundle(s, 'before'), cursor))
-        .toList();
-    visualRequire(
-        adjacent.length == 1, 'broken/ambiguous candidate bundle adjacency');
-    final stage = adjacent.single;
-    cursor = bundle(stage, 'after');
-    visualRequire(!seen.any((s) => _equal.equals(s, cursor)),
-        'cyclic candidate bundle adjacency');
-    seen.add(cursor);
-    ordered.add(stage);
-    pending.remove(stage);
+  final outgoing = <_BindingBundle, List<(Map, _BindingBundle)>>{};
+  final ends = <_BindingBundle>{};
+  for (final stage in stages) {
+    final before = _BindingBundle(stage, 'before');
+    final after = _BindingBundle(stage, 'after');
+    (outgoing[before] ??= []).add((stage, after));
+    ends.add(after);
   }
-  return ordered;
+  final roots =
+      outgoing.keys.where((before) => !ends.contains(before)).toList();
+  visualRequire(roots.length == 1 && outgoing[roots.single]!.length == 1,
+      'broken/ambiguous candidate bundle root');
+  var cursor = roots.single;
+  final seen = {cursor};
+  final ordered = <Map>[];
+  while (ordered.length < stages.length) {
+    final adjacent = outgoing.remove(cursor);
+    visualRequire(adjacent != null && adjacent.length == 1,
+        'broken/ambiguous candidate bundle adjacency');
+    final (stage, after) = adjacent!.single;
+    visualRequire(seen.add(after), 'cyclic candidate bundle adjacency');
+    cursor = after;
+    ordered.add(stage);
+  }
+  return diskOrder
+      ? _orderedDiskStages = List<Map>.unmodifiable(ordered)
+      : ordered;
 }
 
 /// Historical stages have already validated their own immutable policy.
@@ -2081,7 +2146,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
                     stage['binding_maps'][name]['after']['pubspec.yaml'],
             'only named fixture addition with source/pubspec binding');
         // Collector order is lexical by asset, not appended source order.
-        records.add(delta['after']);
+        records.add(_copy(delta['after'] as Map));
         records.sort(
             (a, b) => (a['asset'] as String).compareTo(b['asset'] as String));
         continue;
@@ -2102,15 +2167,20 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               !_equal.equals(delta['before'], delta['after']),
           'stale/no-op semantic delta');
       final parent = _at(document, path.take(path.length - 1).toList());
+      // Later deltas may edit inside a replacement; never install stage-owned
+      // collections in the evolved document.
+      final after = delta['after'];
+      final replacement =
+          after is Map || after is List ? jsonDecode(jsonEncode(after)) : after;
       if (parent is List) {
         final index = int.parse(path.last);
         if (stage['task'] == langtonAntTask && name == 'shader-contracts') {
           parent.removeAt(index); // Verified retired shader record above.
         } else {
-          parent[index] = delta['after'];
+          parent[index] = replacement;
         }
       } else {
-        (parent as Map)[path.last] = delta['after'];
+        (parent as Map)[path.last] = replacement;
       }
     }
   }
