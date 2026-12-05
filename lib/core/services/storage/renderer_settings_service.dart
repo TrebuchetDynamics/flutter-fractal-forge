@@ -49,6 +49,14 @@ class RendererSettingsService extends ChangeNotifier {
   static const _keyDoubleTapZoom = 'double_tap_zoom_enabled';
   static const _keyViewerToolOrder = 'viewer_tool_order';
   static const _keyAutoExploreContinue = 'auto_explore_continue_to_next';
+  static const _keyAutoExploreTourLength = 'auto_explore_tour_length';
+
+  /// The choice for continuous exploration without a tour stop.
+  static const endlessAutoExploreTour = 0;
+
+  /// Available lengths for continuous auto-explore, in fractals.
+  static const autoExploreTourLengths = [5, 10, 20, endlessAutoExploreTour];
+
   static const _keyHiddenViewerTools = 'viewer_hidden_tools';
 
   static const defaultDragSensitivity = 1.0;
@@ -72,6 +80,7 @@ class RendererSettingsService extends ChangeNotifier {
   double _dragSensitivity;
   bool _doubleTapZoomEnabled;
   bool _autoExploreContinueToNext;
+  int _autoExploreTourLength;
   List<ViewerTool> _viewerToolOrder;
   Set<ViewerTool> _hiddenViewerTools;
   bool _disposed = false;
@@ -93,6 +102,8 @@ class RendererSettingsService extends ChangeNotifier {
         _doubleTapZoomEnabled = _prefs.get(_keyDoubleTapZoom) != false,
         _autoExploreContinueToNext =
             _prefs.get(_keyAutoExploreContinue) == true,
+        _autoExploreTourLength =
+            _decodeAutoExploreTourLength(_prefs.get(_keyAutoExploreTourLength)),
         _viewerToolOrder = _decodeOrder(_prefs.get(_keyViewerToolOrder)),
         _hiddenViewerTools = Set.unmodifiable(
             _decodeRailTools(_prefs.get(_keyHiddenViewerTools)) ?? const []);
@@ -177,6 +188,21 @@ class RendererSettingsService extends ChangeNotifier {
     await _prefs.setBool(_keyAutoExploreContinue, enabled);
     _notifyIfAlive();
   }
+
+  /// The saved tour length, even when continuous auto-explore is off.
+  int get autoExploreTourLength => _autoExploreTourLength;
+
+  /// Saves a length from [autoExploreTourLengths].
+  Future<void> setAutoExploreTourLength(int length) async {
+    if (!autoExploreTourLengths.contains(length) ||
+        _autoExploreTourLength == length) return;
+    _autoExploreTourLength = length;
+    await _prefs.setInt(_keyAutoExploreTourLength, length);
+    _notifyIfAlive();
+  }
+
+  static int _decodeAutoExploreTourLength(Object? raw) =>
+      raw is int && autoExploreTourLengths.contains(raw) ? raw : 10;
 
   Future<void> setViewerToolOrder(List<ViewerTool> order) async {
     if (!_validOrder(order) || listEquals(_viewerToolOrder, order)) return;

@@ -1600,6 +1600,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Explore a random fractal after each dive.';
 
   @override
+  String get autoExploreTourLength => 'Tour length';
+
+  @override
+  String get autoExploreEndlessTour => 'Endless';
+
+  @override
+  String get autoExploreTourFinished => 'Tour finished';
+
+  @override
+  String get autoExploreContinueTour => 'Continue';
+
+  @override
   String get actionResume => 'Resume';
 
   @override

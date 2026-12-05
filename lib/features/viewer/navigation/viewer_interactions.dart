@@ -281,10 +281,12 @@ Future<void>? _viewerJumpToRandomFractal(
         view: pick.defaultPreset.view,
         transparentBackground: controller.transparentBackground,
         shouldCommit: canContinue,
+        onCommitted: () => state._tourFractalsVisited++,
       );
     } else {
       controller.selectModule(pick,
           animate: false, resetView: true, initialParams: initialParams);
+      state._tourFractalsVisited++;
     }
   }
 

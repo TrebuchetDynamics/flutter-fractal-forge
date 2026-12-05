@@ -16,9 +16,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install the pinned Flutter SDK
+        shell: bash
+        run: |
+          version="$(cat fdroid/flutter.version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
+      - name: Resolve dependencies from the lockfile
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        run: flutter analyze
+
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      # Report every failing shard, not only the first.
+      fail-fast: false
+      matrix:
+        # tool/ci_test_shard.py splits by whole file (some files share state
+        # between their test cases) and balances the long migration files.
+        shard: [0, 1, 2, 3]
+    name: test (shard ${{ matrix.shard }} of 4)
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -35,8 +63,6 @@ jobs:
           "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
       - name: Resolve dependencies from the lockfile
         run: flutter pub get --enforce-lockfile
-      - name: Analyze
-        run: flutter analyze
       - name: Test
         shell: bash
         # The physical events oracle test refuses a shared TMPDIR: it wants
@@ -47,4 +73,25 @@ jobs:
           export TMPDIR="$RUNNER_TEMP/private-tmp"
           mkdir -m 700 -p "$TMPDIR"
           nproc
-          flutter test --no-pub --concurrency=4
+          mapfile -t files < <(python3 tool/ci_test_shard.py 4 ${{ matrix.shard }})
+          echo "${#files[@]} test files in this shard"
+          # An empty list would make flutter test run every file.
+          (( ${#files[@]} > 0 ))
+          flutter test --no-pub --concurrency=4 "${files[@]}"
+
+  # One stable check name for the whole run: it passes only when the
+  # analyzer and every test shard passed.
+  check:
+    if: always()
+    needs: [analyze, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the analyzer and all test shards
+        shell: bash
+        env:
+          ANALYZE: ${{ needs.analyze.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "analyze: $ANALYZE, test: $TEST"
+          [[ "$ANALYZE" == success && "$TEST" == success ]]

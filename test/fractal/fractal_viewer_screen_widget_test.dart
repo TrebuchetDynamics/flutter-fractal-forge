@@ -1935,6 +1935,7 @@ void main() {
         tester.binding
             .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         final save = action == 'save';
+        await rendererSettings.setAutoExploreContinueToNext(save);
         final accessibility = await AccessibilityService.create();
         addTearDown(accessibility.dispose);
         await accessibility.setReducedMotion(save);
@@ -1952,12 +1953,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(chip, findsNothing);
         if (save) {
-          // The base's fullscreen mode hides the toolbar, independently of
-          // the discovery layer. Issue #348's idle hide is not in this base.
-          await tester
-              .tap(await revealMoreAction(tester, 'viewerFullscreenButton'));
-          await tester.pumpAndSettle();
-          expect(find.byKey(const Key('viewerFabColumn')), findsNothing);
+          // Let continuous playback hide the chrome before the read returns.
+          await tester.pump(const Duration(seconds: 4));
+          final tools = find.byKey(const Key('viewerToolsButton'));
+          final ambient = find.ancestor(
+            of: tools,
+            matching: find.byKey(const Key('viewerAmbientChrome')),
+          );
+          expect(tester.widget<Opacity>(ambient).opacity, 0);
+          expect(tools.hitTestable(), findsNothing);
+          expect(find.byKey(exploreStop).hitTestable(), findsNothing);
+          expect(chip, findsNothing);
         }
         sample.complete(AutoExploreFrameSample(
           width: 2,
@@ -1965,15 +1971,18 @@ void main() {
           brightness: const [0, 1, 1, 0],
         ));
         await tester.pump(); // Deliver the pending sample and schedule a frame.
-        await tester.pump(); // Paint at the same fake time, with no entrance fade.
+        await tester
+            .pump(); // Paint at the same fake time, with no entrance fade.
         expect(chip.hitTestable(), findsOneWidget);
         final button = tester.getSemantics(chip).getSemanticsData();
         expect(button.label, label);
         expect(button.hasAction(SemanticsAction.tap), isTrue);
-        final style = tester.widget<FilledButton>(find.ancestor(
-          of: chip,
-          matching: find.byType(FilledButton),
-        )).style!;
+        final style = tester
+            .widget<FilledButton>(find.ancestor(
+              of: chip,
+              matching: find.byType(FilledButton),
+            ))
+            .style!;
         expect(style.enableFeedback, isFalse);
         expect(style.animationDuration, Duration.zero);
         expect(historyProvider.favorites, isEmpty);
@@ -1982,7 +1991,10 @@ void main() {
           // The continuously changing view is newer than the history cursor.
           controller.updateZoom(2);
           expect(historyProvider.currentEntry?.view.zoom, isNot(2));
-          await tester.tap(chip);
+          final touch = await tester.startGesture(tester.getCenter(chip));
+          // Let the chrome rebuild on pointer-down before completing the tap.
+          await tester.pump();
+          await touch.up();
           await tester.pumpAndSettle();
           final favorite = historyStore.loadFavorites().single;
           expect(favorite.name, 'Mandelbrot');

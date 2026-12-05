@@ -1624,6 +1624,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Explora un fractal aleatorio después de cada inmersión.';
 
   @override
+  String get autoExploreTourLength => 'Duración del recorrido';
+
+  @override
+  String get autoExploreEndlessTour => 'Sin fin';
+
+  @override
+  String get autoExploreTourFinished => 'Recorrido terminado';
+
+  @override
+  String get autoExploreContinueTour => 'Continuar';
+
+  @override
   String get actionResume => 'Reanudar';
 
   @override
