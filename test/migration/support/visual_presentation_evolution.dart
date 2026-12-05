@@ -633,6 +633,14 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/modules/builders/escape_time_catalog/research_batches/mandlebrot_sfml_batch_2.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('EXPLORATION-TIME-REMINDER-349', [
+    'lib/core/services/storage/renderer_settings_service.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

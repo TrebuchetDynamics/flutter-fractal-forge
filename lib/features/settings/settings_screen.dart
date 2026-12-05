@@ -113,6 +113,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onChanged: settings.setDebugModeEnabled,
                       ),
                     ),
+                    Consumer<RendererSettingsService>(
+                      builder: (context, settings, _) => Column(
+                        children: [
+                          SwitchListTile(
+                            secondary: const Icon(Icons.timer_outlined),
+                            title: Text(l10n.settingsExplorationReminder),
+                            value: settings.explorationReminderEnabled,
+                            onChanged: settings.setExplorationReminderEnabled,
+                          ),
+                          MergeSemantics(
+                            child: ListTile(
+                              title: Text(
+                                  l10n.settingsExplorationReminderInterval),
+                              subtitle: DropdownButton<int>(
+                                isExpanded: true,
+                                value: settings.explorationReminderMinutes,
+                                items: [
+                                  for (final minutes in RendererSettingsService
+                                      .explorationReminderIntervals)
+                                    DropdownMenuItem(
+                                      value: minutes,
+                                      child: Text(l10n
+                                          .settingsExplorationReminderMinutes(
+                                              minutes)),
+                                    ),
+                                ],
+                                onChanged: (minutes) {
+                                  if (minutes != null) {
+                                    settings
+                                        .setExplorationReminderMinutes(minutes);
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     _SettingsTile(
                       icon: Icons.info_outline_rounded,

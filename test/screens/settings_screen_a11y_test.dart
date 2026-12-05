@@ -65,6 +65,11 @@ Future<void> _openControls(WidgetTester tester, String title) async {
   expect(find.widgetWithText(AppBar, title), findsOneWidget);
 }
 
+Future<void> _revealAbout(WidgetTester tester, {String label = 'About'}) async {
+  await tester.scrollUntilVisible(find.text(label), 150);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('Controls settings', () {
     for (final scale in const [1.0, 1.3, 2.0, 3.0]) {
@@ -256,6 +261,7 @@ void main() {
       testWidgets('modal dismiss responds at every input edge (about=$about)',
           (tester) async {
         await _pumpScreen(tester);
+        if (about) await _revealAbout(tester);
         for (var edge = 0; edge < 4; edge++) {
           await tester.tap(
               find.text(about ? 'About' : 'Color Scheme').hitTestable().first);
@@ -283,6 +289,7 @@ void main() {
     testWidgets('the about dialog is readable', (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpScreen(tester);
+      await _revealAbout(tester);
       await tester.tap(find.text('About').hitTestable().first);
       await tester.pumpAndSettle();
       // The blurb explicitly overrode to textMuted at 3.70:1, which the
@@ -294,6 +301,7 @@ void main() {
     testWidgets('opens the Flutter licence page from About after a retry',
         (tester) async {
       await _pumpScreen(tester);
+      await _revealAbout(tester);
       await tester.tap(find.text('About').hitTestable().first);
       await tester.pumpAndSettle();
 
@@ -331,6 +339,9 @@ void main() {
         findsOneWidget,
       );
 
+      // The feedback can cover the About tile at the bottom of Settings.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('About').hitTestable().first);
       await tester.pumpAndSettle();
       await tester.ensureVisible(button);
@@ -355,6 +366,7 @@ void main() {
         (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpScreen(tester, locale: const Locale('es'));
+      await _revealAbout(tester, label: 'Acerca de');
       await tester.tap(find.text('Acerca de').hitTestable().first);
       await tester.pumpAndSettle();
 
@@ -457,6 +469,7 @@ void main() {
     testWidgets('shows the real app version, not a stale literal',
         (tester) async {
       await _pumpScreen(tester);
+      await _revealAbout(tester);
       // Both the tile subtitle and the dialog carried their own copy; the tile
       // was 14 builds behind pubspec.
       expect(find.text('Version $kAppVersion'), findsOneWidget);
@@ -502,6 +515,7 @@ void main() {
       );
 
       await _pumpScreen(tester);
+      await _revealAbout(tester);
       await tester.tap(find.text('About').hitTestable().first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Source code'));
@@ -527,6 +541,7 @@ void main() {
       );
 
       await _pumpScreen(tester);
+      await _revealAbout(tester);
       await tester.tap(find.text('About').hitTestable().first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Source code'));
@@ -543,11 +558,9 @@ void main() {
         'Alto contraste, movimiento reducido, objetivos grandes',
         'Personaliza las paletas de color',
         'Laboratorio de fórmulas',
-        'Acerca de',
       ]) {
         expect(find.text(label), findsWidgets, reason: label);
       }
-      expect(find.text('Versión $kAppVersion'), findsOneWidget);
 
       // The English source strings must be gone, not merely accompanied.
       for (final label in const [
@@ -576,6 +589,9 @@ void main() {
       await tester.tap(find.byTooltip('Cerrar'));
       await tester.pumpAndSettle();
 
+      await _revealAbout(tester, label: 'Acerca de');
+      expect(find.text('Acerca de'), findsWidgets);
+      expect(find.text('Versión $kAppVersion'), findsOneWidget);
       await tester.tap(find.text('Acerca de').hitTestable().first);
       await tester.pumpAndSettle();
       expect(find.text('Código fuente'), findsOneWidget);
