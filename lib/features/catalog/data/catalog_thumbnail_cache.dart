@@ -140,6 +140,13 @@ class CatalogThumbnailCache {
     CatalogThumbnailLayout layout = CatalogThumbnailLayout.square,
   }) {
     final paletteIndex = paletteIndexForModule(module);
+    // The Fern keeps its thumbnail override. Use its original view (retained
+    // by Classic) for the recipe so its unchanged thumbnails stay cached.
+    final view = module.id == 'barnsley_fern'
+        ? module.builtInPresets
+            .firstWhere((preset) => preset.id == 'barnsley_fern-classic')
+            .view
+        : module.defaultPreset.view;
     return renderSignature(
       catalogId: catalogId,
       maxIterations: maxIterationsFor(catalogId),
@@ -153,12 +160,12 @@ class CatalogThumbnailCache {
         ...(module.defaultPreset.params.keys.toList()..sort()).map(
           (key) => '$key=${module.defaultPreset.params[key]}',
         ),
-        module.defaultPreset.view.pan.x,
-        module.defaultPreset.view.pan.y,
-        module.defaultPreset.view.zoom,
-        module.defaultPreset.view.rotation.x,
-        module.defaultPreset.view.rotation.y,
-        module.defaultPreset.view.rotation.z,
+        view.pan.x,
+        view.pan.y,
+        view.zoom,
+        view.rotation.x,
+        view.rotation.y,
+        view.rotation.z,
       ].join('|'),
     );
   }

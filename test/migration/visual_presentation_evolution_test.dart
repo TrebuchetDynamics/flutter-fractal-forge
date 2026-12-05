@@ -355,9 +355,9 @@ void main() {
       'Art gallery batch 5 is the catalog-addition chain end after the chaos games',
       () {
     final stages = orderedVisualStages(readVisualStages());
-    final stage = stages.last;
+    final stage = stages.lastWhere((s) => isCatalogAdditionTask(s['task']));
     expect(stage['task'], artGalleryBatch5Task);
-    expect(stages[stages.length - 2]['task'], curvedChaosGamesTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], curvedChaosGamesTask);
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], artGalleryBatch5ModuleIds);
     expect(stage['added_paths'], isEmpty);
@@ -418,6 +418,30 @@ void main() {
     final tampered = copy(stage);
     (tampered['binding_maps']['reference']['after'] as Map)
         .remove('lib/features/renderer/cpu/cpu_fractal_renderer.dart');
+    seal(tampered);
+    expect(() => validateVisualStage(tampered), throwsStateError);
+  });
+
+  test('catalog framing binds only its sources and exact default views', () {
+    final stages = _orderedVisualStages;
+    final stage =
+        stages.singleWhere((s) => s['task'] == catalogDefaultFramingTask);
+    expect(stages[stages.indexOf(stage) - 1]['task'], artGalleryBatch5Task);
+    expect(stage['compiled_artifacts'], isEmpty);
+    final changed = <String>{};
+    for (final record in (stage['binding_maps'] as Map).values) {
+      final before = record['before'] as Map;
+      final after = record['after'] as Map;
+      expect(after.keys.toSet(), before.keys.toSet());
+      changed.addAll(
+          before.keys.cast<String>().where((p) => before[p] != after[p]));
+    }
+    expect(changed, catalogDefaultFramingPaths.toSet());
+
+    final tampered = copy(stage);
+    final delta = (tampered['semantic_deltas']['presets'] as List).first;
+    delta['path'] =
+        (delta['path'] as String).replaceFirst('/default/', '/built_in/0/');
     seal(tampered);
     expect(() => validateVisualStage(tampered), throwsStateError);
   });
