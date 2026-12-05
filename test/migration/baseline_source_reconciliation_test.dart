@@ -281,8 +281,8 @@ void main() {
   });
 
   test('licences stage rejects a resealed pubspec with a second asset', () {
-    final stage = readVisualStages()
-        .singleWhere((s) => s['task'] == licencesAndCreditsTask);
+    final stage = _copy(readVisualStages()
+        .singleWhere((s) => s['task'] == licencesAndCreditsTask));
     final maps = stage['binding_maps'] as Map;
     final record = maps['shader-contracts'] as Map;
     final manifest = File('pubspec.yaml').readAsStringSync().replaceFirst(
