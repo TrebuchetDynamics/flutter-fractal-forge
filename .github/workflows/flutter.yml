@@ -43,8 +43,8 @@ jobs:
       # Report every failing shard, not only the first.
       fail-fast: false
       matrix:
-        # flutter test shards by test case, not by file, so the long
-        # test/migration files are split across all shards.
+        # tool/ci_test_shard.py splits by whole file (some files share state
+        # between their test cases) and balances the long migration files.
         shard: [0, 1, 2, 3]
     name: test (shard ${{ matrix.shard }} of 4)
     steps:
@@ -73,8 +73,11 @@ jobs:
           export TMPDIR="$RUNNER_TEMP/private-tmp"
           mkdir -m 700 -p "$TMPDIR"
           nproc
-          flutter test --no-pub --concurrency=4 \
-            --total-shards=4 --shard-index=${{ matrix.shard }}
+          mapfile -t files < <(python3 tool/ci_test_shard.py 4 ${{ matrix.shard }})
+          echo "${#files[@]} test files in this shard"
+          # An empty list would make flutter test run every file.
+          (( ${#files[@]} > 0 ))
+          flutter test --no-pub --concurrency=4 "${files[@]}"
 
   # One stable check name for the whole run: it passes only when the
   # analyzer and every test shard passed.
