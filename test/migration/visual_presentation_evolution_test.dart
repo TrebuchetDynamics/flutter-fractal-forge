@@ -422,29 +422,37 @@ void main() {
     expect(() => validateVisualStage(tampered), throwsStateError);
   });
 
-  test('catalog framing binds only its sources and exact default views', () {
-    final stages = _orderedVisualStages;
-    final stage =
-        stages.singleWhere((s) => s['task'] == catalogDefaultFramingTask);
-    expect(stages[stages.indexOf(stage) - 1]['task'], artGalleryBatch5Task);
-    expect(stage['compiled_artifacts'], isEmpty);
-    final changed = <String>{};
-    for (final record in (stage['binding_maps'] as Map).values) {
-      final before = record['before'] as Map;
-      final after = record['after'] as Map;
-      expect(after.keys.toSet(), before.keys.toSet());
-      changed.addAll(
-          before.keys.cast<String>().where((p) => before[p] != after[p]));
-    }
-    expect(changed, catalogDefaultFramingPaths.toSet());
+  for (final (task, prior, paths) in [
+    (
+      catalogDefaultFramingTask,
+      artGalleryBatch5Task,
+      catalogDefaultFramingPaths
+    ),
+    (mandelboxFramingTask, catalogDefaultFramingTask, mandelboxFramingPaths),
+  ]) {
+    test('$task binds only its sources and exact default view', () {
+      final stages = _orderedVisualStages;
+      final stage = stages.singleWhere((s) => s['task'] == task);
+      expect(stages[stages.indexOf(stage) - 1]['task'], prior);
+      expect(stage['compiled_artifacts'], isEmpty);
+      final changed = <String>{};
+      for (final record in (stage['binding_maps'] as Map).values) {
+        final before = record['before'] as Map;
+        final after = record['after'] as Map;
+        expect(after.keys.toSet(), before.keys.toSet());
+        changed.addAll(
+            before.keys.cast<String>().where((p) => before[p] != after[p]));
+      }
+      expect(changed, paths.toSet());
 
-    final tampered = copy(stage);
-    final delta = (tampered['semantic_deltas']['presets'] as List).first;
-    delta['path'] =
-        (delta['path'] as String).replaceFirst('/default/', '/built_in/0/');
-    seal(tampered);
-    expect(() => validateVisualStage(tampered), throwsStateError);
-  });
+      final tampered = copy(stage);
+      final delta = (tampered['semantic_deltas']['presets'] as List).first;
+      delta['path'] =
+          (delta['path'] as String).replaceFirst('/default/', '/built_in/0/');
+      seal(tampered);
+      expect(() => validateVisualStage(tampered), throwsStateError);
+    });
+  }
 
   test('offset views bind only their sources and exact preset deltas', () {
     final stages = _orderedVisualStages;

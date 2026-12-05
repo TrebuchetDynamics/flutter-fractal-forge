@@ -402,9 +402,13 @@ void main() {
           if (mask != null) expect(alpha, orderedEquals(mask));
           mask = alpha;
           if (scheme < max) {
-            // Same-backend retained static decoded output, recorded before treatment.
-            expect(sha256.convert(frame).toString(),
-                legacyHashes['${module.id}/$type/$scheme']);
+            // Mandelbox geometry changed; keep a separate readback receipt
+            // at the same retained view. The historical hashes stay frozen.
+            expect(
+                sha256.convert(frame).toString(),
+                module.id == 'mandelbox'
+                    ? mandelboxFramingHashes[scheme]
+                    : legacyHashes['${module.id}/$type/$scheme']);
           }
         }
       }
@@ -464,3 +468,15 @@ const legacyHashes = <String, String>{
   'mandelbox/0/7':
       'e9b41436ee8cd66f04db8a076f7b732cd78b46b9557f30e1c1fe3211e8e1ae47',
 };
+
+// Same inputs and Skia RGBA8 readback as legacyHashes, with the #346 shader.
+const mandelboxFramingHashes = <String>[
+  '043728be922973cbd878601f65988b27d964c9770673c629b3adaf6cfff566ef',
+  'd71cda4eb917c7292da34cbe13699e250aaa60d186fefb26c3fd814daefc5173',
+  'e34e7bd1dd54ec1c9cd7096771af9a0ce9102da1164cdd8bcaa4dfbf38037882',
+  '26ea31feafa92501120935bf6599c84da758050da173133d75dcaf4996979295',
+  '57c6c24819d1e47562549d520b1fc8e10422603fb58db0111dba9029ff90563e',
+  'ba85aaed220a7949984b78cdbd5de2adf013a582bf3240a995950ae7c821723d',
+  'c60d853706ff00930e80769dd3151f4c2bde1d6811387cb494c04f197373d305',
+  '637c70a722c5884e608205af706e265aa56483c29e3593667fa1454178461f20',
+];

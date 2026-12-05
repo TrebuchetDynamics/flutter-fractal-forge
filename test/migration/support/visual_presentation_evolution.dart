@@ -664,6 +664,16 @@ const catalogDefaultFramingPaths = [
 // Only Barnsley Fern default view fields; no named presets.
 const _catalogDefaultFramingDeltaHash =
     'd81106d4c07e023572be93a5e34586edd47ce7e88cc7ee371821b7e8a0dd5961';
+const mandelboxFramingTask = 'MANDELBOX-FRAMING-346';
+const mandelboxFramingPaths = [
+  'lib/core/modules/fractals/mandelbox_module.dart',
+  'shaders/3d_and_hypercomplex/raymarched_volumes/mandelbox_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only Mandelbox default zoom and X/Y rotation; no named presets.
+const _mandelboxFramingDeltaHash =
+    'e5fd0f3e3a828bd895ee7f95fd2d35473049d55f7e47da13bc7ad32d759548c2';
 const catalogStartHereTask = 'CATALOG-START-HERE-203';
 const _catalogStartHerePaths = [
   'lib/features/catalog/data/catalog_repository.dart',
@@ -1081,6 +1091,7 @@ void validateVisualStage(Map stage,
         offsetDefaultViewsTask => offsetDefaultViewsPaths,
         focalZoomClampTask => focalZoomClampPaths,
         catalogDefaultFramingTask => catalogDefaultFramingPaths,
+        mandelboxFramingTask => mandelboxFramingPaths,
         catalogStartHereTask => _catalogStartHerePaths,
         escapeTimeUniformDefaultsTask => const [
             'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1295,6 +1306,9 @@ void validateVisualStage(Map stage,
   } else if (catalogDefaultFraming) {
     visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
         'unapproved catalog default framing semantic deltas');
+  } else if (stage['task'] == mandelboxFramingTask) {
+    visualRequire(visualHash(deltas) == _mandelboxFramingDeltaHash,
+        'unapproved Mandelbox framing semantic deltas');
   } else if (catalogVisibility) {
     final changes = deltas['modules'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
@@ -2059,6 +2073,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == offsetDefaultViewsTask ||
               stage['task'] == focalZoomClampTask ||
               stage['task'] == catalogDefaultFramingTask ||
+              stage['task'] == mandelboxFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),
