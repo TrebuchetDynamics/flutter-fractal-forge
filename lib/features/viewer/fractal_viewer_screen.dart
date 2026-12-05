@@ -242,6 +242,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   bool _fullscreenUnobtrusive = false;
   bool _showControlsHud = false;
   bool _showLooperEditor = false;
+  static const _chromeIdleDelay = Duration(seconds: 4);
+  // Non-null while auto-hide is armed, even after the timer fires.
+  Timer? _chromeIdleTimer;
+  bool _chromeHidden = false;
   bool _gaussianWalk = false;
   final TextOverlayController _textOverlay = TextOverlayController();
   bool _fourierEnabled = false;
@@ -340,6 +344,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _appVisible = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addEarlyKeyEventHandler(_onChromeKeyEvent);
     if (widget.captureMode) {
       // Open chrome-free: hide chips/banners/FAB column for clean stills.
       _fullscreenUnobtrusive = true;
@@ -531,6 +536,50 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   // The running indicator and the chrome need to lay out together.
   void _onAutoExploreChanged() => setState(() {});
+
+  void _syncChromeIdle() {
+    final explore = _autoExploreService;
+    final continuous =
+        context.watch<RendererSettingsService?>()?.autoExploreContinueToNext ??
+            false;
+    final canAutoHide = continuous &&
+        explore != null &&
+        explore.isExploring &&
+        !explore.isPaused &&
+        !explore.pausedByUserCorrection &&
+        _appVisible &&
+        !widget.captureMode &&
+        !_showControlsHud &&
+        !_showLooperEditor &&
+        !isNavigationBlocked &&
+        !MediaQuery.accessibleNavigationOf(context) &&
+        ModalRoute.isCurrentOf(context) != false;
+    if (canAutoHide) {
+      _chromeIdleTimer ??= Timer(_chromeIdleDelay, _hideChrome);
+    } else {
+      _chromeIdleTimer?.cancel();
+      _chromeIdleTimer = null;
+      _chromeHidden = false;
+    }
+  }
+
+  void _hideChrome() => setState(() => _chromeHidden = true);
+
+  void _onChromeInput(PointerEvent _) => _revealChrome();
+
+  void _revealChrome() {
+    final timer = _chromeIdleTimer;
+    if (timer == null) return;
+    timer.cancel();
+    _chromeIdleTimer = Timer(_chromeIdleDelay, _hideChrome);
+    if (_chromeHidden) setState(() => _chromeHidden = false);
+  }
+
+  KeyEventResult _onChromeKeyEvent(KeyEvent event) {
+    // Observe even keys consumed by a focused toolbar button or shortcut.
+    if (_keyboardFocusNode.hasFocus) _revealChrome();
+    return KeyEventResult.ignored;
+  }
 
   Future<void>? _onAutoExploreDiveComplete(bool Function() isCurrent) {
     final categories = _randomCategoryFilter;
@@ -824,6 +873,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_onChromeKeyEvent);
+    _chromeIdleTimer?.cancel();
+    _chromeIdleTimer = null;
     _reminderTimer?.cancel();
     _renderConfirmTimer?.cancel();
     _renderConfirmGeneration++;
@@ -2044,7 +2096,24 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _showLooperEditor ||
         _showControlsHud ||
         (_fullscreenUnobtrusive && !widget.captureMode);
-    return PopScope(
+    _syncChromeIdle();
+    final chromeOpacity = _chromeHidden ? 0.0 : 1.0;
+    final reducedMotion =
+        context.watch<AccessibilityService?>()?.reducedMotionEnabled == true ||
+            MediaQuery.disableAnimationsOf(context);
+    Widget chrome(Widget child) {
+      const key = Key('viewerAmbientChrome');
+      return reducedMotion
+          ? Opacity(key: key, opacity: chromeOpacity, child: child)
+          : AnimatedOpacity(
+              key: key,
+              opacity: chromeOpacity,
+              duration: const Duration(milliseconds: 150),
+              child: child,
+            );
+    }
+
+    final viewer = PopScope(
       canPop: !handlesBack,
       onPopInvokedWithResult: (didPop, result) => _handleViewerBack(didPop),
       child: Focus(
@@ -2267,7 +2336,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 onBack: _exporting ? null : () => Navigator.of(context).pop(),
                 favoriteCatalogId: widget.captureMode
                     ? null
-                    : widget.catalogFamily.catalogIdFor(activeController.module),
+                    : widget.catalogFamily
+                        .catalogIdFor(activeController.module),
                 canFavorite: !_exporting,
                 extra: controller.module.id == 'gaussian_prime_lattice'
                     ? FilledButton(
@@ -2602,14 +2672,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     ),
 
                   if (_fullscreenUnobtrusive && !widget.captureMode)
-                    overlaySlots.bottomTrailing(_buildTopFab(
+                    overlaySlots.bottomTrailing(chrome(_buildTopFab(
                       icon: Icons.fullscreen_exit_rounded,
                       tooltip: l10n.tooltipExitFullscreen,
                       onPressed: _toggleFullscreenUnobtrusive,
-                    )),
+                    ))),
 
                   if (viewerChrome.header == ViewerChromeSlot.fixed)
-                    overlaySlots.topFullWidth(chromeHeader),
+                    overlaySlots.topFullWidth(chrome(chromeHeader)),
 
                   if (_showCoreViewerChrome &&
                       activeController.module.shaderAsset.isNotEmpty &&
@@ -2617,7 +2687,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     overlaySlots.topTrailing(
                       // Reserve the tools region too: a button can be inside
                       // the viewport but covered by the bottom toolbar.
-                      ConstrainedBox(
+                      chrome(ConstrainedBox(
                         constraints: BoxConstraints(
                           maxHeight: math.max(0, bannerBottom - overlayTop),
                         ),
@@ -2639,7 +2709,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             onReport: () => _shareGpuDebugReport(context),
                           ),
                         ),
-                      ),
+                      )),
                       maxWidth: math.min(
                           math.max(
                               0,
@@ -2659,7 +2729,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       maxWidth: null,
                       // A real button: keyboard focus, a 48 px hit area and
                       // the localized caption as its accessible name.
-                      FilledButton.icon(
+                      chrome(FilledButton.icon(
                         key: const ValueKey('viewerDeepZoomCpuButton'),
                         style: FilledButton.styleFrom(
                           backgroundColor:
@@ -2686,7 +2756,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         icon: const Icon(Icons.precision_manufacturing_rounded,
                             size: 16),
                         label: Text(l10n.deepZoomCpuFallback),
-                      ),
+                      )),
                     ),
 
                   Positioned.fill(
@@ -2699,7 +2769,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       !viewerChrome.hudVisible &&
                       !viewerChrome.toolsScrolled)
                     overlaySlots.bottomLeading(
-                      explorePill,
+                      chrome(explorePill),
                       toolsClearance: toolsClearance,
                       trailingButtonWidth:
                           _fullscreenUnobtrusive ? hudMetrics.touchTarget : 0,
@@ -2761,7 +2831,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: safeInsets.bottom,
-                      child: Column(children: [
+                      child: chrome(Column(children: [
                         Expanded(
                           child: SingleChildScrollView(
                             child: Column(children: [
@@ -2788,7 +2858,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         ),
                         if (explorePill != null)
                           overlaySlots.leadingStatus(explorePill),
-                      ]),
+                      ])),
                     ),
                   if (viewerChrome.tools == ViewerChromeSlot.fixed)
                     Positioned(
@@ -2796,7 +2866,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: railStatusClearance,
-                      child: viewerControls!,
+                      child: chrome(viewerControls!),
                     ),
 
                   // Controls HUD overlay (replaces bottom sheet modal)
@@ -2892,6 +2962,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             },
           ),
         ),
+      ),
+    );
+    return Listener(
+      onPointerDown: _onChromeInput,
+      onPointerUp: _onChromeInput,
+      onPointerHover: _onChromeInput,
+      onPointerMove: _onChromeInput,
+      onPointerSignal: _onChromeInput,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          viewer,
+          // Hit testing is fixed on pointer down, so the whole revealing tap
+          // stays off the canvas and buttons, even after the shield is gone.
+          if (_chromeHidden)
+            const Positioned.fill(
+              child: AbsorbPointer(child: SizedBox.expand()),
+            ),
+        ],
       ),
     );
   }
