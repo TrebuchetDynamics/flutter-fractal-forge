@@ -340,6 +340,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actionClose => 'Cerrar';
 
   @override
+  String get actionDismiss => 'Descartar';
+
+  @override
   String get actionCancel => 'Cancelar';
 
   @override
@@ -1611,6 +1614,25 @@ class AppLocalizationsEs extends AppLocalizations {
       'Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.';
 
   @override
+  String get autoExploreContinueTitle => 'Continuar al siguiente fractal';
+
+  @override
+  String get autoExploreContinueSubtitle =>
+      'Explora un fractal aleatorio después de cada inmersión.';
+
+  @override
+  String get autoExploreTourLength => 'Duración del recorrido';
+
+  @override
+  String get autoExploreEndlessTour => 'Sin fin';
+
+  @override
+  String get autoExploreTourFinished => 'Recorrido terminado';
+
+  @override
+  String get autoExploreContinueTour => 'Continuar';
+
+  @override
   String get actionResume => 'Reanudar';
 
   @override
@@ -2334,6 +2356,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Mostrar el botón para reportar fractales en el visor';
+
+  @override
+  String get settingsExplorationReminder =>
+      'Recordatorio de tiempo de exploración';
+
+  @override
+  String get settingsExplorationReminderInterval =>
+      'Intervalo del recordatorio';
+
+  @override
+  String settingsExplorationReminderMinutes(int minutes) {
+    return '$minutes minutos';
+  }
+
+  @override
+  String viewerExplorationReminder(int minutes) {
+    return 'Llevas $minutes minutos explorando.';
+  }
 
   @override
   String get settingsAbout => 'Acerca de';

@@ -2,17 +2,90 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
+import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_controls.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('AutoExploreSettingsSheet', () {
+    testWidgets('defaults off and restores its persisted choice in Spanish',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final controller = FractalController(ModuleRegistry());
+      final service = AutoExploreService(controller: controller);
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+
+      Future<void> openSheet(Locale locale) async {
+        final settings = await RendererSettingsService.create();
+        addTearDown(settings.dispose);
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: settings),
+            ChangeNotifierProvider.value(value: service),
+          ],
+          child: MaterialApp(
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const Scaffold(body: AutoExploreSettingsSheet()),
+          ),
+        ));
+      }
+
+      final toggle = find.byType(SwitchListTile);
+      await openSheet(const Locale('en'));
+      expect(find.text('Continue to next fractal'), findsOneWidget);
+      expect(find.text('Explore a random fractal after each dive.'),
+          findsOneWidget);
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(find.text('Tour length'), findsNothing);
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(find.text('Tour length'), findsOneWidget);
+      expect(find.text('10'), findsOneWidget);
+      await tester.ensureVisible(find.text('10'));
+      await tester.tap(find.text('10'));
+      await tester.pumpAndSettle();
+      expect(find.text('20'), findsOneWidget);
+      expect(find.text('Endless'), findsOneWidget);
+      await tester.tap(find.text('5'));
+      await tester.pumpAndSettle();
+      expect(find.text('5'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await (await SharedPreferences.getInstance()).reload();
+      await openSheet(const Locale('es'));
+      expect(find.text('Continuar al siguiente fractal'), findsOneWidget);
+      expect(
+          find.text('Explora un fractal aleatorio después de cada inmersión.'),
+          findsOneWidget);
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(find.text('Duración del recorrido'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('Duración del recorrido'), findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('5'), findsOneWidget);
+    });
+
     testWidgets('shows resume affordance while auto-explore is yielded',
         (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await RendererSettingsService.create();
+      addTearDown(settings.dispose);
       final controller = FractalController(ModuleRegistry());
       final service = AutoExploreService(controller: controller);
       addTearDown(service.dispose);
@@ -23,8 +96,11 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: ChangeNotifierProvider<AutoExploreService>.value(
-            value: service,
+          home: MultiProvider(
+            providers: [
+              ChangeNotifierProvider.value(value: settings),
+              ChangeNotifierProvider.value(value: service),
+            ],
             child: const Scaffold(
               body: AutoExploreSettingsSheet(),
             ),
@@ -45,6 +121,9 @@ void main() {
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 568));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      SharedPreferences.setMockInitialValues({});
+      final settings = await RendererSettingsService.create();
+      addTearDown(settings.dispose);
       final controller = FractalController(ModuleRegistry());
       final service = AutoExploreService(controller: controller);
       addTearDown(service.dispose);
@@ -59,8 +138,11 @@ void main() {
             ),
             child: child!,
           ),
-          home: ChangeNotifierProvider<AutoExploreService>.value(
-            value: service,
+          home: MultiProvider(
+            providers: [
+              ChangeNotifierProvider.value(value: settings),
+              ChangeNotifierProvider.value(value: service),
+            ],
             child: const Scaffold(body: AutoExploreSettingsSheet()),
           ),
         ),

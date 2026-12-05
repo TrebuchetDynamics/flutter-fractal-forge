@@ -337,6 +337,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionClose => 'Close';
 
   @override
+  String get actionDismiss => 'Dismiss';
+
+  @override
   String get actionCancel => 'Cancel';
 
   @override
@@ -1587,6 +1590,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
+  String get autoExploreContinueTitle => 'Continue to next fractal';
+
+  @override
+  String get autoExploreContinueSubtitle =>
+      'Explore a random fractal after each dive.';
+
+  @override
+  String get autoExploreTourLength => 'Tour length';
+
+  @override
+  String get autoExploreEndlessTour => 'Endless';
+
+  @override
+  String get autoExploreTourFinished => 'Tour finished';
+
+  @override
+  String get autoExploreContinueTour => 'Continue';
+
+  @override
   String get actionResume => 'Resume';
 
   @override
@@ -2307,6 +2329,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Show the Report fractal button in the viewer';
+
+  @override
+  String get settingsExplorationReminder => 'Exploration time reminder';
+
+  @override
+  String get settingsExplorationReminderInterval => 'Reminder interval';
+
+  @override
+  String settingsExplorationReminderMinutes(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
+  String viewerExplorationReminder(int minutes) {
+    return 'You have been exploring for $minutes minutes.';
+  }
 
   @override
   String get settingsAbout => 'About';

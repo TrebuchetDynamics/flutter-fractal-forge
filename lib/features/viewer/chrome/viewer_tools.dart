@@ -262,8 +262,11 @@ class AutoExploreHandler {
 bool viewerToolVisible(ViewerTool tool, ViewerToolContext context) =>
     switch (tool) {
       ViewerTool.play => context.looperAvailable,
-      ViewerTool.autoExplore =>
-        context.supportsAuxiliaryTools && context.autoExplore != null,
+      // Keep pause/resume and settings available if a continuous run reaches
+      // a module that does not ordinarily offer Explore.
+      ViewerTool.autoExplore => context.autoExplore != null &&
+          (context.supportsAuxiliaryTools ||
+              context.autoExploreStatus?.isExploring == true),
       ViewerTool.kaleidoscope ||
       ViewerTool.fourier ||
       ViewerTool.textOverlay =>

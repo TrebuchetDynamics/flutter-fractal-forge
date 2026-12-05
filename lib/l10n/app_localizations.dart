@@ -668,6 +668,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get actionClose;
 
+  /// No description provided for @actionDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get actionDismiss;
+
   /// No description provided for @actionCancel.
   ///
   /// In en, this message translates to:
@@ -2985,6 +2991,42 @@ abstract class AppLocalizations {
   /// **'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.'**
   String get autoExploreZoomOnlyDescription;
 
+  /// No description provided for @autoExploreContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to next fractal'**
+  String get autoExploreContinueTitle;
+
+  /// No description provided for @autoExploreContinueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore a random fractal after each dive.'**
+  String get autoExploreContinueSubtitle;
+
+  /// No description provided for @autoExploreTourLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour length'**
+  String get autoExploreTourLength;
+
+  /// No description provided for @autoExploreEndlessTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Endless'**
+  String get autoExploreEndlessTour;
+
+  /// No description provided for @autoExploreTourFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour finished'**
+  String get autoExploreTourFinished;
+
+  /// No description provided for @autoExploreContinueTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get autoExploreContinueTour;
+
   /// No description provided for @actionResume.
   ///
   /// In en, this message translates to:
@@ -4256,6 +4298,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show the Report fractal button in the viewer'**
   String get settingsDebugModeSubtitle;
+
+  /// No description provided for @settingsExplorationReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploration time reminder'**
+  String get settingsExplorationReminder;
+
+  /// No description provided for @settingsExplorationReminderInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder interval'**
+  String get settingsExplorationReminderInterval;
+
+  /// No description provided for @settingsExplorationReminderMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String settingsExplorationReminderMinutes(int minutes);
+
+  /// No description provided for @viewerExplorationReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'You have been exploring for {minutes} minutes.'**
+  String viewerExplorationReminder(int minutes);
 
   /// No description provided for @settingsAbout.
   ///
