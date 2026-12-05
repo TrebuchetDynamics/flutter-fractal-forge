@@ -10,7 +10,7 @@
     "module_registry": "lib/core/modules/module_registry.dart"
   },
   "counts": {
-    "explore_core": 1107,
+    "explore_core": 1114,
     "explore_performance": 0,
     "manifest": 200
   },
@@ -32,9 +32,16 @@
       "core.arrowheadbrot_3d",
       "core.art_doyle_spiral_packing",
       "core.art_droste_spiral",
+      "core.art_ford_circles",
+      "core.art_ford_circles_disc",
+      "core.art_fractal_spirograph",
+      "core.art_h_tree",
+      "core.art_hitomezashi_stitching",
+      "core.art_hyperbolic_tiling",
       "core.art_kali_mandala",
       "core.art_kaliset",
       "core.art_lacunary_boundary",
+      "core.art_modular_times_table",
       "core.art_mondrian_subdivision",
       "core.art_pappus_chain",
       "core.art_phyllotaxis_spokes",

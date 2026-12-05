@@ -80,6 +80,36 @@
     "capability": "static"
   },
   {
+    "id": "art_ford_circles",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_ford_circles_disc",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_fractal_spirograph",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_h_tree",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_hitomezashi_stitching",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_hyperbolic_tiling",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
     "id": "art_kali_mandala",
     "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
     "capability": "static"
@@ -91,6 +121,11 @@
   },
   {
     "id": "art_lacunary_boundary",
+    "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
+    "capability": "static"
+  },
+  {
+    "id": "art_modular_times_table",
     "shaderAsset": "shaders/ifs_and_geometric/art_gallery/fractal_art_gallery_gpu.frag",
     "capability": "static"
   },

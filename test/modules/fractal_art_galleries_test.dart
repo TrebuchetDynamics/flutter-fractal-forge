@@ -35,6 +35,13 @@ const _artVariants = {
   'art_pappus_chain': 12,
   'art_mondrian_subdivision': 13,
   'art_zone_plate_moire': 14,
+  'art_hitomezashi_stitching': 15,
+  'art_ford_circles': 16,
+  'art_ford_circles_disc': 16,
+  'art_h_tree': 17,
+  'art_fractal_spirograph': 18,
+  'art_hyperbolic_tiling': 19,
+  'art_modular_times_table': 20,
 };
 
 const _sculptures = {
@@ -74,6 +81,28 @@ double xorByDigits(double x, double y) {
   return v;
 }
 
+/// Mirrors of `stitchCount` and the cell colour in the Hitomezashi motif.
+int _thueMorse(int n) {
+  var s = 0;
+  for (var v = n; v > 0; v >>= 1) {
+    s += v & 1;
+  }
+  return s & 1;
+}
+
+int _stitchCount(int n, double slope, bool tm) =>
+    tm ? n ~/ 2 + (n.isOdd ? _thueMorse(n - 1) : 0) : (n * slope).floor();
+
+int _stitchBit(int k, double slope, bool tm) =>
+    _stitchCount(k + 1, slope, tm) - _stitchCount(k, slope, tm);
+
+int _hitomezashiColour(int i, int j, double slope, bool tm) {
+  final c1 = _stitchCount(1, slope, tm);
+  final si = _stitchCount(i + 1, slope, tm) - c1;
+  final sj = _stitchCount(j + 1, slope, tm) - c1;
+  return (sj + (j.isOdd ? i - si : si)) % 2;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final registry = ModuleRegistry();
@@ -95,6 +124,32 @@ void main() {
         for (var y = 0; y < 300; y += 11) {
           expect(xorByDigits(x.toDouble(), y.toDouble()), (x ^ y).toDouble());
         }
+      }
+    });
+
+    test('Hitomezashi closed-form colours flip exactly across stitches', () {
+      for (final (slope, tm) in [
+        (0.0, true),
+        (0.382, false),
+        (0.4142, false)
+      ]) {
+        // The shader offsets indices by 2048; check around that origin.
+        for (var i = 2001; i < 2100; i++) {
+          for (var j = 2001; j < 2100; j++) {
+            final c = _hitomezashiColour(i, j, slope, tm);
+            // Vertical line x = i, segment [j, j+1]: stitched when j + a_i is odd.
+            final vertical = (j + _stitchBit(i, slope, tm)).isOdd;
+            expect(c != _hitomezashiColour(i - 1, j, slope, tm), vertical);
+            final horizontal = (i + _stitchBit(j, slope, tm)).isOdd;
+            expect(c != _hitomezashiColour(i, j - 1, slope, tm), horizontal);
+          }
+        }
+      }
+      // The Thue-Morse prefix count matches a direct sum.
+      var sum = 0;
+      for (var n = 0; n < 300; n++) {
+        expect(_stitchCount(n, 0, true), sum);
+        sum += _thueMorse(n);
       }
     });
   });

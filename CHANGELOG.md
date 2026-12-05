@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add 41 fractal art and sculpture identities (20 2D motifs on a shared Fractal Art Gallery shader, 21 ray-marched 3D sculptures on a shared Sculpture Gallery shader); catalog 1055 → 1096. See docs/catalog/fractal-art-galleries.md.
 - Add Curved Chaos Games: the chaos game played along geodesics of the hyperbolic plane, the sphere (globe view) and a curvature slider from −1 to +1, drawn per pixel by running the game backwards; catalog 1096 → 1099.
+- Add 7 Fractal Art Gallery motifs: Hitomezashi stitching, Ford circles (half-plane and Cayley disc), H-tree, fractal spirograph, hyperbolic {p, q} tiling and the modular times table; catalog 1099 → 1106.
 
 ### Changed
 

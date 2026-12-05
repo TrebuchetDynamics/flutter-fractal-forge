@@ -219,6 +219,7 @@ void main() {
       catalogStartHereTask,
       sculptureGalleryBatch4Task,
       curvedChaosGamesTask,
+      artGalleryBatch5Task,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

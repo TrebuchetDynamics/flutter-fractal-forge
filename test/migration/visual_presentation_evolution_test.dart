@@ -341,14 +341,26 @@ void main() {
     expect(stage['compiled_artifacts'], isEmpty);
   });
 
-  test('Curved chaos games are the catalog-addition chain end after batch 4',
+  test('Curved chaos games follow sculpture batch 4', () {
+    final stages = orderedVisualStages(readVisualStages());
+    final stage = stages.singleWhere((s) => s['task'] == curvedChaosGamesTask);
+    expect(
+        stages[stages.indexOf(stage) - 1]['task'], sculptureGalleryBatch4Task);
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], curvedChaosGameModuleIds);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
+  test(
+      'Art gallery batch 5 is the catalog-addition chain end after the chaos games',
       () {
     final stages = orderedVisualStages(readVisualStages());
     final stage = stages.last;
-    expect(stage['task'], curvedChaosGamesTask);
-    expect(stages[stages.length - 2]['task'], sculptureGalleryBatch4Task);
+    expect(stage['task'], artGalleryBatch5Task);
+    expect(stages[stages.length - 2]['task'], curvedChaosGamesTask);
     expect(stage['kind'], 'catalog-addition');
-    expect(stage['added_module_ids'], curvedChaosGameModuleIds);
+    expect(stage['added_module_ids'], artGalleryBatch5ModuleIds);
+    expect(stage['added_paths'], isEmpty);
     expect(stage['compiled_artifacts'], isEmpty);
   });
 

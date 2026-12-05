@@ -728,6 +728,18 @@ const curvedChaosGameModuleIds = [
 ];
 const _curvedChaosShader =
     'shaders/ifs_and_geometric/curved_chaos_game_gpu.frag';
+// Seven more 2D motifs on the existing art gallery shader, appended after the
+// curved chaos games.
+const artGalleryBatch5Task = 'ART-GALLERY-BATCH-05';
+const artGalleryBatch5ModuleIds = [
+  'art_ford_circles',
+  'art_ford_circles_disc',
+  'art_fractal_spirograph',
+  'art_h_tree',
+  'art_hitomezashi_stitching',
+  'art_hyperbolic_tiling',
+  'art_modular_times_table',
+];
 const _langtonAntPlaybackBase = 'b22c6f494e038a8f5d81c6e38902c8de1bf79350';
 // Authorize the complete module replacement independently of its stage seal.
 const _antPlaybackDeltaHash =
@@ -881,6 +893,19 @@ const _catalogAdditionPolicies = {
       'lib/l10n/app_localizations_en.dart',
       'lib/l10n/app_localizations_es.dart',
       'pubspec.yaml',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+  artGalleryBatch5Task: {
+    'added_module_ids': artGalleryBatch5ModuleIds,
+    'added_paths': <String>[],
+    'changed_paths': [
+      'lib/core/modules/builders/escape_time_catalog/research_batches/batch_33_fractal_art_gallery.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'pubspec.yaml',
+      _artGalleryShader,
       'test/migration/support/visual_presentation_evolution.dart',
     ],
   },
@@ -1595,6 +1620,25 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'Curved chaos games add only their shader registration and bump the count');
     }
+    // Art gallery batch 5 also shares that base; its parent bytes are the
+    // chaos games' result.
+    final art5Count =
+        '${batch4Total + curvedChaosGameModuleIds.length + artGalleryBatch5ModuleIds.length} production fractals';
+    for (final stage in ordered.where((s) => s['task'] == artGalleryBatch5Task)) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision'])
+          .replaceFirst(galleryCount, chaosCount)
+          .replaceFirst(chaosAnchor, '$chaosAnchor$chaosRegistration');
+      final after = before.replaceFirst(chaosCount, art5Count);
+      visualRequire(
+          before.contains(chaosCount) &&
+              before.contains(chaosRegistration) &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Art gallery batch 5 changes only the production count');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
     // Reverse the notices asset and the exact spiral and gallery additions
@@ -1603,6 +1647,7 @@ void validateVisualSourceChain(
         .readAsStringSync()
         .replaceFirst(noticesRegistration, '');
     pubspec = pubspec
+        .replaceFirst(art5Count, chaosCount)
         .replaceFirst(chaosRegistration, '')
         .replaceFirst(chaosCount, batch4Count)
         .replaceFirst(batch4Count, galleryCount);
