@@ -26,10 +26,10 @@ class AutoExploreService extends ChangeNotifier {
   /// Supplies a painted frame. A missing or failed read is treated as no frame.
   final FutureOr<AutoExploreFrameSample?> Function()? frameSampler;
 
-  /// Reports a finished dive (or the three-minute fallback). A consumer that
-  /// waits before acting must recheck the supplied predicate: playback may
-  /// have been interrupted or the module may have changed in the meantime.
-  final void Function(bool Function() isCurrent)? onDiveComplete;
+  /// Reports a finished dive (or the three-minute fallback). A future holds
+  /// motion until the handoff finishes. Before acting asynchronously, recheck
+  /// the predicate in case playback was interrupted or the module changed.
+  final FutureOr<void> Function(bool Function() isCurrent)? onDiveComplete;
 
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
@@ -342,11 +342,24 @@ class AutoExploreService extends ChangeNotifier {
     }
   }
 
-  void _reportDiveComplete() {
+  /// Returns true if the consumer is holding the current module's motion.
+  bool _reportDiveComplete() {
     _reachedInwardTarget = false;
     final generation = _diveGeneration;
-    onDiveComplete?.call(() =>
-        generation == _diveGeneration && _runtimeState.canScheduleZoomLeg);
+    bool isCurrent() =>
+        generation == _diveGeneration && _runtimeState.canScheduleZoomLeg;
+    final handoff = onDiveComplete?.call(isCurrent);
+    if (handoff is! Future<void>) return false;
+    if (!isCurrent()) {
+      // An instant switch can already have scheduled the next module's legs.
+      unawaited(handoff);
+      return false;
+    }
+    _cancelScheduledMotion(interruptDive: false);
+    unawaited(handoff.whenComplete(() {
+      if (isCurrent()) _scheduleNext();
+    }));
+    return true;
   }
 
   void _scheduleNext({bool retrySample = false}) {
@@ -416,7 +429,7 @@ class AutoExploreService extends ChangeNotifier {
         } else if (_reachedInwardTarget) {
           _diveFallback?.cancel();
           _diveFallback = null;
-          _reportDiveComplete();
+          if (_reportDiveComplete()) return;
         }
       }
       if (ownsMotion()) _scheduleNext();

@@ -459,15 +459,18 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // The running indicator and the chrome need to lay out together.
   void _onAutoExploreChanged() => setState(() {});
 
-  void _onAutoExploreDiveComplete(bool Function() isCurrent) {
+  Future<void>? _onAutoExploreDiveComplete(bool Function() isCurrent) {
+    final categories = _randomCategoryFilter;
+    final settings = context.read<RendererSettingsService>();
     bool canContinue() =>
         mounted &&
         isCurrent() &&
         !isNavigationBlocked &&
-        context.read<RendererSettingsService>().autoExploreContinueToNext;
+        categories == _randomCategoryFilter &&
+        settings.autoExploreContinueToNext;
 
-    if (!canContinue() || !_autoExploreFade.isDismissed) return;
-    _jumpToRandomFractal(context, canContinue: canContinue);
+    if (!canContinue() || !_autoExploreFade.isDismissed) return null;
+    return _jumpToRandomFractal(context, canContinue: canContinue);
   }
 
   void _onLooperChanged() {
@@ -566,7 +569,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (!exportOwnsController) _recordHistory(context);
     if (controller.module.id == 'number_wall' ||
         controller.module.id == 'langton_ant') {
-      _autoExploreService?.stop();
+      // A continuous run can visit these catalog entries too. The visible
+      // exploration pill still lets the user pause, without enabling the
+      // modules' unsupported auxiliary tools or ordinary Play.
+      if (_autoExploreService?.isExploring != true ||
+          !context.read<RendererSettingsService>().autoExploreContinueToNext) {
+        _autoExploreService?.stop();
+      }
       _looperController?.stop();
       if (_fourierEnabled) _disableFourier();
     }
@@ -1855,11 +1864,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _ensureCompareController(BuildContext context) =>
       _viewerEnsureCompareController(this, context);
 
-  void _jumpToRandomFractal(BuildContext context,
-      {bool Function()? canContinue}) {
-    _viewerJumpToRandomFractal(this, context,
-        allowedCategories: _randomCategoryFilter, canContinue: canContinue);
-  }
+  Future<void>? _jumpToRandomFractal(BuildContext context,
+          {bool Function()? canContinue}) =>
+      _viewerJumpToRandomFractal(this, context,
+          allowedCategories: _randomCategoryFilter, canContinue: canContinue);
 
   void _onRandomFractalFab(BuildContext context) =>
       _viewerOnRandomFractalFab(this, context);

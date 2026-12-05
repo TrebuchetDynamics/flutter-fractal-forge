@@ -17,7 +17,7 @@ void main() {
     'off',
     'fade',
     'reduced motion',
-    'no explorable match',
+    'number wall',
     'pause',
     'stop',
     'gesture'
@@ -36,7 +36,8 @@ void main() {
       addTearDown(settings.dispose);
       addTearDown(controller.dispose);
       await accessibility.setReducedMotion(scenario == 'reduced motion');
-      await settings.setAutoExploreContinueToNext(scenario != 'off');
+      await settings.setAutoExploreContinueToNext(
+          scenario != 'off' && scenario != 'fade');
 
       await tester.pumpWidget(await viewerTestApp(
         home: const FractalViewerScreen(),
@@ -52,12 +53,10 @@ void main() {
       final categoryById = {
         for (final entry in categories.entries) entry.module.id: entry.category
       };
-      final noExplorableMatch = scenario == 'no explorable match';
+      final numberWall = scenario == 'number wall';
       final category =
-          categoryById[noExplorableMatch ? 'number_wall' : initialModule.id]!;
-      if (scenario == 'fade' ||
-          scenario == 'reduced motion' ||
-          noExplorableMatch) {
+          categoryById[numberWall ? 'number_wall' : initialModule.id]!;
+      if (scenario == 'fade' || scenario == 'reduced motion' || numberWall) {
         await tester
             .longPress(find.byKey(const ValueKey('viewerRandomFractalFab')));
         await tester.pumpAndSettle();
@@ -83,6 +82,21 @@ void main() {
       final play = find.byKey(const Key('viewerAutoExploreButton'));
       final service = tester.element(play).read<AutoExploreService?>()!;
       await tester.ensureVisible(play);
+      if (scenario == 'fade') {
+        // Start from the real Explore settings sheet, not a pre-enabled store.
+        await tester.longPress(play);
+        await tester.pumpAndSettle();
+        final setting = find.text('Continue to next fractal');
+        await tester.ensureVisible(setting);
+        await tester.tap(setting);
+        await tester.pumpAndSettle();
+        expect(settings.autoExploreContinueToNext, isTrue);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('viewerToolsButton')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(play);
+      }
       await tester.tap(play);
       await tester.pumpAndSettle();
       expect(service.isExploring, isTrue);
@@ -95,7 +109,7 @@ void main() {
       // Exercise the actual service subscription by letting its fallback fire
       // before the wall-clock zoom legs can finish.
       await tester.pump(const Duration(minutes: 3));
-      if (scenario == 'off' || noExplorableMatch) {
+      if (scenario == 'off') {
         expect(controller.module, same(initialModule));
         expect(opacityChanges, isEmpty);
       } else if (scenario == 'reduced motion') {
@@ -111,15 +125,25 @@ void main() {
           case 'stop':
             service.stop();
           case 'gesture':
-            service.onUserInteractionStart();
+            final gesture = await tester.startGesture(const Offset(400, 300));
+            await gesture.moveBy(const Offset(40, 0));
+            expect(service.pausedByUserCorrection, isTrue);
+            await gesture.up();
         }
         await tester.pump(const Duration(milliseconds: 200));
         expect(fade.value, 1);
         await tester.pump(const Duration(milliseconds: 1));
+        if (numberWall) {
+          // The exact grid is built in bounded chunks while the viewer is dark.
+          for (var i = 0; i < 100 && controller.numberWallPending; i++) {
+            expect(fade.value, 1);
+            await tester.pump(const Duration(milliseconds: 1));
+          }
+        }
         await tester.pump(); // Start the reverse ticker.
         expect(
             controller.module,
-            scenario == 'fade'
+            scenario == 'fade' || numberWall
                 ? isNot(same(initialModule))
                 : same(initialModule));
         await tester.pump(const Duration(milliseconds: 200));
@@ -127,10 +151,27 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(fade.value, 0);
       }
-      if (scenario == 'fade' || scenario == 'reduced motion') {
+      if (scenario == 'fade' || scenario == 'reduced motion' || numberWall) {
         expect(categoryById[controller.module.id], category);
         expect(service.isExploring, isTrue);
         expect(service.isPaused, isFalse);
+      }
+      if (scenario == 'reduced motion') {
+        final nextModule = controller.module;
+        await tester.pump(const Duration(minutes: 3));
+        expect(controller.module, isNot(same(nextModule)));
+        expect(categoryById[controller.module.id], category);
+        expect(opacityChanges, isEmpty);
+      }
+      if (numberWall) {
+        expect(controller.module.id, 'number_wall');
+        expect(controller.numberWallGrid, isNotNull);
+        // This category has only one module. Do not pick it again or bypass
+        // the user's filter once it is already open.
+        opacityChanges.clear();
+        await tester.pump(const Duration(minutes: 3));
+        expect(controller.module.id, 'number_wall');
+        expect(opacityChanges, everyElement(0.0));
       }
       service.stop();
       await tester.pumpWidget(const SizedBox.shrink());

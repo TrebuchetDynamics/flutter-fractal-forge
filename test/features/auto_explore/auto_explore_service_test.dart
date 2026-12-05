@@ -630,6 +630,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
 
+    testWidgets('completes repeated legs without a continuation consumer',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(1);
+      final initialModule = controller.module;
+      final service =
+          AutoExploreService(controller: controller, config: shortLegs);
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+
+      for (var dive = 0; dive < 3; dive++) {
+        await finishLeg(tester);
+        expect(controller.view.zoom, 120);
+        await finishLeg(tester);
+        expect(controller.view.zoom, AutoExploreConfig.defaultMinZoom);
+        expect(controller.module, same(initialModule));
+      }
+      service.stop();
+    });
+
     testWidgets('reports each in/out pair without selecting a module',
         (tester) async {
       final controller = FractalController(ModuleRegistry())..updateZoom(1);
