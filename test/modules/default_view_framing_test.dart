@@ -69,12 +69,13 @@ void main() {
     );
   });
 
-  for (final moduleId in [fernId, _triangleId]) {
+  for (final moduleId in [fernId, 'mandelbox', _triangleId]) {
     for (final (width, height, margin) in [(512, 512, 20), (288, 640, 10)]) {
       test('$moduleId default view fits ${width}x$height', () async {
         final module = registry.byId(moduleId);
         final bytes = await _renderDefault(module, width, height);
-        final box = _foregroundBounds(bytes, width, height);
+        final box = _foregroundBounds(bytes, width, height,
+            useAlpha: module.dimension == FractalDimension.threeD);
         expect(box, isNotNull, reason: 'The default must show a shape');
         expect(
           [box!.left, box.top, width - box.right, height - box.bottom],
@@ -148,12 +149,15 @@ Future<ByteData> _renderDefault(FractalModule module, int width, int height,
   final program = await ui.FragmentProgram.fromAsset(module.shaderAsset);
   final shader = program.fragmentShader();
   final size = ui.Size(width.toDouble(), height.toDouble());
+  final is3D = module.dimension == FractalDimension.threeD;
+  final view = module.defaultPreset.view;
+  // Match the catalog's initial camera, including the 3D portrait fit.
   module.setUniforms(
     shader,
     FractalRenderState(
       params: module.defaultPreset.params,
-      view: module.defaultPreset.view,
-      transparentBackground: transparentBackground,
+      view: is3D ? view.fitRayMarchedPortrait(size) : view,
+      transparentBackground: is3D || transparentBackground,
     ),
     size,
     0,
@@ -180,11 +184,17 @@ int _rgbSum(ByteData bytes, int pixel) {
   return bytes.getUint8(i) + bytes.getUint8(i + 1) + bytes.getUint8(i + 2);
 }
 
-ui.Rect? _foregroundBounds(ByteData bytes, int width, int height) {
+ui.Rect? _foregroundBounds(ByteData bytes, int width, int height,
+    {required bool useAlpha}) {
   var left = width, top = height, right = 0, bottom = 0;
   for (var y = 0; y < height; y++) {
     for (var x = 0; x < width; x++) {
-      if (_rgbSum(bytes, y * width + x) <= 30) continue;
+      final pixel = y * width + x;
+      // Mandelbox marks misses with zero alpha; the 2D check uses RGB.
+      final foreground = useAlpha
+          ? bytes.getUint8(pixel * 4 + 3) > 0
+          : _rgbSum(bytes, pixel) > 30;
+      if (!foreground) continue;
       left = math.min(left, x);
       top = math.min(top, y);
       right = math.max(right, x + 1);

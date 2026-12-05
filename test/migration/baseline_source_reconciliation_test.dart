@@ -175,12 +175,15 @@ void main() {
               'da8c6a54c4e918cd908c93b06cb246d75e3bce79c35b57e3252ea1707b587f03');
           expect(terminalMaps[id]['after'][path],
               sha256.convert(File(path).readAsBytesSync()).toString());
+        } else if (path == 'lib/features/history/history_provider.dart') {
+          // Discovery saving changes the live provider, not the replay stage.
+          expect(record['after'][path],
+              '2a38c4ed7ae1a25d1605f316381253a4e3821e63c53750cb41709e5dbebe5da0');
+          expect(terminalMaps[id]['after'][path],
+              sha256.convert(File(path).readAsBytesSync()).toString());
         } else {
-          expect(
-              record['after'][path],
-              path == 'lib/features/viewer/fractal_viewer_screen.dart'
-                  ? 'da8c6a54c4e918cd908c93b06cb246d75e3bce79c35b57e3252ea1707b587f03'
-                  : sha256.convert(File(path).readAsBytesSync()).toString());
+          expect(record['after'][path],
+              sha256.convert(File(path).readAsBytesSync()).toString());
         }
       }
       for (final order in [
@@ -221,6 +224,7 @@ void main() {
       curvedChaosGamesTask,
       artGalleryBatch5Task,
       catalogDefaultFramingTask,
+      mandelboxFramingTask,
       sierpinskiTriangleFramingTask,
     ];
     final maintenanceTasks = [

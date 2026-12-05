@@ -209,6 +209,148 @@ void main() {
     }
   });
 
+  group('discovery', () {
+    AutoExploreFrameSample frame(double high) => AutoExploreFrameSample(
+          width: 2,
+          height: 2,
+          brightness: [0, high, high, 0],
+        );
+
+    testWidgets('subthreshold samples and small improvements stay quiet',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      // Half black, half high: population variance is high² / 4.
+      final samples = [0.2, 0.26, 0.28, 0.29, 0.30, 0.33, 1.0];
+      var sampled = 0;
+      final discoveries = <int>[];
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () => frame(samples[sampled++]),
+        onDiscovery: () => discoveries.add(sampled),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      await tester.pump(const Duration(milliseconds: 1));
+      for (var i = 1; i <= 4; i++) {
+        expect(sampled, i);
+        expect(discoveries, isEmpty);
+        await tester.pump(const Duration(seconds: 1));
+      }
+      // The first above-threshold frame (0.021025) only improves by 7.3%;
+      // the next (0.0225) must beat that best, not just the below-floor best.
+      expect(sampled, 5);
+      expect(discoveries, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      expect(discoveries, [6]);
+      await tester.pump(const Duration(seconds: 1));
+      expect(sampled, 7);
+      expect(discoveries, [6]);
+      service.stop();
+    });
+
+    testWidgets(
+        'an inward sample can qualify during the same dive on the way out',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      final pending = Completer<AutoExploreFrameSample>();
+      var sampled = 0;
+      var discoveries = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        config: const AutoExploreConfig(
+          travelDuration: Duration(milliseconds: 250),
+          maxDurationScale: 1,
+        ),
+        frameSampler: () {
+          if (++sampled == 1) return frame(0.2);
+          return pending.future;
+        },
+        onDiscovery: () => discoveries++,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      // Fire the in-leg sample timer without completing the wall-clock leg.
+      await tester.pump(const Duration(seconds: 1));
+      expect(sampled, 2);
+      expect(discoveries, 0);
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 275),
+          ));
+      // The timer reaches peak zoom and starts the outward leg. A discovery
+      // from the pending read must not cancel or redirect that leg.
+      await tester.pump(const Duration(milliseconds: 17));
+      final peak = controller.view.zoom;
+      pending.complete(frame(1));
+      await tester.pump();
+      expect(discoveries, 1);
+      expect(controller.view.zoom, peak);
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 30),
+          ));
+      await tester.pump(const Duration(milliseconds: 17));
+      expect(controller.view.zoom, lessThan(peak));
+      service.stop();
+    });
+
+    testWidgets('a failed discovery notification does not stall motion',
+        (tester) async {
+      final controller = FractalController(ModuleRegistry());
+      final service = AutoExploreService(
+        controller: controller,
+        frameSampler: () => frame(1),
+        onDiscovery: () => throw StateError('notification failed'),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      final startZoom = controller.view.zoom;
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.view.zoom, greaterThan(startZoom));
+      service.stop();
+    });
+
+    for (final reportCompletion in [true, false]) {
+      testWidgets(
+          'a completed dive resets discovery (report=$reportCompletion)',
+          (tester) async {
+        final controller = FractalController(ModuleRegistry());
+        final events = <String>[];
+        final thresholdFrame = AutoExploreFrameSample(
+          width: 3,
+          height: 1,
+          brightness: const [0, 0, 0.3],
+        );
+        expect(thresholdFrame.brightnessVariance, 0.02);
+        final service = AutoExploreService(
+          controller: controller,
+          config: const AutoExploreConfig(
+              travelDuration: Duration(milliseconds: 1)),
+          frameSampler: () => thresholdFrame,
+          onDiscovery: () => events.add('discovery'),
+          onDiveComplete: (_) => events.add('complete'),
+        )..diveReportingEnabled = reportCompletion;
+        addTearDown(controller.dispose);
+        addTearDown(service.dispose);
+        service.start();
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(events, ['discovery']);
+        for (var leg = 0; leg < 2; leg++) {
+          await tester.runAsync(() => Future<void>.delayed(
+                const Duration(milliseconds: 10),
+              ));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(events, ['discovery', if (reportCompletion) 'complete']);
+        await tester.pump(const Duration(seconds: 1));
+        expect(events,
+            ['discovery', if (reportCompletion) 'complete', 'discovery']);
+        service.stop();
+      });
+    }
+  });
+
   group('AutoExploreService', () {
     testWidgets('export during a gesture stays paused until explicit Resume',
         (tester) async {

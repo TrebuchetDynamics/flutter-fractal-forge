@@ -670,6 +670,16 @@ const maintenanceStages = <MaintenanceStage>[
   MaintenanceStage('MIGRATION-TEST-PERFORMANCE-359', [
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-351', [
+    'lib/features/auto_explore/auto_explore_service.dart',
+    'lib/features/auto_explore/auto_explore_zoom_planner.dart',
+    'lib/features/history/history_provider.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
@@ -701,6 +711,16 @@ const catalogDefaultFramingPaths = [
 // Only Barnsley Fern default view fields; no named presets.
 const _catalogDefaultFramingDeltaHash =
     'd81106d4c07e023572be93a5e34586edd47ce7e88cc7ee371821b7e8a0dd5961';
+const mandelboxFramingTask = 'MANDELBOX-FRAMING-346';
+const mandelboxFramingPaths = [
+  'lib/core/modules/fractals/mandelbox_module.dart',
+  'shaders/3d_and_hypercomplex/raymarched_volumes/mandelbox_3d_gpu.frag',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only Mandelbox default zoom and X/Y rotation; no named presets.
+const _mandelboxFramingDeltaHash =
+    'e5fd0f3e3a828bd895ee7f95fd2d35473049d55f7e47da13bc7ad32d759548c2';
 const sierpinskiTriangleFramingTask = 'SIERPINSKI-TRIANGLE-FRAMING-337';
 const _sierpinskiTriangleShader =
     'shaders/ifs_and_geometric/sierpinski_triangle_gpu.frag';
@@ -1146,6 +1166,7 @@ void validateVisualStage(Map stage,
         offsetDefaultViewsTask => offsetDefaultViewsPaths,
         focalZoomClampTask => focalZoomClampPaths,
         catalogDefaultFramingTask => catalogDefaultFramingPaths,
+        mandelboxFramingTask => mandelboxFramingPaths,
         sierpinskiTriangleFramingTask => const [
             ...catalogDefaultFramingPaths,
             _sierpinskiTriangleShader,
@@ -1221,6 +1242,7 @@ void validateVisualStage(Map stage,
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
+  final mandelboxFraming = stage['task'] == mandelboxFramingTask;
   final sierpinskiTriangleFraming =
       stage['task'] == sierpinskiTriangleFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -1303,6 +1325,7 @@ void validateVisualStage(Map stage,
         catalogVisibility ||
         offsetDefaultViews ||
         catalogDefaultFraming ||
+        mandelboxFraming ||
         sierpinskiTriangleFraming ||
         antPlayback ||
         precisionChange ||
@@ -1368,6 +1391,9 @@ void validateVisualStage(Map stage,
   } else if (catalogDefaultFraming) {
     visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
         'unapproved catalog default framing semantic deltas');
+  } else if (mandelboxFraming) {
+    visualRequire(visualHash(deltas) == _mandelboxFramingDeltaHash,
+        'unapproved Mandelbox framing semantic deltas');
   } else if (sierpinskiTriangleFraming) {
     visualRequire(visualHash(deltas) == _sierpinskiTriangleFramingDeltaHash,
         'unapproved Sierpinski Triangle default framing semantic deltas');
@@ -1898,6 +1924,15 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
         delta['after'] == true;
   }
   final id = record['module_id'];
+  if (task == mandelboxFramingTask) {
+    // The stage digest fixes the values; also check the record's identity.
+    return name == 'presets' &&
+        id == 'mandelbox' &&
+        path.length == 6 &&
+        path[3] == 'default' &&
+        path[4] == 'view' &&
+        ['zoom', 'rotX', 'rotY'].contains(path[5]);
+  }
   if (task == mandelbrotDf2Task) {
     if (name != 'capabilities' ||
         id != 'mandelbrot' ||

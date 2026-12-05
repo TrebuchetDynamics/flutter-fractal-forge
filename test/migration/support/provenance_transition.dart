@@ -330,6 +330,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == focalZoomClampTask ||
           s['task'] == catalogStartHereTask ||
           s['task'] == catalogDefaultFramingTask ||
+          s['task'] == mandelboxFramingTask ||
           s['task'] == sierpinskiTriangleFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
