@@ -301,23 +301,13 @@ class HistoryProvider extends ChangeNotifier {
 
   /// Saves the current location as a favorite.
   ///
-  /// Creates a named copy of the current history entry.
-  Future<void> saveCurrentAsFavorite(String name) async {
-    if (currentEntry == null) return;
-
-    final favorite = currentEntry!.copyWith(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name,
-      visitedAt: DateTime.now(),
-    );
-
-    _favorites = HistoryFavoritesPolicy.append(
-      favorites: _favorites,
-      favorite: favorite,
-      maxFavorites: HistoryStore.maxFavoriteEntries,
-    );
-    await _store.saveFavorites(_favorites);
-    _notifyIfAlive();
+  /// Uses a live [controller] snapshot when supplied; otherwise copies the
+  /// current history entry, which can lag while the camera is moving.
+  Future<void> saveCurrentAsFavorite(String name,
+      {FractalController? controller}) async {
+    final entry =
+        controller == null ? currentEntry : _controllerSnapshot(controller);
+    if (entry != null) await saveAsFavorite(entry, name);
   }
 
   /// Saves a specific entry as a favorite.

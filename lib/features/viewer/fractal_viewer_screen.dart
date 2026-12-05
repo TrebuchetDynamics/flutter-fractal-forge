@@ -177,6 +177,10 @@ class FractalViewerScreen extends StatefulWidget {
   /// A loop to install once when the viewer first opens from a link.
   final DeepLinkLoop? initialLoop;
 
+  /// Overrides the painted-frame read in widget tests.
+  @visibleForTesting
+  final FutureOr<AutoExploreFrameSample?> Function()? autoExploreFrameSampler;
+
   const FractalViewerScreen({
     Key? key,
     this.captureMode = false,
@@ -186,6 +190,7 @@ class FractalViewerScreen extends StatefulWidget {
     this.wallpaperService,
     this.restoreViewerSession = true,
     this.fourierBackendFactory = IsolateFourierAnalysisBackend.spawn,
+    this.autoExploreFrameSampler,
   }) : super(key: key);
 
   @override
@@ -277,6 +282,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Auto-explore service
   @override
   AutoExploreService? _autoExploreService;
+  Timer? _discoveryChipTimer;
   int _tourFractalsVisited = 1;
   bool _tourFinished = false;
   late final _autoExploreFade = AnimationController(
@@ -501,10 +507,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _tourFractalsVisited = 1;
       _tourFinished = false;
       _autoExploreService?.dispose();
+      _discoveryChipTimer?.cancel();
+      _discoveryChipTimer = null;
       _autoExploreService = AutoExploreService(
         controller: controller,
-        frameSampler: _sampleAutoExploreFrame,
+        frameSampler: widget.autoExploreFrameSampler ?? _sampleAutoExploreFrame,
         onDiveComplete: _onAutoExploreDiveComplete,
+        onDiscovery: _onAutoExploreDiscovery,
       )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
@@ -546,6 +555,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // The running indicator and the chrome need to lay out together.
   void _onAutoExploreChanged() {
     final service = _autoExploreService!;
+    if (!service.isExploring ||
+        service.isPaused ||
+        service.pausedByUserCorrection) {
+      _dismissDiscoveryChip();
+    }
     setState(() {
       if (!service.isExploring ||
           service.isPaused ||
@@ -600,6 +614,45 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     // Observe even keys consumed by a focused toolbar button or shortcut.
     if (_keyboardFocusNode.hasFocus) _revealChrome();
     return KeyEventResult.ignored;
+  }
+
+  void _onAutoExploreDiscovery() {
+    if (!mounted || widget.captureMode || _historyProvider == null) return;
+    _discoveryChipTimer?.cancel();
+    setState(() {
+      _discoveryChipTimer =
+          Timer(const Duration(seconds: 6), _dismissDiscoveryChip);
+    });
+  }
+
+  void _dismissDiscoveryChip() {
+    if (_discoveryChipTimer == null) return;
+    _discoveryChipTimer!.cancel();
+    setState(() => _discoveryChipTimer = null);
+  }
+
+  Future<void> _saveDiscovery(FractalController controller) async {
+    if (_discoveryChipTimer == null) return;
+    _dismissDiscoveryChip();
+    final l10n = AppLocalizations.of(context)!;
+    var success = true;
+    try {
+      await _historyProvider!.saveCurrentAsFavorite(
+        controller.module.displayName(l10n),
+        controller: controller,
+      );
+    } catch (error) {
+      success = false;
+      _log.warn('storage', 'Could not save discovery favorite',
+          data: {'error': error.toString()});
+    }
+    if (!mounted) return;
+    final message =
+        success ? l10n.viewerAddedToFavorites : l10n.catalogFavoriteSaveFailed;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(appFeedbackSnackBar(message: message, success: success));
+    AccessibilityService.announce(message);
   }
 
   Future<void>? _onAutoExploreDiveComplete(bool Function() isCurrent) {
@@ -697,6 +750,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         prevModuleId != null && prevModuleId != controller.module.id;
 
     if (moduleChanged) {
+      _dismissDiscoveryChip();
       _gpuProbe.resetHealth();
       _scheduleGpuHealthCheck();
       _armRenderConfirmation(controller);
@@ -928,6 +982,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _lastGpuSnapshot?.dispose();
     _fabController.dispose();
     _autoExploreFade.dispose();
+    _discoveryChipTimer?.cancel();
     _debugRunner?.dispose();
     _autoExploreService?.dispose();
     // Detach before disposing: LooperController.stop() notifies, and a
@@ -2285,6 +2340,41 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   ? _ViewerAutoExplorePill(
                       service: autoExplore, touchTarget: hudMetrics.touchTarget)
                   : null;
+              final ambientPill = explorePill == null
+                  ? null
+                  : IgnorePointer(
+                      ignoring: _chromeHidden, child: chrome(explorePill));
+              // Keep the save action outside the chrome fade and hit shield.
+              final colors = Theme.of(context).colorScheme;
+              final discoveryChip =
+                  _discoveryChipTimer == null || isNavigationBlocked
+                      ? null
+                      : TapRegion(
+                          onTapOutside: (_) => _dismissDiscoveryChip(),
+                          child: FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: colors.surfaceContainerHighest,
+                              foregroundColor: colors.onSurface,
+                              minimumSize: Size(0, hudMetrics.touchTarget),
+                              visualDensity: VisualDensity.standard,
+                              splashFactory: NoSplash.splashFactory,
+                              animationDuration: Duration.zero,
+                              enableFeedback: false,
+                            ),
+                            onPressed: () => _saveDiscovery(activeController),
+                            child: Text(l10n.autoExploreSaveView),
+                          ),
+                        );
+              final exploreStatus = discoveryChip == null
+                  ? ambientPill
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        discoveryChip,
+                        if (ambientPill != null) ambientPill,
+                      ],
+                    );
               final statusStyle = Theme.of(context).textTheme.bodyMedium;
               final explorePillHeight = explorePill == null
                   ? 0.0
@@ -2294,6 +2384,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               (statusStyle?.height ?? 1.4))
                           .ceilToDouble(),
                     );
+              final exploreStatusHeight = explorePillHeight +
+                  (discoveryChip == null ? 0 : hudMetrics.touchTarget);
               final viewerChrome = ViewerChromeLayout.compute(
                 viewportHeight: constraints.maxHeight,
                 topInset: topInset,
@@ -2305,7 +2397,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 railMinimumHeight: sideRail
                     ? hudMetrics.touchTarget + 32 + zoomButtonsHeight
                     : null,
-                autoExplorePillHeight: explorePillHeight,
+                autoExplorePillHeight: exploreStatusHeight,
                 usesCoreChrome: _usesCoreViewerChrome,
                 showsCoreChrome: _showCoreViewerChrome,
                 controlsVisible: _showControlsHud,
@@ -2317,8 +2409,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   !sideRail && viewerChrome.tools == ViewerChromeSlot.fixed;
               final toolsClearance =
                   fixedBottomTools ? compactRowHeight + 16 : 0.0;
-              final railStatusClearance = sideRail && explorePill != null
-                  ? explorePillHeight + 2 * ViewerOverlaySlots.statusPadding
+              final railStatusClearance = sideRail && exploreStatus != null
+                  ? exploreStatusHeight + 2 * ViewerOverlaySlots.statusPadding
                   : 0.0;
               // Keep renderer status text beside the rail, not behind it.
               final railClearance =
@@ -2328,14 +2420,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       : 0.0;
               final indicatorOffset =
                   Offset(safeInsets.left + railClearance + 12, overlayTop);
-              final hudTop = explorePill == null
+              final hudTop = exploreStatus == null
                   ? constraints.maxHeight - viewerChrome.hudHeight
                   : viewerChrome.header == ViewerChromeSlot.fixed
                       ? overlayTop
                       : topInset;
               const statusPadding = ViewerOverlaySlots.statusPadding;
               // Keep the scrollable CPU banner above the pill's painted row.
-              final statusBannerBottom = explorePill == null
+              final statusBannerBottom = exploreStatus == null
                   ? constraints.maxHeight -
                       safeInsets.bottom -
                       (fixedBottomTools ? compactRowHeight : 0) -
@@ -2345,7 +2437,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             hudTop,
                             constraints.maxHeight -
                                 viewerChrome.hudHeight -
-                                explorePillHeight -
+                                exploreStatusHeight -
                                 2 * statusPadding,
                           ) +
                           statusPadding
@@ -2353,7 +2445,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           safeInsets.bottom -
                           toolsClearance -
                           statusPadding -
-                          explorePillHeight;
+                          exploreStatusHeight;
               // On a fixed rail the optional zoom row still sits at the
               // bottom right, directly below the CPU banner.
               final bannerBottom = sideRail &&
@@ -2805,16 +2897,6 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     ),
                   ),
 
-                  if (explorePill != null &&
-                      !viewerChrome.hudVisible &&
-                      !viewerChrome.toolsScrolled)
-                    overlaySlots.bottomLeading(
-                      chrome(explorePill),
-                      toolsClearance: toolsClearance,
-                      trailingButtonWidth:
-                          _fullscreenUnobtrusive ? hudMetrics.touchTarget : 0,
-                    ),
-
                   // Art must not determine system-icon contrast. These
                   // surfaces are outside the renderer's export boundary.
                   if (!widget.captureMode) ...[
@@ -2862,6 +2944,35 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                   ],
 
+                  if (viewerChrome.tools == ViewerChromeSlot.fixed)
+                    Positioned(
+                      top: overlayTop,
+                      left: 0,
+                      right: 0,
+                      bottom: railStatusClearance,
+                      child: chrome(viewerControls!),
+                    ),
+
+                  // A revealing tap must not reach the canvas or faded tools.
+                  // The discovery action is above this shield so it still
+                  // responds on the first tap while the chrome is hidden.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      ignoring: !_chromeHidden,
+                      child: const AbsorbPointer(child: SizedBox.expand()),
+                    ),
+                  ),
+
+                  if (exploreStatus != null &&
+                      !viewerChrome.hudVisible &&
+                      !viewerChrome.toolsScrolled)
+                    overlaySlots.bottomLeading(
+                      exploreStatus,
+                      toolsClearance: toolsClearance,
+                      trailingButtonWidth:
+                          _fullscreenUnobtrusive ? hudMetrics.touchTarget : 0,
+                    ),
+
                   // Let the header scroll away only when the tools cannot fit
                   // below it. Otherwise bound the toolbar (row or rail) below
                   // the fixed header so the inner scroll view has room to work.
@@ -2871,42 +2982,37 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       left: 0,
                       right: 0,
                       bottom: safeInsets.bottom,
-                      child: chrome(Column(children: [
+                      child: Column(children: [
                         Expanded(
-                          child: SingleChildScrollView(
-                            child: Column(children: [
-                              Padding(
-                                padding: EdgeInsets.only(
-                                    left: safeInsets.left + 12,
-                                    right: safeInsets.right + 12),
-                                child: chromeHeader,
-                              ),
-                              // Let the rail, zoom buttons and header share
-                              // the scroll view when a fixed rail won't fit.
-                              if (sideRail)
-                                viewerControls!
-                              else
-                                SizedBox(
-                                  height: math.max(
-                                    constraints.maxHeight - topInset,
-                                    showZoomButtons ? compactRowHeight : 0,
-                                  ),
-                                  child: viewerControls!,
+                          child: IgnorePointer(
+                            ignoring: _chromeHidden,
+                            child: chrome(SingleChildScrollView(
+                              child: Column(children: [
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                      left: safeInsets.left + 12,
+                                      right: safeInsets.right + 12),
+                                  child: chromeHeader,
                                 ),
-                            ]),
+                                // Let the rail, zoom buttons and header share
+                                // the scroll view when a fixed rail won't fit.
+                                if (sideRail)
+                                  viewerControls!
+                                else
+                                  SizedBox(
+                                    height: math.max(
+                                      constraints.maxHeight - topInset,
+                                      showZoomButtons ? compactRowHeight : 0,
+                                    ),
+                                    child: viewerControls!,
+                                  ),
+                              ]),
+                            )),
                           ),
                         ),
-                        if (explorePill != null)
-                          overlaySlots.leadingStatus(explorePill),
-                      ])),
-                    ),
-                  if (viewerChrome.tools == ViewerChromeSlot.fixed)
-                    Positioned(
-                      top: overlayTop,
-                      left: 0,
-                      right: 0,
-                      bottom: railStatusClearance,
-                      child: chrome(viewerControls!),
+                        if (exploreStatus != null)
+                          overlaySlots.leadingStatus(exploreStatus),
+                      ]),
                     ),
 
                   // Controls HUD overlay (replaces bottom sheet modal)
@@ -2922,8 +3028,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         children: [
                           // Reserve canvas space even when the HUD would
                           // normally fill the viewport.
-                          if (explorePill != null)
-                            overlaySlots.leadingStatus(explorePill),
+                          if (exploreStatus != null)
+                            overlaySlots.leadingStatus(exploreStatus),
                           Flexible(
                             child: SizedBox(
                               height: viewerChrome.hudHeight,
@@ -3010,18 +3116,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       onPointerHover: _onChromeInput,
       onPointerMove: _onChromeInput,
       onPointerSignal: _onChromeInput,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          viewer,
-          // Hit testing is fixed on pointer down, so the whole revealing tap
-          // stays off the canvas and buttons, even after the shield is gone.
-          if (_chromeHidden)
-            const Positioned.fill(
-              child: AbsorbPointer(child: SizedBox.expand()),
-            ),
-        ],
-      ),
+      child: viewer,
     );
   }
 }

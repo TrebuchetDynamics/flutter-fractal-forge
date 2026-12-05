@@ -22,8 +22,10 @@ class AutoExploreFrameSample {
         assert(brightness.length == width * height),
         brightness = List.unmodifiable(brightness);
 
-  bool get isUniform =>
-      _variance(0, 0, width, height) < uniformVarianceThreshold;
+  /// Population variance of the brightness values across the entire frame.
+  late final double brightnessVariance = _variance(0, 0, width, height);
+
+  bool get isUniform => brightnessVariance < uniformVarianceThreshold;
 
   /// The most detailed region's centre, in shorter-side units from frame centre.
   /// Positive y points down, as in the renderer's 2D gesture mapping.

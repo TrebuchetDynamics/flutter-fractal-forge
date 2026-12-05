@@ -226,6 +226,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerRemoveFromFavorites => 'Quitar de favoritos';
 
   @override
+  String get autoExploreSaveView => 'Guardar esta vista';
+
+  @override
   String get viewerAddedToFavorites => 'Añadido a favoritos';
 
   @override

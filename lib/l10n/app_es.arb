@@ -65,6 +65,7 @@
   "viewerBackToCatalog": "Volver al catálogo",
   "viewerAddToFavorites": "Añadir a favoritos",
   "viewerRemoveFromFavorites": "Quitar de favoritos",
+  "autoExploreSaveView": "Guardar esta vista",
   "viewerAddedToFavorites": "Añadido a favoritos",
   "viewerRemovedFromFavorites": "Quitado de favoritos",
   "catalogFavoriteSaveFailed": "No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.",
