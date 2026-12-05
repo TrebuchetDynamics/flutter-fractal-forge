@@ -2286,6 +2286,39 @@ class AppLocalizationsEs extends AppLocalizations {
       'Alto contraste, movimiento reducido, objetivos grandes';
 
   @override
+  String get settingsControlsSubtitle =>
+      'Ajusta los gestos táctiles y las herramientas del visor';
+
+  @override
+  String get controlsDragSensitivity => 'Sensibilidad de arrastre';
+
+  @override
+  String controlsDragSensitivityValue(double factor) {
+    final intl.NumberFormat factorNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+            locale: localeName, decimalDigits: 1);
+    final String factorString = factorNumberFormat.format(factor);
+
+    return '$factorString×';
+  }
+
+  @override
+  String get controlsDoubleTapZoom => 'Zoom con doble toque';
+
+  @override
+  String get controlsViewerToolbar => 'Herramientas del visor';
+
+  @override
+  String controlsMoveToolUp(String tool) {
+    return 'Subir $tool';
+  }
+
+  @override
+  String controlsMoveToolDown(String tool) {
+    return 'Bajar $tool';
+  }
+
+  @override
   String get settingsPaletteSubtitle => 'Personaliza las paletas de color';
 
   @override

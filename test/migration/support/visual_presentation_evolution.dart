@@ -589,6 +589,16 @@ const maintenanceStages = <MaintenanceStage>[
     'test/migration/support/provenance_transition.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CONTROLS-SETTINGS-205', [
+    'lib/core/services/storage/renderer_settings_service.dart',
+    'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

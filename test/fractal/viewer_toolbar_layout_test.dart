@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
@@ -41,6 +42,7 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
     bool supportsAuxiliaryTools = true,
     bool isExporting = false,
     bool looperAvailable = true,
+    RendererSettingsService? settings,
     ValueChanged<String>? onAction,
     VoidCallback? onAutoExploreSettings,
     Locale locale = const Locale('en'),
@@ -70,6 +72,7 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
   await tester.pumpWidget(MultiProvider(
     providers: [
       ChangeNotifierProvider<AccessibilityService>.value(value: accessibility),
+      if (settings != null) ChangeNotifierProvider.value(value: settings),
     ],
     child: MaterialApp(
       locale: locale,
@@ -158,6 +161,56 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 void main() {
+  void expectRail(WidgetTester tester, Iterable<String> keys) {
+    var left = double.negativeInfinity;
+    for (final key in [...keys, 'viewerToolsButton']) {
+      final tool = _tool(key);
+      expect(tool, findsOneWidget);
+      final dx = tester.getTopLeft(tool).dx;
+      expect(dx, greaterThan(left), reason: key);
+      left = dx;
+    }
+  }
+
+  testWidgets('rail skips a hidden palette and leaves Tools last',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800), settings: settings);
+    await settings.setViewerToolVisible(ViewerTool.palette, false);
+    await tester.pumpAndSettle();
+    expect(_tool('viewerPaletteButton'), findsNothing);
+    expectRail(tester, _orderedTools.where((key) => key != 'viewerPaletteButton'));
+  });
+
+  testWidgets('rail restores the order of all six tools and leaves Tools last',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await settings.setViewerToolOrder(ViewerToolLayout.rail.reversed.toList());
+    final restored = await RendererSettingsService.create();
+    addTearDown(restored.dispose);
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800), settings: restored);
+    expectRail(tester, _orderedTools.reversed);
+  });
+
+  testWidgets('custom rail still respects tool availability', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await RendererSettingsService.create();
+    addTearDown(settings.dispose);
+    await settings.setViewerToolOrder(ViewerToolLayout.rail.reversed.toList());
+    await _pumpToolbar(tester,
+        viewport: const Size(1200, 800),
+        settings: settings,
+        looperAvailable: false);
+    expect(_tool('viewerPlayButton'), findsNothing);
+    expect(_tool('viewerToolsButton'), findsOneWidget);
+  });
+
   for (final size in const [Size(390, 844), Size(360, 780), Size(1200, 800)]) {
     testWidgets('Edit uses compact paired settings at $size', (tester) async {
       final captureDir = Platform.environment['UI_CAPTURE_DIR'];

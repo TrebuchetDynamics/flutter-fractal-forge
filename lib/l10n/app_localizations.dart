@@ -4185,6 +4185,48 @@ abstract class AppLocalizations {
   /// **'High contrast, reduced motion, large targets'**
   String get settingsAccessibilitySubtitle;
 
+  /// No description provided for @settingsControlsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust touch gestures and viewer tools'**
+  String get settingsControlsSubtitle;
+
+  /// No description provided for @controlsDragSensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag sensitivity'**
+  String get controlsDragSensitivity;
+
+  /// No description provided for @controlsDragSensitivityValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{factor}×'**
+  String controlsDragSensitivityValue(double factor);
+
+  /// No description provided for @controlsDoubleTapZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap zoom'**
+  String get controlsDoubleTapZoom;
+
+  /// No description provided for @controlsViewerToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer toolbar'**
+  String get controlsViewerToolbar;
+
+  /// No description provided for @controlsMoveToolUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {tool} up'**
+  String controlsMoveToolUp(String tool);
+
+  /// No description provided for @controlsMoveToolDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {tool} down'**
+  String controlsMoveToolDown(String tool);
+
   /// No description provided for @settingsPaletteSubtitle.
   ///
   /// In en, this message translates to:
