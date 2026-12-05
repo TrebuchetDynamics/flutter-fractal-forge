@@ -1,3 +1,4 @@
+import 'package:flutter_fractals/features/viewer/chrome/viewer_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
@@ -7,6 +8,69 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
     });
+
+    void expectControlDefaults(RendererSettingsService service) {
+      expect(service.dragSensitivity, 1.0);
+      expect(service.doubleTapZoomEnabled, isTrue);
+      expect(service.viewerToolOrder, ViewerToolLayout.rail);
+      expect(service.hiddenViewerTools, isEmpty);
+    }
+
+    test('fresh controls keep default gestures and rail', () async {
+      final service = await RendererSettingsService.create();
+      addTearDown(service.dispose);
+      expectControlDefaults(service);
+    });
+
+    test('every controls change persists and notifies', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final service = RendererSettingsService(prefs);
+      addTearDown(service.dispose);
+      RendererSettingsService restored() {
+        final instance = RendererSettingsService(prefs);
+        addTearDown(instance.dispose);
+        return instance;
+      }
+
+      var changes = 0;
+      service.addListener(() => changes++);
+      await service.setDragSensitivity(2.0);
+      expect(restored().dragSensitivity, 2.0);
+      await service.setDoubleTapZoomEnabled(false);
+      expect(restored().doubleTapZoomEnabled, isFalse);
+      final order = ViewerToolLayout.rail.reversed.toList();
+      await service.setViewerToolOrder(order);
+      expect(restored().viewerToolOrder, order);
+      await service.setViewerToolVisible(ViewerTool.palette, false);
+      expect(restored().hiddenViewerTools, {ViewerTool.palette});
+      await service.setViewerToolVisible(ViewerTool.palette, true);
+      expect(restored().hiddenViewerTools, isEmpty);
+      expect(changes, 5);
+    });
+
+    for (final (scenario, drag, order, hidden)
+        in <(String, Object, Object, Object)>[
+      ('wrong types', '2.0', false, 'palette'),
+      ('out of range, missing and unknown tools', 3.0, ['play'], ['wallpaper']),
+      (
+        'non-finite and duplicate tools',
+        double.nan,
+        ['previous', 'play', 'play', 'palette', 'randomFractal', 'saveShare'],
+        ['palette', 'palette']
+      ),
+    ]) {
+      test('invalid controls ($scenario) use defaults', () async {
+        SharedPreferences.setMockInitialValues({
+          'drag_sensitivity': drag,
+          'double_tap_zoom_enabled': 'false',
+          'viewer_tool_order': order,
+          'viewer_hidden_tools': hidden,
+        });
+        final service = await RendererSettingsService.create();
+        addTearDown(service.dispose);
+        expectControlDefaults(service);
+      });
+    }
 
     test('defaults to auto backend mode when no value stored', () async {
       final prefs = await SharedPreferences.getInstance();

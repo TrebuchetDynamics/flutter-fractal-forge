@@ -589,6 +589,16 @@ const maintenanceStages = <MaintenanceStage>[
     'test/migration/support/provenance_transition.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CONTROLS-SETTINGS-205', [
+    'lib/core/services/storage/renderer_settings_service.dart',
+    'lib/features/renderer/widgets/renderer/input/gesture_handler.dart',
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('ESCAPE-TIME-CATALOG-DEFAULTS-254', [
     'lib/core/modules/builders/escape_time_catalog.dart',
     'lib/core/modules/builders/escape_time_catalog/families/cellular_stochastic.dart',
@@ -645,6 +655,14 @@ const _focalZoomClampDeltaHash =
     '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
 const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
 const viewerUndoRedoTask = 'VIEWER-UNDO-REDO-198';
+const catalogStartHereTask = 'CATALOG-START-HERE-203';
+const _catalogStartHerePaths = [
+  'lib/features/catalog/data/catalog_repository.dart',
+  'lib/l10n/app_localizations.dart',
+  'lib/l10n/app_localizations_en.dart',
+  'lib/l10n/app_localizations_es.dart',
+  ..._maintenanceHelpers,
+];
 const _ulamShader = 'shaders/number_theory/ulam_spiral_gpu.frag';
 const _sacksShader = 'shaders/number_theory/sacks_spiral_gpu.frag';
 const fractalArtGalleriesTask = 'FRACTAL-ART-GALLERIES-01';
@@ -980,6 +998,7 @@ void validateVisualStage(Map stage,
           ],
         offsetDefaultViewsTask => offsetDefaultViewsPaths,
         focalZoomClampTask => focalZoomClampPaths,
+        catalogStartHereTask => _catalogStartHerePaths,
         escapeTimeUniformDefaultsTask => const [
             'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
             'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1045,6 +1064,7 @@ void validateVisualStage(Map stage,
           RegExp(r'^[a-f0-9]{40}$').hasMatch(stage['base_revision'] as String),
       'stage identity');
   final maintenance = maintenancePolicy != null;
+  final catalogVisibility = stage['task'] == catalogStartHereTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
@@ -1124,6 +1144,7 @@ void validateVisualStage(Map stage,
             : const <String>{});
     if (maintenance ||
         focalZoomClamp ||
+        catalogVisibility ||
         offsetDefaultViews ||
         antPlayback ||
         precisionChange ||
@@ -1185,6 +1206,10 @@ void validateVisualStage(Map stage,
   } else if (focalZoomClamp) {
     visualRequire(visualHash(deltas) == _focalZoomClampDeltaHash,
         'unapproved focal zoom clamp semantic deltas');
+  } else if (catalogVisibility) {
+    final changes = deltas['modules'];
+    visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
+        'catalog visibility must change only one module field');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -1579,6 +1604,20 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
   final index = int.tryParse(path[2]);
   if (index == null || index < 0 || index >= records.length) return false;
   final record = records[index] as Map;
+  if (task == catalogStartHereTask) {
+    final catalog = record['catalog'];
+    return name == 'modules' &&
+        record['id'] == 'f1143_anti_buddhabrot' &&
+        path.length == 6 &&
+        path[3] == 'catalog' &&
+        path[4] == '0' &&
+        path[5] == 'hidden_from_explore' &&
+        catalog is List &&
+        catalog.isNotEmpty &&
+        catalog.first['id'] == 'core.f1143_anti_buddhabrot' &&
+        delta['before'] == false &&
+        delta['after'] == true;
+  }
   final id = record['module_id'];
   if (task == mandelbrotDf2Task) {
     if (name != 'capabilities' ||

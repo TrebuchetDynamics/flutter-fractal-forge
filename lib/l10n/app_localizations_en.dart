@@ -234,6 +234,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn’t save the favorite change. Try again.';
 
   @override
+  String get catalogStartHere => 'Start here';
+
+  @override
   String get catalogRecent => 'Recent';
 
   @override
@@ -2254,6 +2257,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAccessibilitySubtitle =>
       'High contrast, reduced motion, large targets';
+
+  @override
+  String get settingsControlsSubtitle =>
+      'Adjust touch gestures and viewer tools';
+
+  @override
+  String get controlsDragSensitivity => 'Drag sensitivity';
+
+  @override
+  String controlsDragSensitivityValue(double factor) {
+    final intl.NumberFormat factorNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+            locale: localeName, decimalDigits: 1);
+    final String factorString = factorNumberFormat.format(factor);
+
+    return '$factorString×';
+  }
+
+  @override
+  String get controlsDoubleTapZoom => 'Double-tap zoom';
+
+  @override
+  String get controlsViewerToolbar => 'Viewer toolbar';
+
+  @override
+  String controlsMoveToolUp(String tool) {
+    return 'Move $tool up';
+  }
+
+  @override
+  String controlsMoveToolDown(String tool) {
+    return 'Move $tool down';
+  }
 
   @override
   String get settingsPaletteSubtitle => 'Customize color palettes';

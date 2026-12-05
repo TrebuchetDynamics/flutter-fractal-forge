@@ -216,6 +216,7 @@ void main() {
       offsetDefaultViewsTask,
       fractalArtGalleriesTask,
       focalZoomClampTask,
+      catalogStartHereTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

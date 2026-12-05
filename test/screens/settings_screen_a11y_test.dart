@@ -10,6 +10,7 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/settings/settings_screen.dart';
+import 'package:flutter_fractals/features/viewer/chrome/viewer_tools.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +23,7 @@ Future<AccessibilityService> _pumpScreen(
   WidgetTester tester, {
   double textScale = 1.0,
   Locale locale = const Locale('en'),
+  ThemeData? theme,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final accessibility = await AccessibilityService.create();
@@ -37,7 +39,7 @@ Future<AccessibilityService> _pumpScreen(
         ChangeNotifierProvider<RendererSettingsService>.value(value: settings),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark,
+        theme: theme ?? AppTheme.dark,
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -54,7 +56,134 @@ Future<AccessibilityService> _pumpScreen(
   return accessibility;
 }
 
+Future<void> _openControls(WidgetTester tester, String title) async {
+  final tile = find.text(title);
+  await tester.scrollUntilVisible(tile, 200);
+  await tester.pumpAndSettle();
+  await tester.tap(tile.hitTestable());
+  await tester.pumpAndSettle();
+  expect(find.widgetWithText(AppBar, title), findsOneWidget);
+}
+
 void main() {
+  group('Controls settings', () {
+    for (final scale in const [1.0, 1.3, 2.0, 3.0]) {
+      for (final size in const [Size(360, 640), Size(320, 568)]) {
+        testWidgets(
+            'labeled 48px targets without overflow at ${scale}x on $size',
+            (tester) async {
+          await tester.binding.setSurfaceSize(size);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final handle = tester.ensureSemantics();
+          try {
+            await expectNoOverflow(() async {
+              await _pumpScreen(tester, textScale: scale);
+              await _openControls(tester, 'Controls');
+              final controls = {
+                'Drag sensitivity': find.byType(Slider),
+                'Double-tap zoom':
+                    find.widgetWithText(SwitchListTile, 'Double-tap zoom'),
+                'Go back to previous screen':
+                    find.byTooltip('Go back to previous screen'),
+                for (final tool in [
+                  'Back',
+                  'Play',
+                  'Edit',
+                  'Color',
+                  'Mix',
+                  'Save'
+                ]) ...{
+                  tool: find.widgetWithText(SwitchListTile, tool),
+                  'Move $tool up': find.byTooltip('Move $tool up'),
+                  'Move $tool down': find.byTooltip('Move $tool down'),
+                },
+              };
+              for (final entry in controls.entries) {
+                final (label, control) = (entry.key, entry.value);
+                await tester.ensureVisible(control);
+                await tester.pumpAndSettle();
+                final target = tester.getSize(control);
+                expect(target.width, greaterThanOrEqualTo(48), reason: label);
+                expect(target.height, greaterThanOrEqualTo(48), reason: label);
+                final nodes = find.semantics.byPredicate((node) =>
+                    !node.isMergedIntoParent &&
+                    (node.flagsCollection.isButton
+                        ? node.tooltip == label
+                        : node.label == label));
+                expect(nodes, findsOne, reason: label);
+                final node = nodes.evaluate().single;
+                expect(node.rect.width, greaterThanOrEqualTo(48 - 1e-6),
+                    reason: label);
+                expect(node.rect.height, greaterThanOrEqualTo(48 - 1e-6),
+                    reason: label);
+                if (label == 'Drag sensitivity') {
+                  expect(node.value, '1.0×');
+                  expect(
+                      node
+                          .getSemanticsData()
+                          .hasAction(SemanticsAction.increase),
+                      isTrue);
+                }
+              }
+              await expectLater(
+                  tester, meetsGuideline(labeledTapTargetGuideline));
+            }, reason: 'Controls at $scale x on $size');
+          } finally {
+            handle.dispose();
+          }
+        });
+      }
+    }
+
+    testWidgets('desktop high-contrast reorder buttons are 48px targets',
+        (tester) async {
+      await _pumpScreen(tester, theme: AppTheme.highContrast);
+      await _openControls(tester, 'Controls');
+      for (final label in ['Move Play up', 'Move Play down']) {
+        final control = find.byTooltip(label);
+        await tester.ensureVisible(control);
+        final target = tester.getSize(control);
+        expect(target.width, greaterThanOrEqualTo(48), reason: label);
+        expect(target.height, greaterThanOrEqualTo(48), reason: label);
+      }
+    }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+
+    testWidgets(
+        'Spanish controls change sensitivity, zoom, visibility and order',
+        (tester) async {
+      await _pumpScreen(tester, locale: const Locale('es'));
+      final settings = tester
+          .element(find.byType(SettingsScreen))
+          .read<RendererSettingsService>();
+      await _openControls(tester, 'Controles');
+      expect(find.text('Sensibilidad de arrastre'), findsOneWidget);
+      expect(find.text('Herramientas del visor'), findsOneWidget);
+      expect(find.text('Drag sensitivity'), findsNothing);
+      await tester
+          .tapAt(tester.getCenter(find.byType(Slider)) + const Offset(80, 0));
+      await tester.pumpAndSettle();
+      expect(settings.dragSensitivity, greaterThan(1.0));
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Zoom con doble toque'));
+      expect(settings.doubleTapZoomEnabled, isFalse);
+      await tap(find.widgetWithText(SwitchListTile, 'Color'));
+      expect(settings.hiddenViewerTools, {ViewerTool.palette});
+      final up = find.byTooltip('Subir Color');
+      final down = find.byTooltip('Bajar Color');
+      await tap(up);
+      expect(settings.viewerToolOrder.indexOf(ViewerTool.palette), 2);
+      await tap(down);
+      expect(settings.viewerToolOrder, ViewerToolLayout.rail);
+    });
+  });
+
   group('SettingsScreen accessibility', () {
     testWidgets('text meets the AA contrast ratio', (tester) async {
       final handle = tester.ensureSemantics();

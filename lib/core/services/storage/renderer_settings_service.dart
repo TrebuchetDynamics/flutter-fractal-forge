@@ -12,14 +12,59 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Stored in SharedPreferences.
 enum RendererBackendMode { auto, cpuOnly, gpuOnly }
 
+/// Stable identities for viewer commands, including the configurable rail.
+enum ViewerTool {
+  previous,
+  redo,
+  play,
+  controls,
+  palette,
+  randomFractal,
+  saveShare,
+  saveShareOptions,
+  randomOptions,
+  autoExplore,
+  colorCycle,
+  kaleidoscope,
+  fourier,
+  textOverlay,
+  fullscreen,
+  report,
+  export,
+  shareLink,
+  shareImage,
+  wallpaper,
+}
+
 class RendererSettingsService extends ChangeNotifier {
   static const String _keyBackendMode = 'renderer_backend_mode';
   static const String _keyDebugMode = 'debug_mode_enabled';
+
+  static const _keyDragSensitivity = 'drag_sensitivity';
+  static const _keyDoubleTapZoom = 'double_tap_zoom_enabled';
+  static const _keyViewerToolOrder = 'viewer_tool_order';
+  static const _keyHiddenViewerTools = 'viewer_hidden_tools';
+
+  static const defaultDragSensitivity = 1.0;
+  static const minDragSensitivity = 0.5;
+  static const maxDragSensitivity = 2.0;
+  static const defaultViewerToolOrder = <ViewerTool>[
+    ViewerTool.previous,
+    ViewerTool.play,
+    ViewerTool.controls,
+    ViewerTool.palette,
+    ViewerTool.randomFractal,
+    ViewerTool.saveShare,
+  ];
 
   final SharedPreferences _prefs;
 
   RendererBackendMode _backendMode;
   bool _debugModeEnabled;
+  double _dragSensitivity;
+  bool _doubleTapZoomEnabled;
+  List<ViewerTool> _viewerToolOrder;
+  Set<ViewerTool> _hiddenViewerTools;
   bool _disposed = false;
 
   void _notifyIfAlive() {
@@ -28,7 +73,14 @@ class RendererSettingsService extends ChangeNotifier {
 
   RendererSettingsService(this._prefs)
       : _backendMode = _decode(_prefs.get(_keyBackendMode)),
-        _debugModeEnabled = _prefs.getBool(_keyDebugMode) ?? false;
+        _debugModeEnabled = _prefs.getBool(_keyDebugMode) ?? false,
+        _dragSensitivity = _validSensitivity(_prefs.get(_keyDragSensitivity))
+            ? _prefs.get(_keyDragSensitivity) as double
+            : defaultDragSensitivity,
+        _doubleTapZoomEnabled = _prefs.get(_keyDoubleTapZoom) != false,
+        _viewerToolOrder = _decodeOrder(_prefs.get(_keyViewerToolOrder)),
+        _hiddenViewerTools = Set.unmodifiable(
+            _decodeRailTools(_prefs.get(_keyHiddenViewerTools)) ?? const []);
 
   static Future<RendererSettingsService> create() async {
     final prefs = await SharedPreferences.getInstance();
@@ -51,6 +103,72 @@ class RendererSettingsService extends ChangeNotifier {
     _backendMode = mode;
     await _prefs.setString(_keyBackendMode, mode.name);
     _notifyIfAlive();
+  }
+
+  double get dragSensitivity => _dragSensitivity;
+  bool get doubleTapZoomEnabled => _doubleTapZoomEnabled;
+  List<ViewerTool> get viewerToolOrder => _viewerToolOrder;
+  Set<ViewerTool> get hiddenViewerTools => _hiddenViewerTools;
+
+  Future<void> setDragSensitivity(double sensitivity) async {
+    if (!_validSensitivity(sensitivity) || _dragSensitivity == sensitivity) {
+      return;
+    }
+    _dragSensitivity = sensitivity;
+    await _prefs.setDouble(_keyDragSensitivity, sensitivity);
+    _notifyIfAlive();
+  }
+
+  Future<void> setDoubleTapZoomEnabled(bool enabled) async {
+    if (_doubleTapZoomEnabled == enabled) return;
+    _doubleTapZoomEnabled = enabled;
+    await _prefs.setBool(_keyDoubleTapZoom, enabled);
+    _notifyIfAlive();
+  }
+
+  Future<void> setViewerToolOrder(List<ViewerTool> order) async {
+    if (!_validOrder(order) || listEquals(_viewerToolOrder, order)) return;
+    _viewerToolOrder = List.unmodifiable(order);
+    await _prefs.setStringList(
+        _keyViewerToolOrder, order.map((tool) => tool.name).toList());
+    _notifyIfAlive();
+  }
+
+  Future<void> setViewerToolVisible(ViewerTool tool, bool visible) async {
+    if (!defaultViewerToolOrder.contains(tool)) return;
+    final hidden = {..._hiddenViewerTools};
+    final changed = visible ? hidden.remove(tool) : hidden.add(tool);
+    if (!changed) return;
+    _hiddenViewerTools = Set.unmodifiable(hidden);
+    await _prefs.setStringList(
+        _keyHiddenViewerTools, hidden.map((tool) => tool.name).toList());
+    _notifyIfAlive();
+  }
+
+  static bool _validSensitivity(Object? raw) =>
+      raw is double && raw >= minDragSensitivity && raw <= maxDragSensitivity;
+
+  static bool _validOrder(List<ViewerTool> order) =>
+      order.length == defaultViewerToolOrder.length &&
+      order.toSet().containsAll(defaultViewerToolOrder);
+
+  static List<ViewerTool> _decodeOrder(Object? raw) {
+    final tools = _decodeRailTools(raw);
+    return tools != null && _validOrder(tools)
+        ? List.unmodifiable(tools)
+        : defaultViewerToolOrder;
+  }
+
+  static List<ViewerTool>? _decodeRailTools(Object? raw) {
+    if (raw is! List) return null;
+    final byName = {for (final tool in defaultViewerToolOrder) tool.name: tool};
+    final tools = <ViewerTool>[];
+    for (final name in raw) {
+      final tool = byName[name];
+      if (tool == null || tools.contains(tool)) return null;
+      tools.add(tool);
+    }
+    return tools;
   }
 
   @override

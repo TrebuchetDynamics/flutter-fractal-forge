@@ -75,6 +75,7 @@
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
   "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
+  "catalogStartHere": "Start here",
   "catalogRecent": "Recent",
   "catalogAllDimensions": "All dimensions",
   "catalogSearchByNameFormulaOrFamily": "Search by name, formula or family",
@@ -946,6 +947,24 @@
   "palettePickerSubtitle": "Choose a palette for this render.",
 
   "settingsAccessibilitySubtitle": "High contrast, reduced motion, large targets",
+  "settingsControlsSubtitle": "Adjust touch gestures and viewer tools",
+  "controlsDragSensitivity": "Drag sensitivity",
+  "controlsDragSensitivityValue": "{factor}×",
+  "@controlsDragSensitivityValue": {
+    "placeholders": {
+      "factor": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {"decimalDigits": 1}
+      }
+    }
+  },
+  "controlsDoubleTapZoom": "Double-tap zoom",
+  "controlsViewerToolbar": "Viewer toolbar",
+  "controlsMoveToolUp": "Move {tool} up",
+  "@controlsMoveToolUp": {"placeholders": {"tool": {"type": "String"}}},
+  "controlsMoveToolDown": "Move {tool} down",
+  "@controlsMoveToolDown": {"placeholders": {"tool": {"type": "String"}}},
   "settingsPaletteSubtitle": "Customize color palettes",
   "settingsFormulaLab": "Formula Lab",
   "settingsFormulaLabSubtitle": "Write & preview custom FRM formulas",
