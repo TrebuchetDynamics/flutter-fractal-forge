@@ -46,6 +46,18 @@ void main() {
         .modules
         .where((module) => !_addedAfterCapture.contains(module.id))
         .map((module) {
+      final defaultPreset = _presetIdentity(module.defaultPreset);
+      if (module.id == 'barnsley_fern') {
+        // #232 supersedes only these three fields. Check their new values,
+        // then restore the captured values for the historical hash comparison.
+        final view = defaultPreset['view'] as Map<String, Object?>;
+        expect((view['panX'], view['panY'], view['zoom']), (0.016, 0.465, 0.91),
+            reason: 'Barnsley Fern default framing');
+        view
+          ..['panX'] = 0.0
+          ..['panY'] = 0.2
+          ..['zoom'] = 0.7241176470588235;
+      }
       return jsonEncode({
         'id': module.id,
         'name': module.displayName(l10n),
@@ -64,7 +76,7 @@ void main() {
               'options': [for (final option in parameter.options) option.value],
             },
         ],
-        'defaultPreset': _presetIdentity(module.defaultPreset),
+        'defaultPreset': defaultPreset,
         'builtInPresets': module.builtInPresets.map(_presetIdentity).toList(),
       });
     }).join('\n');

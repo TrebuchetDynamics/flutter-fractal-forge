@@ -663,6 +663,15 @@ const _focalZoomClampDeltaHash =
     '1ae75e2f916a79e7814250305f7dec940ed6ad1a0d9b701b769f26bd3fba7bd3';
 const licencesAndCreditsTask = 'LICENCES-AND-CREDITS-246';
 const viewerUndoRedoTask = 'VIEWER-UNDO-REDO-198';
+const catalogDefaultFramingTask = 'CATALOG-DEFAULT-FRAMING-232';
+const catalogDefaultFramingPaths = [
+  'lib/core/modules/builders/escape_time_catalog/families/ifs_geometric_fractals.dart',
+  'test/migration/support/provenance_transition.dart',
+  'test/migration/support/visual_presentation_evolution.dart',
+];
+// Only Barnsley Fern default view fields; no named presets.
+const _catalogDefaultFramingDeltaHash =
+    'd81106d4c07e023572be93a5e34586edd47ce7e88cc7ee371821b7e8a0dd5961';
 const catalogStartHereTask = 'CATALOG-START-HERE-203';
 const _catalogStartHerePaths = [
   'lib/features/catalog/data/catalog_repository.dart',
@@ -1079,6 +1088,7 @@ void validateVisualStage(Map stage,
           ],
         offsetDefaultViewsTask => offsetDefaultViewsPaths,
         focalZoomClampTask => focalZoomClampPaths,
+        catalogDefaultFramingTask => catalogDefaultFramingPaths,
         catalogStartHereTask => _catalogStartHerePaths,
         escapeTimeUniformDefaultsTask => const [
             'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1148,6 +1158,7 @@ void validateVisualStage(Map stage,
   final catalogVisibility = stage['task'] == catalogStartHereTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
+  final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -1227,6 +1238,7 @@ void validateVisualStage(Map stage,
         focalZoomClamp ||
         catalogVisibility ||
         offsetDefaultViews ||
+        catalogDefaultFraming ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -1288,6 +1300,9 @@ void validateVisualStage(Map stage,
   } else if (focalZoomClamp) {
     visualRequire(visualHash(deltas) == _focalZoomClampDeltaHash,
         'unapproved focal zoom clamp semantic deltas');
+  } else if (catalogDefaultFraming) {
+    visualRequire(visualHash(deltas) == _catalogDefaultFramingDeltaHash,
+        'unapproved catalog default framing semantic deltas');
   } else if (catalogVisibility) {
     final changes = deltas['modules'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
@@ -2051,6 +2066,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == langtonAntPlaybackTask ||
               stage['task'] == offsetDefaultViewsTask ||
               stage['task'] == focalZoomClampTask ||
+              stage['task'] == catalogDefaultFramingTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),

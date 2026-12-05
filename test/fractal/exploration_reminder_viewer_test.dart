@@ -15,13 +15,15 @@ void main() {
   final firstNote = find.text('You have been exploring for 30 minutes.');
   final secondNote = find.text('You have been exploring for 60 minutes.');
 
-  Future<void> openViewer(WidgetTester tester, {bool enabled = true}) async {
+  Future<void> openViewer(WidgetTester tester,
+      {bool enabled = true, double? textScale}) async {
     SharedPreferences.setMockInitialValues({
       if (enabled) 'exploration_reminder_enabled': true,
       'exploration_reminder_minutes': 30,
     });
     await tester.pumpWidget(await viewerTestApp(
       home: const FractalViewerScreen(restoreViewerSession: false),
+      textScale: textScale,
     ));
     // Settle the route at the same clock time used to start counting.
     await tester.pump();
@@ -48,6 +50,8 @@ void main() {
     await tester.tap(play);
     await tester.pump(const Duration(seconds: 1));
     expect(firstNote, findsOneWidget);
+    // A floating note should not create a full-width opaque system-bar surface.
+    expect(find.byKey(const Key('viewerNavigationBarSurface')), findsNothing);
     expect(find.bySemanticsLabel('You have been exploring for 30 minutes.'),
         findsOneWidget);
     expect(
@@ -118,6 +122,48 @@ void main() {
         findsOneWidget);
   });
 
+  testWidgets('The looper can still be closed on short screens at large text',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 914);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await openViewer(tester, textScale: 1.5);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
+    tester.view.physicalSize = const Size(650, 260);
+    await tester.pumpAndSettle();
+
+    final close = find.byTooltip('Close');
+    expect(close.hitTestable(), findsOneWidget);
+    await tester.pump(thirtyMinutes);
+    expect(firstNote, findsOneWidget);
+    expect(close.hitTestable(), findsOneWidget);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(close, findsNothing);
+  });
+
+  testWidgets('The reminder can be read and dismissed at 3x text size',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final semantics = tester.ensureSemantics();
+    await openViewer(tester, textScale: 3.0);
+    await tester.pump(thirtyMinutes);
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel('You have been exploring for 30 minutes.'),
+        findsOneWidget);
+    final dismiss = find.widgetWithText(TextButton, 'Dismiss').hitTestable();
+    expect(dismiss, findsOneWidget);
+    await tester.tap(dismiss);
+    await tester.pump();
+    expect(firstNote, findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('Five minutes in background reset the viewing countdown',
       (tester) async {
     await openViewer(tester);
@@ -135,23 +181,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('A briefly covered route pauses rather than resetting the timer',
-      (tester) async {
-    await openViewer(tester);
-    await tester.pump(const Duration(minutes: 29));
-    final navigator =
-        Navigator.of(tester.element(find.byType(FractalViewerScreen)));
-    navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold()));
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 4));
-    expect(firstNote, findsNothing);
+  for (final (breakMinutes, remainingMinutes) in [(4, 1), (5, 30)]) {
+    testWidgets(
+        'A covering route for $breakMinutes minutes leaves '
+        '$remainingMinutes minutes on the countdown', (tester) async {
+      await openViewer(tester);
+      await tester.pump(const Duration(minutes: 29));
+      final navigator =
+          Navigator.of(tester.element(find.byType(FractalViewerScreen)));
+      navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold()));
+      await tester.pump();
+      await tester.pump(Duration(minutes: breakMinutes));
+      expect(firstNote, findsNothing);
 
-    navigator.pop();
-    await tester.pump();
-    await tester.pump(minute - const Duration(seconds: 1));
-    expect(firstNote, findsNothing);
-    await tester.pump(const Duration(seconds: 1));
-    expect(firstNote, findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(
+          Duration(minutes: remainingMinutes) - const Duration(seconds: 1));
+      expect(firstNote, findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(firstNote, findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }

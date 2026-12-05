@@ -33,8 +33,21 @@ final List<EscapeTimeConfig> _ifsGeometricFractalsCatalog = [
     id: 'barnsley_fern',
     name: 'Barnsley Fern',
     shaderAsset: 'shaders/ifs_and_geometric/barnsley_fern_gpu.frag',
-    defaultCenterY: 0.2,
+    defaultCenterX: 0.016,
+    defaultCenterY: 0.465,
+    defaultZoom: 0.91,
     defaultBailout: 6.0,
+    classicPreset: catalogPreset(
+      id: 'barnsley_fern-classic',
+      moduleId: 'barnsley_fern',
+      name: 'Classic',
+      params: const {'iterations': 206.0, 'bailout': 6.0, 'colorScheme': 0},
+      view: FractalViewState(
+        pan: Vector2(0.0, 0.2),
+        zoom: 0.7241176470588235,
+        rotation: Vector3.zero(),
+      ),
+    ),
   ),
   EscapeTimeConfig(
     id: 'pythagorean_tree',

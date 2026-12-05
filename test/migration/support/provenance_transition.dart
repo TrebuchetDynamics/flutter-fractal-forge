@@ -329,6 +329,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == offsetDefaultViewsTask ||
           s['task'] == focalZoomClampTask ||
           s['task'] == catalogStartHereTask ||
+          s['task'] == catalogDefaultFramingTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();
