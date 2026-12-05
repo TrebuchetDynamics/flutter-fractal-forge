@@ -234,6 +234,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn’t save the favorite change. Try again.';
 
   @override
+  String get catalogStartHere => 'Start here';
+
+  @override
   String get catalogRecent => 'Recent';
 
   @override

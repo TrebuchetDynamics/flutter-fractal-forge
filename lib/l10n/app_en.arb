@@ -75,6 +75,7 @@
   "viewerAddedToFavorites": "Added to favorites",
   "viewerRemovedFromFavorites": "Removed from favorites",
   "catalogFavoriteSaveFailed": "Couldn’t save the favorite change. Try again.",
+  "catalogStartHere": "Start here",
   "catalogRecent": "Recent",
   "catalogAllDimensions": "All dimensions",
   "catalogSearchByNameFormulaOrFamily": "Search by name, formula or family",

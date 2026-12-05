@@ -494,6 +494,12 @@ abstract class AppLocalizations {
   /// **'Couldn’t save the favorite change. Try again.'**
   String get catalogFavoriteSaveFailed;
 
+  /// No description provided for @catalogStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get catalogStartHere;
+
   /// No description provided for @catalogRecent.
   ///
   /// In en, this message translates to:

@@ -236,6 +236,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.';
 
   @override
+  String get catalogStartHere => 'Empieza aquí';
+
+  @override
   String get catalogRecent => 'Recientes';
 
   @override

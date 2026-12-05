@@ -68,6 +68,7 @@
   "viewerAddedToFavorites": "Añadido a favoritos",
   "viewerRemovedFromFavorites": "Quitado de favoritos",
   "catalogFavoriteSaveFailed": "No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.",
+  "catalogStartHere": "Empieza aquí",
   "catalogRecent": "Recientes",
   "catalogAllDimensions": "Todas las dimensiones",
   "catalogSearchByNameFormulaOrFamily": "Buscar por nombre, fórmula o familia",

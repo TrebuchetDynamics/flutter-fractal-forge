@@ -9,6 +9,8 @@ import 'package:flutter_fractals/core/services/storage/renderer_settings_service
 import 'package:flutter_fractals/features/renderer/cpu/cpu_fractal_renderer.dart';
 import 'package:flutter_fractals/main.dart';
 
+import '../helpers/ui_test_helpers.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -43,15 +45,6 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     }
 
-    Finder moduleCards() {
-      return find.byWidgetPredicate((w) {
-        final k = w.key;
-        if (k is! ValueKey) return false;
-        final v = k.value;
-        return v is String && v.startsWith('catalogModuleCard_');
-      });
-    }
-
     testWidgets(
       'forced fallback renders and accepts pan gesture without crashing',
       (tester) async {
@@ -62,7 +55,7 @@ void main() {
         await pumpApp(tester);
 
         // Enter a 2D fractal viewer.
-        await tester.tap(moduleCards().first);
+        await tester.tap(catalogModuleCards().first);
         await tester.pump();
         await tester.pump(const Duration(seconds: 2));
 
