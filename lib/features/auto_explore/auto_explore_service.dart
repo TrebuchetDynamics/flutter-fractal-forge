@@ -18,12 +18,19 @@ export 'auto_explore_zoom_planner.dart'
 class AutoExploreService extends ChangeNotifier {
   static const Cubic _cinematicCurve = Cubic(0.22, 0.0, 0.15, 1.0);
   static const Duration _sampleInterval = Duration(seconds: 1);
+  static const Duration _diveTimeout = Duration(minutes: 3);
 
   final FractalController controller;
   final AutoExploreConfig config;
 
   /// Supplies a painted frame. A missing or failed read is treated as no frame.
   final FutureOr<AutoExploreFrameSample?> Function()? frameSampler;
+
+  /// Reports a finished dive (or the three-minute fallback). A future holds
+  /// motion until the handoff finishes. Before acting asynchronously, recheck
+  /// the predicate in case playback was interrupted or the module changed.
+  final FutureOr<void> Function(bool Function() isCurrent)? onDiveComplete;
+
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
   );
@@ -47,12 +54,17 @@ class AutoExploreService extends ChangeNotifier {
   double? _lastCorrectionZoom;
   double? _interactionStartZoom;
   bool _zoomingIn = true;
+  bool _reachedInwardTarget = false;
+  bool _diveReportingEnabled = true;
+  Timer? _diveFallback;
+  int _diveGeneration = 0;
   late String _lastModuleId;
 
   AutoExploreService({
     required this.controller,
     this.config = const AutoExploreConfig(),
     this.frameSampler,
+    this.onDiveComplete,
   }) {
     _lastModuleId = controller.module.id;
     controller.addListener(_handleControllerChanged);
@@ -240,7 +252,13 @@ class AutoExploreService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _cancelScheduledMotion() {
+  void _cancelScheduledMotion({bool interruptDive = true}) {
+    if (interruptDive) {
+      _diveGeneration++;
+      _reachedInwardTarget = false;
+      _diveFallback?.cancel();
+      _diveFallback = null;
+    }
     _motionGeneration++;
     _timer?.cancel();
     _timer = null;
@@ -325,10 +343,56 @@ class AutoExploreService extends ChangeNotifier {
     }
   }
 
+  /// Enables dive notifications without changing the current zoom leg.
+  /// Opting in mid-run starts a fresh fallback window.
+  set diveReportingEnabled(bool enabled) {
+    if (_disposed || _diveReportingEnabled == enabled) return;
+    _diveReportingEnabled = enabled;
+    if (enabled) {
+      _armDiveFallback();
+    } else {
+      _diveFallback?.cancel();
+      _diveFallback = null;
+    }
+  }
+
+  void _armDiveFallback() {
+    if (_diveReportingEnabled &&
+        onDiveComplete != null &&
+        _runtimeState.canScheduleZoomLeg) {
+      // Keep an expired timer until a real dive finishes or playback is
+      // interrupted, so a stalled view reports the fallback only once.
+      _diveFallback ??= Timer(_diveTimeout, _reportDiveComplete);
+    }
+  }
+
+  /// Returns true if the consumer is holding the current module's motion.
+  bool _reportDiveComplete() {
+    _reachedInwardTarget = false;
+    if (!_diveReportingEnabled) return false;
+    final generation = _diveGeneration;
+    bool isCurrent() =>
+        generation == _diveGeneration && _runtimeState.canScheduleZoomLeg;
+    final handoff = onDiveComplete?.call(isCurrent);
+    if (handoff is! Future<void>) return false;
+    if (!isCurrent()) {
+      // An instant switch can already have scheduled the next module's legs.
+      unawaited(handoff);
+      return false;
+    }
+    _cancelScheduledMotion(interruptDive: false);
+    unawaited(handoff.whenComplete(() {
+      if (isCurrent()) _scheduleNext();
+    }));
+    return true;
+  }
+
   void _scheduleNext({bool retrySample = false}) {
     _timer?.cancel();
     _timer = null;
     if (!_runtimeState.canScheduleZoomLeg) return;
+
+    _armDiveFallback();
 
     final seekDetail = _zoomingIn &&
         frameSampler != null &&
@@ -381,8 +445,15 @@ class AutoExploreService extends ChangeNotifier {
       if (!ownsMotion()) return;
       if (reachedTarget) {
         _zoomingIn = !_zoomingIn;
+        if (!_zoomingIn) {
+          _reachedInwardTarget = true;
+        } else if (_reachedInwardTarget) {
+          _diveFallback?.cancel();
+          _diveFallback = null;
+          if (_reportDiveComplete()) return;
+        }
       }
-      _scheduleNext();
+      if (ownsMotion()) _scheduleNext();
     });
   }
 
@@ -464,7 +535,7 @@ class AutoExploreService extends ChangeNotifier {
         final sample = await _readFrame();
         if (!ownsLeg()) return;
         if (sample?.isUniform ?? false) {
-          _cancelScheduledMotion();
+          _cancelScheduledMotion(interruptDive: false);
           _zoomingIn = false;
           _scheduleNext();
         } else {

@@ -599,6 +599,8 @@
   "autoExploreSubtitle": "Descubre automáticamente áreas interesantes",
   "autoExplorePausedUserCorrection": "El piloto automático está en pausa mientras ajustas la vista.",
   "autoExploreZoomOnlyDescription": "Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.",
+  "autoExploreContinueTitle": "Continuar al siguiente fractal",
+  "autoExploreContinueSubtitle": "Explora un fractal aleatorio después de cada inmersión.",
   "actionResume": "Reanudar",
   "tooltipStartExplore": "Iniciar auto-exploración",
   "tooltipPauseExplore": "Pausar auto-exploración",

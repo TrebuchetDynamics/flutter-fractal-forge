@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/shared/widgets/app_tool_button.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_control_status.dart';
@@ -89,6 +90,7 @@ class AutoExploreSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final svc = context.watch<AutoExploreService>();
+    final settings = context.watch<RendererSettingsService>();
     final status = AutoExploreControlStatus.fromPlayback(
       isExploring: svc.isExploring,
       isPaused: svc.isPaused,
@@ -185,6 +187,15 @@ class AutoExploreSettingsSheet extends StatelessWidget {
               HapticFeedback.selectionClick();
               svc.speed = v;
             },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+                l10n?.autoExploreContinueTitle ?? 'Continue to next fractal'),
+            subtitle: Text(l10n?.autoExploreContinueSubtitle ??
+                'Explore a random fractal after each dive.'),
+            value: settings.autoExploreContinueToNext,
+            onChanged: settings.setAutoExploreContinueToNext,
           ),
           const SizedBox(height: AppSpacing.md),
           LayoutBuilder(
