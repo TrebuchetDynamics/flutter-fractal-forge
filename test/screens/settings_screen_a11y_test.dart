@@ -86,7 +86,7 @@ void main() {
                 'Go back to previous screen':
                     find.byTooltip('Go back to previous screen'),
                 for (final tool in [
-                  'Back',
+                  'Undo',
                   'Play',
                   'Edit',
                   'Color',
