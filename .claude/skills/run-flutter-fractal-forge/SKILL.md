@@ -47,6 +47,11 @@ Steps (`;`-separated, executed in order after the app boots):
 | `search:<query>` | type into the catalog search field |
 | `open:<query>\|<module id>` | search, tap card `catalogModuleCard_core.<module id>`, wait for `fractalViewerRoot` |
 | `set:<param>=<number>` | `FractalController.updateParam` in the open viewer |
+| `snap:<name>` | screenshot now, without the 4 s settle (for short-lived UI) |
+| `tap:<key>` | tap the first widget with `Key(<key>)`, then pump 2 s |
+| `tapText:<text>` | tap the first widget showing `<text>`, then pump 2 s |
+| `pref:<name>=<int>` | renderer setting through `RendererSettingsService`: `continue=0\|1` (auto-explore continues to the next fractal), `tour=<5\|10\|20\|0>`, `reminder=0\|1` |
+| `watch:<seconds>\|<text>,<text>` | pump for `<seconds>`; screenshot each text when it first appears (`watch<k>-<n>s-<text>.png`) and once a minute (`watch<k>-<n>s.png`); prints `WATCH not seen: ...` for texts that never appeared |
 | `wait:<seconds>` | keep pumping frames |
 | `back` | pop the viewer back to the catalog |
 
@@ -75,8 +80,19 @@ about 40 s of that is the app run for three screenshots.
   control behaviour.
 - **Catalog card keys** are `catalogModuleCard_core.<module id>`; the driver
   always searches first, then taps the first matching card.
-- **`.claude/` is gitignored** in this repo (`.gitignore:88`, `**/.claude/`):
-  this skill is local unless that rule is changed.
+- **These files are tracked.** `.gitignore` ignores `**/.claude/`, but this
+  skill's three files were committed in 733d25a0, so edits to them show up in
+  `git status` and need a commit like any other file.
+- **Another running copy of the app makes the run fail** with "Error waiting
+  for a debug connection". The Linux runner is a single-instance GTK
+  application (`com.trebuchetdynamics.fractal.forge`): a new copy finds the
+  running one on the D-Bus session bus, hands over and exits. Run on a private
+  bus instead of stopping the other copy:
+  `dbus-run-session -- .claude/skills/run-flutter-fractal-forge/run.sh ...`
+  (portal and gvfs warnings in the output are expected and harmless).
+- **Auto-explore** is in the viewer's **Tools** sheet:
+  `tap:viewerToolsButton;tap:viewerAutoExploreButton`. Under Xvfb one dive
+  takes one to two minutes, so a tour of 5 fractals takes about 10 minutes.
 - **Shared machine:** Orbi workers under `.worktrees/` may be running full
   `flutter test` suites at the same time; expect slower runs then.
 
