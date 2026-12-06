@@ -1,5 +1,6 @@
-"""release_next.py planning and prep regressions: no network, no publication."""
+"""release_next.py regressions: no network, no publication."""
 import importlib.util
+from io import StringIO
 import json
 from pathlib import Path
 import stat
@@ -21,9 +22,11 @@ MARKER = "# comment\nversionName=1.1.{n}\nversionCode={n}\n"
 class FakeRunner:
     """Answers git/gh calls from a table and records every command."""
 
-    def __init__(self, marker=128, tags=(104, 127), log="", pulls=(), merged=True):
+    def __init__(self, marker=128, tags=(104, 127), log="", pulls=(), merged=True, branch="main"):
         self.calls = []
         self.marker, self.tags, self.log, self.pulls, self.merged = marker, tags, log, list(pulls), merged
+        self.branch = branch
+        self.restore_error = None
 
     def __call__(self, args, *, input=None, check=True):
         self.calls.append(list(args))
@@ -34,6 +37,14 @@ class FakeRunner:
             out = "\n".join(f"{'a' * 40}\trefs/tags/v1.1.{t}" for t in self.tags)
         elif args[:2] == ["git", "rev-parse"]:
             out = "main" if "--abbrev-ref" in args else "b" * 40
+        elif args == ["git", "symbolic-ref", "--quiet", "HEAD"]:
+            if self.branch is None:
+                if check:
+                    raise subprocess.CalledProcessError(1, args, output="", stderr="")
+                return subprocess.CompletedProcess(args, 1, "", "")
+            out = f"refs/heads/{self.branch}\n"
+        elif "switch" in args and args[-1] == self.branch and self.restore_error:
+            raise subprocess.CalledProcessError(1, args, stderr=self.restore_error)
         elif args[:2] == ["git", "log"]:
             out = self.log
         elif args[:2] == ["gh", "api"] and "pulls?state=open" in args[2]:
@@ -295,6 +306,71 @@ class ReleaseNextPrepTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             release.open_and_merge_prep(self.plan)
         self.assertFalse(any(c[:2] == ["git", "push"] for c in runner.calls))
+
+
+class ReleaseNextCheckoutTest(unittest.TestCase):
+    detach = ["git", "switch", "--quiet", "--detach", "b" * 40]
+    restore = ["timeout", "--verbose", "--kill-after=5s", "60s", "git", "switch", "--quiet",
+               "--no-guess", "--no-overwrite-ignore", "--", "operator/work"]
+
+    def setUp(self):
+        self.runner = FakeRunner(branch="operator/work")
+        release = release_next.Release(run=self.runner, play_status=lambda: {})
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.multiple(release_next, ROOT=Path(root), Release=lambda: release,
+                                         local_defaults=lambda: [], lane_blockers=lambda: []))
+        campaign = {"status": "complete", "shared_checks": dict.fromkeys(release_next.SHARED_CHECKS, "passed")}
+
+        def lanes(mode, plan, artifact_dir):
+            self.assertEqual(self.runner.calls[-1], self.detach)
+            return campaign
+
+        def distribute(plan, commit, campaign, artifact_dir):
+            self.assertEqual(self.runner.calls[-1], self.detach)
+            return {"github": {"status": "published"}}
+
+        self.lanes = self.enterContext(patch.object(release, "lanes", side_effect=lanes))
+        self.distribute = self.enterContext(patch.object(release_next, "distribute", side_effect=distribute))
+        self.stderr = self.enterContext(patch.object(sys, "stderr", new_callable=StringIO))
+
+    def run_release(self):
+        return release_next.main(["--version", "1.1.128"])
+
+    def assert_restored(self):
+        self.assertEqual(self.runner.calls[-2:], [self.detach, self.restore])
+
+    def test_restores_branch_after_release(self):
+        self.assertEqual(self.run_release(), 0)
+        self.distribute.assert_called_once()
+        self.assert_restored()
+
+    def test_restores_branch_when_lane_raises(self):
+        self.lanes.side_effect = RuntimeError("lane prepare failed")
+        with self.assertRaisesRegex(RuntimeError, "lane prepare failed"):
+            self.run_release()
+        self.distribute.assert_not_called()
+        self.assert_restored()
+
+    def test_initially_detached_has_no_switch_back(self):
+        self.runner.branch = None
+        self.assertEqual(self.run_release(), 0)
+        self.assertEqual([call for call in self.runner.calls if "switch" in call], [self.detach])
+
+    def test_restore_failure_does_not_change_the_release_result(self):
+        self.runner.restore_error = "error: local changes would be overwritten\nAborting\n"
+        self.assertEqual(self.run_release(), 0)
+        self.assert_restored()
+        self.assertEqual(self.stderr.getvalue().splitlines(), [
+            "release: could not restore branch 'operator/work': error: local changes would be overwritten Aborting",
+        ])
+
+    def test_restore_failure_does_not_mask_a_lane_exception(self):
+        self.runner.restore_error = "fatal: branch is already checked out\n"
+        self.lanes.side_effect = RuntimeError("lane prepare failed")
+        with self.assertRaisesRegex(RuntimeError, "lane prepare failed"):
+            self.run_release()
+        self.assert_restored()
+        self.assertIn("branch is already checked out", self.stderr.getvalue())
 
 
 class SharedGateTest(unittest.TestCase):
