@@ -1,0 +1,1 @@
+Maintenance release with no changes to the app since 1.1.132. It brings the web and Linux versions up to date with 1.1.132: 16 new fractals, well-known fractals first in the catalog, shorter share links that carry camera loops, Undo and Redo in the viewer, favorites from the viewer, a low palette strip, better landscape and portrait layouts, and licences and credits in the app.
