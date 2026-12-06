@@ -3,16 +3,16 @@
 ## 2026-12-06 — Stage A Linux rerun (issue #388)
 
 The official reserved-port Linux driver ran the unchanged whole-session fixture
-at frozen `main` **`0d1de0802bfddf5113636381b13fabee008d4c86`**. The log records
-**one test body plus teardown (`+2`), zero skips**. The
+on a detached checkout of `main` at **`1b34ef91b3d5edb53078411a01b177534ef68e9c`**.
+The log records **one test body plus teardown (`+2`), zero skips**. The
 [wrapper receipt](../qa/rust-m2-session/linux/run.json) records `exit_code: 0`,
 `protocol_success: true`, and `cleanup.remaining_pids: []`. The independent
 [host protocol response](../qa/rust-m2-session/linux/protocol-success.json) is
 `{"allTestsPassed":true}`. No fixture or launcher repair was needed.
 
-The run simultaneously bound all 100 IPv4 loopback ports in **`29200..29299`**
+The run simultaneously bound all 100 IPv4 loopback ports in **`29300..29399`**
 and released them for the wrapper's availability check. The only sampled TCP
-listener was `127.0.0.1:29200`. `TMPDIR` was task-private, mode **`0700`**. The
+listener was `127.0.0.1:29300`. `TMPDIR` was task-private, mode **`0700`**. The
 existing provisioned SDKs supplied Flutter **3.47.9** (matches
 [`fdroid/flutter.version`](../../fdroid/flutter.version)), Dart **3.13.7**, and
 Rust/Cargo **1.95.0**. Pub resolution was offline and lock-enforced.
@@ -31,26 +31,26 @@ precondition) refused before starting the driver: `AUTOWORK_PORT_BASE must reser
 and export its first port before running the command.
 
 - [Source inventory](../qa/rust-m2-session/linux/sources.sha256): 1,198 tracked
-  paths matched the tested Git revision and checkout bytes. The whole-session
-  source set was checked before launch and after exit; the expanded inventory
-  also binds the bundled assets and shaders, including the test shaders and
-  notices in `pubspec.yaml`. From the repository root on a clean checkout, run
-  `sha256sum --check docs/qa/rust-m2-session/linux/sources.sha256`. That checks the
-  listed bytes; to catch additions or removals, also compare the path set with
-  `git ls-files` for `lib/`, `rust/`, `packages/`, `integration_test/migration/`,
+  paths matched the tested Git revision and checkout bytes both before launch
+  and after exit. The same path set and hashes match the PR's frozen review
+  base (`0b9d3537352226ba449cb5fb28682d387cb97820`) and its
+  documentation-only delivery. The inventory includes the assets, shaders,
+  test shaders and notices declared in `pubspec.yaml`. From the root of a clean
+  checkout, run `sha256sum --check docs/qa/rust-m2-session/linux/sources.sha256`.
+  That checks the listed bytes; to catch additions or removals, compare the path
+  set with `git ls-files` for `lib/`, `rust/`, `packages/`, `integration_test/migration/`,
   `migration/baseline/`, `scripts/migration/`, `linux/`, `test_driver/`, `assets/`,
   `shaders/`, `test/shaders/`, plus `pubspec.yaml`, `pubspec.lock`,
   `flutter_rust_bridge.yaml`, `l10n.yaml`, `scripts/run-native-integration.sh`,
-  `fdroid/flutter.version`, and `THIRD_PARTY_NOTICES.md`. The receipt applies to
-  the documentation-only delivery with identical execution sources; later
-  execution-source changes require a fresh native run.
+  `fdroid/flutter.version`, and `THIRD_PARTY_NOTICES.md`. Later execution-source
+  changes require a fresh native run.
 - [Decoded define summary](../qa/rust-m2-session/linux/defines.json): all four
   actual CMake projections decompressed byte-for-byte to the launcher's inputs.
   The launcher aggregate was 14,224 bytes and the actual CMake aggregate was
   14,649 bytes including driver and Flutter defines (limit: 32,768 bytes).
 - [Mapped library and backend](../qa/rust-m2-session/linux/backend.json): the app's
   mapped `libfractal_bridge.so` matched both the bundle and Rust build output,
-  SHA-256 `92a469c76d315ce9381a9a12fc3ea764329da73a1e3b6dd583cbd2658ac8ad7a`.
+  SHA-256 `8bbe748737ec2fc8322206eeba53d030def05704efc6750cc3e067d61db42ade`.
   Same-display GLX reported Mesa 25.2.8, `llvmpipe (LLVM 20.1.2, 256 bits)`,
   `Accelerated: no`; Rust reported `rendering=false`. The receipt also binds
   the executable, kernel and CMake/Ninja configuration hashes.
@@ -60,14 +60,16 @@ and export its first port before running the command.
   details. The committed wrapper receipt normalizes the SDK path and replaces the
   four long define values with references to their decoded summary.
 
-The launcher tests (14), focused analysis, and adapter/engine tests (12) passed.
-The common offline gate passed locked Pub, Cargo fmt/clippy/test, and Flutter
-analysis and tests (4,369 passed, 9 skips); both lockfiles were unchanged. The
-Python stage failed on academic coverage reconciliation and release device
-readiness ordering; both failures reproduced on the unmodified tested revision.
-Bats was not run by the gate. A separate Bats run found one Windows packaging
-failure, also reproduced on the unmodified revision. No unrelated tests or
-sources were changed.
+The launcher tests (14), focused analysis, and adapter/engine tests (12) passed
+on the original delivery base `0d1de0802bfddf5113636381b13fabee008d4c86`, with the
+same execution sources. The common offline gate on that base exited 1: locked
+Pub, Cargo fmt/clippy/test, and Flutter analysis and tests passed (4,369 passed,
+9 skips), with both lockfiles unchanged, but Python failed on academic coverage
+reconciliation and release device readiness ordering. The gate stopped before
+Bats; a separate Bats run failed on the Windows packaging test. Targeted reruns
+reproduced all three failures on the unmodified `main` revision tested above.
+Full offline verification remains blocked; no unrelated tests or sources were
+changed.
 
 This run qualifies Linux whole-session transport only. It does not enable Rust
 routing or qualify full M2, production rendering, browser or device operation,

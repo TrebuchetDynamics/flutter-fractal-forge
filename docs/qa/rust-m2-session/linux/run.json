@@ -1,5 +1,5 @@
 {
-  "revision": "0d1de0802bfddf5113636381b13fabee008d4c86",
+  "revision": "1b34ef91b3d5edb53078411a01b177534ef68e9c",
   "sha256": {
     "integration_test/migration/rust_state_whole_session_smoke_test.dart": "69a7a8cd7065aaab7c32c884a7a8aac239475e2bb4a1d3383c81dcf85750636a",
     "test_driver/integration_test.dart": "51382a5b3b178c6454a9d04eeb0cbb3d207b3c43117ecfd6e38a6ef058029343",
@@ -34,8 +34,8 @@
     "--no-devtools",
     "--no-publish-port",
     "--no-keep-app-running",
-    "--device-vmservice-port=29200",
-    "--host-vmservice-port=29200",
+    "--device-vmservice-port=29300",
+    "--host-vmservice-port=29300",
     "--driver=test_driver/integration_test.dart",
     "--target=integration_test/migration/rust_state_whole_session_smoke_test.dart",
     "--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false",
@@ -46,18 +46,18 @@
     "--dart-define=STATE_SESSION_CAPABILITIES=<see defines.json>"
   ],
   "port_range": [
-    29200,
-    29299
+    29300,
+    29399
   ],
   "listeners": [
     [
       "tcp",
       "0100007F",
-      29200
+      29300
     ]
   ],
   "protocol_success": true,
-  "process_group": 3164789,
+  "process_group": 3438458,
   "reason": "driver exited",
   "cleanup": {
     "remaining_pids": []
