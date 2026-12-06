@@ -113,7 +113,9 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
     flutter = os.environ.get("FLUTTER_BIN", "flutter")
     results = {}
     for check, arguments in (("flutter_analyze", ["analyze", "--no-pub"]),
-                             ("flutter_host_tests", ["test", "--no-pub"])):
+                             # Four test processes, as in the pull request check (flutter.yml);
+                             # dart_test.yaml alone runs one and takes about an hour.
+                             ("flutter_host_tests", ["test", "--no-pub", "--concurrency=4"])):
         command = [flutter, *arguments]
         started = time.monotonic()
         try:
