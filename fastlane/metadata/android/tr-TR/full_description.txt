@@ -1,0 +1,27 @@
+Fractal Forge, ücretsiz bir fraktal keşif aracı ve üretken sanat stüdyosudur. Mandelbrot ve Julia kümeleri, Burning Ship, döşemeler, hücresel otomatlar ve Mandelbulb gibi 3D biçimler dahil 1.000’den fazla fraktalı keşfedin. Ardından dilediğiniz görünümü duvar kâğıdına, baskıya veya döngü halinde oynayan bir GIF’e dönüştürün.
+
+Reklam yok. Hesap gerekmez. Takip yok. Çevrimdışı keşfedin, üretin ve dışa aktarın.
+
+KEŞFEDİN
+• Ada göre arayın veya kategorilere göz atın: kaçış süresi kümeleri, kök bulma havzaları, garip çekiciler, IFS, döşemeler, hücresel otomatlar ve ışın yürütmeyle (ray marching) oluşturulan 3D dünyalar.
+• Gerçek zamanlı GPU görüntülemeyle 3D fraktalları yakınlaştırın, kaydırın ve döndürün. Aşırı derin yakınlaştırma için CPU tabanlı hassas hesaplama da kullanılabilir.
+• Özenle seçilmiş bir ön ayarı açın, bir sonraki fraktalı Randomize ile rastgele seçin veya Auto-Explore ile otomatik keşfe çıkın.
+• Formula Lab’de kendi formüllerinizi yazın ve önizleyin.
+
+KENDİNİZE GÖRE UYARLAYIN
+• Bir palet seçin veya kendi paletinizi oluşturun, ardından fraktal parametrelerini gerçek zamanlı olarak ayarlayın.
+• Kompozisyonunuzu oluşturmak için kaleydoskop simetrisi ekleyin veya görüntünün üzerine metin yerleştirin.
+• Aynı desene farklı bir açıdan bakmak için Fourier görünümünü açın.
+
+KAYDEDİN VE PAYLAŞIN
+• Save & share düğmesi dışa aktarma, bağlantı paylaşma ve duvar kâğıdı ayarlama seçeneklerini bir araya getirir.
+• 4K’ya kadar opak veya şeffaf PNG dosyaları dışa aktarın. Instagram, hikâye ve özel boyutları kullanın, kayıtlı tüm ön ayarları topluca dışa aktarın.
+• Tek dokunuşla görünümü ana ekran veya kilit ekranı duvar kâğıdı olarak ayarlayın.
+• Animasyon döngüsü aracında yakınlaştırmayı, kaydırmayı ve parametreleri canlandırın, döngüyü önizleyin ve GIF olarak dışa aktarın.
+• Görünümünüzü aynen yeniden açan bir bağlantı paylaşın.
+
+KULLANIM KOLAYLIĞI İÇİN TASARLANDI
+• Yüksek kontrast, azaltılmış hareket, ekran okuyucu etiketleri ve ayarlanabilir dokunma alanları.
+• Apache 2.0 lisansı altında ücretsiz ve açık kaynaklıdır. Görüntüleme hızı ve ulaşılabilen yakınlaştırma derinliği fraktala ve cihazınıza bağlıdır.
+
+Bir fraktal açın. Bir şeyi değiştirin. Sizi nereye götürdüğünü görün.
