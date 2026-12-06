@@ -2,10 +2,12 @@
 import importlib.util
 import json
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("release_next", ROOT / "scripts/release_next.py")
@@ -121,6 +123,28 @@ class DotenvTest(unittest.TestCase):
 
 
 class LocalDefaultsTest(unittest.TestCase):
+    def test_makes_an_existing_default_tmpdir_private(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            scratch = home / ".cache/fractal-forge-release/tmp"
+            scratch.mkdir(parents=True)
+            scratch.chmod(0o755)
+            environ = {"AUTOWORK_PORT_BASE": "41000"}
+            with patch.object(Path, "home", return_value=home):
+                filled = release_next.local_defaults(home, environ, lambda name: None)
+            self.assertIn("TMPDIR", filled)
+            self.assertEqual(environ["TMPDIR"], str(scratch))
+            self.assertEqual(stat.S_IMODE(scratch.stat().st_mode), 0o700)
+
+    def test_leaves_shell_supplied_tmpdir_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            scratch.chmod(0o755)
+            environ = {"TMPDIR": tmp, "AUTOWORK_PORT_BASE": "41000"}
+            self.assertNotIn("TMPDIR", release_next.local_defaults(scratch, environ, lambda name: None))
+            self.assertEqual(environ["TMPDIR"], tmp)
+            self.assertEqual(stat.S_IMODE(scratch.stat().st_mode), 0o755)
+
     def test_fills_only_unset_variables_from_files_that_exist_and_never_a_device(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -166,6 +190,42 @@ class LocalDefaultsTest(unittest.TestCase):
         self.assertTrue(any("ANDROID_DISPOSABLE_DEVICE" in line for line in release_next.lane_blockers({})))
         source = (ROOT / "scripts/release_next.py").read_text()
         self.assertLess(source.index("blockers = lane_blockers()"), source.index("plan = release.plan("))
+
+
+class TmpdirPreflightTest(unittest.TestCase):
+    def test_reports_nonprivate_modes_and_accepts_0700(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            environ = {"TMPDIR": tmp, "PATH": ""}
+            for mode in (0o755, 0o710, 0o701, 0o600):
+                with self.subTest(mode=oct(mode)):
+                    scratch.chmod(mode)
+                    self.assertTrue(any(tmp in line and "0700" in line and "chmod 700" in line
+                                        for line in release_next.lane_blockers(environ)))
+            scratch.chmod(0o700)
+            self.assertFalse(any("TMPDIR" in line for line in release_next.lane_blockers(environ)))
+
+    def test_reports_unset_missing_and_nondirectory_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "file"
+            file.touch(mode=0o700)
+            for path in (None, Path(tmp) / "missing", file):
+                with self.subTest(path=path):
+                    environ = {"PATH": ""}
+                    if path is not None:
+                        environ["TMPDIR"] = str(path)
+                    self.assertTrue(any("TMPDIR" in line and (str(path) if path else "unset") in line
+                                        and "0700" in line for line in release_next.lane_blockers(environ)))
+
+    def test_stops_before_planning_even_with_allow_skipped_lanes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp).chmod(0o755)
+            with (patch.dict(release_next.os.environ, {"TMPDIR": tmp, "PATH": ""}, clear=True),
+                  patch.object(release_next, "load_dotenv", return_value=[]),
+                  patch.object(release_next, "local_defaults", return_value=[]),
+                  patch.object(release_next.Release, "plan", side_effect=AssertionError("planning must not run"))):
+                self.assertEqual(release_next.main(["--allow-skipped-lanes"]), 1)
+                self.assertEqual(release_next.main(["--dry-run"]), 0)
 
 
 class ReleaseNextPrepTest(unittest.TestCase):
