@@ -80,7 +80,13 @@ def frozen_identity(version: str, build_number: str) -> dict[str, str]:
             "flutter_version": (ROOT / "fdroid/flutter.version").read_text().strip()}
 
 
-def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> dict[str, str]:
+def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None, *,
+                results: dict[str, str] | None = None) -> dict[str, str]:
+    """Run the shared checks, updating results as they finish even if the gate raises."""
+    if results is None:
+        results = {}
+    results.update(privacy_policy="unknown", source_integrity="unknown",
+                   flutter_analyze="unknown", flutter_host_tests="unknown")
     required_privacy = (
         "Effective date: 2026-08-09",
         "does not include advertising, remote analytics, behavioral tracking, or a remote crash-reporting SDK",
@@ -91,8 +97,9 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
     privacy = ROOT / "web/privacy-policy.html"
     privacy_text = privacy.read_text(errors="replace") if privacy.is_file() else ""
     missing_privacy = [item for item in required_privacy if item not in privacy_text]
+    results["privacy_policy"] = "failed" if missing_privacy else "passed"
     _write_stage_log(stage_log_dir, "privacy-policy", "required privacy-policy text checks",
-                     status="passed" if not missing_privacy else "failed",
+                     status=results["privacy_policy"],
                      returncode=0 if not missing_privacy else 1,
                      stdout=json.dumps({"path": str(privacy), "required": list(required_privacy),
                                         "missing": missing_privacy}, sort_keys=True))
@@ -101,8 +108,9 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
     current_commit = _git("rev-parse", "HEAD")
     current_identity = frozen_identity(identity["version"], identity["build_number"])
     source_matches = identity["commit"] == current_commit and current_identity == identity
+    results["source_integrity"] = "passed" if source_matches else "failed"
     _write_stage_log(stage_log_dir, "source-integrity", "git source and frozen version/SDK/lock identity",
-                     status="passed" if source_matches else "failed",
+                     status=results["source_integrity"],
                      returncode=0 if source_matches else 1,
                      stdout=json.dumps({"expected": identity, "commit": current_commit,
                                         "observed": current_identity}, sort_keys=True))
@@ -111,7 +119,6 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
     if current_identity != identity:
         raise RuntimeError("frozen source/lock identity changed during campaign")
     flutter = os.environ.get("FLUTTER_BIN", "flutter")
-    results = {}
     for check, arguments in (("flutter_analyze", ["analyze", "--no-pub"]),
                              # Four test processes, as in the pull request check (flutter.yml);
                              # dart_test.yaml alone runs one and takes about an hour.
@@ -128,14 +135,20 @@ def common_gate(identity: dict[str, str], stage_log_dir: Path | None = None) -> 
                              stderr=str(getattr(error, "stderr", "") or ""), reason=str(error),
                              elapsed_seconds=time.monotonic() - started)
             raise RuntimeError(f"shared {check} unavailable: {error}") from error
-        _write_stage_log(stage_log_dir, check, command,
-                         status="passed" if run.returncode == 0 else "failed",
-                         returncode=run.returncode, stdout=run.stdout, stderr=run.stderr,
-                         elapsed_seconds=time.monotonic() - started)
+        results[check] = "failed" if run.returncode else "passed"
+        log_path = _write_stage_log(stage_log_dir, check, command, status=results[check],
+                                    returncode=run.returncode, stdout=run.stdout, stderr=run.stderr,
+                                    elapsed_seconds=time.monotonic() - started)
         if run.returncode:
-            raise RuntimeError(f"shared {check} failed ({run.returncode}): {(run.stderr or run.stdout)[-1000:]}")
-        results[check] = "passed"
-    results.update(source_integrity="passed", privacy_policy="passed")
+            if check == "flutter_host_tests":
+                summary = re.search(r"^Failing tests:\n(?:[ \t]+\S[^\n]*(?:\n|$))+",
+                                    f"{run.stdout}\n\n{run.stderr}", re.MULTILINE)
+                detail = summary.group().rstrip() if summary else "no failing-test summary"
+                if log_path:
+                    detail += f"\nSee stage log: {log_path}"
+            else:
+                detail = (run.stderr or run.stdout)[-1000:]
+            raise RuntimeError(f"shared {check} failed ({run.returncode}): {detail}")
     return results
 
 
@@ -1264,11 +1277,11 @@ def prepare(version: str, build_number: str, artifact_dir: Path, campaign_path: 
     identity = frozen_identity(version, build_number)
     stage_log_dir = artifact_dir / "stage-logs" / f"{identity['commit']}-{time.time_ns()}"
     stage_log_dir.mkdir(parents=True, exist_ok=True)
+    shared = {}
+    shared_error = None
     try:
-        shared = common_gate(identity, stage_log_dir)
-        shared_error = None
+        common_gate(identity, stage_log_dir, results=shared)
     except Exception as error:
-        shared = {check: "unknown" for check in ("flutter_analyze", "flutter_host_tests", "source_integrity", "privacy_policy")}
         shared_error = str(error) or error.__class__.__name__
         _write_stage_log(stage_log_dir, "shared-gate", "source/integrity/privacy/analyze/host-test gates",
                          status="failed", reason=shared_error)
