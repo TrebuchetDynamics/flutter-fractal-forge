@@ -1274,8 +1274,9 @@ void main() {
           await tester.tap(fullscreen);
           await tester.pumpAndSettle();
         } else if (mode == 'controls') {
-          // Tapping Edit opens the HUD directly.
-          await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+          // Holding Edit opens the HUD directly.
+          await tester
+              .longPress(find.byKey(const ValueKey('viewerControlsButton')));
           await tester.pumpAndSettle();
         }
         final back = find.byKey(const Key('viewerBackToCatalogButton'));
