@@ -19,7 +19,7 @@ The documentation tree is organized by responsibility:
 
 These are distinct workflows, not one shared queue:
 
-- **GitHub issues / Orbi delivery:** use [repository issues](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues) for issue scope, decisions and acceptance; Orbi delivers that issue through its task branch and PR. An issue delivery does not change Autowork task eligibility.
+- **GitHub issues / Orbi delivery:** use [repository issues](https://github.com/TrebuchetDynamics/fractal-forge/issues) for issue scope, decisions and acceptance; Orbi delivers that issue through its task branch and PR. An issue delivery does not change Autowork task eligibility.
 - **Scoped Autowork work:** use [task items](../tasks/items/) and [goals](../tasks/goals/) for that workflow's contracts, status and ownership. Follow the [queue handoff runbook](engineering/runbook.md#queue-and-retained-check-handoff); read current records and source-bound evidence rather than infer admission from a documentation link.
 - **Historical archive:** [todo.archive.md](../todo.archive.md) preserves dated task bodies and provenance. It is not an execution queue and does not establish current eligibility. Literal `TODO.md` / `goals.json` references in retained history name the former files; do not recreate them or treat them as today's queue.
 

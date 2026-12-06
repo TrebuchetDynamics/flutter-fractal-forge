@@ -523,7 +523,7 @@ void main() {
 
       expect(
         launchedUrl,
-        'https://github.com/TrebuchetDynamics/flutter-fractal-forge',
+        'https://github.com/TrebuchetDynamics/fractal-forge',
       );
       expect(find.text('Unable to open source code.'), findsNothing);
     });

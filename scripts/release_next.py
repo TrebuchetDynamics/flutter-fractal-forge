@@ -34,7 +34,7 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-REPO = os.environ.get("GITHUB_RELEASE_REPO", "TrebuchetDynamics/flutter-fractal-forge")
+REPO = os.environ.get("GITHUB_RELEASE_REPO", "TrebuchetDynamics/fractal-forge")
 CHANGELOGS = "fastlane/metadata/android/en-US/changelogs"
 MARKER = "fdroid/version.properties"
 PLAY_NOTES_LIMIT = 500

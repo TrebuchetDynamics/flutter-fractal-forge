@@ -82,7 +82,7 @@ void main() {
     expect(
       landing,
       contains(
-        'https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/latest',
+        'https://github.com/TrebuchetDynamics/fractal-forge/releases/latest',
       ),
     );
   });

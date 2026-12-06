@@ -146,7 +146,7 @@ class ReleasePlatformLanesTest(unittest.TestCase):
                 " (root/'manifest.json').write_text('{}')",
                 " (root/'landing-assets').mkdir()",
                 " (root/'landing-assets/web_preview_loop.gif').write_bytes(b'GIF89a')",
-                " (root/'landing.html').write_text('<a href=\"index.html\">Preview</a><a href=\"#download\">Download</a><a href=\"landing-assets/web_preview_loop.gif\">GIF</a><a href=\"https://github.com/TrebuchetDynamics/flutter-fractal-forge\">Code</a><img src=\"landing-assets/web_preview_loop.gif\" width=\"1\" height=\"1\" alt=\"fixture\">')",
+                " (root/'landing.html').write_text('<a href=\"index.html\">Preview</a><a href=\"#download\">Download</a><a href=\"landing-assets/web_preview_loop.gif\">GIF</a><a href=\"https://github.com/TrebuchetDynamics/fractal-forge\">Code</a><img src=\"landing-assets/web_preview_loop.gif\" width=\"1\" height=\"1\" alt=\"fixture\">')",
                 " in_shaders=False",
                 " for line in pathlib.Path('pubspec.yaml').read_text().splitlines():",
                 "  if line == '  shaders:': in_shaders=True; continue",

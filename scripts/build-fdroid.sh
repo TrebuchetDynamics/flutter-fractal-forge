@@ -116,15 +116,15 @@ License: Apache-2.0
 AuthorName: Trebuchet Dynamics
 AuthorWebSite: https://trebuchetdynamics.com
 WebSite: https://fractal.trebuchetdynamics.com
-SourceCode: https://github.com/TrebuchetDynamics/flutter-fractal-forge
-IssueTracker: https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues
+SourceCode: https://github.com/TrebuchetDynamics/fractal-forge
+IssueTracker: https://github.com/TrebuchetDynamics/fractal-forge/issues
 Changelog: 
-  https://github.com/TrebuchetDynamics/flutter-fractal-forge/blob/HEAD/CHANGELOG.md
+  https://github.com/TrebuchetDynamics/fractal-forge/blob/HEAD/CHANGELOG.md
 
 AutoName: Fractal Forge
 
 RepoType: git
-Repo: https://github.com/TrebuchetDynamics/flutter-fractal-forge.git
+Repo: https://github.com/TrebuchetDynamics/fractal-forge.git
 
 Builds:
 EOF
@@ -141,7 +141,7 @@ render_build_block() {
     commit: $COMMIT
     output: build/app/outputs/flutter-apk/app-$abi-release.apk
     binary: 
-      https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/download/v%v/fractal-forge-android-$abi-v%v.apk
+      https://github.com/TrebuchetDynamics/fractal-forge/releases/download/v%v/fractal-forge-android-$abi-v%v.apk
     srclibs:
       - flutter@stable
     rm:

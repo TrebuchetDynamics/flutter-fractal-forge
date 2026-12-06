@@ -36,14 +36,14 @@ Do not share the app URL as the primary first-time visitor link until the browse
 Run from the repository root:
 
 ```bash
-scripts/build-web-preview.sh /flutter-fractal-forge/
+scripts/build-web-preview.sh /fractal-forge/
 ```
 
 Expected output includes:
 
 ```text
 ✓ Built build/web
-web_preview_build_ok {'baseHref': '/flutter-fractal-forge/', ...}
+web_preview_build_ok {'baseHref': '/fractal-forge/', ...}
 ```
 
 This verifies:
@@ -53,7 +53,7 @@ This verifies:
 - local landing images exist.
 - landing image tags include dimensions and alt text.
 - local landing links resolve.
-- Flutter `base href` matches `/flutter-fractal-forge/`.
+- Flutter `base href` matches `/fractal-forge/`.
 
 ## Deploy prerequisites
 
@@ -67,7 +67,7 @@ This verifies:
 
 Before public deployment, run one hardware browser smoke on a normal desktop/laptop, not only headless Chromium:
 
-1. Run `scripts/build-web-preview.sh /flutter-fractal-forge/`.
+1. Run `scripts/build-web-preview.sh /fractal-forge/`.
 2. Serve `build/web` locally.
 3. Open the landing page in Chrome/Chromium with hardware acceleration enabled.
 4. Click **Try web preview**.
