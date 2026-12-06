@@ -13,12 +13,16 @@ export 'auto_explore_zoom_planner.dart'
 
 /// Alternates between cinematic zoom-in and zoom-out legs. With a frame
 /// sampler, 2D playback pans toward detail on the way in and backs out of
-/// uniform views. Without a sample or on 3D modules, playback is zoom-only.
-/// User interaction always takes priority over automatic motion.
+/// flat or fading views. Without a sample or on 3D modules, playback is
+/// zoom-only. User interaction always takes priority over automatic motion.
 class AutoExploreService extends ChangeNotifier {
   static const Cubic _cinematicCurve = Cubic(0.22, 0.0, 0.15, 1.0);
   static const Duration _sampleInterval = Duration(seconds: 1);
   static const Duration _diveTimeout = Duration(minutes: 3);
+  // A faint-lines fixture still has variance ~0.00076 (above uniform).
+  // A fading gradient retains ~13% of the structured peak's variance.
+  static const double _inwardVarianceFloor = 0.001;
+  static const double _inwardVarianceRetention = 0.25;
   static const double _discoveryMinVariance = 0.02;
   static const double _discoveryImprovement = 1.1;
 
@@ -59,7 +63,7 @@ class AutoExploreService extends ChangeNotifier {
   double? _lastCorrectionZoom;
   double? _interactionStartZoom;
   bool _zoomingIn = true;
-  bool _reachedInwardTarget = false;
+  bool _finishedInwardLeg = false;
   bool _diveReportingEnabled = true;
   Timer? _diveFallback;
   int _diveGeneration = 0;
@@ -265,7 +269,7 @@ class AutoExploreService extends ChangeNotifier {
   void _cancelScheduledMotion({bool interruptDive = true}) {
     if (interruptDive) {
       _diveGeneration++;
-      _reachedInwardTarget = false;
+      _finishedInwardLeg = false;
       _diveFallback?.cancel();
       _diveFallback = null;
     }
@@ -408,7 +412,7 @@ class AutoExploreService extends ChangeNotifier {
 
   /// Returns true if the consumer is holding the current module's motion.
   bool _reportDiveComplete() {
-    _reachedInwardTarget = false;
+    _finishedInwardLeg = false;
     _resetDiscovery();
     final generation = ++_diveGeneration;
     if (!_diveReportingEnabled) return false;
@@ -449,6 +453,7 @@ class AutoExploreService extends ChangeNotifier {
       if (!ownsMotion()) return;
 
       ({double x, double y})? target;
+      var initialVariance = 0.0;
       if (seekDetail) {
         // A cancelled leg may still have a GPU read in flight. Wait for the
         // slot, but never plan motion from that leg's result.
@@ -462,6 +467,7 @@ class AutoExploreService extends ChangeNotifier {
         if (!ownsMotion()) return;
         if (sample != null) {
           target = sample.detailTarget();
+          initialVariance = sample.brightnessVariance;
           if (target == null) _zoomingIn = false;
         }
       }
@@ -477,6 +483,7 @@ class AutoExploreService extends ChangeNotifier {
       final reachedTarget = await _animateZoomTo(
         targetZoom,
         detailTarget: target,
+        initialVariance: initialVariance,
         monitorDetail:
             seekDetail && _zoomingIn && targetZoom > controller.view.zoom,
       );
@@ -487,8 +494,8 @@ class AutoExploreService extends ChangeNotifier {
       if (reachedTarget) {
         _zoomingIn = !_zoomingIn;
         if (!_zoomingIn) {
-          _reachedInwardTarget = true;
-        } else if (_reachedInwardTarget) {
+          _finishedInwardLeg = true;
+        } else if (_finishedInwardLeg) {
           _diveFallback?.cancel();
           _diveFallback = null;
           if (_reportDiveComplete()) return;
@@ -501,6 +508,7 @@ class AutoExploreService extends ChangeNotifier {
   Future<bool> _animateZoomTo(
     double targetZoom, {
     required ({double x, double y})? detailTarget,
+    required double initialVariance,
     required bool monitorDetail,
   }) async {
     _anim?.cancel();
@@ -567,6 +575,7 @@ class AutoExploreService extends ChangeNotifier {
     if (!monitorDetail) return completer.future;
 
     Timer? detailCheck;
+    var bestVariance = initialVariance;
     final generation = _motionGeneration;
     bool ownsLeg() =>
         generation == _motionGeneration && identical(_animCompleter, completer);
@@ -575,13 +584,22 @@ class AutoExploreService extends ChangeNotifier {
         if (!ownsLeg()) return;
         final sample = await _readFrame();
         if (!ownsLeg()) return;
-        if (sample?.isUniform ?? false) {
-          _cancelScheduledMotion(interruptDive: false);
-          _zoomingIn = false;
-          _scheduleNext();
-        } else {
-          scheduleDetailCheck();
+        if (sample != null) {
+          final variance = sample.brightnessVariance;
+          if (variance < _inwardVarianceFloor ||
+              variance < bestVariance * _inwardVarianceRetention) {
+            _cancelScheduledMotion(interruptDive: false);
+            // A deliberate early turn still ends the inward leg. Report the
+            // dive after backing out, without changing the legacy fallback
+            // for uniform frames.
+            if (!sample.isUniform) _finishedInwardLeg = true;
+            _zoomingIn = false;
+            _scheduleNext();
+            return;
+          }
+          if (variance > bestVariance) bestVariance = variance;
         }
+        scheduleDetailCheck();
       });
     }
 
