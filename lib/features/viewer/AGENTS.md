@@ -22,6 +22,7 @@ Full fractal viewer screen - the main interactive experience. Integrates the ren
 - Known issue: `ProviderNotFoundException` if provider not wrapped around viewer route
 - Assembles multiple feature widgets: renderer, controls, presets, export
 - Toolbar provides access to presets sheet, export sheet
+- A quick press on the toolbar's Edit button randomizes the parameters and a hold opens Controls. This is an owner decision; do not swap the two actions. See [ADR 0007](../../../docs/adr/0007-edit-quick-press-randomizes-parameters.md).
 - Route owners can use a `GlobalKey<FractalViewerRouteState>` to read `isNavigationBlocked` before replacing controller state. The narrow handle covers export destination selection, active export flow, looper export selection, and coordinator-owned work; the concrete viewer state remains private.
 
 ### Testing Requirements

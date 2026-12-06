@@ -680,6 +680,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('EDIT-QUICK-PRESS-RANDOMIZES-ADR-0007', [
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

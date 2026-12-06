@@ -30,7 +30,7 @@ const _orderedTools = [
 const _tapCallbacks = {
   'viewerPreviousFractalButton': 'viewerPreviousFractalButton',
   'viewerPlayButton': 'viewerPlayButton',
-  'viewerControlsButton': 'viewerControlsButton',
+  'viewerControlsButton': 'randomizeParams',
   'viewerPaletteButton': 'viewerPaletteRandom',
   'viewerRandomFractalFab': 'viewerRandomFractalFab',
 };
@@ -182,7 +182,8 @@ void main() {
     await settings.setViewerToolVisible(ViewerTool.palette, false);
     await tester.pumpAndSettle();
     expect(_tool('viewerPaletteButton'), findsNothing);
-    expectRail(tester, _orderedTools.where((key) => key != 'viewerPaletteButton'));
+    expectRail(
+        tester, _orderedTools.where((key) => key != 'viewerPaletteButton'));
   });
 
   testWidgets('rail restores the order of all six tools and leaves Tools last',
@@ -356,7 +357,7 @@ void main() {
           for (final entry in {
             'viewerPreviousFractalButton': l10n.viewerUndo,
             'viewerPlayButton': l10n.tooltipStartExplore,
-            'viewerControlsButton': l10n.tooltipOpenControls,
+            'viewerControlsButton': l10n.hudRandomizeTooltip,
             'viewerPaletteButton': l10n.tooltipRandomizePaletteWithSettings,
             'viewerRandomFractalFab': l10n.tooltipRandomFractal,
           }.entries) {
