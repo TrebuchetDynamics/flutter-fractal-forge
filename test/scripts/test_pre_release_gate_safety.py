@@ -40,7 +40,10 @@ def gate(tmp_path):
         name = pathlib.Path(sys.argv[0]).name
         args = sys.argv[1:]
         if name == "timeout" and args[0] != "--signal=INT":
-            # Only the soak deadline is simulated; run bounded adb probes normally.
+            # Exercise real timeout behavior without waiting out the suite deadline.
+            if (os.environ.get("STALL_COMBINED_SUITE")
+                    and args[:3] == ["--verbose", "--kill-after=10s", "600s"]):
+                args[2] = "1s"
             os.execv("/usr/bin/timeout", [name, *args])
         with open(os.environ["COMMANDS"], "a") as log:
             log.write(json.dumps([name, *args]) + "\\n")
@@ -107,6 +110,9 @@ def gate(tmp_path):
                 installed.write_text("debug-signed instrumented package")
             if args[:2] == ["build", "apk"] and os.environ.get("ADB_FAILURE") == "package-lookup":
                 installed.write_text("transport lost before package lookup")
+            if (os.environ.get("STALL_COMBINED_SUITE")
+                    and "integration_test/device_gate_suite_test.dart" in args):
+                time.sleep(5)
             if os.environ.get("FAIL_GATE", "NEVER") in " ".join(args):
                 sys.exit(17)
         elif name == "timeout":
@@ -144,8 +150,10 @@ def gate(tmp_path):
     def run(*args, fail_gate=None, android_device=None, restored_ui=None,
             complete_soak=False, terminal_failure=None, terminal_jank=None,
             through_release=False, scratch_base=None, adb_failure=None, through_lanes=False,
-            blocked_gate_log=False):
+            blocked_gate_log=False, stall_combined_suite=False):
         run_env = env.copy()
+        if stall_combined_suite:
+            run_env.update(STALL_COMBINED_SUITE="1", LC_ALL="C")
         if blocked_gate_log:
             (tmp_path / "evidence/gate.log").mkdir(parents=True)
         if adb_failure:
@@ -308,6 +316,17 @@ def test_disposable_opt_in_still_propagates_integration_failures(gate, failing_t
     assert any(call[0] == "flutter" and failing_test in " ".join(call) for call in calls)
     assert not any(call[0] == "timeout" for call in calls)
     assert "completed successfully" not in result.stdout
+
+
+def test_stalled_combined_suite_times_out_before_later_device_gates(gate):
+    result, calls, _ = gate("--skip-host", "--device", DEVICE, "--disposable-device", DEVICE,
+                            stall_combined_suite=True)
+    assert result.returncode == 124, result.stdout + result.stderr
+    assert "=== combined device integration suite ===" in result.stdout
+    assert "sending signal TERM" in result.stdout
+    assert [call for call in calls if call[0] == "flutter"] == [
+        ["flutter", "test", "integration_test/device_gate_suite_test.dart", "-d", DEVICE],
+    ]
 
 
 def test_android_device_environment_is_not_disposal_consent(gate):

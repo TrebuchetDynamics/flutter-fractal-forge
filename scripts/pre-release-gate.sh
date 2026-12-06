@@ -584,7 +584,9 @@ adb_gate "close stale system dialogs" shell am broadcast \
 
 # Flutter builds an instrumented app per integration entry file, not per
 # command. Register all six suites in one entry file to build and install once.
+# Allow ten minutes for a cold build and tests, but fail on a stalled run.
 run_foreground_guarded_gate "combined device integration suite" \
+  timeout --verbose --kill-after=10s 600s \
   "$FLUTTER_BIN" test integration_test/device_gate_suite_test.dart -d "$DEVICE"
 
 # Exercise the production runtime-thumbnail path separately: normal integration

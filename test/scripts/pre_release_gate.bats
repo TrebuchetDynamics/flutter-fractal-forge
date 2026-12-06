@@ -31,7 +31,7 @@ EOF
   [[ "$output" == *"flutter analyze"* ]]
   [[ "$output" == *"flutter test"* ]]
   [[ "$output" == *"adb -s 192.0.2.1:5555 forward --remove-all"* ]]
-  [ "$(grep -Ec '^\+ flutter test integration_test/device_gate_suite_test\.dart -d 192\.0\.2\.1:5555[[:space:]]*$' <<<"$output")" -eq 1 ]
+  [ "$(grep -Ec '^\+ timeout --verbose --kill-after=10s 600s flutter test integration_test/device_gate_suite_test\.dart -d 192\.0\.2\.1:5555[[:space:]]*$' <<<"$output")" -eq 1 ]
   [[ "$output" == *"integration_test/performance/catalog_thumbnail_performance_test.dart"* ]]
   [[ "$output" == *"FORCE_RUNTIME_CATALOG_THUMBNAILS=true"* ]]
   [[ "$output" == *"FORCE_GPU_RENDER=true"* ]]
