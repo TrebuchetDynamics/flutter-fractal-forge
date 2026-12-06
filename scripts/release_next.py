@@ -222,6 +222,85 @@ def load_dotenv(path: Path, environ: dict = os.environ) -> list[str]:
     return loaded
 
 
+def _free_port_base() -> str | None:
+    """The first base from 41000 whose 100 ports are all free on loopback."""
+    import socket
+    for base in range(41000, 61000, 1000):
+        held = []
+        try:
+            for port in range(base, base + 100):
+                probe = socket.socket()
+                held.append(probe)
+                probe.bind(("127.0.0.1", port))
+            return str(base)
+        except OSError:
+            continue
+        finally:
+            for probe in held:
+                probe.close()
+    return None
+
+
+def local_defaults(root: Path = ROOT, environ: dict = os.environ, which: Callable = None) -> list[str]:
+    """Fill the lane variables that this checkout and machine already determine.
+
+    Only unset variables are filled, and only from a file or tool that exists.
+    The device is not derived: ANDROID_DEVICE and ANDROID_DISPOSABLE_DEVICE are
+    the owner's statement that a device may lose its data, so they come from
+    the shell or .env. Returns the keys set (never values).
+    """
+    import base64
+    import shutil
+    which = which or shutil.which
+    found: dict[str, str] = {}
+    play = root / "play-console-upload/play-service-account.json"
+    if play.is_file():
+        found["PLAY_SERVICE_ACCOUNT_JSON"] = str(play)
+    properties = Path(environ.get("ANDROID_KEY_PROPERTIES_FILE") or root / "android/key.properties")
+    if properties.is_file():
+        found["ANDROID_KEY_PROPERTIES_FILE"] = str(properties)
+        values = dict(line.split("=", 1) for line in properties.read_text().splitlines() if "=" in line)
+        store = values.get("storeFile", "").strip()
+        for keystore in (Path(store), properties.parent / "app" / store, properties.parent / store):
+            if store and keystore.is_file():
+                found["ANDROID_KEYSTORE_BASE64"] = base64.b64encode(keystore.read_bytes()).decode()
+                break
+    if not which(environ.get("FDROID_BIN", "fdroid")) and (root / "scripts/ci/fdroid-container.sh").is_file():
+        found["FDROID_BIN"] = str(root / "scripts/ci/fdroid-container.sh")
+    flutter = which(environ.get("FLUTTER_BIN", "flutter"))
+    if flutter:
+        found["FLUTTER_ROOT"] = str(Path(flutter).resolve().parents[1])
+    if not re.fullmatch(r"[0-9]{4,5}", environ.get("AUTOWORK_PORT_BASE", "")):
+        base = _free_port_base()
+        if base:
+            found["AUTOWORK_PORT_BASE"] = base
+    if not environ.get("TMPDIR"):
+        scratch = Path.home() / ".cache/fractal-forge-release/tmp"
+        scratch.mkdir(parents=True, exist_ok=True, mode=0o700)
+        found["TMPDIR"] = str(scratch)
+    filled = [key for key, value in found.items() if not environ.get(key)]
+    for key in filled:
+        environ[key] = found[key]
+    return filled
+
+
+def lane_blockers(environ: dict = os.environ) -> list[str]:
+    """Why a lane that this machine can build would be skipped, before anything is written."""
+    import release_platform_lanes as lanes
+
+    blockers = [f"{lane}: {reason}" for lane in ("android_play", "fdroid", "web", "linux")
+                if (reason := lanes._host_unavailable(lane))]
+    device, disposable = environ.get("ANDROID_DEVICE"), environ.get("ANDROID_DISPOSABLE_DEVICE")
+    if not device or device != disposable:
+        blockers.append("android_play, fdroid: set ANDROID_DEVICE and ANDROID_DISPOSABLE_DEVICE to the same "
+                        "dedicated test device (shell or .env); the device gate may erase its app data")
+    if not re.fullmatch(r"[0-9]{4,5}", environ.get("AUTOWORK_PORT_BASE", "")):
+        blockers.append("web, linux: AUTOWORK_PORT_BASE has no free block of 100 ports")
+    if not (Path(environ.get("FLUTTER_ROOT", "")) / "bin/flutter").is_file():
+        blockers.append("fdroid references: FLUTTER_ROOT is not the pinned Flutter SDK")
+    return blockers
+
+
 def report(campaign: dict) -> str:
     rows = []
     for lane, row in sorted(campaign.get("lanes", {}).items()):
@@ -235,10 +314,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the plan; write nothing")
     parser.add_argument("--version", help="release this X.Y.Z instead of the next patch (to finish a partial release)")
     parser.add_argument("--notes-file", type=Path, help="store notes to use instead of merged PR titles")
+    parser.add_argument("--allow-skipped-lanes", action="store_true",
+                        help="release although a lane this machine could build will be skipped")
     args = parser.parse_args(argv)
     loaded = load_dotenv(ROOT / ".env")
     if loaded:
         print(f"loaded from .env: {', '.join(sorted(loaded))}", flush=True)
+    filled = local_defaults()
+    if filled:
+        print(f"set from this checkout and machine: {', '.join(sorted(filled))}", flush=True)
+    blockers = lane_blockers()
+    for blocker in blockers:
+        print(f"would be skipped: {blocker}", flush=True)
+    if blockers and not args.dry_run and not args.allow_skipped_lanes:
+        print("release: fix the lines above, or pass --allow-skipped-lanes; nothing was written", file=sys.stderr)
+        return 1
     release = Release()
     notes = args.notes_file.read_text().strip() if args.notes_file else None
     if notes and len(notes) > PLAY_NOTES_LIMIT:
