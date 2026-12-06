@@ -334,11 +334,21 @@ def lane_blockers(environ: dict = os.environ) -> list[str]:
 
 
 def report(campaign: dict) -> str:
+    header = [f"campaign status: {campaign.get('status')}"]
+    checks = campaign.get("shared_checks")
+    if checks:
+        header.append("shared checks: " + ", ".join(f"{name}={checks.get(name, 'missing')}" for name in SHARED_CHECKS))
+    shared_reason = None
     rows = []
     for lane, row in sorted(campaign.get("lanes", {}).items()):
         reason = row.get("publication_reason") or row.get("reason") or ""
+        if row.get("stage") == "shared-gate":
+            shared_reason = shared_reason or reason
+            reason = "shared gate"
         rows.append(f"  {lane:13s} {row.get('status', '?'):20s} {row.get('publication', '?'):22s} {reason}")
-    return "\n".join([f"campaign status: {campaign.get('status')}", *rows])
+    if shared_reason:
+        header.append(f"shared gate: {shared_reason}")
+    return "\n".join([*header, *rows])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -370,21 +380,39 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print("dry run: nothing was written", flush=True)
         return 0
-    commit = release.open_and_merge_prep(plan) if plan.needs_prep else plan.base_commit
-    release.checkout_release_commit(commit)
-    artifact_dir = ROOT / "release-artifacts" / f"release-{plan.version}"
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    release.lanes("prepare", plan, artifact_dir)
-    campaign = release.lanes("publish", plan, artifact_dir)
-    print(report(campaign), flush=True)
-    blocker = shared_gate_blocker(campaign)
-    if blocker:
-        print(f"release-wide steps not run: {blocker}; nothing release-wide was published", flush=True)
-        return 1
-    steps = distribute(plan, commit, campaign, artifact_dir)
-    print(report_steps(steps), flush=True)
-    lanes_ok = campaign.get("status") in ("complete", "partial")
-    return 0 if lanes_ok and all(s["status"] in ("published", "skipped") for s in steps.values()) else 1
+    try:
+        start_branch = release.git("symbolic-ref", "--quiet", "HEAD").removeprefix("refs/heads/")
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 1:  # Git uses 1 for a detached HEAD.
+            raise
+        start_branch = None
+
+    try:
+        commit = release.open_and_merge_prep(plan) if plan.needs_prep else plan.base_commit
+        release.checkout_release_commit(commit)
+        artifact_dir = ROOT / "release-artifacts" / f"release-{plan.version}"
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        release.lanes("prepare", plan, artifact_dir)
+        campaign = release.lanes("publish", plan, artifact_dir)
+        print(report(campaign), flush=True)
+        blocker = shared_gate_blocker(campaign)
+        if blocker:
+            print(f"release-wide steps not run: {blocker}; nothing release-wide was published", flush=True)
+            return 1
+        steps = distribute(plan, commit, campaign, artifact_dir)
+        print(report_steps(steps), flush=True)
+        lanes_ok = campaign.get("status") in ("complete", "partial")
+        return 0 if lanes_ok and all(s["status"] in ("published", "skipped") for s in steps.values()) else 1
+    finally:
+        if start_branch is not None:
+            try:
+                # Hooks and checkout filters can block, even though switching is local.
+                release.run(["timeout", "--verbose", "--kill-after=5s", "60s", "git", "switch",
+                             "--quiet", "--no-guess", "--no-overwrite-ignore", "--", start_branch])
+            except (OSError, subprocess.CalledProcessError) as error:
+                reason = getattr(error, "stderr", None) or str(error)
+                print(f"release: could not restore branch '{start_branch}': {' '.join(reason.splitlines())}",
+                      file=sys.stderr)
 
 
 SHARED_CHECKS = ("source_integrity", "privacy_policy", "flutter_analyze", "flutter_host_tests")
@@ -394,11 +422,17 @@ def shared_gate_blocker(campaign: dict) -> str | None:
     """Why the release-wide steps must not run, or None when the shared gate passed.
 
     The tag, the GitHub release and the fdroiddata MR update are public and are not
-    undone, so they need the same shared gate as every lane: all four checks passed.
+    undone, so they need the same shared gate as every lane: all four checks passed
+    and the gate completed.
     """
     checks = campaign.get("shared_checks") or {}
     bad = [f"{name}={checks.get(name, 'missing')}" for name in SHARED_CHECKS if checks.get(name) != "passed"]
-    return ("shared gate did not pass (" + ", ".join(bad) + ")") if bad else None
+    if bad:
+        return "shared gate did not pass (" + ", ".join(bad) + ")"
+    # The checks can all pass before a stage log write fails and stops the gate.
+    if any(row.get("stage") == "shared-gate" for row in campaign.get("lanes", {}).values()):
+        return "shared gate did not complete"
+    return None
 
 
 def _verified_paths(campaign: dict, lane: str) -> list[Path]:

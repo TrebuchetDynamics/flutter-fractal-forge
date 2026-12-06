@@ -25,9 +25,6 @@ def gate(tmp_path):
         (ROOT / "scripts/verify-restored-viewer.py").read_bytes()
     )
     (tmp_path / "pubspec.yaml").write_text("version: 1.2.3+45\n")
-    lifecycle = tmp_path / "integration_test/flows/lifecycle_restoration_test.dart"
-    lifecycle.parent.mkdir(parents=True)
-    lifecycle.touch()
     commands = tmp_path / "commands.jsonl"
     installed = tmp_path / "production-app-and-user-data"
     installed.write_text("release-signed app with irreplaceable presets")
@@ -318,7 +315,7 @@ def test_host_failure_does_not_trigger_device_cleanup(gate, host_gate, expected)
 
 @pytest.mark.parametrize("failing_test", [
     "integration_test/device_gate_suite_test.dart", "catalog_thumbnail_performance_test.dart",
-    "lifecycle_restoration_test.dart", "integration_test/flows/critical_journey_test.dart -d",
+    "integration_test/flows/critical_journey_test.dart -d",
     "build apk",
 ])
 def test_disposable_opt_in_still_propagates_integration_failures(gate, failing_test):
@@ -425,7 +422,6 @@ def test_restoration_requires_julia_canvas(gate, restored_ui):
     assert result.returncode != 0
     assert "Process-death restoration did not return to the Julia viewer" in result.stderr
     assert not any(call[0] == "timeout" for call in calls)
-    assert not any("lifecycle_restoration_test.dart" in " ".join(call) for call in calls)
 
 
 @pytest.mark.parametrize("soak_args, expected_deadline", [
@@ -446,7 +442,6 @@ def test_disposable_route_runs_mandatory_gates_and_rejects_missing_soak(
         ["test", "--dart-define=FORCE_RUNTIME_CATALOG_THUMBNAILS=true",
          "--dart-define=FORCE_GPU_RENDER=true",
          "integration_test/performance/catalog_thumbnail_performance_test.dart", "-d", DEVICE],
-        ["test", "integration_test/flows/lifecycle_restoration_test.dart", "-d", DEVICE],
         offline_test,
     ]
     offline_index = calls.index(["adb", "-s", DEVICE, "shell", "svc", "wifi", "disable"])
