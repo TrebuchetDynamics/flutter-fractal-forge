@@ -81,6 +81,45 @@ class ReleasePlatformLanesTest(unittest.TestCase):
             self.assertFalse(campaign["publishers_called"])
             self.assertNotIn("GitLab", result.stdout + result.stderr)
             self.assertEqual(marker.read_text(), "unset")
+            self.assertEqual(campaign["shared_checks"], {
+                "privacy_policy": "passed", "source_integrity": "passed",
+                "flutter_analyze": "failed", "flutter_host_tests": "unknown",
+            })
+
+    def test_prepare_preserves_shared_verdicts_when_host_tests_stop_the_gate(self):
+        identity = {"version": "1.1.108", "build_number": "108", "commit": "a" * 40}
+        failing_case = "test/catalog/catalog_test.dart: opens saved fractals"
+        output = ("00:42 +1 -1: Some tests failed.\n\nFailing tests:\n"
+                  f"  {failing_case}\n"
+                  "  test/viewer/viewer_test.dart: restores the viewport\n\n"
+                  "Unrelated output after the summary: " + "x" * 1200)
+        for status, result in (
+            ("failed", subprocess.CompletedProcess([], 1, output, "Unrelated stderr")),
+            ("timeout", subprocess.TimeoutExpired("flutter test", 5400)),
+            ("unavailable", FileNotFoundError("flutter not found")),
+        ):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                campaign_path = Path(directory) / "campaign.json"
+                with (mock.patch.object(LANES, "frozen_identity", return_value=identity),
+                      mock.patch.object(LANES, "_git", return_value=identity["commit"]),
+                      mock.patch.object(LANES.subprocess, "run", side_effect=[
+                          subprocess.CompletedProcess([], 0, "No issues found!", ""), result,
+                      ]), mock.patch.object(LANES, "_host_unavailable") as lane_probe):
+                    LANES.prepare("1.1.108", "108", Path(directory), campaign_path)
+                lane_probe.assert_not_called()
+                campaign = json.loads(campaign_path.read_text())
+                self.assertEqual(campaign["shared_checks"], {
+                    "privacy_policy": "passed", "source_integrity": "passed",
+                    "flutter_analyze": "passed",
+                    "flutter_host_tests": "failed" if status == "failed" else "unknown",
+                })
+                if status == "failed":
+                    reason = campaign["lanes"]["web"]["reason"]
+                    self.assertIn(failing_case, reason)
+                    self.assertIn("test/viewer/viewer_test.dart: restores the viewport", reason)
+                    self.assertNotIn("Unrelated", reason)
+                log = Path(campaign["stage_log_directory"]) / "flutter_host_tests.json"
+                self.assertEqual(json.loads(log.read_text())["status"], status)
 
     def test_cli_prepare_verifies_only_supported_web_subset_without_publishing(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -144,6 +183,10 @@ class ReleasePlatformLanesTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr + NL + campaign_path.read_text())
             campaign = json.loads(campaign_path.read_text())
             self.assertEqual(campaign["status"], "partial")
+            self.assertEqual(campaign["shared_checks"], {
+                "privacy_policy": "passed", "source_integrity": "passed",
+                "flutter_analyze": "passed", "flutter_host_tests": "passed",
+            })
             self.assertTrue(campaign["publishers_called"] is False)
             self.assertEqual(set(campaign["lanes"]), set(LANES.LANES))
             for lane, row in campaign["lanes"].items():
