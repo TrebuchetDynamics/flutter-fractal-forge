@@ -23,6 +23,8 @@ These are distinct workflows, not one shared queue:
 - **Scoped Autowork work:** use [task items](../tasks/items/) and [goals](../tasks/goals/) for that workflow's contracts, status and ownership. Follow the [queue handoff runbook](engineering/runbook.md#queue-and-retained-check-handoff); read current records and source-bound evidence rather than infer admission from a documentation link.
 - **Historical archive:** [todo.archive.md](../todo.archive.md) preserves dated task bodies and provenance. It is not an execution queue and does not establish current eligibility. Literal `TODO.md` / `goals.json` references in retained history name the former files; do not recreate them or treat them as today's queue.
 
+On 2026-12-06, the owner fully deprecated Autowork and moved all executable RUST-ENGINE-001 work to GitHub Issues / Orbi under [epic #386](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/386).
+
 ## Dated planning and other entry points
 
 - [Historical readiness PRD](planning/PRD.md) — February 2026 audit with dated later annotations, not the current product contract.

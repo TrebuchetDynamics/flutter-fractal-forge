@@ -3,7 +3,7 @@ schema = 1
 id = "RUST-CORE-01"
 title = "Qualify the bounded Rust core bootstrap without advancing migration"
 short = "Qualify Rust bootstrap, then stop"
-status = "open"
+status = "superseded"
 goal = "RUST-ENGINE-001"
 section = "Next"
 rank = 6000
@@ -22,4 +22,5 @@ exclusions = ["No implementation, new pipeline/shader/module/catalog, physical-d
 - Resource reason: android-waydroid is the shared owner-designated test instance. Recheck actual current users and serial/model/boot/transport before the run; do not treat historical ACAD activity as a current lease. Matching ANDROID_DEVICE/ANDROID_DISPOSABLE_DEVICE encodes standing test-install consent, not publication authority.
 - Execution setup: docs/planning/refactor-plan.md#rust-core-completion-handoff supplies the smoke evidence producer. Use the root AGENTS pinned SDK/cache setup plus CARGO_HOME=$AUTOWORK_CACHE/cargo-1.95.0 for every Rust-bearing check. Linux uses the supervised native wrapper with actual allocated ports/private scratch. The Android official driver also requires a fresh NATIVE_INTEGRATION_RESULT; its saved command now supplies one and an isolated reportData directory. No native/device command was run in this planning pass.
 - Repo obligations triggered: test-plan.md native/platform evidence split and spec.md RUST-CORE-01 boundary. Update only actual evidence in listed docs; no new tests/fixtures/manifests. Native/device commands proposed/unrun; lack of capacity is an execution setup issue, not a new product interview.
+- Current owner: [GitHub issue #390](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/390) now owns this outcome.
 - Next action: reconcile current constituent reports/source, then execute only the still-missing authorized qualification checks.

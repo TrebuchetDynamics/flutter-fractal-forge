@@ -3,7 +3,7 @@ schema = 1
 id = "RUST-M2-WAYDROID-SESSION"
 title = "Execute the whole-session event and scheduled-work fixture on the standing Waydroid instance"
 short = "Prove Waydroid whole-session transport"
-status = "open"
+status = "superseded"
 goal = "RUST-ENGINE-001"
 section = "Next"
 rank = 44000
@@ -31,4 +31,5 @@ live_scope = ["live", "waydroid", "android-waydroid", "integration_test/migratio
 - Consent sources: AGENTS.md#standing-android-test-target-waydroid and designated target contract reaffirm owner 2026-10-26 consent. Typed live fields record that existing test/install consent, not planner authority or publication.
 - Resource reason: waydroid and android-waydroid name the same shared mutable designated instance (prior Session tasks and open RUST-CORE-01 use these names); reserve both plus live, not exclusive. Coordinate current users through supported admission; no invented receipt or overlap dependency.
 - Consumes: Same existing fixture/launcher and prior private forwarding/collection helpers. Linux is not a prerequisite.
+- Current owner: [GitHub issue #389](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/389) now owns this outcome.
 - Next action: Diagnose/revalidate standing transport and matching variables, then run focused guards and the target with fresh private collection. Never use historical DDS/forward ports or serial without revalidation.

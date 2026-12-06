@@ -3,7 +3,7 @@ schema = 1
 id = "RUST-M2-LINUX-SESSION"
 title = "Execute the whole-session event and scheduled-work fixture through the official Linux driver"
 short = "Prove Linux whole-session transport"
-status = "open"
+status = "superseded"
 goal = "RUST-ENGINE-001"
 section = "Next"
 rank = 43000
@@ -25,4 +25,5 @@ exclusions = ["No production controller/renderer/input/startup/store changes, ow
 - Evidence: RUST-M2-SESSION-FIXTURE/attempt-2/report.json under absolute Git-common-directory autowork-execution/slot-data; compiled only at b74979d4ff67fab354e90b971e5d03135cb87a4f, not this task's executed proof.
 - Pending live: Full module/app/snapshot-only rendering/whole-state rollback, browser/WASM and physical hardware timing remain unqualified; rendering=false.
 - Consumes: RUST-M2-SESSION-FIXTURE target/--session projection and existing official driver; Waydroid is not a prerequisite.
+- Current owner: [GitHub issue #388](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/388) now owns this outcome.
 - Next action: Check assigned ports/TMPDIR and pinned preflight; run launcher/adapter guards, then the official target with fresh private collection. Do not hard-code old source counts or ref identities.
