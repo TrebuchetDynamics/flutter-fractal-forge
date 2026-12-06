@@ -233,6 +233,23 @@ class SharedGateTest(unittest.TestCase):
                 self.assertIn(f"{name}=missing", release_next.shared_gate_blocker({"shared_checks": missing}))
         self.assertIsNotNone(release_next.shared_gate_blocker({}))
 
+    def test_report_prints_the_shared_failure_once_above_all_seven_lanes(self):
+        reason = "shared flutter_host_tests failed (1): Failing tests:\n  test/viewer_test.dart: resets zoom"
+        lanes = ("android_play", "fdroid", "web", "linux", "windows", "macos", "ios")
+        checks = dict(self.PASSED, flutter_host_tests="failed")
+        campaign = {"status": "failed", "shared_checks": checks, "lanes": {
+            lane: {"status": "skipped-failed", "publication": "not-attempted",
+                   "stage": "shared-gate", "reason": reason} for lane in lanes
+        }}
+        output = release_next.report(campaign)
+        self.assertEqual(output.count(reason), 1)
+        for check, verdict in checks.items():
+            self.assertIn(f"{check}={verdict}", output)
+        for lane in lanes:
+            row = next(line for line in output.splitlines() if line.lstrip().startswith(lane + " "))
+            self.assertTrue(row.endswith(" shared gate"), row)
+            self.assertLess(output.index(reason), output.index(row))
+
     def test_main_does_not_distribute_when_the_gate_did_not_pass(self):
         source = (ROOT / "scripts/release_next.py").read_text()
         gate = source.index("blocker = shared_gate_blocker(campaign)")

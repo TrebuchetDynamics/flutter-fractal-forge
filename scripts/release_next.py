@@ -328,11 +328,21 @@ def lane_blockers(environ: dict = os.environ) -> list[str]:
 
 
 def report(campaign: dict) -> str:
+    header = [f"campaign status: {campaign.get('status')}"]
+    checks = campaign.get("shared_checks")
+    if checks:
+        header.append("shared checks: " + ", ".join(f"{name}={checks.get(name, 'missing')}" for name in SHARED_CHECKS))
+    shared_reason = None
     rows = []
     for lane, row in sorted(campaign.get("lanes", {}).items()):
         reason = row.get("publication_reason") or row.get("reason") or ""
+        if row.get("stage") == "shared-gate":
+            shared_reason = shared_reason or reason
+            reason = "shared gate"
         rows.append(f"  {lane:13s} {row.get('status', '?'):20s} {row.get('publication', '?'):22s} {reason}")
-    return "\n".join([f"campaign status: {campaign.get('status')}", *rows])
+    if shared_reason:
+        header.append(f"shared gate: {shared_reason}")
+    return "\n".join([*header, *rows])
 
 
 def main(argv: list[str] | None = None) -> int:
