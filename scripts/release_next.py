@@ -4,8 +4,8 @@
 ``./release.sh`` (no arguments) runs this. In order, and stopping at the first
 failure:
 
-1. plan     pick the next patch from remote tags, fdroid/version.properties on
-            origin/main and Play's latest consumed version code
+1. plan     finish a version prepared on origin/main if its marker is ahead of
+            both remote tags and Play, or pick the next patch
 2. prep     open and merge a PR with the version marker and store changelogs
             (skipped when origin/main already carries the identity)
 3. prepare  ``release_platform_lanes.py --prepare``: build and verify each lane
@@ -55,9 +55,11 @@ class Plan:
     needs_prep: bool
     notes: str
     sources: dict = field(default_factory=dict)
+    finishes_prepared: bool = False
 
     def describe(self) -> str:
-        lines = [f"next release: {self.version} (build {self.build})",
+        action = "finishing a prepared version" if self.finishes_prepared else "next release"
+        lines = [f"{action}: {self.version} (build {self.build})",
                  f"  from origin/main {self.base_commit[:8]}",
                  "  version sources: " + ", ".join(f"{k}={v}" for k, v in self.sources.items()),
                  f"  prep PR: {'needed' if self.needs_prep else 'not needed (origin/main already carries it)'}",
@@ -122,15 +124,19 @@ class Release:
         tags = self.remote_tag_builds()
         play = int(self.play_status().get("latestVersionCode") or 0)
         sources = {"tag": max(tags, default=0), "marker": marker_code, "play": play}
+        finishes_prepared = not version and marker_code > max(sources["tag"], play)
         if version:
             if not re.fullmatch(r"\d+\.\d+\.[1-9]\d*", version):
                 raise ValueError("--version must be X.Y.Z")
             build = int(version.rsplit(".", 1)[1])
+        elif finishes_prepared:
+            version, build = marker_name, marker_code
         else:
             build = max(sources.values()) + 1
             version = f"{marker_name.rsplit('.', 1)[0]}.{build}"
         needs_prep = marker_name != version
-        return Plan(version, build, base, needs_prep, notes or self.release_notes(), sources)
+        return Plan(version, build, base, needs_prep, notes or self.release_notes(), sources,
+                    finishes_prepared=finishes_prepared)
 
     # ---- writes ------------------------------------------------------------
     def write_prep_files(self, plan: Plan, root: Path) -> list[str]:
