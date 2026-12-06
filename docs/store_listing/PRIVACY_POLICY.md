@@ -40,4 +40,4 @@ The application does not ask for names, contact details, precise location, payme
 
 Material privacy changes must be reflected in this policy and in the applicable store data-safety disclosure before release. Questions may be submitted through the repository issue tracker:
 
-https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues
+https://github.com/TrebuchetDynamics/fractal-forge/issues

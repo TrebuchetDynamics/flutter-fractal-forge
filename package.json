@@ -1,5 +1,5 @@
 {
-  "name": "flutter-fractal-forge-web-smoke",
+  "name": "fractal-forge-web-smoke",
   "private": true,
   "type": "module",
   "scripts": {

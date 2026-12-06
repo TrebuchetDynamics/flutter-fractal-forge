@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-blue" alt="License: Apache 2.0"></a>
-  <a href="https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/latest"><img src="https://img.shields.io/github/v/release/TrebuchetDynamics/flutter-fractal-forge?label=release" alt="Latest GitHub release"></a>
+  <a href="https://github.com/TrebuchetDynamics/fractal-forge/releases/latest"><img src="https://img.shields.io/github/v/release/TrebuchetDynamics/fractal-forge?label=release" alt="Latest GitHub release"></a>
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | **Browser** | [fractal.trebuchetdynamics.com](https://fractal.trebuchetdynamics.com) | Fastest start. Needs WebGL 2.0. A preview, not the full app. |
 | **Android** | [Google Play](https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge&referrer=utm_source%3Dgithub%26utm_medium%3Dreadme%26utm_campaign%3Dget-it-on-play) | The primary mobile experience, with export, sharing and wallpaper. |
-| **Android APK** | [GitHub Releases](https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/latest) | Developer-signed reference APKs. F-Droid acceptance is pending. |
+| **Android APK** | [GitHub Releases](https://github.com/TrebuchetDynamics/fractal-forge/releases/latest) | Developer-signed reference APKs. F-Droid acceptance is pending. |
 | **Desktop, iOS** | [Build from source](#run-it-locally) | Linux, macOS and Windows development targets. iOS needs Apple signing. |
 
 > [!NOTE]
@@ -129,8 +129,8 @@ Precision depends on the module's capabilities. A synthetic fallback is **not** 
 For provisioned offline work, use the [common offline setup](AGENTS.md#common-offline-integration-gate). It selects the existing pinned SDK and package cache for the process. It does not install tools or change a shared SDK.
 
 ```bash
-git clone https://github.com/TrebuchetDynamics/flutter-fractal-forge.git
-cd flutter-fractal-forge
+git clone https://github.com/TrebuchetDynamics/fractal-forge.git
+cd fractal-forge
 flutter pub get
 flutter run -d chrome    # fastest preview; some app features are unavailable
 ```
@@ -173,7 +173,7 @@ See the [test conventions and focused lanes](test/README.md) and the [Linux cata
 Improve existing quality before expanding the catalog. See [the owner decision](PRD.md#quality-first-planning-priority).
 
 - **Order of work.** Compact viewer navigation first. Then a diverse pilot with attractive defaults, useful controls and matching PNG export.
-- **Integrated on main.** The phone-overlay work from [#30](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/30) and its children [#31](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/31), [#32](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/32), [#33](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/33) and [#34](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/34): hold Edit to open Controls directly, and on phones adjust one selected parameter with more canvas visible. Short-landscape history and overlay hit areas are also updated. See the [tool bindings](lib/features/viewer/chrome/viewer_tools.dart), [parameter HUD](lib/features/viewer/chrome/fractal_controls_hud.dart) and [history sheet](lib/features/history/history_sheet.dart). Gaussian map and walk code is also on main.
+- **Integrated on main.** The phone-overlay work from [#30](https://github.com/TrebuchetDynamics/fractal-forge/issues/30) and its children [#31](https://github.com/TrebuchetDynamics/fractal-forge/issues/31), [#32](https://github.com/TrebuchetDynamics/fractal-forge/issues/32), [#33](https://github.com/TrebuchetDynamics/fractal-forge/issues/33) and [#34](https://github.com/TrebuchetDynamics/fractal-forge/issues/34): hold Edit to open Controls directly, and on phones adjust one selected parameter with more canvas visible. Short-landscape history and overlay hit areas are also updated. See the [tool bindings](lib/features/viewer/chrome/viewer_tools.dart), [parameter HUD](lib/features/viewer/chrome/fractal_controls_hud.dart) and [history sheet](lib/features/history/history_sheet.dart). Gaussian map and walk code is also on main.
 - **Not yet evidence.** Source integration and local checks are not release-inclusion, device or full platform qualification.
 - **Proposed only.** The OpenAI-math shortlist is **proposed, not implemented**.
 
@@ -188,7 +188,7 @@ Work is tracked in [scoped Autowork tasks](tasks/items/), the [workflow queue ow
 
 - [Current product contract](PRD.md)
 - [Documentation index, workflow queues and history](docs/README.md#queues-and-history)
-- [GitHub issues / Orbi delivery](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues)
+- [GitHub issues / Orbi delivery](https://github.com/TrebuchetDynamics/fractal-forge/issues)
 - [Renderer backend matrix](docs/engineering/rendering/renderer_backend_matrix.md)
 - [Performance engineering docs](docs/engineering/performance/README.md)
 - [Shader optimization notes](docs/engineering/performance/SHADER_OPTIMIZATIONS.md)

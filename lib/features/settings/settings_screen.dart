@@ -26,7 +26,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   static const _appName = 'Fractal Forge';
   static final _sourceCodeUri = Uri.parse(
-    'https://github.com/TrebuchetDynamics/flutter-fractal-forge',
+    'https://github.com/TrebuchetDynamics/fractal-forge',
   );
 
   @override

@@ -5,7 +5,7 @@ import re
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-ISSUES = "https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues"
+ISSUES = "https://github.com/TrebuchetDynamics/fractal-forge/issues"
 
 
 def text(path):

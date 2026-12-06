@@ -49,10 +49,10 @@ teardown() {
   metadata="$OUTPUT_DIR/fdroiddata/metadata/com.trebuchetdynamics.fractal.forge.yml"
   [ -f "$metadata" ]
   grep -Fq 'RepoType: git' "$metadata"
-  grep -Fxq 'Repo: https://github.com/TrebuchetDynamics/flutter-fractal-forge.git' "$metadata"
-  grep -Fxq 'SourceCode: https://github.com/TrebuchetDynamics/flutter-fractal-forge' "$metadata"
-  grep -Fxq 'IssueTracker: https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues' "$metadata"
-  grep -Fq 'https://github.com/TrebuchetDynamics/flutter-fractal-forge/blob/HEAD/CHANGELOG.md' "$metadata"
+  grep -Fxq 'Repo: https://github.com/TrebuchetDynamics/fractal-forge.git' "$metadata"
+  grep -Fxq 'SourceCode: https://github.com/TrebuchetDynamics/fractal-forge' "$metadata"
+  grep -Fxq 'IssueTracker: https://github.com/TrebuchetDynamics/fractal-forge/issues' "$metadata"
+  grep -Fq 'https://github.com/TrebuchetDynamics/fractal-forge/blob/HEAD/CHANGELOG.md' "$metadata"
   # fdroiddata CI's rewritemeta (ruamel.yaml 0.18.10) keeps a trailing space
   # before a wrapped long value; without it the rewritemeta job fails.
   grep -Fxq 'Changelog: ' "$metadata"

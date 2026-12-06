@@ -89,7 +89,7 @@ The first release eligible for catalog submission is `1.1.97`. `v1.1.93` predate
 
 ## One-time official catalog submission
 
-The existing submission is [fdroiddata !46920](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46920). Update that merge request in place; do not open a duplicate. Its recipe builds from GitHub (`Repo: https://github.com/TrebuchetDynamics/flutter-fractal-forge.git`; read from the merge request branch on 2026-12-02), and the source, issue tracker and reference APKs are on GitHub too. F-Droid hosts `fdroiddata` on GitLab, so this merge request is the one GitLab contact that remains; the project's own GitLab mirror is not needed and is no longer updated.
+The existing submission is [fdroiddata !46920](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/46920). Update that merge request in place; do not open a duplicate. Its recipe builds from GitHub (`Repo: https://github.com/TrebuchetDynamics/fractal-forge.git`; read from the merge request branch on 2026-12-02), and the source, issue tracker and reference APKs are on GitHub too. F-Droid hosts `fdroiddata` on GitLab, so this merge request is the one GitLab contact that remains; the project's own GitLab mirror is not needed and is no longer updated.
 
 Official publication requires one human-reviewed fdroiddata merge:
 
