@@ -684,6 +684,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/chrome/viewer_tools.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-396', [
+    'lib/features/auto_explore/auto_explore_service.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

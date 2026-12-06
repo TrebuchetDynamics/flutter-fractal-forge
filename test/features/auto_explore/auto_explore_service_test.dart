@@ -169,6 +169,131 @@ void main() {
       service.stop();
     });
 
+    AutoExploreFrameSample withContrast(double contrast) =>
+        AutoExploreFrameSample(
+          width: detailed.width,
+          height: detailed.height,
+          brightness: [
+            for (final value in detailed.brightness)
+              0.5 + (value - 0.5) * contrast,
+          ],
+        );
+    final gradient = AutoExploreFrameSample(
+      width: 32,
+      height: 32,
+      brightness: List.generate(32 * 32, (i) => 0.425 + 0.15 * (i % 32) / 31),
+    );
+    final faintLines = AutoExploreFrameSample(
+      width: 32,
+      height: 32,
+      brightness: List.generate(
+          32 * 32,
+          (i) => switch (i ~/ 32) {
+                8 => 0.39,
+                24 => 0.61,
+                _ => 0.5,
+              }),
+    );
+    const plannedPeak = 8.0;
+    const detailLeg = AutoExploreConfig(
+      maxZoom: plannedPeak,
+      travelDuration: Duration(seconds: 1),
+      maxDurationScale: 1,
+    );
+
+    for (final (name, framesBeforeTurn) in [
+      (
+        'large drop from the best in-leg detail',
+        [
+          withContrast(
+              0.5), // 0.00390625; the gradient retains over 25% of this.
+          detailed, // 0.015625; the gradient retains only 13% of this peak.
+          gradient, // ~0.001996, above the absolute floor.
+        ]
+      ),
+      (
+        'detail below the absolute floor',
+        [
+          withContrast(0.4), // 0.0025; faint lines still retain 30% of this.
+          faintLines, // 0.00075625, above the old uniform threshold.
+        ]
+      ),
+    ]) {
+      testWidgets('turns back from $name', (tester) async {
+        final controller = FractalController(ModuleRegistry())..updateZoom(4);
+        final frames = [...framesBeforeTurn, faintLines];
+        final sampledZooms = <double>[];
+        final zooms = <double>[];
+        controller.addListener(() => zooms.add(controller.view.zoom));
+        final service = AutoExploreService(
+          controller: controller,
+          config: detailLeg,
+          frameSampler: () {
+            sampledZooms.add(controller.view.zoom);
+            final index = sampledZooms.length - 1;
+            return index < frames.length ? frames[index] : null;
+          },
+        );
+        addTearDown(controller.dispose);
+        addTearDown(service.dispose);
+
+        service.start();
+        await tester.pump();
+        // Timers use fake time, but the camera's Stopwatch uses wall time.
+        await tester.runAsync(() => Future<void>.delayed(
+              const Duration(milliseconds: 30),
+            ));
+        for (final _ in framesBeforeTurn.skip(1)) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(sampledZooms, hasLength(framesBeforeTurn.length));
+        final turnZoom = controller.view.zoom;
+        expect(turnZoom, inExclusiveRange(4, plannedPeak));
+        zooms.clear();
+        await tester.runAsync(() => Future<void>.delayed(
+              const Duration(milliseconds: 30),
+            ));
+        await tester.pump(const Duration(seconds: 1));
+        service.stop();
+
+        expect(sampledZooms, hasLength(framesBeforeTurn.length),
+            reason: 'Must turn before the next faint-lines sample');
+        expect(zooms, isNotEmpty);
+        expect(zooms, everyElement(lessThan(turnZoom)),
+            reason: 'Camera must back out from zoom $turnZoom');
+      });
+    }
+
+    testWidgets('sustained structure reaches the planned peak', (tester) async {
+      final controller = FractalController(ModuleRegistry())..updateZoom(4);
+      final frames = [withContrast(0.5), detailed, withContrast(0.8)];
+      final sampledZooms = <double>[];
+      final service = AutoExploreService(
+        controller: controller,
+        config: detailLeg,
+        frameSampler: () {
+          sampledZooms.add(controller.view.zoom);
+          return frames[sampledZooms.length - 1];
+        },
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      final start = controller.view;
+      final target = frames.first.detailTarget()!;
+      final world = start.pan + Vector2(target.x, target.y) / start.zoom;
+
+      service.start();
+      await tester.pump(const Duration(seconds: 2));
+      expect(sampledZooms, hasLength(frames.length));
+      await tester.runAsync(() => Future<void>.delayed(
+            detailLeg.travelDuration,
+          ));
+      await tester.pump(const Duration(milliseconds: 17));
+      expect(controller.view.zoom, plannedPeak);
+      expect(controller.view.pan, world);
+      service.stop();
+    });
+
     for (final (name, interrupt)
         in <(String, void Function(AutoExploreService))>[
       ('pause', (service) => service.pause()),
