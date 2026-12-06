@@ -326,6 +326,11 @@ void main() {
           expect(formula.data, isNotEmpty);
           final qualification =
               FractalMathematics.forModule(controller.module).qualification;
+          // The provenance sentence is inside the Formula details disclosure.
+          final details = find.text('Formula details');
+          await tester.ensureVisible(details);
+          await tester.tap(details);
+          await pumpForUiTransition(tester);
           expect(find.text(qualification), findsOneWidget);
           await tester.tap(find.byIcon(Icons.close_rounded).last);
           await pumpForUiTransition(tester);

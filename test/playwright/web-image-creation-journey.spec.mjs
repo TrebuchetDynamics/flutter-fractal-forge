@@ -157,10 +157,10 @@ async function openViewerMore(page) {
 
 /// Open the parameter controls from the labelled viewer-actions sheet.
 ///
-/// The "Parameter controls" entry is reached through Tools.
+/// The "Controls" entry is reached through Tools.
 async function openParameterControls(page) {
   await openViewerMore(page);
-  await page.getByRole('button', { name: /^(Parameter controls|Controles de parámetros)$/i }).click();
+  await page.getByRole('button', { name: /^(Controls|Controles)$/i }).click();
 }
 
 /// Expand the maths disclosure so the full legend is rendered.
@@ -326,6 +326,8 @@ test(
     await openParameterControls(page);
     await expect(page.getByText(/current rule \/ formula/i)).toBeVisible();
     await expect(page.getByText(example.formula, { exact: true })).toBeVisible();
+    // The provenance sentence is inside the Formula details disclosure.
+    await expandMathDetails(page);
     await expect(page.getByText(example.qualification).first()).toBeVisible();
 
     const closeControls = page.getByRole('button', { name: /close this dialog/i });

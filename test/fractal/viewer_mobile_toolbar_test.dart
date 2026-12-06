@@ -169,18 +169,17 @@ void main() {
     expect(find.byKey(const ValueKey('viewerOverflowMenu')), findsNothing);
     expect(find.byKey(const ValueKey('viewerDismissRandomHint')), findsNothing);
     expect(find.byKey(const ValueKey('viewerFourierFab')), findsNothing);
-    // A quick press opens Controls directly; a long press randomizes.
+    // A quick press randomizes; a long press opens Controls directly.
     await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
-    expect(opened, 1);
-    expect(randomized, 0);
+    expect(randomized, 1);
     expect(find.byType(BottomSheet), findsNothing);
     await tester.longPress(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
     expect(randomized, 1);
     expect(find.byType(BottomSheet), findsNothing);
     expect(opened, 1);
-    await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+    await tester.longPress(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
     expect(opened, 2);
     expect(randomized, 1);
@@ -291,7 +290,7 @@ void main() {
     for (final entry in const {
       'viewerPreviousFractalButton': 'previous',
       'viewerPlayButton': 'play',
-      'viewerControlsButton': 'controls-sheet',
+      'viewerControlsButton': 'randomize',
       'viewerPaletteButton': 'palette-random',
       'viewerRandomFractalFab': 'random',
     }.entries) {
@@ -307,7 +306,7 @@ void main() {
     calls.clear();
     await tester.longPress(find.byKey(const ValueKey('viewerControlsButton')));
     await tester.pumpAndSettle();
-    expect(calls, ['randomize']);
+    expect(calls, ['controls-sheet']);
     expect(find.byType(BottomSheet), findsNothing);
   });
 
