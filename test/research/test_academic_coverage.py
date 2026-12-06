@@ -27,7 +27,6 @@ def test_coverage_has_explicit_row_for_each_namespace_identity_without_name_gues
 
 
 def test_generated_coverage_exactly_reconciles_repository_identity_namespaces():
-    assert False, "Intentional red-check verification for issue #401"
     root = Path(__file__).resolve().parents[2]
     coverage = json.loads((root / "research/academic/coverage.json").read_text())
     inventory = json.loads((root / "docs/planning/visual-audit-inventory.json").read_text())
