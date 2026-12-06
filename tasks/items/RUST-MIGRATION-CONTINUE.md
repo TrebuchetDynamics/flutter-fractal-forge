@@ -32,7 +32,7 @@ This answers Q-RUST-PLAN-11 in [BLOCKERS.md](../../BLOCKERS.md#q-rust-plan-11--p
 2. ADR 0005 still governs the architecture: a Flutter shell plus a Rust engine. No full-Rust UI rewrite, GPUI app, or second repository.
 3. All gates, thresholds, oracles, and qualification boundaries are unchanged; none are waived, weakened, or reinterpreted.
 4. Rolling planning is authorized for 10 more rounds, RUST-PLAN-12 through RUST-PLAN-21. Each round is one batch of 3 to 8 GitHub child issues under the epic. After the RUST-PLAN-21 batch, planning stops and one question goes to the owner; no self-extension.
-5. The mandatory STOP / REVIEW after RUST-CORE-01 remains in force.
+5. The mandatory STOP / REVIEW after RUST-CORE-01 remains in force; the owner reviews it in [GitHub issue #391](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/391), in the current batch.
 6. No new device, network, publication, signing, security, or host-change authority is granted. Standing owner consent for the designated Waydroid target (2026-10-26) is unchanged.
 7. Autowork is fully deprecated and Orbi alone owns delivery. All executable RUST-ENGINE-001 work lives in GitHub Issues under the epic; `tasks/items/` and `tasks/goals/` are history. `AUTOWORK_CACHE` and `AUTOWORK_PORT_BASE` remain only as environment variable names read by the gate and wrapper scripts.
 
