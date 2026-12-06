@@ -42,7 +42,7 @@ class FakeRunner:
                     raise subprocess.CalledProcessError(1, args, output="", stderr="")
                 return subprocess.CompletedProcess(args, 1, "", "")
             out = f"refs/heads/{self.branch}\n"
-        elif args[:2] == ["git", "switch"] and args[-1] == self.branch and self.restore_error:
+        elif "switch" in args and args[-1] == self.branch and self.restore_error:
             raise subprocess.CalledProcessError(1, args, stderr=self.restore_error)
         elif args[:2] == ["git", "log"]:
             out = self.log
@@ -225,6 +225,8 @@ class ReleaseNextPrepTest(unittest.TestCase):
 
 class ReleaseNextCheckoutTest(unittest.TestCase):
     detach = ["git", "switch", "--quiet", "--detach", "b" * 40]
+    restore = ["timeout", "--verbose", "--kill-after=5s", "60s", "git", "switch", "--quiet",
+               "--no-guess", "--no-overwrite-ignore", "--", "operator/work"]
 
     def setUp(self):
         self.runner = FakeRunner(branch="operator/work")
@@ -250,9 +252,7 @@ class ReleaseNextCheckoutTest(unittest.TestCase):
         return release_next.main(["--version", "1.1.128"])
 
     def assert_restored(self):
-        self.assertEqual(self.runner.calls[-2], self.detach)
-        self.assertEqual(self.runner.calls[-1][:2], ["git", "switch"])
-        self.assertEqual(self.runner.calls[-1][-1], "operator/work")
+        self.assertEqual(self.runner.calls[-2:], [self.detach, self.restore])
 
     def test_restores_branch_after_release(self):
         self.assertEqual(self.run_release(), 0)
@@ -269,7 +269,7 @@ class ReleaseNextCheckoutTest(unittest.TestCase):
     def test_initially_detached_has_no_switch_back(self):
         self.runner.branch = None
         self.assertEqual(self.run_release(), 0)
-        self.assertEqual([call for call in self.runner.calls if call[:2] == ["git", "switch"]], [self.detach])
+        self.assertEqual([call for call in self.runner.calls if "switch" in call], [self.detach])
 
     def test_restore_failure_does_not_change_the_release_result(self):
         self.runner.restore_error = "error: local changes would be overwritten\nAborting\n"

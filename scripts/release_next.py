@@ -390,7 +390,9 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if start_branch is not None:
             try:
-                release.git("switch", "--quiet", "--no-guess", "--", start_branch)
+                # Hooks and checkout filters can block, even though switching is local.
+                release.run(["timeout", "--verbose", "--kill-after=5s", "60s", "git", "switch",
+                             "--quiet", "--no-guess", "--no-overwrite-ignore", "--", start_branch])
             except (OSError, subprocess.CalledProcessError) as error:
                 reason = getattr(error, "stderr", None) or str(error)
                 print(f"release: could not restore branch '{start_branch}': {' '.join(reason.splitlines())}",
