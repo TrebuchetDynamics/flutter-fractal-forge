@@ -285,7 +285,7 @@ def local_defaults(root: Path = ROOT, environ: dict = os.environ, which: Callabl
         if candidates:
             environ["PATH"] = f"{candidates[-1].parent}{os.pathsep}{environ.get('PATH', '')}"
             node24 = "PATH (Node 24)"
-    if not environ.get("TMPDIR"):
+    if "TMPDIR" not in environ:
         scratch = Path.home() / ".cache/fractal-forge-release/tmp"
         scratch.mkdir(parents=True, exist_ok=True, mode=0o700)
         scratch.chmod(0o700)
@@ -309,6 +309,16 @@ def _node_major(node: str | None) -> int | None:
 
 def lane_blockers(environ: dict = os.environ) -> list[str]:
     """Why a lane that this machine can build would be skipped, before anything is written."""
+    # Check the shared scratch directory before host probes (adb can start a daemon).
+    tmpdir = environ.get("TMPDIR")
+    try:
+        mode = Path(tmpdir).stat().st_mode if tmpdir else 0
+    except OSError:
+        mode = 0
+    if not stat.S_ISDIR(mode) or stat.S_IMODE(mode) != 0o700:
+        path = "(unset)" if tmpdir is None else "(empty)" if not tmpdir else repr(tmpdir)
+        return [f"TMPDIR {path}: select an existing directory with mode 0700 (chmod 700)"]
+
     import release_platform_lanes as lanes
 
     blockers = [f"{lane}: {reason}" for lane in ("android_play", "fdroid", "web", "linux")
@@ -326,14 +336,6 @@ def lane_blockers(environ: dict = os.environ) -> list[str]:
                         "(Playwright 1.59.1 hangs under Node 26)")
     if not (Path(environ.get("FLUTTER_ROOT", "")) / "bin/flutter").is_file():
         blockers.append("fdroid references: FLUTTER_ROOT is not the pinned Flutter SDK")
-    tmpdir = environ.get("TMPDIR")
-    try:
-        mode = Path(tmpdir).stat().st_mode if tmpdir else 0
-    except OSError:
-        mode = 0
-    if not stat.S_ISDIR(mode) or stat.S_IMODE(mode) != 0o700:
-        path = repr(tmpdir) if tmpdir else "(unset)"
-        blockers.append(f"TMPDIR {path}: select an existing directory with mode 0700 (chmod 700)")
     return blockers
 
 
