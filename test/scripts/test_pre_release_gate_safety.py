@@ -462,6 +462,13 @@ def test_terminal_snapshot_completes_real_soak_parser(gate):
     assert calls.index(["adb", "-s", DEVICE, "get-state"]) < calls.index(
         ["adb", "-s", DEVICE, "shell", "getprop", "ro.product.cpu.abi"])
     evidence = installed.parent / "evidence"
+    console_headings = [line for line in result.stdout.splitlines() if line.startswith("=== ")]
+    log_headings = [line for line in (evidence / "gate.log").read_text().splitlines()
+                    if line.startswith("=== ")]
+    assert "=== long-duration interaction soak ===" in console_headings
+    assert len(log_headings) == len(console_headings)
+    for logged, console in zip(log_headings, console_headings):
+        assert re.fullmatch(re.escape(console) + r" \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\]", logged)
     for metric in ("memory", "frames", "battery", "thermal"):
         raw = (evidence / f"soak-{metric}.log").read_text()
         assert len(re.findall(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", raw, re.M)) == 2
