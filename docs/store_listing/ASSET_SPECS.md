@@ -22,6 +22,17 @@ Title: at most 30 characters. Short description: at most 80. Full description: a
 Source: [Google Play preview assets](https://support.google.com/googleplay/android-developer/answer/9866151).
 
 
+## Promo video
+
+[Download the Mandelbrot deep zoom](play-promo.mp4) or view the
+[first frame](play-promo-first-frame.png). This campaign uses a 24-second,
+1920×1080 (16:9), 30 fps H.264 MP4 with no audio. The single continuous scene
+contains only app-rendered fractal pixels, without app chrome or overlays.
+See [provenance, scene description and regeneration](PLAY_PROMO.md).
+
+Google Play takes a YouTube video URL, not the MP4. Follow the
+[owner upload checklist](PLAY_UPLOAD_CHECKLIST.md#listing-only-assets).
+
 ## App-derived icon replacement
 
 The owner-approved B/open-spiral icon comes from the production app Julia renderer, with exact saved parameters, untouched source and recorded 45-degree clockwise rotation/crop. [Provenance](../../assets/fractal-forge-icon-source.json) owns source/output hashes; the raw capture, state, preset and mask proof are retained under `assets/icon/zig_zag_julia/`.
