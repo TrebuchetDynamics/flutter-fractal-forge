@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://fractal.trebuchetdynamics.com"><b>Open the web preview</b></a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge"><b>Get it on Google Play</b></a> ·
+  <a href="https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge&amp;referrer=utm_source%3Dgithub%26utm_medium%3Dreadme%26utm_campaign%3Dget-it-on-play"><b>Get it on Google Play</b></a> ·
   <a href="#run-it-locally"><b>Build from source</b></a>
 </p>
 
@@ -31,7 +31,7 @@
 | Where | How to start | What to expect |
 | --- | --- | --- |
 | **Browser** | [fractal.trebuchetdynamics.com](https://fractal.trebuchetdynamics.com) | Fastest start. Needs WebGL 2.0. A preview, not the full app. |
-| **Android** | [Google Play](https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge) | The primary mobile experience, with export, sharing and wallpaper. |
+| **Android** | [Google Play](https://play.google.com/store/apps/details?id=com.trebuchetdynamics.fractal.forge&referrer=utm_source%3Dgithub%26utm_medium%3Dreadme%26utm_campaign%3Dget-it-on-play) | The primary mobile experience, with export, sharing and wallpaper. |
 | **Android APK** | [GitHub Releases](https://github.com/TrebuchetDynamics/flutter-fractal-forge/releases/latest) | Developer-signed reference APKs. F-Droid acceptance is pending. |
 | **Desktop, iOS** | [Build from source](#run-it-locally) | Linux, macOS and Windows development targets. iOS needs Apple signing. |
 
