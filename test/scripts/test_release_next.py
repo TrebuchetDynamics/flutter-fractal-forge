@@ -120,6 +120,40 @@ class DotenvTest(unittest.TestCase):
         self.assertEqual(environ, {"A": "one", "B": "two", "C": "shell"})
 
 
+class LocalDefaultsTest(unittest.TestCase):
+    def test_fills_only_unset_variables_from_files_that_exist_and_never_a_device(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "play-console-upload").mkdir()
+            (root / "play-console-upload/play-service-account.json").write_text("{}")
+            (root / "android/app").mkdir(parents=True)
+            (root / "android/app/upload.jks").write_bytes(b"fixture")
+            (root / "android/key.properties").write_text("storeFile=upload.jks\nkeyAlias=a\n")
+            (root / "scripts/ci").mkdir(parents=True)
+            (root / "scripts/ci/fdroid-container.sh").write_text("")
+            (root / "sdk/bin").mkdir(parents=True)
+            (root / "sdk/bin/flutter").write_text("")
+            environ = {"PLAY_SERVICE_ACCOUNT_JSON": "/shell/play.json", "TMPDIR": tmp}
+            which = lambda name: str(root / "sdk/bin/flutter") if name == "flutter" else None
+            filled = release_next.local_defaults(root, environ, which)
+        self.assertEqual(environ["PLAY_SERVICE_ACCOUNT_JSON"], "/shell/play.json")
+        self.assertEqual(environ["ANDROID_KEYSTORE_BASE64"], "Zml4dHVyZQ==")
+        self.assertEqual(environ["ANDROID_KEY_PROPERTIES_FILE"], str(root / "android/key.properties"))
+        self.assertEqual(environ["FDROID_BIN"], str(root / "scripts/ci/fdroid-container.sh"))
+        self.assertEqual(environ["FLUTTER_ROOT"], str((root / "sdk").resolve()))
+        self.assertRegex(environ["AUTOWORK_PORT_BASE"], r"^[0-9]{5}$")
+        self.assertNotIn("PLAY_SERVICE_ACCOUNT_JSON", filled)
+        self.assertFalse({"ANDROID_DEVICE", "ANDROID_DISPOSABLE_DEVICE"} & set(environ))
+
+    def test_an_empty_machine_sets_nothing_and_the_release_stops_before_any_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            environ = {"TMPDIR": tmp, "AUTOWORK_PORT_BASE": "41000"}
+            self.assertEqual(release_next.local_defaults(Path(tmp), environ, lambda name: None), [])
+        self.assertTrue(any("ANDROID_DISPOSABLE_DEVICE" in line for line in release_next.lane_blockers({})))
+        source = (ROOT / "scripts/release_next.py").read_text()
+        self.assertLess(source.index("blockers = lane_blockers()"), source.index("plan = release.plan("))
+
+
 class ReleaseNextPrepTest(unittest.TestCase):
     plan = release_next.Plan("1.1.130", 130, "b" * 40, True, "What's new: X.")
 
