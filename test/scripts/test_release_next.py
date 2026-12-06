@@ -52,19 +52,33 @@ class ReleaseNextPlanTest(unittest.TestCase):
         runner = FakeRunner(**kwargs)
         return release_next.Release(run=runner, play_status=lambda: {"latestVersionCode": play}), runner
 
-    def test_next_build_is_one_above_tags_marker_and_play(self):
-        for play, marker, tags, expected in [(128, 128, (127,), 129), (131, 128, (127,), 132),
-                                             (100, 128, (133,), 134), (0, 140, (), 141)]:
-            release, _ = self.release(play=play, marker=marker, tags=tags)
-            plan = release.plan()
-            self.assertEqual((plan.version, plan.build), (f"1.1.{expected}", expected))
-            self.assertTrue(plan.needs_prep)
+    def test_marker_ahead_of_tag_and_play_finishes_prepared_version(self):
+        for play, marker, tags in [(131, 132, (131,)), (0, 140, ())]:
+            with self.subTest(play=play, marker=marker, tags=tags):
+                release, _ = self.release(play=play, marker=marker, tags=tags)
+                plan = release.plan()
+                self.assertEqual((plan.version, plan.build), (f"1.1.{marker}", marker))
+                self.assertFalse(plan.needs_prep)
+                self.assertIn(f"finishing a prepared version: 1.1.{marker} (build {marker})",
+                              plan.describe().splitlines())
+
+    def test_next_build_is_one_above_tags_marker_and_play_when_not_resuming(self):
+        for play, marker, tags, expected in [(131, 131, (131,), 132), (131, 132, (132,), 133),
+                                             (132, 132, (131,), 133), (131, 128, (127,), 132),
+                                             (100, 128, (133,), 134)]:
+            with self.subTest(play=play, marker=marker, tags=tags):
+                release, _ = self.release(play=play, marker=marker, tags=tags)
+                plan = release.plan()
+                self.assertEqual((plan.version, plan.build), (f"1.1.{expected}", expected))
+                self.assertTrue(plan.needs_prep)
+                self.assertIn(f"next release: 1.1.{expected} (build {expected})", plan.describe().splitlines())
 
     def test_explicit_version_finishes_a_partial_release_without_prep(self):
         release, _ = self.release(play=129, marker=129)
         plan = release.plan(version="1.1.129")
         self.assertEqual(plan.build, 129)
         self.assertFalse(plan.needs_prep)
+        self.assertIn("next release: 1.1.129 (build 129)", plan.describe().splitlines())
 
     def test_rejects_malformed_version_and_inconsistent_marker(self):
         release, _ = self.release()
