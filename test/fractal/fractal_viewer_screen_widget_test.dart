@@ -944,7 +944,7 @@ void main() {
         final controls = find.byKey(const ValueKey('viewerControlsButton'));
         await tester.ensureVisible(controls);
         await tester.pumpAndSettle();
-        await tester.tap(controls);
+        await tester.longPress(controls);
         await tester.pumpAndSettle();
         expect(find.byType(FractalControlsHud), findsOneWidget);
         expect(zoomIn, findsNothing);
@@ -1359,7 +1359,8 @@ void main() {
               ),
             );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+        await tester
+            .longPress(find.byKey(const ValueKey('viewerControlsButton')));
         await tester.pumpAndSettle();
         expect(find.byType(FractalControlsHud), findsOneWidget);
 
@@ -2196,7 +2197,8 @@ void main() {
       expect(service.isPaused, isTrue);
     });
 
-    testWidgets('zoom out redirects auto-explore beside short scrollable chrome',
+    testWidgets(
+        'zoom out redirects auto-explore beside short scrollable chrome',
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.binding.setSurfaceSize(const Size(630, 200));
@@ -2282,7 +2284,8 @@ void main() {
       await accessibility.setLargeTargets(true);
       await accessibility.setZoomButtons(true);
       await rendererSettings.setBackendMode(RendererBackendMode.cpuOnly);
-      await tester.pumpWidget(await buildTestWidget(accessibility: accessibility));
+      await tester
+          .pumpWidget(await buildTestWidget(accessibility: accessibility));
       await tester.pump(const Duration(milliseconds: 600));
 
       final banner = find.ancestor(
@@ -2311,7 +2314,7 @@ void main() {
       final service = tester.element(start).read<AutoExploreService?>()!;
       await tester.tap(start);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('viewerControlsButton')));
+      await tester.longPress(find.byKey(const Key('viewerControlsButton')));
       await tester.pumpAndSettle();
 
       final hud = find.byType(FractalControlsHud);
@@ -2565,7 +2568,8 @@ void main() {
         final service = tester.element(button).read<AutoExploreService?>()!;
         await tester.tap(button);
         await pumpAutoExploreMotion(tester, service);
-        await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
+        await tester
+            .longPress(find.byKey(const ValueKey('viewerExportButton')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         await tapVisibleAction(tester, 'viewerOpenExportAction');
@@ -2777,7 +2781,8 @@ void main() {
 
       final sheet = find.byType(LooperSheet);
       expect(tester.getTopLeft(sheet).dy, greaterThanOrEqualTo(457));
-      final close = find.descendant(of: sheet, matching: find.byTooltip('Close'));
+      final close =
+          find.descendant(of: sheet, matching: find.byTooltip('Close'));
       final closePosition = tester.getTopLeft(close);
       await tapVisibleAction(tester, 'looperSetAButton');
       await tester.pumpAndSettle();
@@ -3257,7 +3262,8 @@ void main() {
       await tester.tap(save, warnIfMissed: false);
       await tester.longPress(save, warnIfMissed: false);
       expect(exportService.exportCalls, 1);
-      expect(find.byKey(const ValueKey('viewerOpenExportAction')), findsNothing);
+      expect(
+          find.byKey(const ValueKey('viewerOpenExportAction')), findsNothing);
 
       gate.complete();
       await tester.pumpAndSettle();
@@ -3942,20 +3948,28 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
-    testWidgets('Edit tap opens Controls and keeps the parameters',
+    // ADR 0007: a quick press on Edit randomizes; hold opens Controls.
+    testWidgets('Edit tap randomizes and Edit hold opens Controls',
         (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       final before = Map<String, dynamic>.of(controller.params);
+      final edit = find.byKey(const ValueKey('viewerControlsButton'));
 
       try {
-        await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+        await tester.tap(edit);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FractalControlsHud), findsNothing);
+        expect(controller.params, isNot(before));
+
+        await tester.longPress(edit);
         await tester.pumpAndSettle();
 
         expect(find.byType(FractalControlsHud), findsOneWidget);
-        expect(controller.params, before);
       } finally {
-        // The old tap action queues a history-record timer before failing.
+        // The randomize tap queues a history-record debounce timer.
+        await tester.pump(const Duration(milliseconds: 400));
         historyProvider.cancelPendingRecord();
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 50));
@@ -3997,7 +4011,8 @@ void main() {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('viewerControlsButton')));
+      await tester
+          .longPress(find.byKey(const ValueKey('viewerControlsButton')));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -4456,7 +4471,8 @@ void main() {
       await tester.pumpAndSettle();
 
       for (var attempt = 1; attempt <= 2; attempt++) {
-        await tester.longPress(find.byKey(const ValueKey('viewerExportButton')));
+        await tester
+            .longPress(find.byKey(const ValueKey('viewerExportButton')));
         await tester.pumpAndSettle();
         await tapVisibleAction(tester, 'viewerShareImageAction');
         await tester.pumpAndSettle();
@@ -4666,8 +4682,8 @@ void main() {
       final tiles = tester
           .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
           .toList();
-      expect(find.byKey(const ValueKey('randomCategory:$target')),
-          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('randomCategory:$target')), findsOneWidget);
       // Keep even Unclassified when the core catalog has eligible entries in it.
       final expectedKeys = {
         for (final category in categoriesById.values)
@@ -4822,8 +4838,8 @@ void main() {
       expect(historyProvider.canGoForward, isTrue);
 
       final redo = await revealMoreAction(tester, 'viewerRedoButton');
-      expect(tester.widget<FloatingActionButtonWidget>(redo).onPressed,
-          isNotNull);
+      expect(
+          tester.widget<FloatingActionButtonWidget>(redo).onPressed, isNotNull);
       await tester.tap(redo);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
