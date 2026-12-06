@@ -6,7 +6,7 @@ never does (ads, accounts, tracking). See the [campaign preview](PREVIEW.md).
 
 ## Source of truth
 
-- [Localized copy](../play-store-localized-listings.json): titles, short descriptions and full descriptions for all 15 existing Google Play locales.
+- [Localized copy](../play-store-localized-listings.json): titles, short descriptions and full descriptions for all 16 locally maintained Google Play locales, including Turkish (`tr-TR`).
 - [Asset manifest](assets.json): ordered image groups shared across those locales.
 - [Feature graphic](feature_graphic.png): 1024×500 promotional illustration; the matching release asset is `assets/feature-graphic.png`.
 - [Phone screenshots](screenshots/phone): seven captioned 1080×1988 images composed from unmodified Android 1.1.121 captures.
@@ -25,8 +25,8 @@ share / Made to be usable structure.
 
 The 2026-11-06 refresh recaptured the campaign from the installed 1.1.121 build
 (the rail now shows the Save & share button), tightened the captions and added
-the Save & share line to the English and Spanish full descriptions. Other locales
-keep their earlier, still-accurate wording.
+the Save & share line to the English and Spanish full descriptions. The other
+existing locales kept their earlier, still-accurate wording.
 
 Known gap: catalog cards print "Unverified identity" for every entry whose
 mathematics has no explicit qualification. The screenshots show the live app, so
@@ -49,7 +49,7 @@ outside Play's 2:1 limit, or a caption that does not fit its band. Raw captures 
 kept out of Git (ignored `release-artifacts/`); the manifest keeps their digests so a
 delivered image can be traced back to the exact device capture used.
 
-The owner-approved B/open-spiral app-derived Julia icon now supplies the app logo and generated launcher resources. Its [provenance](../../assets/fractal-forge-icon-source.json) retains the untouched app capture and exact transformation. An icon-only Play update was committed and verified across all 15 existing locales, preserving their live text/video and non-icon images. This does not publish an app binary or qualify installed-device appearance; existing installed apps receive the launcher change with a future app update. Screenshots remain English actual captures; localized copy, feature graphic and screenshots are unchanged by this icon-only operation.
+The owner-approved B/open-spiral app-derived Julia icon now supplies the app logo and generated launcher resources. Its [provenance](../../assets/fractal-forge-icon-source.json) retains the untouched app capture and exact transformation. An icon-only Play update was committed and verified across all 15 locales live at the time, preserving their live text/video and non-icon images. This does not publish an app binary or qualify installed-device appearance; existing installed apps receive the launcher change with a future app update. Screenshots remain English actual captures; localized copy, feature graphic and screenshots are unchanged by this icon-only operation.
 
 ## Publish
 
@@ -66,7 +66,7 @@ scripts/update-play-store-listings.sh --dry-run
 scripts/update-play-store-listings.sh --commit
 ```
 
-Default behavior stages and discards changes. Up to four locales upload concurrently; images within each locale remain ordered. A commit replaces only the image groups named in the manifest, preserves video links, verifies text and ordered image hashes, validates the edit, commits it, and verifies a fresh readback. It does not change binaries, release tracks or app contact details. Local and live locale sets must match exactly.
+Default behavior stages and discards changes. Up to four locales upload concurrently; images within each locale remain ordered. A commit replaces only the image groups named in the manifest, preserves video links, verifies text and ordered image hashes, validates the edit, commits it, and verifies a fresh readback. It does not change binaries, release tracks or app contact details. Local and live locale sets must match exactly. Before the next full listing upload, complete the [Turkish locale setup in the upload checklist](PLAY_UPLOAD_CHECKLIST.md#before-the-next-listing-upload).
 
 Backups of listing text and image URLs, staged/readback snapshots, and a digest receipt go under ignored `release-artifacts/store-listing/`. These snapshots do not archive the remote image bytes. A failed staging operation discards the edit. If a commit request has an uncertain network outcome, inspect the live listing using `--audit` before retrying; the script never automatically retries commits or uploads. Play review and public propagation are separate from API commit success.
 

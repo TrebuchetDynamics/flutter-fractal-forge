@@ -2,6 +2,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -119,7 +120,7 @@ class ListingTests(unittest.TestCase):
 
     def test_campaign_assets_and_all_metadata_copies_match(self):
         locales, assets = listing.validate(ROOT / 'docs/play-store-localized-listings.json', ROOT / 'docs/store_listing/assets.json')
-        self.assertEqual(len(locales), 15)
+        self.assertEqual(len(locales), 16)
         for locale, body in locales.items():
             for filename, field in [('title.txt', 'title'), ('short_description.txt', 'shortDescription'), ('full_description.txt', 'fullDescription')]:
                 self.assertEqual((ROOT / 'fastlane/metadata/android' / locale / filename).read_text().strip(), body[field])
@@ -132,6 +133,17 @@ class ListingTests(unittest.TestCase):
             text = ' '.join(body[field] for field in listing.FIELDS)
             for claim in forbidden:
                 self.assertNotIn(claim, text, f'{locale} advertises unsupported {claim!r}')
+
+    def test_turkish_copy_preserves_english_title_and_numeric_claims(self):
+        locales = json.loads((ROOT / 'docs/play-store-localized-listings.json').read_text())['locales']
+        english, turkish = locales['en-US'], locales['tr-TR']
+        self.assertEqual(turkish['title'], english['title'])
+        for field in ('shortDescription', 'fullDescription'):
+            # Normalize thousands separators, without changing decimals like 2.0.
+            claims = r'\d+(?:\.\d+)?[DK]?\+?'
+            en = re.sub(r'(?<=\d),(?=\d{3}\b)', '', english[field])
+            tr = re.sub(r'(?<=\d)\.(?=\d{3}\b)', '', turkish[field])
+            self.assertCountEqual(re.findall(claims, tr), re.findall(claims, en), field)
 
     def test_store_copy_mirrors_are_not_drifted(self):
         result = subprocess.run(

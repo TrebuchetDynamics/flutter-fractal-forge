@@ -37,6 +37,14 @@ unconfirmed, and no other lane was requalified. This is a dated receipt, not a
 fresh live status check. For website/policy deployment use the separate
 [web procedure](../deployment/WEB_PREVIEW_GITHUB_PAGES.md), not a Play upload.
 
+## Before the next listing upload
+
+- [ ] **Owner:** In Play Console, open **Store listing → Manage translations**,
+  add and save **Turkish (tr-TR)** on the main listing, and confirm it is
+  available to the uploader before running the full listing upload. The local
+  set has 16 locales; Play still has 15 until this step is done. The uploader
+  refuses to stage changes unless the sets match exactly.
+
 ## Historical checklist — 2026-06-05
 
 The snapshot below retains its original artifact sizes, test counts, identity,
