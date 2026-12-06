@@ -582,19 +582,10 @@ run_gate "clear stale monkey input" stop_device_monkey
 adb_gate "close stale system dialogs" shell am broadcast \
   -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 
-integration_files=(
-  integration_test/flows/user_flows_test.dart
-  integration_test/flows/critical_journey_test.dart
-  "integration_test/rendering/render_validation_test.dart"
-  "integration_test/rendering/shader_family_validation_test.dart"
-  "integration_test/performance/perf_smoke_test.dart"
-  integration_test/accessibility/semantics_audit_test.dart
-)
-# One invocation produces one instrumented build. Running each file separately
-# recompiles the full shader catalog each time and can exceed bounded CI/agent
-# cgroups even though every individual test is healthy.
+# Flutter builds an instrumented app per integration entry file, not per
+# command. Register all six suites in one entry file to build and install once.
 run_foreground_guarded_gate "combined device integration suite" \
-  "$FLUTTER_BIN" test --concurrency=1 "${integration_files[@]}" -d "$DEVICE"
+  "$FLUTTER_BIN" test integration_test/device_gate_suite_test.dart -d "$DEVICE"
 
 # Exercise the production runtime-thumbnail path separately: normal integration
 # runs deliberately use lightweight test surfaces, while this gate needs real

@@ -42,6 +42,7 @@ void main() {
       // do not exercise screen-reader integration; dedicated accessibility
       // tests opt into semantics explicitly.
       binding.platformDispatcher.semanticsEnabledTestValue = false;
+      addTearDown(binding.platformDispatcher.clearSemanticsEnabledTestValue);
       SharedPreferences.setMockInitialValues({});
       presetStore = await PresetStore.create();
       accessibilityService = await AccessibilityService.create();

@@ -297,7 +297,7 @@ def test_host_failure_does_not_trigger_device_cleanup(gate, host_gate, expected)
 
 
 @pytest.mark.parametrize("failing_test", [
-    "--concurrency=1", "catalog_thumbnail_performance_test.dart",
+    "integration_test/device_gate_suite_test.dart", "catalog_thumbnail_performance_test.dart",
     "lifecycle_restoration_test.dart", "integration_test/flows/critical_journey_test.dart -d",
     "build apk",
 ])
@@ -408,15 +408,18 @@ def test_disposable_route_runs_mandatory_gates_and_rejects_missing_soak(
     assert "Soak ended without the expected wall-clock timeout" in result.stderr
     flutter = [call[1:] for call in calls if call[0] == "flutter"]
     assert flutter[:2] == [["analyze"], ["test"]]
-    for test in ("user_flows_test.dart", "critical_journey_test.dart", "render_validation_test.dart",
-                 "shader_family_validation_test.dart", "perf_smoke_test.dart", "semantics_audit_test.dart",
-                 "catalog_thumbnail_performance_test.dart", "lifecycle_restoration_test.dart"):
-        assert any(test in " ".join(call) for call in flutter)
-    offline = ["adb", "-s", DEVICE, "shell", "svc", "wifi", "disable"]
-    assert offline in calls
-    offline_index = calls.index(offline)
-    assert any(call[0] == "flutter" and "critical_journey_test.dart" in " ".join(call)
-               for call in calls[offline_index + 1:])
+    offline_test = ["test", "--dart-define=FORCE_GPU_RENDER=true",
+                    "integration_test/flows/critical_journey_test.dart", "-d", DEVICE]
+    assert [call for call in flutter[2:] if call[0] == "test"] == [
+        ["test", "integration_test/device_gate_suite_test.dart", "-d", DEVICE],
+        ["test", "--dart-define=FORCE_RUNTIME_CATALOG_THUMBNAILS=true",
+         "--dart-define=FORCE_GPU_RENDER=true",
+         "integration_test/performance/catalog_thumbnail_performance_test.dart", "-d", DEVICE],
+        ["test", "integration_test/flows/lifecycle_restoration_test.dart", "-d", DEVICE],
+        offline_test,
+    ]
+    offline_index = calls.index(["adb", "-s", DEVICE, "shell", "svc", "wifi", "disable"])
+    assert calls.index(["flutter", *offline_test]) > offline_index
     assert sum(call == ["adb", "-s", DEVICE, "install", "build/app/outputs/flutter-apk/app-release.apk"]
                for call in calls) == 2
     assert ["adb", "-s", DEVICE, "shell", "date", "+%m-%d_%H:%M:%S.000"] in calls
