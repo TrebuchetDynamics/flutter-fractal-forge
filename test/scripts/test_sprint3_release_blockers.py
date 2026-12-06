@@ -69,8 +69,8 @@ class Sprint3ReleaseBlockersTest(unittest.TestCase):
     def test_device_discovery_happens_after_the_long_host_gate(self):
         gate = (ROOT / "scripts/pre-release-gate.sh").read_text(encoding="utf-8")
         host = gate.index('run_gate "full host suite"')
-        discovery = gate.index("discover_device", host)
-        readiness = gate.index('adb_gate "device readiness"', discovery)
+        discovery = gate.index("\ndiscover_device\n")
+        readiness = gate.index('gate_heading "device readiness"')
         self.assertLess(host, discovery)
         self.assertLess(discovery, readiness)
 
