@@ -137,7 +137,7 @@ print_command() {
 
 gate_heading() {
   local timestamp
-  timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)" || return
+  TZ=UTC0 printf -v timestamp '%(%Y-%m-%dT%H:%M:%SZ)T' -1 || timestamp='timestamp unavailable'
   # Keep the console heading stable for release-lane failure diagnostics.
   printf '\n=== %s ===\n' "$1" || return
   printf '\n=== %s === [%s]\n' "$1" "$timestamp" >>"$LOG_DIR/gate.log"
@@ -346,7 +346,7 @@ run_device_soak() {
     return 0
   fi
 
-  gate_heading "long-duration interaction soak" || return
+  gate_heading "long-duration interaction soak" || true
   printf 'Monkey seed: 1 (fixed); verbosity: -v -v\n' | tee -a "$LOG_DIR/gate.log"
   local soak_started_at=$SECONDS
   SOAK_LOGCAT_START="$(adb -s "$DEVICE" shell date '+%m-%d_%H:%M:%S.000' | tr '_' ' ' | tr -d '\r')"
