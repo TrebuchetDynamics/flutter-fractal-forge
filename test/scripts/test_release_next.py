@@ -233,6 +233,13 @@ class SharedGateTest(unittest.TestCase):
                 self.assertIn(f"{name}=missing", release_next.shared_gate_blocker({"shared_checks": missing}))
         self.assertIsNotNone(release_next.shared_gate_blocker({}))
 
+    def test_a_shared_stage_log_failure_blocks_even_after_all_checks_pass(self):
+        campaign = {"shared_checks": dict(self.PASSED), "lanes": {
+            "web": {"status": "skipped-failed", "stage": "shared-gate",
+                    "reason": "could not write flutter_host_tests.json"},
+        }}
+        self.assertIsNotNone(release_next.shared_gate_blocker(campaign))
+
     def test_report_prints_the_shared_failure_once_above_all_seven_lanes(self):
         reason = "shared flutter_host_tests failed (1): Failing tests:\n  test/viewer_test.dart: resets zoom"
         lanes = ("android_play", "fdroid", "web", "linux", "windows", "macos", "ios")

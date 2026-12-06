@@ -398,11 +398,17 @@ def shared_gate_blocker(campaign: dict) -> str | None:
     """Why the release-wide steps must not run, or None when the shared gate passed.
 
     The tag, the GitHub release and the fdroiddata MR update are public and are not
-    undone, so they need the same shared gate as every lane: all four checks passed.
+    undone, so they need the same shared gate as every lane: all four checks passed
+    and the gate completed.
     """
     checks = campaign.get("shared_checks") or {}
     bad = [f"{name}={checks.get(name, 'missing')}" for name in SHARED_CHECKS if checks.get(name) != "passed"]
-    return ("shared gate did not pass (" + ", ".join(bad) + ")") if bad else None
+    if bad:
+        return "shared gate did not pass (" + ", ".join(bad) + ")"
+    # The checks can all pass before a stage log write fails and stops the gate.
+    if any(row.get("stage") == "shared-gate" for row in campaign.get("lanes", {}).values()):
+        return "shared gate did not complete"
+    return None
 
 
 def _verified_paths(campaign: dict, lane: str) -> list[Path]:
