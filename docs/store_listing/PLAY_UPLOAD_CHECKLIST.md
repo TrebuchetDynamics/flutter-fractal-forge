@@ -37,6 +37,12 @@ unconfirmed, and no other lane was requalified. This is a dated receipt, not a
 fresh live status check. For website/policy deployment use the separate
 [web procedure](../deployment/WEB_PREVIEW_GITHUB_PAGES.md), not a Play upload.
 
+## Listing-only assets
+
+| Asset | Owner action |
+|---|---|
+| [Promo video](ASSET_SPECS.md#promo-video) | Upload the MP4 to YouTube as **Public**, allow embedding, leave it unrestricted by age, and disable ads (turn off monetization and check for claims that could still cause ads). In Play Console, open **Grow users → Store presence → Main store listing → Graphics**. Paste the video's YouTube URL (not a playlist, channel URL, or URL with extra parameters) into **Preview video** for each locale. Save and verify the URL in each locale. [`scripts/play_store_listing.py`](../../scripts/play_store_listing.py) preserves existing video links; it does not set or replace them. |
+
 ## Historical checklist — 2026-06-05
 
 The snapshot below retains its original artifact sizes, test counts, identity,
