@@ -175,7 +175,7 @@ The [#11 2D candidate](docs/planning/visual-fidelity-audit-next.md#issue-11--2d-
 
 Keep original mathematical and migration evidence immutable. Record deliberate appearance/default changes separately. Qualify actual framing, saved-state behavior, decoded PNG correspondence and measured cost on independent Linux, browser and designated Waydroid lanes. Image-health metrics alone do not establish attractive composition or mathematical correctness. Existing completed quality work and current device-worker ownership remain intact. Full-catalog rollout, custom-palette ABI changes and additional rendering effects remain evidence-dependent follow-ups.
 
-The [visual-richness epic #8](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/8) owns the complete batch and planner decisions. Children #9–#14 cover compatibility/evidence, shared 3D treatment, 2D defaults, and independent Linux/browser/Waydroid qualification. The 3D and 2D lanes can proceed independently after #9; qualification follows both, with existing Waydroid recovery #3 additionally required for Android.
+The [visual-richness epic #8](https://github.com/TrebuchetDynamics/fractal-forge/issues/8) owns the complete batch and planner decisions. Children #9–#14 cover compatibility/evidence, shared 3D treatment, 2D defaults, and independent Linux/browser/Waydroid qualification. The 3D and 2D lanes can proceed independently after #9; qualification follows both, with existing Waydroid recovery #3 additionally required for Android.
 
 This planning session does not implement, commit, push, publish a release or start a service. Executable work is published through GitHub Issues after contract review; readiness is not execution evidence.
 

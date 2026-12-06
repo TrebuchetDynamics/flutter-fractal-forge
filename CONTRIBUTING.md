@@ -24,12 +24,12 @@ Be respectful and inclusive. We welcome contributors of all experience levels an
 1. **Fork the repository** on GitHub
 2. **Clone your fork:**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/flutter-fractal-forge.git
-   cd flutter-fractal-forge
+   git clone https://github.com/YOUR_USERNAME/fractal-forge.git
+   cd fractal-forge
    ```
 3. **Add upstream remote:**
    ```bash
-   git remote add upstream https://github.com/TrebuchetDynamics/flutter-fractal-forge.git
+   git remote add upstream https://github.com/TrebuchetDynamics/fractal-forge.git
    ```
 4. **Install dependencies:**
    ```bash

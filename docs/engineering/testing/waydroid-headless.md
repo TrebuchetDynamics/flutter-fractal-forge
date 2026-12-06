@@ -211,7 +211,7 @@ lanes; do not suppress qualified web/desktop work.
 
 ### Single owner: kit-waydroid.service — 2026-11-26
 
-[Issue #3's owner record](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/3#issuecomment-7182298543)
+[Issue #3's owner record](https://github.com/TrebuchetDynamics/fractal-forge/issues/3#issuecomment-7182298543)
 records live host operations, not offline tests. Before this change, two setups
 competed for the instance. `kit-waydroid.service` (started 2026-11-25 by
 `~/.local/share/kit-waydroid/waydroid-universal-setup.sh --session`) ran the live
@@ -238,8 +238,8 @@ app journeys, cold boot, endurance or hardware GPU.
 Superseded by the [2026-11-26 owner record](#single-owner-kit-waydroidservice--2026-11-26);
 kept as history.
 
-[Issue #3's recovery evidence](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/3#issuecomment-6885310378)
-and [ownership/blocker receipt](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/3#issuecomment-6885318541)
+[Issue #3's recovery evidence](https://github.com/TrebuchetDynamics/fractal-forge/issues/3#issuecomment-6885310378)
+and [ownership/blocker receipt](https://github.com/TrebuchetDynamics/fractal-forge/issues/3#issuecomment-6885318541)
 record live host operations, not offline tests. Initial revalidation found both
 `waydroid-headless-compositor.service` and `waydroid-headless-session.service`
 `LoadState=not-found`, no `/run/user/1000/waydroid-headless` socket, and a STOPPED
@@ -266,7 +266,7 @@ prompt through an already available authorized UI, without sharing passwords or
 changing sudo policy/authentication. Then rediscover and verify all readiness
 signals; the observed IP is not a permanent default.
 
-[Dependent issue #4](https://github.com/TrebuchetDynamics/flutter-fractal-forge/issues/4#issuecomment-6885330504)
+[Dependent issue #4](https://github.com/TrebuchetDynamics/fractal-forge/issues/4#issuecomment-6885330504)
 receives the exclusive-device handoff and must acquire ownership and revalidate
 before testing. This result restores display/session only, **not authenticated
 ADB readiness**. No Android journeys, cold-boot persistence, endurance or

@@ -40,7 +40,7 @@ def comment_body(version: str, build: int, commit: str, references: dict[str, st
     lines = [marker(version),
              f"Updated this MR to **{version}** (version codes {codes}, commit `{commit}`, tag `v{version}`).",
              "",
-             f"Reference APKs are on the GitHub release (https://github.com/TrebuchetDynamics/flutter-fractal-forge/"
+             f"Reference APKs are on the GitHub release (https://github.com/TrebuchetDynamics/fractal-forge/"
              f"releases/tag/v{version}), built at the recipe path `/tmp/fractal-forge-reproducible` and signed with "
              "the key in `AllowedAPKSigningKeys`. For each ABI, `apksigcopier compare` confirmed the reference "
              "signature copies onto the matching unsigned build:",
