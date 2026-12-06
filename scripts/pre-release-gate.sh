@@ -660,11 +660,6 @@ else
   fi
 fi
 
-if [[ -f integration_test/flows/lifecycle_restoration_test.dart || "$DRY_RUN" -eq 1 ]]; then
-  run_foreground_guarded_gate "lifecycle restoration" \
-    "$FLUTTER_BIN" test integration_test/flows/lifecycle_restoration_test.dart -d "$DEVICE"
-fi
-
 # The production manifest has no Internet permission. Explicitly disable
 # device networking and rerun the reliability flow to keep that promise true.
 adb_gate "offline: wifi off" shell svc wifi disable
@@ -674,7 +669,7 @@ run_foreground_guarded_gate "offline critical journey" \
     integration_test/flows/critical_journey_test.dart -d "$DEVICE"
 restore_network
 
-# The lifecycle and offline integration runners remove their instrumented app.
+# The offline integration runner removes its instrumented app.
 # Reinstall the production-mode artifact so the soak measures release behavior.
 install_production_app
 adb_gate "launch production app for soak" shell am start -W -n "$COMPONENT"

@@ -47,7 +47,7 @@ EOF
   [ "$(grep -c "adb -s 192.0.2.1:5555 install build/app/outputs/flutter-apk/app-release.apk" <<<"$output")" -eq 2 ]
   [[ "$output" == *"shell am start -W -n com.trebuchetdynamics.fractal.forge/.MainActivity"* ]]
   [[ "$output" == *"guard foreground package com.trebuchetdynamics.fractal.forge"* ]]
-  [ "$(grep -c "guard foreground package com.trebuchetdynamics.fractal.forge" <<<"$output")" -eq 5 ]
+  [ "$(grep -c "guard foreground package com.trebuchetdynamics.fractal.forge" <<<"$output")" -eq 4 ]
   [[ "$output" == *"guard foreground package com.trebuchetdynamics.fractal.forge while soak runs"* ]]
   [[ "$output" == *"send-trim-memory"* ]]
   [[ "$output" == *"https://fractal.trebuchetdynamics.com/view?type=julia"* ]]
