@@ -289,6 +289,18 @@ def test_help_and_dry_run_execute_no_commands(gate, args):
         assert "not qualification evidence" in result.stdout.lower()
 
 
+def test_gate_heading_does_not_depend_on_external_date(gate, tmp_path):
+    date = tmp_path / "bin/date"
+    date.write_text("#!/bin/sh\nexit 42\n")
+    date.chmod(0o755)
+    result, calls, _ = gate("--device", DEVICE, "--disposable-device", DEVICE,
+                            fail_gate="analyze")
+    assert result.returncode == 17, result.stdout + result.stderr
+    assert calls == [["flutter", "analyze"]]
+    headings = (tmp_path / "evidence/gate.log").read_text()
+    assert re.search(r"^=== analyzer === \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\]$", headings, re.M)
+
+
 @pytest.mark.parametrize("host_gate, expected", [
     ("analyze", [["flutter", "analyze"]]),
     ("test", [["flutter", "analyze"], ["flutter", "test"]]),
@@ -457,6 +469,13 @@ def test_terminal_snapshot_completes_real_soak_parser(gate):
     assert calls.index(["adb", "-s", DEVICE, "get-state"]) < calls.index(
         ["adb", "-s", DEVICE, "shell", "getprop", "ro.product.cpu.abi"])
     evidence = installed.parent / "evidence"
+    console_headings = [line for line in result.stdout.splitlines() if line.startswith("=== ")]
+    log_headings = [line for line in (evidence / "gate.log").read_text().splitlines()
+                    if line.startswith("=== ")]
+    assert "=== long-duration interaction soak ===" in console_headings
+    assert len(log_headings) == len(console_headings)
+    for logged, console in zip(log_headings, console_headings):
+        assert re.fullmatch(re.escape(console) + r" \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\]", logged)
     for metric in ("memory", "frames", "battery", "thermal"):
         raw = (evidence / f"soak-{metric}.log").read_text()
         assert len(re.findall(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", raw, re.M)) == 2
