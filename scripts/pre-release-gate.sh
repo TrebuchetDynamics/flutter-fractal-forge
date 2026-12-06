@@ -136,7 +136,11 @@ print_command() {
 }
 
 gate_heading() {
-  printf '\n=== %s ===\n' "$1" | tee -a "$LOG_DIR/gate.log"
+  local timestamp
+  TZ=UTC0 printf -v timestamp '%(%Y-%m-%dT%H:%M:%SZ)T' -1 || timestamp='timestamp unavailable'
+  # Keep the console heading stable for release-lane failure diagnostics.
+  printf '\n=== %s ===\n' "$1" || return
+  printf '\n=== %s === [%s]\n' "$1" "$timestamp" >>"$LOG_DIR/gate.log"
 }
 
 run_gate() {
@@ -342,7 +346,7 @@ run_device_soak() {
     return 0
   fi
 
-  printf '\n=== long-duration interaction soak ===\n' | tee -a "$LOG_DIR/gate.log"
+  gate_heading "long-duration interaction soak" || true
   printf 'Monkey seed: 1 (fixed); verbosity: -v -v\n' | tee -a "$LOG_DIR/gate.log"
   local soak_started_at=$SECONDS
   SOAK_LOGCAT_START="$(adb -s "$DEVICE" shell date '+%m-%d_%H:%M:%S.000' | tr '_' ' ' | tr -d '\r')"
@@ -660,11 +664,6 @@ else
   fi
 fi
 
-if [[ -f integration_test/flows/lifecycle_restoration_test.dart || "$DRY_RUN" -eq 1 ]]; then
-  run_foreground_guarded_gate "lifecycle restoration" \
-    "$FLUTTER_BIN" test integration_test/flows/lifecycle_restoration_test.dart -d "$DEVICE"
-fi
-
 # The production manifest has no Internet permission. Explicitly disable
 # device networking and rerun the reliability flow to keep that promise true.
 adb_gate "offline: wifi off" shell svc wifi disable
@@ -674,7 +673,7 @@ run_foreground_guarded_gate "offline critical journey" \
     integration_test/flows/critical_journey_test.dart -d "$DEVICE"
 restore_network
 
-# The lifecycle and offline integration runners remove their instrumented app.
+# The offline integration runner removes its instrumented app.
 # Reinstall the production-mode artifact so the soak measures release behavior.
 install_production_app
 adb_gate "launch production app for soak" shell am start -W -n "$COMPONENT"

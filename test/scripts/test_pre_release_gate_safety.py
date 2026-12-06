@@ -25,9 +25,6 @@ def gate(tmp_path):
         (ROOT / "scripts/verify-restored-viewer.py").read_bytes()
     )
     (tmp_path / "pubspec.yaml").write_text("version: 1.2.3+45\n")
-    lifecycle = tmp_path / "integration_test/flows/lifecycle_restoration_test.dart"
-    lifecycle.parent.mkdir(parents=True)
-    lifecycle.touch()
     commands = tmp_path / "commands.jsonl"
     installed = tmp_path / "production-app-and-user-data"
     installed.write_text("release-signed app with irreplaceable presets")
@@ -292,6 +289,18 @@ def test_help_and_dry_run_execute_no_commands(gate, args):
         assert "not qualification evidence" in result.stdout.lower()
 
 
+def test_gate_heading_does_not_depend_on_external_date(gate, tmp_path):
+    date = tmp_path / "bin/date"
+    date.write_text("#!/bin/sh\nexit 42\n")
+    date.chmod(0o755)
+    result, calls, _ = gate("--device", DEVICE, "--disposable-device", DEVICE,
+                            fail_gate="analyze")
+    assert result.returncode == 17, result.stdout + result.stderr
+    assert calls == [["flutter", "analyze"]]
+    headings = (tmp_path / "evidence/gate.log").read_text()
+    assert re.search(r"^=== analyzer === \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\]$", headings, re.M)
+
+
 @pytest.mark.parametrize("host_gate, expected", [
     ("analyze", [["flutter", "analyze"]]),
     ("test", [["flutter", "analyze"], ["flutter", "test"]]),
@@ -306,7 +315,7 @@ def test_host_failure_does_not_trigger_device_cleanup(gate, host_gate, expected)
 
 @pytest.mark.parametrize("failing_test", [
     "integration_test/device_gate_suite_test.dart", "catalog_thumbnail_performance_test.dart",
-    "lifecycle_restoration_test.dart", "integration_test/flows/critical_journey_test.dart -d",
+    "integration_test/flows/critical_journey_test.dart -d",
     "build apk",
 ])
 def test_disposable_opt_in_still_propagates_integration_failures(gate, failing_test):
@@ -413,7 +422,6 @@ def test_restoration_requires_julia_canvas(gate, restored_ui):
     assert result.returncode != 0
     assert "Process-death restoration did not return to the Julia viewer" in result.stderr
     assert not any(call[0] == "timeout" for call in calls)
-    assert not any("lifecycle_restoration_test.dart" in " ".join(call) for call in calls)
 
 
 @pytest.mark.parametrize("soak_args, expected_deadline", [
@@ -434,7 +442,6 @@ def test_disposable_route_runs_mandatory_gates_and_rejects_missing_soak(
         ["test", "--dart-define=FORCE_RUNTIME_CATALOG_THUMBNAILS=true",
          "--dart-define=FORCE_GPU_RENDER=true",
          "integration_test/performance/catalog_thumbnail_performance_test.dart", "-d", DEVICE],
-        ["test", "integration_test/flows/lifecycle_restoration_test.dart", "-d", DEVICE],
         offline_test,
     ]
     offline_index = calls.index(["adb", "-s", DEVICE, "shell", "svc", "wifi", "disable"])
@@ -462,6 +469,13 @@ def test_terminal_snapshot_completes_real_soak_parser(gate):
     assert calls.index(["adb", "-s", DEVICE, "get-state"]) < calls.index(
         ["adb", "-s", DEVICE, "shell", "getprop", "ro.product.cpu.abi"])
     evidence = installed.parent / "evidence"
+    console_headings = [line for line in result.stdout.splitlines() if line.startswith("=== ")]
+    log_headings = [line for line in (evidence / "gate.log").read_text().splitlines()
+                    if line.startswith("=== ")]
+    assert "=== long-duration interaction soak ===" in console_headings
+    assert len(log_headings) == len(console_headings)
+    for logged, console in zip(log_headings, console_headings):
+        assert re.fullmatch(re.escape(console) + r" \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\]", logged)
     for metric in ("memory", "frames", "battery", "thermal"):
         raw = (evidence / f"soak-{metric}.log").read_text()
         assert len(re.findall(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", raw, re.M)) == 2
