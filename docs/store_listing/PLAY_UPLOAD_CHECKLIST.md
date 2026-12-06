@@ -39,11 +39,21 @@ fresh live status check. For website/policy deployment use the separate
 
 ## Before the next listing upload
 
-- [ ] **Owner:** In Play Console, open **Store listing → Manage translations**,
-  add and save **Turkish (tr-TR)** on the main listing, and confirm it is
-  available to the uploader before running the full listing upload. The local
-  set has 16 locales; Play still has 15 until this step is done. The uploader
-  refuses to stage changes unless the sets match exactly.
+The Turkish copy is a machine-quality translation and still needs review by a
+native Turkish speaker before publication.
+
+- [ ] **Owner:** In Play Console, open **Store listing → Manage translations**
+  and add **Turkish (tr-TR)** to the main listing. Save the locale with the
+  reviewed title and descriptions, and use the [listing audit](README.md#publish)
+  to confirm that `tr-TR` appears in `before.json` before running the full upload.
+  The local set has 16 locales; Play still has 15 until the owner adds Turkish.
+  If the sets do not match exactly, the uploader refuses to stage changes.
+
+## Listing-only assets
+
+| Asset | Owner action |
+|---|---|
+| [Promo video](ASSET_SPECS.md#promo-video) | Upload the MP4 to YouTube as **Public**, allow embedding, leave it unrestricted by age, and disable ads (turn off monetization and check for claims that could still cause ads). In Play Console, open **Grow users → Store presence → Main store listing → Graphics**. Paste the video's YouTube URL (not a playlist, channel URL, or URL with extra parameters) into **Preview video** for each locale. Save and verify the URL in each locale. [`scripts/play_store_listing.py`](../../scripts/play_store_listing.py) preserves existing video links; it does not set or replace them. |
 
 ## Historical checklist — 2026-06-05
 

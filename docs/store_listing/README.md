@@ -9,6 +9,7 @@ never does (ads, accounts, tracking). See the [campaign preview](PREVIEW.md).
 - [Localized copy](../play-store-localized-listings.json): titles, short descriptions and full descriptions for all 16 locally maintained Google Play locales, including Turkish (`tr-TR`).
 - [Asset manifest](assets.json): ordered image groups shared across those locales.
 - [Feature graphic](feature_graphic.png): 1024×500 promotional illustration; the matching release asset is `assets/feature-graphic.png`.
+- [Promo video](ASSET_SPECS.md#promo-video): silent Mandelbrot deep zoom, prepared for the owner to attach via YouTube. It is not part of the image manifest.
 - [Phone screenshots](screenshots/phone): seven captioned 1080×1988 images composed from unmodified Android 1.1.121 captures.
 - [Tablet screenshots](screenshots/tablet): four captioned 1600×2734 images from the same run, using the responsive tablet layout. Used for both tablet listing groups.
 - [Capture manifest](screenshot_captures.json): every composed image's raw capture, caption, dimensions and SHA256 digests.
