@@ -22,12 +22,14 @@ import '../helpers/ui_test_helpers.dart';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  // Ensure we collect real frame timings on desktop.
-  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-
   group('perf', () {
     testWidgets('fractal viewer frame times stay within a loose budget',
         (tester) async {
+      // Collect real frame timings without changing how other suites pump.
+      final previousFramePolicy = binding.framePolicy;
+      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+      addTearDown(() => binding.framePolicy = previousFramePolicy);
+
       final collector = _FrameTimingCollector();
       collector.start();
       addTearDown(collector.stop);
