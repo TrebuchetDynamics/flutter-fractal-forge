@@ -224,10 +224,12 @@ void main() {
         final frames = [...framesBeforeTurn, faintLines];
         final sampledZooms = <double>[];
         final zooms = <double>[];
+        final completions = <double>[];
         controller.addListener(() => zooms.add(controller.view.zoom));
         final service = AutoExploreService(
           controller: controller,
           config: detailLeg,
+          onDiveComplete: (_) => completions.add(controller.view.zoom),
           frameSampler: () {
             sampledZooms.add(controller.view.zoom);
             final index = sampledZooms.length - 1;
@@ -254,13 +256,23 @@ void main() {
               const Duration(milliseconds: 30),
             ));
         await tester.pump(const Duration(seconds: 1));
-        service.stop();
 
         expect(sampledZooms, hasLength(framesBeforeTurn.length),
             reason: 'Must turn before the next faint-lines sample');
         expect(zooms, isNotEmpty);
         expect(zooms, everyElement(lessThan(turnZoom)),
             reason: 'Camera must back out from zoom $turnZoom');
+        expect(completions, isEmpty,
+            reason: 'Continuation must wait for the outward leg');
+
+        await tester.runAsync(() => Future<void>.delayed(
+              detailLeg.travelDuration,
+            ));
+        await tester.pump(const Duration(milliseconds: 17));
+        service.stop();
+        expect(controller.view.zoom, AutoExploreConfig.defaultMinZoom);
+        expect(completions, [AutoExploreConfig.defaultMinZoom],
+            reason: 'A deliberate turn still completes a dive at the floor');
       });
     }
 

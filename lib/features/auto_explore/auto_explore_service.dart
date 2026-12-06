@@ -63,7 +63,7 @@ class AutoExploreService extends ChangeNotifier {
   double? _lastCorrectionZoom;
   double? _interactionStartZoom;
   bool _zoomingIn = true;
-  bool _reachedInwardTarget = false;
+  bool _finishedInwardLeg = false;
   bool _diveReportingEnabled = true;
   Timer? _diveFallback;
   int _diveGeneration = 0;
@@ -269,7 +269,7 @@ class AutoExploreService extends ChangeNotifier {
   void _cancelScheduledMotion({bool interruptDive = true}) {
     if (interruptDive) {
       _diveGeneration++;
-      _reachedInwardTarget = false;
+      _finishedInwardLeg = false;
       _diveFallback?.cancel();
       _diveFallback = null;
     }
@@ -412,7 +412,7 @@ class AutoExploreService extends ChangeNotifier {
 
   /// Returns true if the consumer is holding the current module's motion.
   bool _reportDiveComplete() {
-    _reachedInwardTarget = false;
+    _finishedInwardLeg = false;
     _resetDiscovery();
     final generation = ++_diveGeneration;
     if (!_diveReportingEnabled) return false;
@@ -494,8 +494,8 @@ class AutoExploreService extends ChangeNotifier {
       if (reachedTarget) {
         _zoomingIn = !_zoomingIn;
         if (!_zoomingIn) {
-          _reachedInwardTarget = true;
-        } else if (_reachedInwardTarget) {
+          _finishedInwardLeg = true;
+        } else if (_finishedInwardLeg) {
           _diveFallback?.cancel();
           _diveFallback = null;
           if (_reportDiveComplete()) return;
@@ -589,6 +589,10 @@ class AutoExploreService extends ChangeNotifier {
           if (variance < _inwardVarianceFloor ||
               variance < bestVariance * _inwardVarianceRetention) {
             _cancelScheduledMotion(interruptDive: false);
+            // A deliberate early turn still ends the inward leg. Report the
+            // dive after backing out, without changing the legacy fallback
+            // for uniform frames.
+            if (!sample.isUniform) _finishedInwardLeg = true;
             _zoomingIn = false;
             _scheduleNext();
             return;
