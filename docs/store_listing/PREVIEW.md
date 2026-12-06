@@ -26,4 +26,4 @@ The headline on each image is baked into a caption band above the unmodified app
 capture, and doubles as the image's description here. Google Play's image API
 does not accept separate alt text fields.
 
-[Full English description](full_description.txt) · [All 15 translations](../play-store-localized-listings.json) · [Publishing and provenance](README.md)
+[Full English description](full_description.txt) · [Copy for all 16 locales](../play-store-localized-listings.json) · [Publishing and provenance](README.md)

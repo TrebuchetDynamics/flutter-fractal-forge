@@ -37,6 +37,18 @@ unconfirmed, and no other lane was requalified. This is a dated receipt, not a
 fresh live status check. For website/policy deployment use the separate
 [web procedure](../deployment/WEB_PREVIEW_GITHUB_PAGES.md), not a Play upload.
 
+## Before the next listing upload
+
+The Turkish copy is a machine-quality translation and still needs review by a
+native Turkish speaker before publication.
+
+- [ ] **Owner:** In Play Console, open **Store listing → Manage translations**
+  and add **Turkish (tr-TR)** to the main listing. Save the locale with the
+  reviewed title and descriptions, and use the [listing audit](README.md#publish)
+  to confirm that `tr-TR` appears in `before.json` before running the full upload.
+  The local set has 16 locales; Play still has 15 until the owner adds Turkish.
+  If the sets do not match exactly, the uploader refuses to stage changes.
+
 ## Listing-only assets
 
 | Asset | Owner action |
