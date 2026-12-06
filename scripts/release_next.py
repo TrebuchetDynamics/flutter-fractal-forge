@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -290,9 +291,10 @@ def local_defaults(root: Path = ROOT, environ: dict = os.environ, which: Callabl
         if candidates:
             environ["PATH"] = f"{candidates[-1].parent}{os.pathsep}{environ.get('PATH', '')}"
             node24 = "PATH (Node 24)"
-    if not environ.get("TMPDIR"):
+    if "TMPDIR" not in environ:
         scratch = Path.home() / ".cache/fractal-forge-release/tmp"
         scratch.mkdir(parents=True, exist_ok=True, mode=0o700)
+        scratch.chmod(0o700)
         found["TMPDIR"] = str(scratch)
     filled = [key for key, value in found.items() if not environ.get(key)]
     for key in filled:
@@ -313,6 +315,16 @@ def _node_major(node: str | None) -> int | None:
 
 def lane_blockers(environ: dict = os.environ) -> list[str]:
     """Why a lane that this machine can build would be skipped, before anything is written."""
+    # Check the shared scratch directory before host probes (adb can start a daemon).
+    tmpdir = environ.get("TMPDIR")
+    try:
+        mode = Path(tmpdir).stat().st_mode if tmpdir else 0
+    except OSError:
+        mode = 0
+    if not stat.S_ISDIR(mode) or stat.S_IMODE(mode) != 0o700:
+        path = "(unset)" if tmpdir is None else "(empty)" if not tmpdir else repr(tmpdir)
+        return [f"TMPDIR {path}: select an existing directory with mode 0700 (chmod 700)"]
+
     import release_platform_lanes as lanes
 
     blockers = [f"{lane}: {reason}" for lane in ("android_play", "fdroid", "web", "linux")
@@ -368,6 +380,13 @@ def main(argv: list[str] | None = None) -> int:
     blockers = lane_blockers()
     for blocker in blockers:
         print(f"would be skipped: {blocker}", flush=True)
+    # TMPDIR is shared by every lane, and planning itself can write (git fetch, Play edit).
+    if any(blocker.startswith("TMPDIR ") for blocker in blockers):
+        if args.dry_run:
+            print("dry run: nothing was written", flush=True)
+            return 0
+        print("release: fix TMPDIR before releasing; nothing was written", file=sys.stderr)
+        return 1
     if blockers and not args.dry_run and not args.allow_skipped_lanes:
         print("release: fix the lines above, or pass --allow-skipped-lanes; nothing was written", file=sys.stderr)
         return 1
