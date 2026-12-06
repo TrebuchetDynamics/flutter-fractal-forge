@@ -253,6 +253,7 @@ def local_defaults(root: Path = ROOT, environ: dict = os.environ, which: Callabl
     import shutil
     which = which or shutil.which
     found: dict[str, str] = {}
+    node24 = None
     play = root / "play-console-upload/play-service-account.json"
     if play.is_file():
         found["PLAY_SERVICE_ACCOUNT_JSON"] = str(play)
@@ -274,6 +275,15 @@ def local_defaults(root: Path = ROOT, environ: dict = os.environ, which: Callabl
         base = _free_port_base()
         if base:
             found["AUTOWORK_PORT_BASE"] = base
+    # Playwright 1.59.1 hangs under Node 26 (the 1.1.132 browser journey ran into its
+    # 30-minute limit); Node 24 passes. Prefer an installed Node 24 when PATH has a newer one.
+    major = _node_major(which("node"))
+    if major is not None and major > 24:
+        nvm = Path(environ.get("NVM_DIR") or Path.home() / ".nvm") / "versions/node"
+        candidates = sorted(nvm.glob("v24.*/bin/node"), key=lambda path: [int(n) for n in path.parts[-3][1:].split(".")])
+        if candidates:
+            environ["PATH"] = f"{candidates[-1].parent}{os.pathsep}{environ.get('PATH', '')}"
+            node24 = "PATH (Node 24)"
     if not environ.get("TMPDIR"):
         scratch = Path.home() / ".cache/fractal-forge-release/tmp"
         scratch.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -281,7 +291,18 @@ def local_defaults(root: Path = ROOT, environ: dict = os.environ, which: Callabl
     filled = [key for key, value in found.items() if not environ.get(key)]
     for key in filled:
         environ[key] = found[key]
-    return filled
+    return filled + ([node24] if node24 else [])
+
+
+def _node_major(node: str | None) -> int | None:
+    if not node:
+        return None
+    try:
+        version = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.match(r"v(\d+)\.", version)
+    return int(match.group(1)) if match else None
 
 
 def lane_blockers(environ: dict = os.environ) -> list[str]:
@@ -296,6 +317,11 @@ def lane_blockers(environ: dict = os.environ) -> list[str]:
                         "dedicated test device (shell or .env); the device gate may erase its app data")
     if not re.fullmatch(r"[0-9]{4,5}", environ.get("AUTOWORK_PORT_BASE", "")):
         blockers.append("web, linux: AUTOWORK_PORT_BASE has no free block of 100 ports")
+    import shutil
+    major = _node_major(shutil.which("node", path=environ.get("PATH")))
+    if major is None or major > 24:
+        blockers.append(f"web: Node {major or 'is missing'}; the browser journey needs Node 24 or older first on PATH "
+                        "(Playwright 1.59.1 hangs under Node 26)")
     if not (Path(environ.get("FLUTTER_ROOT", "")) / "bin/flutter").is_file():
         blockers.append("fdroid references: FLUTTER_ROOT is not the pinned Flutter SDK")
     return blockers

@@ -145,6 +145,20 @@ class LocalDefaultsTest(unittest.TestCase):
         self.assertNotIn("PLAY_SERVICE_ACCOUNT_JSON", filled)
         self.assertFalse({"ANDROID_DEVICE", "ANDROID_DISPOSABLE_DEVICE"} & set(environ))
 
+    def test_prefers_an_installed_node_24_when_path_has_a_newer_node(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            newer = root / "node"
+            newer.write_text("#!/bin/sh\necho v26.14.0\n")
+            newer.chmod(0o755)
+            for version in ("v24.2.0", "v24.19.0", "v22.1.0"):
+                (root / f"nvm/versions/node/{version}/bin").mkdir(parents=True)
+                (root / f"nvm/versions/node/{version}/bin/node").write_text("")
+            environ = {"TMPDIR": tmp, "AUTOWORK_PORT_BASE": "41000", "NVM_DIR": str(root / "nvm"), "PATH": "/usr/bin"}
+            filled = release_next.local_defaults(root, environ, lambda name: str(newer) if name == "node" else None)
+        self.assertEqual(environ["PATH"], f"{root}/nvm/versions/node/v24.19.0/bin:/usr/bin")
+        self.assertIn("PATH (Node 24)", filled)
+
     def test_an_empty_machine_sets_nothing_and_the_release_stops_before_any_write(self):
         with tempfile.TemporaryDirectory() as tmp:
             environ = {"TMPDIR": tmp, "AUTOWORK_PORT_BASE": "41000"}
