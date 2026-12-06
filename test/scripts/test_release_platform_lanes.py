@@ -52,6 +52,7 @@ class ReleasePlatformLanesTest(unittest.TestCase):
         self.assertGreaterEqual(LANES.SHARED_CHECK_SECONDS["flutter_host_tests"], 5400)
         self.assertEqual(set(LANES.SHARED_CHECK_SECONDS), {"flutter_analyze", "flutter_host_tests"})
         source = (ROOT / "scripts/release_platform_lanes.py").read_text()
+        self.assertIn('["test", "--no-pub", "--concurrency=4"]', source)
         self.assertIn("timeout=SHARED_CHECK_SECONDS[check]", source)
 
     def test_cli_prepare_records_all_lanes_and_stops_after_common_gate_failure(self):
