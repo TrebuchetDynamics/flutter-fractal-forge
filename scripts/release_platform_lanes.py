@@ -333,6 +333,9 @@ def verify_artifact_receipts(lane: str, identity: dict[str, str], artifact_dir: 
     return receipts
 
 
+_DEVICE_GATE_RUNS: dict[tuple, subprocess.CompletedProcess] = {}
+
+
 def _produce_lane(lane: str, identity: dict[str, str], artifact_dir: Path,
                   stage_log_dir: Path | None = None) -> dict[str, Any]:
     unavailable = _host_unavailable(lane)
@@ -435,9 +438,17 @@ def _produce_lane(lane: str, identity: dict[str, str], artifact_dir: Path,
                 gate_command.extend([option, os.environ[variable]])
         started = time.monotonic()
         try:
-            gate = subprocess.run(gate_command, cwd=ROOT, env=device_env,
-                                  capture_output=True, text=True, timeout=3600)
-            reason = None
+            # The Play and F-Droid lanes need the same gate: same command, same device, same
+            # source. It builds and installs its own app, not a lane artifact, so one run
+            # in a prepare phase serves both lanes.
+            gate_key = (identity["commit"], tuple(gate_command))
+            gate = _DEVICE_GATE_RUNS.get(gate_key)
+            reused = gate is not None
+            if gate is None:
+                gate = subprocess.run(gate_command, cwd=ROOT, env=device_env,
+                                      capture_output=True, text=True, timeout=3600)
+                _DEVICE_GATE_RUNS[gate_key] = gate
+            reason = "reused the device gate run of this prepare phase" if reused else None
             if gate.returncode:
                 details = [f"device gate exited {gate.returncode}"]
                 labels = re.findall(r"^=== .+ ===$", gate.stdout, re.MULTILINE)

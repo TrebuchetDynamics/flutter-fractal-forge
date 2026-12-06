@@ -513,6 +513,35 @@ class ReleasePlatformLanesTest(unittest.TestCase):
             LANES._validate_gate_receipts("linux", identity,
                                          {"checks": checks, "artifacts": [artifact]})
 
+    def test_play_and_fdroid_lanes_share_one_device_gate_run(self):
+        identity = {"version": "1.1.108", "build_number": "108", "commit": "a" * 40}
+        artifact = {"name": "app.aab", "path": "/sandbox/app.aab", "sha256": "f" * 64}
+        commands = []
+
+        def run(command, **_):
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, stdout="=== device gate ===", stderr="")
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.dict(LANES._DEVICE_GATE_RUNS, clear=True),
+            mock.patch.object(LANES, "_host_unavailable", return_value=None),
+            mock.patch.object(LANES, "verify_artifact_receipts", return_value=[artifact]),
+            mock.patch.object(LANES, "_android_certificate_check", return_value={"verdict": "passed"}),
+            mock.patch.object(LANES.subprocess, "run", side_effect=run),
+        ):
+            play = LANES._produce_lane("android_play", identity, Path(directory))
+            fdroid = LANES._produce_lane("fdroid", identity, Path(directory))
+            reused = json.loads((Path(directory) / "stage-logs/fdroid-device-gate.json").read_text())
+        gates = [command for command in commands if "scripts/pre-release-gate.sh" in command]
+        self.assertEqual(len(gates), 1)
+        self.assertEqual(play["checks"]["android_device_journey"]["verdict"], "passed")
+        self.assertEqual(fdroid["checks"]["android_qualification"]["verdict"], "passed")
+        self.assertEqual(play["checks"]["android_device_journey"]["output_sha256"],
+                         fdroid["checks"]["android_qualification"]["output_sha256"])
+        self.assertEqual(reused["status"], "passed")
+        self.assertIn("reused", reused["reason"])
+
     def test_linux_native_journey_timeout_is_a_failed_receipt_with_a_log(self):
         identity = {"version": "1.1.108", "build_number": "108", "commit": "a" * 40}
         artifact = {"name": "linux.tar.gz", "path": "/sandbox/linux.tar.gz", "sha256": "f" * 64}
