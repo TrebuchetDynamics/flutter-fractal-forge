@@ -2075,6 +2075,37 @@ void main() {
       expect(resetChip.hitTestable(), findsOneWidget);
     });
 
+    testWidgets('Palette change cancels the pending Undo reset hint',
+        (tester) async {
+      var samples = 0;
+      await tester.pumpWidget(await buildTestWidget(
+        autoExploreFrameSampler: () {
+          samples++;
+          return uniformFrame();
+        },
+      ));
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      await doubleTapCanvas(tester);
+      final flat = controller.view;
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      await tester.tap(resetChip.hitTestable());
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+
+      await tester.tap(undoView);
+      await tester.pump();
+      expect(_cameraBytes(controller.view), _cameraBytes(flat));
+      final palette = controller.params['colorScheme'];
+      await tester.tap(find.byKey(const ValueKey('viewerPaletteButton')));
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(controller.params['colorScheme'], isNot(palette));
+      expect(resetChip, findsNothing);
+      expect(samples, 1, reason: 'only the gesture frame was sampled');
+    });
+
     testWidgets('Reset view chip follows frame detail on Undo and Redo',
         (tester) async {
       final detailed = controller.view;

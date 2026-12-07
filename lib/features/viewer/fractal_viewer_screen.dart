@@ -290,7 +290,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   static const _resetHintSettle = Duration(milliseconds: 500);
   ({FractalViewState view, int jumpRevision})? _resetHintGestureStart;
   Timer? _resetHintTimer;
-  FractalViewState? _resetHintView;
+  ({FractalViewState view, Map<String, Object>? params})? _resetHintTarget;
   bool _showResetHint = false;
 
   // Auto-explore service
@@ -793,20 +793,23 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     final deferredSample = _resetHintTimer?.isActive == false;
-    if (!deferredSample && _sameView(controller.view, start.view)) return;
+    final viewChanged = !_sameView(controller.view, start.view);
+    if (!deferredSample && !viewChanged) return;
 
     // The renderer has finished any animation or momentum from this gesture.
-    _scheduleResetHint(controller);
+    _scheduleResetHint(controller,
+        params: viewChanged ? null : _resetHintTarget?.params);
   }
 
-  void _scheduleResetHint(FractalController controller) {
+  void _scheduleResetHint(FractalController controller,
+      {Map<String, Object>? params}) {
     final view = controller.view;
     if (_isResetView(controller, view)) {
       _clearResetHint();
       return;
     }
     _resetHintTimer?.cancel();
-    _resetHintView = view;
+    _resetHintTarget = (view: view, params: params);
     _resetHintTimer = Timer(_resetHintSettle, () async {
       // Keep the expired timer as a pending read if a new gesture is held.
       // At its end, rearm the read even if that gesture changed nothing.
@@ -825,7 +828,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             data: {'error': error.toString()});
       }
       // A view change or mode transition can invalidate the read.
-      if (!mounted || !identical(_resetHintView, view)) return;
+      if (!mounted || !identical(_resetHintTarget?.view, view)) return;
       if (_canSampleResetHint &&
           !_isResetView(controller, view) &&
           sample != null &&
@@ -860,7 +863,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _clearResetHint() {
     _resetHintTimer?.cancel();
     _resetHintTimer = null;
-    _resetHintView = null;
+    _resetHintTarget = null;
     _showResetHint = false;
   }
 
@@ -885,8 +888,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             gestureStart.jumpRevision != controller.viewJumpRevision)) {
       _resetHintGestureStart = null;
       _clearResetHint();
-    } else if (_resetHintView case final hintView?
-        when !_sameView(hintView, controller.view)) {
+    } else if (_resetHintTarget case final hint?
+        when !_sameView(hint.view, controller.view) ||
+            (hint.params != null &&
+                !mapEquals(hint.params, controller.params))) {
       _clearResetHint();
     }
 
@@ -1980,7 +1985,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _canSampleResetHint &&
         controller.module.id == moduleId &&
         !_sameView(controller.view, view)) {
-      _scheduleResetHint(controller);
+      // Only sample the replayed frame, not a subsequent palette or parameter
+      // edit that leaves the camera alone.
+      _scheduleResetHint(controller, params: controller.params);
     }
   }
 

@@ -188,6 +188,9 @@ class FractalParameter {
   /// This affects presentation only, not parameter values or persistence.
   final bool showInControls;
 
+  /// Whether Randomize parameters keeps the current value of this parameter.
+  final bool preserveOnRandomize;
+
   /// The presentation hint to render, with the [type] default filled in.
   FractalParamControl get resolvedControl =>
       control ??
@@ -215,5 +218,6 @@ class FractalParameter {
     this.options = const [],
     this.control,
     this.showInControls = true,
+    this.preserveOnRandomize = false,
   });
 }
