@@ -66,6 +66,11 @@ void main() {
           ..['zoom'] = 0.55
           ..['rotX'] = 0.3
           ..['rotY'] = -0.4;
+      } else if (module.id == 'mandelbulb') {
+        // #417 supersedes only the default zoom, not the captured identity.
+        final view = defaultPreset['view'] as Map<String, Object?>;
+        expect(view['zoom'], 1.72, reason: 'Mandelbulb default framing');
+        view['zoom'] = 1.15;
       } else if (module.id == 'sierpinski_triangle') {
         // #337 changes only the default view, not Classic or catalog identity.
         final view = defaultPreset['view'] as Map<String, Object?>;

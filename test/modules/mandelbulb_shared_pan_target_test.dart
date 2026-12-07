@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,39 @@ void main() {
       shader,
       contains('calculateLighting(hit.xyz, normal, color, cameraPos);'),
     );
+  });
+
+  group('registered Mandelbulb default framing', () {
+    final view = ModuleRegistry().byId('mandelbulb').defaultPreset.view;
+
+    // Approximate the playtest silhouette as a sphere; this is not a pixel
+    // measurement. The shader uses a height-scaled projection and a camera at
+    // distance 3.0 / zoom.
+    double projectedHeightFraction(double zoom) {
+      const radius = 1.08;
+      final distance = 3.0 / zoom;
+      return radius / math.sqrt(distance * distance - radius * radius);
+    }
+
+    test('fills 70–80% of a square frame', () {
+      expect(projectedHeightFraction(view.zoom), inInclusiveRange(0.70, 0.80));
+    });
+
+    test('fills 60–80% of the width after portrait fitting', () {
+      const viewport = ui.Size(1080, 2400);
+      final fitted = view.fitRayMarchedPortrait(viewport);
+      final widthFraction = projectedHeightFraction(fitted.zoom) *
+          viewport.height /
+          viewport.width;
+      expect(widthFraction, inInclusiveRange(0.60, 0.80));
+    });
+
+    test('keeps the sculptural rotation and centered pan', () {
+      final rotation = view.rotation;
+      final pan = view.pan;
+      expect((rotation.x, rotation.y, rotation.z), (0.3, -0.4, 0.0));
+      expect((pan.x, pan.y), (0.0, 0.0));
+    });
   });
 
   test('custom 3D modules use the shared camera uniform layout', () {

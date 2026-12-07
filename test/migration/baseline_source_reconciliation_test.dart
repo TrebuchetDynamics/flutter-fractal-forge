@@ -227,6 +227,7 @@ void main() {
       mandelboxFramingTask,
       sierpinskiTriangleFramingTask,
       reliefPaletteNamesTask,
+      mandelbulbFramingTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)
