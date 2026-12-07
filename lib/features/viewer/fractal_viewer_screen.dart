@@ -792,15 +792,19 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         !_canSampleResetHint) {
       return;
     }
-    final view = controller.view;
     final deferredSample = _resetHintTimer?.isActive == false;
-    if (!deferredSample && _sameView(view, start.view)) return;
+    if (!deferredSample && _sameView(controller.view, start.view)) return;
+
+    // The renderer has finished any animation or momentum from this gesture.
+    _scheduleResetHint(controller);
+  }
+
+  void _scheduleResetHint(FractalController controller) {
+    final view = controller.view;
     if (_isResetView(controller, view)) {
       _clearResetHint();
       return;
     }
-
-    // The renderer has finished any animation or momentum from this gesture.
     _resetHintTimer?.cancel();
     _resetHintView = view;
     _resetHintTimer = Timer(_resetHintSettle, () async {
@@ -1940,39 +1944,44 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     HapticService.light();
   }
 
-  void _goToPreviousFractal(BuildContext context) {
+  Future<void> _replayViewerHistory(BuildContext context,
+      {required bool forward}) async {
     final history = context.read<HistoryProvider?>();
-    if (history == null || !history.canGoBack) return;
-    _looperController?.stop();
-    _autoExploreService?.stop();
-    final controller = _activeController(context);
-    history.replayBack(controller,
-        shouldCommit: () =>
-            mounted &&
-            (ModalRoute.of(this.context)?.isCurrent ?? true) &&
-            identical(_activeController(this.context), controller));
-    HapticService.light();
-  }
-
-  void _goToNextFractal(BuildContext context) {
-    final history = context.read<HistoryProvider?>();
-    if (history == null || !history.canGoForward) return;
+    if (history == null ||
+        !(forward ? history.canGoForward : history.canGoBack)) {
+      return;
+    }
+    // Check before stopping playback so replay during auto-explore (or looper
+    // playback) does not start a hint.
+    final canSample = _canSampleResetHint;
     _looperController?.stop();
     // Redo discards uncommitted motion. Saving that frame as a new history
     // entry would truncate the forward branch before it can be replayed.
-    _stoppingAutoExploreForRedo = true;
+    _stoppingAutoExploreForRedo = forward;
     try {
       _autoExploreService?.stop();
     } finally {
       _stoppingAutoExploreForRedo = false;
     }
     final controller = _activeController(context);
-    history.replayForward(controller,
-        shouldCommit: () =>
-            mounted &&
-            (ModalRoute.of(this.context)?.isCurrent ?? true) &&
-            identical(_activeController(this.context), controller));
+    final moduleId = controller.module.id;
+    final view = controller.view;
+    bool ownsController() =>
+        mounted &&
+        (ModalRoute.of(this.context)?.isCurrent ?? true) &&
+        identical(_activeController(this.context), controller);
+    final replay = forward
+        ? history.replayForward(controller, shouldCommit: ownsController)
+        : history.replayBack(controller, shouldCommit: ownsController);
     HapticService.light();
+    if (await replay &&
+        canSample &&
+        ownsController() &&
+        _canSampleResetHint &&
+        controller.module.id == moduleId &&
+        !_sameView(controller.view, view)) {
+      _scheduleResetHint(controller);
+    }
   }
 
   void _openRandomCategories(BuildContext context) {
@@ -2806,8 +2815,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             editTextOverlay: _editTextOverlay,
                             randomizePalette: () => _randomizePalette(context),
                             previousFractal: () =>
-                                _goToPreviousFractal(context),
-                            nextFractal: () => _goToNextFractal(context),
+                                _replayViewerHistory(context, forward: false),
+                            nextFractal: () =>
+                                _replayViewerHistory(context, forward: true),
                             openRandomCategories: () =>
                                 _openRandomCategories(context),
                           ),

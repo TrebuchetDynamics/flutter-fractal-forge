@@ -2042,6 +2042,82 @@ void main() {
       });
     }
 
+    final undoView = find.byKey(const ValueKey('viewerPreviousFractalButton'));
+
+    testWidgets('Reset view chip returns when Undo restores the flat frame',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget(
+        autoExploreFrameSampler: uniformFrame,
+      ));
+      await tester.pumpAndSettle();
+      controller.resetView(
+          viewport: tester.getSize(find.byType(FractalRenderer)));
+      final reset = controller.view;
+      await tester.pump(resetChipSettle);
+
+      await doubleTapCanvas(tester);
+      final zoomed = controller.view;
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip.hitTestable(), findsOneWidget);
+      await tester.tap(resetChip);
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      expect(_cameraBytes(controller.view), _cameraBytes(reset));
+      expect(resetChip, findsNothing);
+
+      await tester.tap(undoView);
+      await tester.pumpAndSettle();
+      expect(_cameraBytes(controller.view), _cameraBytes(zoomed));
+      expect(resetChip, findsNothing);
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Reset view chip follows frame detail on Undo and Redo',
+        (tester) async {
+      final detailed = controller.view;
+      final sampledZooms = <double>[];
+      await tester.pumpWidget(await buildTestWidget(
+        autoExploreFrameSampler: () {
+          sampledZooms.add(controller.view.zoom);
+          return controller.view.zoom == detailed.zoom
+              ? AutoExploreFrameSample(
+                  width: 2,
+                  height: 2,
+                  brightness: const [0, 1, 1, 0],
+                )
+              : uniformFrame();
+        },
+      ));
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      await doubleTapCanvas(tester);
+      final flat = controller.view;
+      expect(flat.zoom, greaterThan(detailed.zoom));
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip, findsOneWidget);
+      sampledZooms.clear();
+
+      await tester.tap(undoView);
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(_cameraBytes(controller.view), _cameraBytes(detailed));
+      expect(resetChip, findsNothing);
+
+      await tester.tap(await revealMoreAction(tester, 'viewerRedoButton'));
+      await tester.pumpAndSettle();
+      expect(_cameraBytes(controller.view), _cameraBytes(flat));
+      expect(resetChip, findsNothing);
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip.hitTestable(), findsOneWidget);
+      expect(sampledZooms, [detailed.zoom, flat.zoom]);
+    });
+
     testWidgets(
         'Reset view chip waits for a held gesture to end before sampling',
         (tester) async {
