@@ -2167,6 +2167,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mantén pulsado o usa Mayús+Intro para abrir la acción secundaria.';
 
   @override
+  String get viewerSecondaryActionTouchHint =>
+      'Mantén pulsado para abrir la acción secundaria.';
+
+  @override
   String get viewerRandomizeShape => 'Forma aleatoria';
 
   @override

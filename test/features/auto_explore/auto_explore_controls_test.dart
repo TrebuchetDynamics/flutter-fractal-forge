@@ -228,7 +228,7 @@ void main() {
       expect(data.hasAction(SemanticsAction.longPress), isTrue);
       expect(
         data.hint,
-        'Long press or Shift+Enter opens the secondary action.',
+        'Long press opens the secondary action.',
       );
       // ignore: deprecated_member_use
       expect(data.hasFlag(SemanticsFlag.isButton), isTrue);
@@ -237,7 +237,7 @@ void main() {
       expect(settingsOpened, isTrue);
 
       semanticsHandle.dispose();
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('labels user-correction yield without claiming active motion',
         (tester) async {

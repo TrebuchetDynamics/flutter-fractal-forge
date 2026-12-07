@@ -2142,6 +2142,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Long press or Shift+Enter opens the secondary action.';
 
   @override
+  String get viewerSecondaryActionTouchHint =>
+      'Long press opens the secondary action.';
+
+  @override
   String get viewerRandomizeShape => 'Randomize shape';
 
   @override

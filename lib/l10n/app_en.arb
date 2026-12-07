@@ -897,6 +897,7 @@
   },
 
   "viewerSecondaryActionHint": "Long press or Shift+Enter opens the secondary action.",
+  "viewerSecondaryActionTouchHint": "Long press opens the secondary action.",
   "viewerRandomizeShape": "Randomize shape",
   "viewerRandomizeColors": "Randomize colors",
   "viewerRandomizeHint": "Tap to randomize. Hold to edit.",
