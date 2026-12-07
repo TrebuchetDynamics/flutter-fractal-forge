@@ -764,6 +764,12 @@ const maintenanceStages = <MaintenanceStage>[
       'lib/features/viewer/navigation/mix_flat_default_ids.dart'
     },
   }),
+  MaintenanceStage('CATALOG-APPROXIMATE-LABEL-454', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =

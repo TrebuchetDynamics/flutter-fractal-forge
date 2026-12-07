@@ -266,6 +266,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Vista previa aproximada; calidad reducida';
 
   @override
+  String get catalogApproximatePreviewShort => 'Vista previa aproximada';
+
+  @override
   String get catalogMathDetails => 'Fórmula y límites';
 
   @override
