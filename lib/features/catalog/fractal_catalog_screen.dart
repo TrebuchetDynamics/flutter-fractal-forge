@@ -78,38 +78,30 @@ class CatalogToolbarController extends ChangeNotifier {
   void toggleViewMode() => _toggleViewMode?.call();
 }
 
-/// Global shimmer animation controller shared by all thumbnails.
-/// Single controller instead of one per thumbnail (350+ savings).
-class _GlobalShimmerController {
-  static _GlobalShimmerController? _instance;
-  late final AnimationController controller;
-  bool _isDisposed = false;
+bool _catalogReducesMotion(BuildContext context) {
+  final accessibility = context.watch<AccessibilityService?>();
+  return MediaQuery.disableAnimationsOf(context) ||
+      (accessibility?.reducedMotionEnabled ?? false);
+}
 
-  _GlobalShimmerController(TickerProvider vsync)
-      : controller = AnimationController(
-          vsync: vsync,
-          duration: const Duration(milliseconds: 1500),
-        ) {
-    if (!RuntimeModeService.isAutomatedTest) {
-      controller.repeat();
-    }
-  }
-
-  factory _GlobalShimmerController.of(TickerProvider vsync) {
-    _instance ??= _GlobalShimmerController(vsync);
-    return _instance!;
-  }
-
-  void dispose() {
-    if (!_isDisposed) {
-      _isDisposed = true;
-      controller.dispose();
-      _instance = null;
-    }
+void _syncShimmer(AnimationController controller,
+    {required bool reduceMotion}) {
+  final shouldAnimate = !reduceMotion &&
+      (!RuntimeModeService.isAutomatedTest ||
+          FractalCatalogScreen.debugAnimateShimmer);
+  if (shouldAnimate == controller.isAnimating) return;
+  if (shouldAnimate) {
+    controller.repeat();
+  } else {
+    controller.stop();
   }
 }
 
 class FractalCatalogScreen extends StatefulWidget {
+  /// Lets widget tests exercise the shimmer without enabling runtime previews.
+  @visibleForTesting
+  static bool debugAnimateShimmer = false;
+
   final CatalogToolbarController? toolbarController;
   final Future<CatalogViewMode> Function()? viewModeLoader;
 
@@ -177,14 +169,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     Map<String, List<CatalogEntry>> groups,
   })? _filteredCatalog;
 
-  // Global shimmer controller
-  late final _GlobalShimmerController _shimmerController;
+  // One shimmer controller shared by all thumbnails in this catalog.
+  late final AnimationController _shimmerController;
 
   @override
   void initState() {
     super.initState();
     _PreviewThumbnail.beginCatalogSession();
-    _shimmerController = _GlobalShimmerController.of(this);
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
     _searchController.addListener(_onSearchChanged);
     _focusNode.addListener(_onSearchFocusChanged);
     _scrollController.addListener(_onCatalogScrolled);
@@ -363,6 +358,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncShimmer(_shimmerController,
+        reduceMotion: _catalogReducesMotion(context));
     final registry = context.read<ModuleRegistry>();
     // Locale, text scale, and window changes can all revisit this hook. Avoid
     // reconstructing and regrouping all ~1000 entries unless the provider
@@ -816,7 +813,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final searchHeight = math.max(48.0, scaler.scale(14) * 1.5 + 22);
     final chipHeight = math.max(48.0, scaler.scale(12) * 1.4 + 18);
     // InputDecorator adds theme density on top of the search field metrics.
-    final density = math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
+    final density =
+        math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
     return searchHeight + density + chipHeight * 2 + 16;
   }
 
@@ -893,8 +891,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _buildDimensionMenu(l10n, result,
-                    compact: compactDimension),
+                _buildDimensionMenu(l10n, result, compact: compactDimension),
               ],
             ),
           ],
@@ -903,8 +900,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     });
   }
 
-  Widget _buildDimensionMenu(
-      AppLocalizations l10n, CatalogFilterResult result,
+  Widget _buildDimensionMenu(AppLocalizations l10n, CatalogFilterResult result,
       {required bool compact}) {
     // At phone widths the text menu crowds the three collection tabs. Keep the
     // same menu and tooltip, but present it as a single 48-pixel icon there.
