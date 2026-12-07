@@ -79,19 +79,47 @@ jobs:
           (( ${#files[@]} > 0 ))
           flutter test --no-pub --concurrency=4 "${files[@]}"
 
-  # One stable check name for the whole run: it passes only when the
-  # analyzer and every test shard passed.
+  python:
+    # The store screenshot tests use DejaVu fonts from the Ubuntu 24.04 image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      # The release-platform-lanes test reads .dart_tool/package_config.json.
+      - name: Install the pinned Flutter SDK
+        shell: bash
+        run: |
+          version="$(cat fdroid/flutter.version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          timeout 120 git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          timeout 180 "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
+      - name: Resolve dependencies from the lockfile
+        run: timeout 180 flutter pub get --enforce-lockfile
+      - name: Install Python test dependencies
+        run: timeout 120 python -m pip install -r test/requirements-python.txt
+      - name: Run Python tests
+        run: timeout 600 python -m pytest test/research test/scripts -q
+
+  # One stable check name for the whole run: require the analyzer, every
+  # Flutter test shard, and the Python tests.
   check:
     if: always()
-    needs: [analyze, test]
+    needs: [analyze, test, python]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require the analyzer and all test shards
+      - name: Require the analyzer and all tests
         shell: bash
         env:
           ANALYZE: ${{ needs.analyze.result }}
           TEST: ${{ needs.test.result }}
+          PYTHON: ${{ needs.python.result }}
         run: |
-          echo "analyze: $ANALYZE, test: $TEST"
-          [[ "$ANALYZE" == success && "$TEST" == success ]]
+          echo "analyze: $ANALYZE, test: $TEST, python: $PYTHON"
+          [[ "$ANALYZE" == success && "$TEST" == success && "$PYTHON" == success ]]
