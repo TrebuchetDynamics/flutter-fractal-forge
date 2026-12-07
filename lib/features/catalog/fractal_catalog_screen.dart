@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -141,6 +142,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   static const _recentCategory = '@recent';
   static const _categorySwipeVelocity = 350.0;
 
+  // Keep the field mounted when the sliver switches between header types.
+  final _filterBarKey = GlobalKey();
   final _searchController = TextEditingController();
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
@@ -409,10 +412,19 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         dimensionFilter: _dimensionFilter,
       );
 
+  static bool _usesFloatingFilterHeader(Size size) =>
+      size.height > size.width || isShortLandscape(size);
+
+  // Standard floating also hides a focused field when scrolling results.
+  bool _keepsSearchVisible(Size size) =>
+      size.height > size.width &&
+      (_isSearchFocused || _searchController.text.isNotEmpty);
+
   void _toggleSearch() {
-    // Search from Home also returns to the top of a scrolled landscape
-    // catalog, where the field is reachable even if it already had focus.
-    if (isShortLandscape(MediaQuery.sizeOf(context)) &&
+    final size = MediaQuery.sizeOf(context);
+    // Return to the field if it can have scrolled away; otherwise toggle focus.
+    if (_usesFloatingFilterHeader(size) &&
+        !_keepsSearchVisible(size) &&
         _scrollController.hasClients &&
         _scrollController.offset > 0) {
       _scrollController.jumpTo(0);
@@ -545,6 +557,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     List<CatalogEntry> entries,
     AppLocalizations l10n, {
     required CatalogSearchQuery query,
+    required CatalogViewMode viewMode,
   }) {
     final searchMatches = <CatalogEntry, CatalogSearchMatch>{
       if (!query.isEmpty)
@@ -592,12 +605,16 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ? comparison
               : a.catalogId.compareTo(b.catalogId);
         });
+      final familyLabel = mathematicalLabel(context, section.key);
+      if (viewMode != CatalogViewMode.list) {
+        sections[familyLabel] = sorted;
+        continue;
+      }
       final variants = <String, List<CatalogEntry>>{};
       for (final entry in sorted) {
         final groupId = entry.mathematics.groupId;
         variants.putIfAbsent(groupId, () => []).add(entry);
       }
-      final familyLabel = mathematicalLabel(context, section.key);
       final independent = variants.values
           .where((group) => group.length == 1)
           .expand((group) => group)
@@ -632,12 +649,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final l10n = AppLocalizations.of(context)!;
     final criteria = _currentFilterCriteria;
     final catalog = _catalog!;
+    // Favorites keeps its existing variant grouping in every layout.
+    final sectionViewMode = _selectedCollection == _favoritesCategory
+        ? CatalogViewMode.list
+        : _viewMode;
     final filterKey = (
       catalog,
       l10n,
       criteria.query,
       criteria.selectedCategory,
       criteria.dimensionFilter,
+      sectionViewMode == CatalogViewMode.list,
       _selectedCollection,
       switch (_selectedCollection) {
         _favoritesCategory => _favoriteCatalogIds,
@@ -668,7 +690,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ...entries.where((entry) => entry.catalogId == catalogId),
               ],
             }
-          : _groupAndSort(entries, l10n, query: query);
+          : _groupAndSort(entries, l10n,
+              query: query, viewMode: sectionViewMode);
       var startHere = const <CatalogEntry>[];
       if (_selectedCollection == null &&
           query.isEmpty &&
@@ -690,7 +713,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       );
     }
     final filterResult = filteredCatalog.result;
-    final floating = isShortLandscape(MediaQuery.sizeOf(context));
+    final size = MediaQuery.sizeOf(context);
+    final floating = _usesFloatingFilterHeader(size);
     return GestureDetector(
       key: const Key('catalogCategorySwipeArea'),
       behavior: HitTestBehavior.opaque,
@@ -705,7 +729,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           slivers: [
             SliverPersistentHeader(
               key: const Key('catalogPinnedFilterBar'),
-              pinned: !floating,
+              pinned: !floating || _keepsSearchVisible(size),
               floating: floating,
               delegate: _FilterHeaderDelegate(
                 vsync: floating ? this : null,
@@ -801,6 +825,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     CatalogFilterResult filterResult,
   ) {
     return DecoratedBox(
+      key: _filterBarKey,
       decoration: BoxDecoration(
         color: AppColors.background,
         border: Border(
@@ -1282,6 +1307,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         ? preset.copyWith(
             view: preset.view.fitRayMarchedPortrait(MediaQuery.sizeOf(context)))
         : preset);
+    final bounds = FractalController.wholeShapeBoundsFor(module.id);
+    if (bounds != null) {
+      controller.updateView(fitPlaneBounds(bounds, MediaQuery.sizeOf(context)));
+    }
     final normalDuration =
         heroTag != null ? AppAnimations.slow : AppAnimations.normal;
     final duration = context

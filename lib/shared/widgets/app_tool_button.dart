@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -61,11 +62,18 @@ class _AppToolButtonState extends State<AppToolButton> {
     final reduceMotion = MediaQuery.of(context).disableAnimations ||
         (context.watch<AccessibilityService?>()?.reducedMotionEnabled ?? false);
     final disabled = widget.onPressed == null && widget.onLongPress == null;
+    final l10n = AppLocalizations.of(context);
+    final touchHint = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
     final hint = widget.semanticHint ??
         (widget.onLongPress == null
             ? null
-            : AppLocalizations.of(context)?.viewerSecondaryActionHint ??
-                'Long press or Shift+Enter opens the secondary action.');
+            : touchHint
+                ? l10n?.viewerSecondaryActionTouchHint ??
+                    'Long press opens the secondary action.'
+                : l10n?.viewerSecondaryActionHint ??
+                    'Long press or Shift+Enter opens the secondary action.');
     final surface = CircularToolSurface(
       icon: widget.icon,
       selected: widget.isPrimary || widget.selected == true,

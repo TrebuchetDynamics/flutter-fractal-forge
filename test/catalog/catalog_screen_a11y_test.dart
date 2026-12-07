@@ -223,7 +223,7 @@ void main() {
           await tester.drag(scroll, const Offset(0, -600));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          if (size.height == 411) {
+          if (size == const Size(914, 411) || size == const Size(360, 780)) {
             expect(header.geometry!.paintExtent, 0);
             await tester.drag(scroll, const Offset(0, 60));
             await tester.pump();
@@ -238,6 +238,51 @@ void main() {
         });
       }
     }
+
+    testWidgets('portrait search stays reachable while focused or filtered',
+        (tester) async {
+      const size = Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await _pumpCatalog(tester, size: size);
+      final field = find.byKey(const Key('catalogSearchField'));
+      final scroll = find.byType(CustomScrollView);
+      final focus = tester.widget<TextField>(field).focusNode!;
+
+      Future<void> scrollResults() async {
+        await tester.drag(scroll, const Offset(0, -200));
+        await tester.pumpAndSettle();
+        expect(tester.widget<CustomScrollView>(scroll).controller!.offset,
+            greaterThan(0));
+        expect(field.hitTestable(), findsOneWidget);
+      }
+
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await scrollResults();
+      expect(focus.hasFocus, isTrue);
+
+      await tester.enterText(field, 'Julia');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      await scrollResults();
+      expect(focus.hasFocus, isTrue);
+
+      focus.unfocus();
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      await scrollResults();
+      expect(tester.widget<TextField>(field).controller!.text, 'Julia');
+
+      await tester.tap(find.byKey(const ValueKey('clear')));
+      await tester.pumpAndSettle();
+      await tester.drag(scroll, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(field.hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('phone filter bar leaves room for the artwork', (tester) async {
       await _pumpCatalog(tester, size: const Size(360, 780));
@@ -358,6 +403,38 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('formula details show the catalog ID last', (tester) async {
+      await _pumpCatalog(tester, query: 'Mandelbrot');
+      final details =
+          find.byKey(const Key('catalogMathDetails_core.mandelbrot'));
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      final l10n = AppLocalizations.of(tester.element(sheet))!;
+      final formula = find.descendant(
+        of: sheet,
+        matching: find.text('z(n+1) = z(n)^2 + c; z(0) = 0'),
+      );
+      final qualification = find.descendant(
+        of: sheet,
+        matching: find.textContaining('Source-reviewed recurrence'),
+      );
+      final preview = find.text(l10n.catalogApproximatePreview);
+      final id = find.text('core.mandelbrot');
+
+      expect(formula, findsOneWidget);
+      expect(qualification, findsOneWidget);
+      expect(preview, findsOneWidget);
+      expect(id, findsOneWidget);
+      expect(
+          tester.getTopLeft(id).dy, greaterThan(tester.getTopLeft(preview).dy));
+      expect(tester.getTopLeft(preview).dy,
+          greaterThan(tester.getTopLeft(qualification).dy));
+    });
 
     testWidgets(
         'open formula details update the preview warning on locale change',

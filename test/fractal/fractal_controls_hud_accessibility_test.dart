@@ -60,6 +60,7 @@ void main() {
       (tester) async {
     final harness = FractalControllerWidgetHarness();
     addTearDown(harness.dispose);
+    harness.controller.selectModule(harness.registry.byId('julia'));
 
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(411, 914);
@@ -77,7 +78,7 @@ void main() {
     for (final (target, afterActivation) in [
       (find.byKey(const ValueKey('controlsHudParameterChooser')), null),
       (find.byTooltip('Close this dialog'), null),
-      (find.byTooltip('Previous parameter'), 'Bailout'),
+      (find.byTooltip('Previous parameter'), 'Julia C (Imag)'),
       (find.byTooltip('Next parameter'), 'Iterations'),
       (find.byType(Slider), null),
     ]) {

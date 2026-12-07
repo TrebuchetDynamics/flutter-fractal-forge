@@ -183,6 +183,14 @@ class FractalParameter {
   /// [type], because the widget reads the value as that type.
   final FractalParamControl? control;
 
+  /// Whether to show an editor for this parameter on control surfaces.
+  ///
+  /// This affects presentation only, not parameter values or persistence.
+  final bool showInControls;
+
+  /// Whether Randomize parameters keeps the current value of this parameter.
+  final bool preserveOnRandomize;
+
   /// The presentation hint to render, with the [type] default filled in.
   FractalParamControl get resolvedControl =>
       control ??
@@ -209,5 +217,7 @@ class FractalParameter {
     required this.defaultValue,
     this.options = const [],
     this.control,
+    this.showInControls = true,
+    this.preserveOnRandomize = false,
   });
 }

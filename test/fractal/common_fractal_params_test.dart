@@ -1,7 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
+import 'package:flutter_fractals/core/models/palette/built_in_palette_names.dart';
 import 'package:flutter_fractals/core/modules/common_params.dart';
-import 'package:flutter_fractals/l10n/app_localizations_en.dart';
+import 'package:flutter_fractals/l10n/app_localizations.dart';
 
 void main() {
   group('CommonFractalParams', () {
@@ -57,7 +59,7 @@ void main() {
 
     test('builds descriptive labels for all 64 color scheme options', () {
       final parameter = CommonFractalParams.colorScheme64(defaultValue: 0);
-      final l10n = AppLocalizationsEn();
+      final l10n = lookupAppLocalizations(const Locale('en'));
 
       expect(parameter.options, hasLength(64));
       expect(parameter.options[4].label(l10n), 'Phoenix');
@@ -68,12 +70,50 @@ void main() {
       expect(parameter.options[49].label(l10n), 'Green / Blue (50)');
       expect(parameter.options.map((option) => option.value),
           List.generate(64, (index) => index));
-      expect(parameter.options[50].label(l10n), 'Relief 0° Fire');
-      expect(parameter.options[63].label(l10n), 'Relief 180° Ocean');
+      expect(parameter.options[50].label(l10n), 'Fire relief 1');
+      expect(parameter.options[63].label(l10n), 'Ocean relief 4');
       expect(
         parameter.options.map((option) => option.label(l10n)),
         isNot(contains(startsWith('Palette '))),
       );
+    });
+
+    test('localizes relief color scheme options in Spanish', () {
+      final parameter = CommonFractalParams.colorScheme64(defaultValue: 0);
+      final l10n = lookupAppLocalizations(const Locale('es'));
+
+      expect(parameter.options[50].label(l10n), 'Relieve Fuego 1');
+      expect(parameter.options[63].label(l10n), 'Relieve Océano 4');
+    });
+  });
+
+  group('BuiltInPaletteNames', () {
+    for (final locale in [const Locale('en'), const Locale('es')]) {
+      test('all 64 labels are distinct and angle-free in $locale', () {
+        final l10n = lookupAppLocalizations(locale);
+        final labels = List.generate(
+          64,
+          (index) => BuiltInPaletteNames.name(index, l10n: l10n),
+        );
+
+        expect(labels.toSet(), hasLength(64));
+        expect(labels, everyElement(isNot(contains('°'))));
+      });
+    }
+
+    test('counts relief palettes per base and defaults to English', () {
+      expect(BuiltInPaletteNames.name(50), 'Fire relief 1');
+      expect(BuiltInPaletteNames.name(52), 'Psychedelic relief 1');
+      expect(BuiltInPaletteNames.name(53), 'Grayscale relief 1');
+      expect(BuiltInPaletteNames.name(54), 'Fire relief 2');
+      expect(BuiltInPaletteNames.name(58), 'Fire relief 3');
+      expect(BuiltInPaletteNames.name(62), 'Fire relief 4');
+      expect(BuiltInPaletteNames.name(63), 'Ocean relief 4');
+    });
+
+    test('preserves the legacy names used in persisted palette IDs', () {
+      expect(BuiltInPaletteNames.legacyName(50), 'Relief 0° Fire');
+      expect(BuiltInPaletteNames.legacyName(63), 'Relief 180° Ocean');
     });
   });
 }

@@ -13,8 +13,9 @@ export 'auto_explore_zoom_planner.dart'
 
 /// Alternates between cinematic zoom-in and zoom-out legs. With a frame
 /// sampler, 2D playback pans toward detail on the way in and backs out of
-/// flat or fading views. Without a sample or on 3D modules, playback is
-/// zoom-only. User interaction always takes priority over automatic motion.
+/// flat, fading or increasingly one-tone views. Without a sample or on 3D
+/// modules, playback is zoom-only. User interaction always takes priority
+/// over automatic motion.
 class AutoExploreService extends ChangeNotifier {
   static const Cubic _cinematicCurve = Cubic(0.22, 0.0, 0.15, 1.0);
   static const Duration _sampleInterval = Duration(seconds: 1);
@@ -23,6 +24,7 @@ class AutoExploreService extends ChangeNotifier {
   // A fading gradient retains ~13% of the structured peak's variance.
   static const double _inwardVarianceFloor = 0.001;
   static const double _inwardVarianceRetention = 0.25;
+  static const double _inwardDominantValueLimit = 0.90;
   static const double _discoveryMinVariance = 0.02;
   static const double _discoveryImprovement = 1.1;
 
@@ -50,6 +52,7 @@ class AutoExploreService extends ChangeNotifier {
   bool _isPaused = false;
   bool _pausedByUserCorrection = false;
   bool _isUserInteracting = false;
+  bool _isApplyingMotion = false;
   double _speed = 1.0;
 
   Timer? _timer;
@@ -87,6 +90,10 @@ class AutoExploreService extends ChangeNotifier {
 
   /// True while user interaction temporarily takes control.
   bool get pausedByUserCorrection => _pausedByUserCorrection;
+
+  /// Whether the service is publishing an automatic camera frame, rather
+  /// than the controller notifying about a manual edit during playback.
+  bool get isApplyingMotion => _isApplyingMotion;
 
   /// Test-only: whether a zoom-leg animation future is still unresolved.
   ///
@@ -453,7 +460,7 @@ class AutoExploreService extends ChangeNotifier {
       if (!ownsMotion()) return;
 
       ({double x, double y})? target;
-      var initialVariance = 0.0;
+      AutoExploreFrameSample? initialSample;
       if (seekDetail) {
         // A cancelled leg may still have a GPU read in flight. Wait for the
         // slot, but never plan motion from that leg's result.
@@ -463,11 +470,10 @@ class AutoExploreService extends ChangeNotifier {
           if (ownsMotion()) _scheduleNext();
           return;
         }
-        final sample = await _readFrame();
+        initialSample = await _readFrame();
         if (!ownsMotion()) return;
-        if (sample != null) {
-          target = sample.detailTarget();
-          initialVariance = sample.brightnessVariance;
+        if (initialSample != null) {
+          target = initialSample.detailTarget();
           if (target == null) _zoomingIn = false;
         }
       }
@@ -483,7 +489,7 @@ class AutoExploreService extends ChangeNotifier {
       final reachedTarget = await _animateZoomTo(
         targetZoom,
         detailTarget: target,
-        initialVariance: initialVariance,
+        initialSample: initialSample,
         monitorDetail:
             seekDetail && _zoomingIn && targetZoom > controller.view.zoom,
       );
@@ -508,7 +514,7 @@ class AutoExploreService extends ChangeNotifier {
   Future<bool> _animateZoomTo(
     double targetZoom, {
     required ({double x, double y})? detailTarget,
-    required double initialVariance,
+    required AutoExploreFrameSample? initialSample,
     required bool monitorDetail,
   }) async {
     _anim?.cancel();
@@ -558,10 +564,15 @@ class AutoExploreService extends ChangeNotifier {
           ? null
           : startView.pan +
               worldDelta * (1 - (1 - eased) * startView.zoom / zoom);
-      controller.updateView(
-        controller.view.copyWith(pan: pan, zoom: zoom),
-        adaptIterationsForZoom: true,
-      );
+      _isApplyingMotion = true;
+      try {
+        controller.updateView(
+          controller.view.copyWith(pan: pan, zoom: zoom),
+          adaptIterationsForZoom: true,
+        );
+      } finally {
+        _isApplyingMotion = false;
+      }
       _lastCorrectionZoom = _clampZoom(controller.view.zoom);
 
       if (progress.reachedEnd) {
@@ -575,7 +586,9 @@ class AutoExploreService extends ChangeNotifier {
     if (!monitorDetail) return completer.future;
 
     Timer? detailCheck;
-    var bestVariance = initialVariance;
+    var bestVariance = initialSample?.brightnessVariance ?? 0.0;
+    // Without a baseline sample, don't suppress the dominance check.
+    var leastDominantShare = initialSample?.dominantValueShare ?? 0.0;
     final generation = _motionGeneration;
     bool ownsLeg() =>
         generation == _motionGeneration && identical(_animCompleter, completer);
@@ -586,8 +599,13 @@ class AutoExploreService extends ChangeNotifier {
         if (!ownsLeg()) return;
         if (sample != null) {
           final variance = sample.brightnessVariance;
+          final dominantShare = sample.dominantValueShare;
+          // A structured patch can sit on an extensive solid background.
+          // Don't turn based on dominance alone if it hasn't grown.
           if (variance < _inwardVarianceFloor ||
-              variance < bestVariance * _inwardVarianceRetention) {
+              variance < bestVariance * _inwardVarianceRetention ||
+              (dominantShare >= _inwardDominantValueLimit &&
+                  dominantShare > leastDominantShare)) {
             _cancelScheduledMotion(interruptDive: false);
             // A deliberate early turn still ends the inward leg. Report the
             // dive after backing out, without changing the legacy fallback
@@ -598,6 +616,9 @@ class AutoExploreService extends ChangeNotifier {
             return;
           }
           if (variance > bestVariance) bestVariance = variance;
+          if (dominantShare < leastDominantShare) {
+            leastDominantShare = dominantShare;
+          }
         }
         scheduleDetailCheck();
       });

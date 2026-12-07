@@ -861,6 +861,7 @@
   },
 
   "viewerSecondaryActionHint": "Mantén pulsado o usa Mayús+Intro para abrir la acción secundaria.",
+  "viewerSecondaryActionTouchHint": "Mantén pulsado para abrir la acción secundaria.",
   "viewerRandomizeShape": "Forma aleatoria",
   "viewerRandomizeColors": "Colores aleatorios",
   "viewerRandomizeHint": "Toca para aleatorizar. Mantén pulsado para editar.",
@@ -1094,6 +1095,7 @@
   "viewerActionSettingsRandomCompact": "Azar: opciones",
   "viewerActionSettingsFourierCompactTitle": "Fourier",
   "paletteRainbow": "Arcoíris",
+  "paletteReliefName": "Relieve {base} {number}",
   "paletteHueRed": "Rojo",
   "paletteHueOrange": "Naranja",
   "paletteHueYellow": "Amarillo",
