@@ -20,6 +20,6 @@ FractalParameter mandelbulbColorScheme({Object defaultValue = 0}) =>
 
 FractalViewState mandelbulbSculpturalView() => FractalViewState(
       pan: Vector2.zero(),
-      zoom: 1.15,
+      zoom: 1.72,
       rotation: Vector3(0.3, -0.4, 0.0),
     );
