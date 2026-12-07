@@ -275,6 +275,7 @@ class _ScreenSizeExportService extends ExportService {
   String? shareText;
   bool failShare = false;
   Completer<void>? saveGate;
+  Completer<void>? shareGate;
   double? logicalWidth;
   double? logicalHeight;
   double? physicalScreenWidth;
@@ -326,6 +327,7 @@ class _ScreenSizeExportService extends ExportService {
     shareCalls++;
     sharedResult = result;
     shareText = text;
+    await shareGate?.future;
     if (failShare) throw StateError('share unavailable');
   }
 }
@@ -3559,13 +3561,101 @@ void main() {
       expect(exportService.exportCalls, 1);
     });
 
+    for (final (size, accessibleNavigation) in const [
+      (Size(360, 780), false),
+      (Size(360, 780), true),
+      (Size(914, 411), false),
+    ]) {
+      testWidgets(
+          'quick save stays clear of the toolbar '
+          '($size, accessible navigation: $accessibleNavigation)',
+          (tester) async {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform, (_) async => null);
+        addTearDown(() => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null));
+        final sideRail = size.width > size.height;
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        tester.view.viewPadding =
+            FakeViewPadding(left: sideRail ? 44 : 0, right: sideRail ? 44 : 0);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetViewPadding);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(
+                accessibleNavigation: accessibleNavigation);
+        addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final exportService = _ScreenSizeExportService();
+        await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(MaterialPageRoute<void>(
+          builder: (_) => FractalViewerScreen(exportService: exportService),
+        ));
+        await tester.pumpAndSettle();
+
+        final save = find.byKey(const ValueKey('viewerSaveShareButton'));
+        final l10n = AppLocalizations.of(tester.element(save))!;
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        final notice = find.text(l10n.exportSaved);
+        final surface = find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first;
+        // FractalViewControls also owns layout space above its painted toolbar,
+        // and SnackBar's outer bounds include the transparent margin.
+        final toolbar = find.descendant(
+          of: find.byType(FractalViewControls),
+          matching: find.byKey(const ValueKey('viewerFabColumn')),
+        );
+        void expectNoticeClearOfToolbar() {
+          expect(notice, findsOneWidget);
+          final noticeRect = tester.getRect(surface);
+          final toolbarRect = tester.getRect(toolbar);
+          if (sideRail) {
+            expect(noticeRect.left, greaterThanOrEqualTo(toolbarRect.right));
+          } else {
+            expect(noticeRect.bottom, lessThanOrEqualTo(toolbarRect.top));
+          }
+        }
+
+        expectNoticeClearOfToolbar();
+        if (accessibleNavigation) {
+          await tester.pump(const Duration(seconds: 10));
+          expectNoticeClearOfToolbar();
+        }
+
+        final before = Map<String, Object>.of(controller.params);
+        final edit = find.byKey(const ValueKey('viewerControlsButton'));
+        await tester.ensureVisible(edit);
+        await tester.tapAt(tester.getCenter(edit));
+        await tester.pumpAndSettle();
+        expect(controller.params, isNot(before));
+        expect(exportService.shareCalls, 0);
+        expect(notice, findsOneWidget);
+
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Catalog route'), findsOneWidget);
+        expect(notice, findsNothing);
+      });
+    }
+
     testWidgets('quick save reports a share failure after leaving the viewer',
         (tester) async {
       tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
-      final exportService = _ScreenSizeExportService()..failShare = true;
+      final shareGate = Completer<void>();
+      final exportService = _ScreenSizeExportService()
+        ..failShare = true
+        ..shareGate = shareGate;
       await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       navigator.push(MaterialPageRoute<void>(
@@ -3575,9 +3665,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
 
-      navigator.pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(FractalViewerScreen), findsNothing);
       final action = find.byType(SnackBarAction);
       expect(action, findsOneWidget);
       final l10n = AppLocalizations.of(tester.element(action))!;
@@ -3585,6 +3672,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(exportService.shareCalls, 1);
       expect(exportService.sharedResult, same(exportService.savedResult));
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      expect(find.text(l10n.exportSavedShareFailed), findsNothing);
+      shareGate.complete();
+      await tester.pumpAndSettle();
       expect(find.text(l10n.exportSavedShareFailed), findsOneWidget);
     });
 

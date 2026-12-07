@@ -35,6 +35,9 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   GlobalKey _activeBoundaryKey();
   Uri _shareUriFor(FractalController controller);
 
+  // Successful notices belong to this viewer, not to the app-wide queue.
+  final _exportNoticeMessenger = GlobalKey<ScaffoldMessengerState>();
+
   ViewerExportSession _exportSession = const ViewerExportSession();
   NumberWallExportCapture? _numberWallExportCapture;
 
@@ -694,8 +697,10 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     final icon =
         warning ? Icons.warning_amber_rounded : Icons.check_circle_rounded;
     final iconColor = warning ? AppColors.warning : AppColors.success;
+    final noticeMessenger =
+        feedback.shareFailed ? messenger : _exportNoticeMessenger.currentState!;
 
-    messenger.showSnackBar(
+    noticeMessenger.showSnackBar(
       SnackBar(
         action: shareCaption == null
             ? null

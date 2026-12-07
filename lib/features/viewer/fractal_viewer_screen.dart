@@ -2319,6 +2319,29 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     );
   }
 
+  // Keep export success in this route; the outer Scaffold still presents
+  // app-level feedback, including a Share failure after the viewer closes.
+  Widget _withExportNotices(Widget body,
+      {EdgeInsets clearance = EdgeInsets.zero}) {
+    final theme = SnackBarTheme.of(context);
+    return ScaffoldMessenger(
+      key: _exportNoticeMessenger,
+      child: SnackBarTheme(
+        data: theme.copyWith(
+          insetPadding:
+              (theme.insetPadding ?? const EdgeInsets.fromLTRB(15, 5, 15, 10)) +
+                  clearance,
+        ),
+        child: Scaffold(
+          primary: false,
+          resizeToAvoidBottomInset: false,
+          backgroundColor: Colors.transparent,
+          body: body,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _browserUrlSync?.schedule();
@@ -2400,7 +2423,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             builder: (context, constraints) {
               if (_gaussianWalk &&
                   controller.module.id == 'gaussian_prime_lattice') {
-                return Stack(children: [
+                return _withExportNotices(Stack(children: [
                   Positioned.fill(
                       child: GaussianMoatMap(
                     boundaryKey: _fractalKeyA,
@@ -2417,7 +2440,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       l10n: l10n,
                       onCancel: _exportService.cancelActiveExport,
                     )),
-                ]);
+                ]));
               }
               final activeController = _activeController(context);
               final landscape = constraints.maxWidth > constraints.maxHeight;
@@ -2800,7 +2823,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                     );
 
-              return Stack(
+              final body = Stack(
                 children: [
                   // Fractal renderer (single or compare)
                   Positioned(
@@ -3248,6 +3271,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         child: FocusScope(
                           node: _looperFocus,
                           child: LooperSheet(
+                            feedbackMessenger: ScaffoldMessenger.of(context),
                             controller: looper,
                             isExporting: _exporting,
                             onClose: _closeLooper,
@@ -3270,6 +3294,20 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                     ),
                 ],
+              );
+              return _withExportNotices(
+                body,
+                clearance: EdgeInsets.only(
+                  // Floating SnackBars don't account for horizontal insets.
+                  left: safeInsets.left + railClearance,
+                  right: safeInsets.right,
+                  // Scaffold already offsets floating notices by viewPadding.
+                  bottom: fixedBottomTools
+                      ? toolsClearance +
+                          safeInsets.bottom -
+                          media.viewPadding.bottom
+                      : 0,
+                ),
               );
             },
           ),
