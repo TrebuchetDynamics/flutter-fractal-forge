@@ -741,8 +741,6 @@ class _CatalogMathDetailsButton extends StatelessWidget {
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.catalogId, style: AppTypography.labelSmall),
-                const SizedBox(height: AppSpacing.md),
                 FractalMathSummary(
                     module: entry.module, category: entry.category),
                 const SizedBox(height: AppSpacing.sm),
@@ -750,6 +748,8 @@ class _CatalogMathDetailsButton extends StatelessWidget {
                   AppLocalizations.of(context)!.catalogApproximatePreview,
                   style: AppTypography.bodySmall,
                 ),
+                const SizedBox(height: AppSpacing.md),
+                Text(entry.catalogId, style: AppTypography.labelSmall),
               ],
             ),
           ),
