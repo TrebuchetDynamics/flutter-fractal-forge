@@ -23,6 +23,9 @@ class EscapeTimeConfig {
   final String shaderAsset;
   final double defaultIterations;
   final double defaultBailout;
+
+  /// Whether to show a bailout editor without changing the parameter schema.
+  final bool showBailoutControl;
   final int defaultColorScheme;
 
   /// Null means "not configured, pick an automatic framing". An explicit 0.0
@@ -53,6 +56,7 @@ class EscapeTimeConfig {
     this.displayName,
     this.defaultIterations = 120,
     this.defaultBailout = 4.0,
+    this.showBailoutControl = true,
     this.defaultColorScheme = 0,
     this.defaultCenterX,
     this.defaultCenterY,
@@ -97,7 +101,10 @@ FractalModule buildEscapeTimeModule(EscapeTimeConfig config) {
       defaultValue: defaults.iterations,
       max: config.maxIterations,
     ),
-    CommonFractalParams.bailout(defaultValue: config.defaultBailout),
+    CommonFractalParams.bailout(
+      defaultValue: config.defaultBailout,
+      showInControls: config.showBailoutControl,
+    ),
     CommonFractalParams.colorScheme64(defaultValue: config.defaultColorScheme),
     if (config.usesPaletteSampler) CommonFractalParams.colorCount(),
     ...config.extraParams,

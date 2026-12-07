@@ -88,6 +88,13 @@ class BuiltInPaletteNames {
       final hue = index * 47 % 360;
       return '${_hueName(hue, l10n)} / ${_hueName((hue + 70) % 360, l10n)} (${index + 1})';
     }
+    if (index >= 50) {
+      final reliefIndex = index - 50;
+      // The relief variants cycle through the first four base palettes.
+      final base = name(reliefIndex % 4, l10n: l10n);
+      final number = reliefIndex ~/ 4 + 1;
+      return l10n?.paletteReliefName(base, number) ?? '$base relief $number';
+    }
     return legacyName(index);
   }
 

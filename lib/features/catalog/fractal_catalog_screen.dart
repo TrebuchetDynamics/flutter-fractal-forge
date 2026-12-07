@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -545,6 +546,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     List<CatalogEntry> entries,
     AppLocalizations l10n, {
     required CatalogSearchQuery query,
+    required CatalogViewMode viewMode,
   }) {
     final searchMatches = <CatalogEntry, CatalogSearchMatch>{
       if (!query.isEmpty)
@@ -592,12 +594,16 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ? comparison
               : a.catalogId.compareTo(b.catalogId);
         });
+      final familyLabel = mathematicalLabel(context, section.key);
+      if (viewMode != CatalogViewMode.list) {
+        sections[familyLabel] = sorted;
+        continue;
+      }
       final variants = <String, List<CatalogEntry>>{};
       for (final entry in sorted) {
         final groupId = entry.mathematics.groupId;
         variants.putIfAbsent(groupId, () => []).add(entry);
       }
-      final familyLabel = mathematicalLabel(context, section.key);
       final independent = variants.values
           .where((group) => group.length == 1)
           .expand((group) => group)
@@ -632,12 +638,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final l10n = AppLocalizations.of(context)!;
     final criteria = _currentFilterCriteria;
     final catalog = _catalog!;
+    // Favorites keeps its existing variant grouping in every layout.
+    final sectionViewMode = _selectedCollection == _favoritesCategory
+        ? CatalogViewMode.list
+        : _viewMode;
     final filterKey = (
       catalog,
       l10n,
       criteria.query,
       criteria.selectedCategory,
       criteria.dimensionFilter,
+      sectionViewMode == CatalogViewMode.list,
       _selectedCollection,
       switch (_selectedCollection) {
         _favoritesCategory => _favoriteCatalogIds,
@@ -668,7 +679,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ...entries.where((entry) => entry.catalogId == catalogId),
               ],
             }
-          : _groupAndSort(entries, l10n, query: query);
+          : _groupAndSort(entries, l10n,
+              query: query, viewMode: sectionViewMode);
       var startHere = const <CatalogEntry>[];
       if (_selectedCollection == null &&
           query.isEmpty &&
@@ -1282,6 +1294,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         ? preset.copyWith(
             view: preset.view.fitRayMarchedPortrait(MediaQuery.sizeOf(context)))
         : preset);
+    final bounds = FractalController.wholeShapeBoundsFor(module.id);
+    if (bounds != null) {
+      controller.updateView(fitPlaneBounds(bounds, MediaQuery.sizeOf(context)));
+    }
     final normalDuration =
         heroTag != null ? AppAnimations.slow : AppAnimations.normal;
     final duration = context

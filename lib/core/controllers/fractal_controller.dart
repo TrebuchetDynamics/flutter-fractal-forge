@@ -56,10 +56,14 @@ import 'package:vector_math/vector_math_64.dart';
 class FractalController extends ChangeNotifier {
   static const _curated2DPilotIds = {'mandelbrot', 'burning_ship', 'newton_z3'};
 
-  // Whole-shape Reset framing, independent of the curated opening presets.
+  // Whole-shape framing, independent of the curated opening presets.
   static const _wholeShapeBounds = {
     'mandelbrot': Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
   };
+
+  /// Plane bounds for framing a whole set, when defined for [moduleId].
+  static Rect? wholeShapeBoundsFor(String moduleId) =>
+      _wholeShapeBounds[moduleId];
 
   bool _notificationsSuppressed = false;
 
@@ -570,18 +574,21 @@ class FractalController extends ChangeNotifier {
   /// Otherwise, resets to centered pan, 1.0 zoom, and zero rotation.
   void resetView({Size? viewport}) {
     cancelNumberWallRequest();
-    FractalViewState? fitted;
-    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
-      final bounds = _wholeShapeBounds[_module.id];
-      if (bounds != null) {
-        fitted = fitPlaneBounds(bounds, viewport);
-      } else if (_module.dimension == FractalDimension.threeD) {
-        fitted = _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
-      }
-    }
-    _resetViewState(fitted);
+    _resetViewState(viewForReset(viewport: viewport));
     notifyListeners();
     _logChange('stateChange', 'reset', 'Reset view');
+  }
+
+  /// Computes the camera [resetView] would use without changing it.
+  FractalViewState viewForReset({Size? viewport}) {
+    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
+      final bounds = _wholeShapeBounds[_module.id];
+      if (bounds != null) return fitPlaneBounds(bounds, viewport);
+      if (_module.dimension == FractalDimension.threeD) {
+        return _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
+      }
+    }
+    return FractalViewState.initial();
   }
 
   void _resetViewState([FractalViewState? view]) {

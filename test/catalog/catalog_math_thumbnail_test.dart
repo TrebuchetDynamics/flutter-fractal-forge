@@ -37,17 +37,17 @@ void main() {
     );
   });
 
-  test('changed default framing invalidates thumbnails', () {
-    final module = ModuleRegistry().byId('mandelbrot');
+  test('changed default framing invalidates thumbnails without overrides', () {
+    final module = ModuleRegistry().byId('julia');
     final changed = _withPreset(
         module,
         module.defaultPreset.copyWith(
           view: module.defaultPreset.view.copyWith(zoom: 2),
         ));
     expect(
-      CatalogThumbnailCache.renderSignatureForModule('core.mandelbrot', module),
+      CatalogThumbnailCache.renderSignatureForModule('core.julia', module),
       isNot(CatalogThumbnailCache.renderSignatureForModule(
-          'core.mandelbrot', changed)),
+          'core.julia', changed)),
     );
   });
 

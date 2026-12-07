@@ -953,7 +953,7 @@ void main() {
             expect(find.byType(FractalViewerScreen, skipOffstage: false),
                 findsOneWidget);
             expect(store.load()!.controlsVisible, isTrue);
-            expect(find.text('Controls'), findsOneWidget);
+            expect(find.text('Controls'), findsNothing);
           } else {
             expect(controller.module.id, 'mandelbrot',
                 reason:

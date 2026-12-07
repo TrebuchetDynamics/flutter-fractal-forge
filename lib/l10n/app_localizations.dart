@@ -5121,6 +5121,12 @@ abstract class AppLocalizations {
   /// **'Rainbow'**
   String get paletteRainbow;
 
+  /// No description provided for @paletteReliefName.
+  ///
+  /// In en, this message translates to:
+  /// **'{base} relief {number}'**
+  String paletteReliefName(String base, int number);
+
   /// No description provided for @paletteHueRed.
   ///
   /// In en, this message translates to:

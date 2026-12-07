@@ -359,6 +359,38 @@ void main() {
       });
     }
 
+    testWidgets('formula details show the catalog ID last', (tester) async {
+      await _pumpCatalog(tester, query: 'Mandelbrot');
+      final details =
+          find.byKey(const Key('catalogMathDetails_core.mandelbrot'));
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      final l10n = AppLocalizations.of(tester.element(sheet))!;
+      final formula = find.descendant(
+        of: sheet,
+        matching: find.text('z(n+1) = z(n)^2 + c; z(0) = 0'),
+      );
+      final qualification = find.descendant(
+        of: sheet,
+        matching: find.textContaining('Source-reviewed recurrence'),
+      );
+      final preview = find.text(l10n.catalogApproximatePreview);
+      final id = find.text('core.mandelbrot');
+
+      expect(formula, findsOneWidget);
+      expect(qualification, findsOneWidget);
+      expect(preview, findsOneWidget);
+      expect(id, findsOneWidget);
+      expect(
+          tester.getTopLeft(id).dy, greaterThan(tester.getTopLeft(preview).dy));
+      expect(tester.getTopLeft(preview).dy,
+          greaterThan(tester.getTopLeft(qualification).dy));
+    });
+
     testWidgets(
         'open formula details update the preview warning on locale change',
         (tester) async {

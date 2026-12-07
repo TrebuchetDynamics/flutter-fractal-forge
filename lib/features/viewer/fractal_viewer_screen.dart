@@ -17,9 +17,9 @@ import 'package:flutter_fractals/features/viewer/actions/viewer_session_tracker.
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/models/history/history_entry.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
-import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -53,6 +53,7 @@ import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_rend
 import 'package:flutter_fractals/features/renderer/models/fractal_render_snapshot.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_entry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
@@ -283,6 +284,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   ViewerSessionTracker? _sessionTracker;
 
+  // Match auto-explore's inward-leg floor, including near-black playtest frames
+  // with variances of 0.00012 and 0.000007.
+  static const _resetHintVarianceFloor = 0.001;
+  static const _resetHintSettle = Duration(milliseconds: 500);
+  ({FractalViewState view, int jumpRevision})? _resetHintGestureStart;
+  Timer? _resetHintTimer;
+  FractalViewState? _resetHintView;
+  bool _showResetHint = false;
+
   // Auto-explore service
   @override
   AutoExploreService? _autoExploreService;
@@ -383,6 +393,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _lastController?.cancelNumberWallRequest();
       _fourierCaptureTimer?.cancel();
       _fourierCaptureTimer = null;
+      _resetHintGestureStart = null;
+      _clearResetHint();
     }
     setState(() {
       _appVisible = visible;
@@ -489,6 +501,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
     // Set up history + stats tracking
     if (_lastController != controller) {
+      _resetHintGestureStart = null;
+      _clearResetHint();
       _lastController?.removeListener(_onControllerChanged);
       _lastController = controller;
 
@@ -561,6 +575,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // The running indicator and the chrome need to lay out together.
   void _onAutoExploreChanged() {
     final service = _autoExploreService!;
+    if (service.isExploring) {
+      _resetHintGestureStart = null;
+      _clearResetHint();
+    }
     final previous = _autoExploreHistoryPlayback;
     _autoExploreHistoryPlayback = (
       exploring: service.isExploring,
@@ -705,6 +723,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     if (!mounted) return;
     final wasPlaying = _looperWasPlaying;
     _looperWasPlaying = _looperController?.isPlaying ?? false;
+    if (_looperWasPlaying) {
+      _resetHintGestureStart = null;
+      _clearResetHint();
+    }
     // Idle notifications (including redundant stops) are not playback stops.
     if (wasPlaying && !_looperWasPlaying) _flushViewerSession();
     setState(() {});
@@ -751,12 +773,91 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _autoExploreService?.onUserCorrection();
   }
 
-  void _onAutoExploreUserInteractionStart() {
+  void _onCanvasInteractionStart() {
     _autoExploreService?.onUserInteractionStart();
+    // An interaction that leaves the camera alone need not cancel the hint.
+    final controller = _lastController!;
+    _resetHintGestureStart = _canSampleResetHint
+        ? (view: controller.view, jumpRevision: controller.viewJumpRevision)
+        : null;
   }
 
-  void _onAutoExploreUserInteractionEnd() {
+  void _onCanvasInteractionEnd() {
     _autoExploreService?.onUserInteractionEnd();
+    final start = _resetHintGestureStart;
+    _resetHintGestureStart = null;
+    final controller = _lastController!;
+    if (start == null ||
+        start.jumpRevision != controller.viewJumpRevision ||
+        !_canSampleResetHint) {
+      return;
+    }
+    final view = controller.view;
+    final deferredSample = _resetHintTimer?.isActive == false;
+    if (!deferredSample && _sameView(view, start.view)) return;
+    if (_isResetView(controller, view)) {
+      _clearResetHint();
+      return;
+    }
+
+    // The renderer has finished any animation or momentum from this gesture.
+    _resetHintTimer?.cancel();
+    _resetHintView = view;
+    _resetHintTimer = Timer(_resetHintSettle, () async {
+      // Keep the expired timer as a pending read if a new gesture is held.
+      // At its end, rearm the read even if that gesture changed nothing.
+      if (_resetHintGestureStart != null) return;
+      _resetHintTimer = null;
+      if (!_canSampleResetHint || _isResetView(controller, view)) {
+        _clearResetHint();
+        return;
+      }
+      AutoExploreFrameSample? sample;
+      try {
+        sample =
+            await (widget.autoExploreFrameSampler ?? _sampleAutoExploreFrame)();
+      } catch (error) {
+        _log.debug('renderer', 'Reset hint frame sample unavailable',
+            data: {'error': error.toString()});
+      }
+      // A view change or mode transition can invalidate the read.
+      if (!mounted || !identical(_resetHintView, view)) return;
+      if (_canSampleResetHint &&
+          !_isResetView(controller, view) &&
+          sample != null &&
+          sample.brightnessVariance < _resetHintVarianceFloor) {
+        setState(() => _showResetHint = true);
+      } else {
+        _clearResetHint();
+      }
+    });
+  }
+
+  bool get _canSampleResetHint =>
+      _appVisible &&
+      !widget.captureMode &&
+      !isNavigationBlocked &&
+      _autoExploreService?.isExploring != true &&
+      _looperController?.isPlaying != true;
+
+  bool _isResetView(FractalController controller, FractalViewState view,
+          {Size? viewport}) =>
+      _sameView(
+          view, controller.viewForReset(viewport: viewport ?? _resetViewport));
+
+  static bool _sameView(FractalViewState a, FractalViewState b) =>
+      a.zoom == b.zoom &&
+      a.pan == b.pan &&
+      a.rotation == b.rotation &&
+      a.trajectory == b.trajectory;
+
+  // Callers either already rebuild (including controller notifications via
+  // Provider) or are only discarding a pending sample.
+  void _clearResetHint() {
+    _resetHintTimer?.cancel();
+    _resetHintTimer = null;
+    _resetHintView = null;
+    _showResetHint = false;
   }
 
   BrowserViewUrlSync? _browserUrlSync;
@@ -773,6 +874,17 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final prevModuleId = _sessionTracker?.lastModuleId;
     final moduleChanged =
         prevModuleId != null && prevModuleId != controller.module.id;
+
+    final gestureStart = _resetHintGestureStart;
+    if (moduleChanged ||
+        (gestureStart != null &&
+            gestureStart.jumpRevision != controller.viewJumpRevision)) {
+      _resetHintGestureStart = null;
+      _clearResetHint();
+    } else if (_resetHintView case final hintView?
+        when !_sameView(hintView, controller.view)) {
+      _clearResetHint();
+    }
 
     if (moduleChanged) {
       _dismissDiscoveryChip();
@@ -917,7 +1029,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         onCommitted: () {
           if (!mounted) return;
           setState(() {
-            _showControlsHud = snapshot.controlsVisible;
+            _showControlsHud = false;
             _fullscreenUnobtrusive = snapshot.fullscreenUnobtrusive;
           });
         },
@@ -1019,6 +1131,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _fabController.dispose();
     _autoExploreFade.dispose();
     _discoveryChipTimer?.cancel();
+    _clearResetHint();
     _debugRunner?.dispose();
     _autoExploreService?.dispose();
     // Detach before disposing: LooperController.stop() notifies, and a
@@ -1518,11 +1631,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
+  // The capture boundary may not exist yet while a shader is loading.
+  Size? get _resetViewport =>
+      _activeBoundaryKey().currentContext?.size ??
+      _fractalViewportKey.currentContext?.size;
+
   void _resetView(FractalController controller) {
-    // The capture boundary may not exist yet while a shader is loading.
-    final viewport = _activeBoundaryKey().currentContext?.size ??
-        _fractalViewportKey.currentContext?.size;
-    controller.resetView(viewport: viewport);
+    _clearResetHint();
+    controller.resetView(viewport: _resetViewport);
   }
 
   void _toggleKaleidoscope(BuildContext context) {
@@ -2203,6 +2319,29 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     );
   }
 
+  // Keep export success in this route; the outer Scaffold still presents
+  // app-level feedback, including a Share failure after the viewer closes.
+  Widget _withExportNotices(Widget body,
+      {EdgeInsets clearance = EdgeInsets.zero}) {
+    final theme = SnackBarTheme.of(context);
+    return ScaffoldMessenger(
+      key: _exportNoticeMessenger,
+      child: SnackBarTheme(
+        data: theme.copyWith(
+          insetPadding:
+              (theme.insetPadding ?? const EdgeInsets.fromLTRB(15, 5, 15, 10)) +
+                  clearance,
+        ),
+        child: Scaffold(
+          primary: false,
+          resizeToAvoidBottomInset: false,
+          backgroundColor: Colors.transparent,
+          body: body,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _browserUrlSync?.schedule();
@@ -2284,7 +2423,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
             builder: (context, constraints) {
               if (_gaussianWalk &&
                   controller.module.id == 'gaussian_prime_lattice') {
-                return Stack(children: [
+                return _withExportNotices(Stack(children: [
                   Positioned.fill(
                       child: GaussianMoatMap(
                     boundaryKey: _fractalKeyA,
@@ -2301,10 +2440,16 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       l10n: l10n,
                       onCancel: _exportService.cancelActiveExport,
                     )),
-                ]);
+                ]));
               }
               final activeController = _activeController(context);
               final landscape = constraints.maxWidth > constraints.maxHeight;
+              final splitFourier = _fourierEnabled &&
+                  _fourierDisplayMode == FourierDisplayMode.split;
+              final canvasRight =
+                  splitFourier && landscape ? constraints.maxWidth / 2 : 0.0;
+              final canvasBottom =
+                  splitFourier && !landscape ? constraints.maxHeight / 2 : 0.0;
               final media = MediaQuery.of(context);
               final sideRail = isShortLandscape(media.size);
               // extendBody includes the reminder in padding.bottom for chrome
@@ -2389,34 +2534,45 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   ? null
                   : IgnorePointer(
                       ignoring: _chromeHidden, child: chrome(explorePill));
-              // Keep the save action outside the chrome fade and hit shield.
+              // Keep the suggested action outside the chrome fade and hit shield.
               final colors = Theme.of(context).colorScheme;
-              final discoveryChip =
-                  _discoveryChipTimer == null || isNavigationBlocked
-                      ? null
-                      : TapRegion(
-                          onTapOutside: (_) => _dismissDiscoveryChip(),
-                          child: FilledButton.tonal(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: colors.surfaceContainerHighest,
-                              foregroundColor: colors.onSurface,
-                              minimumSize: Size(0, hudMetrics.touchTarget),
-                              visualDensity: VisualDensity.standard,
-                              splashFactory: NoSplash.splashFactory,
-                              animationDuration: Duration.zero,
-                              enableFeedback: false,
-                            ),
-                            onPressed: () => _saveDiscovery(activeController),
-                            child: Text(l10n.autoExploreSaveView),
-                          ),
-                        );
-              final exploreStatus = discoveryChip == null
+              Widget statusButton(String label, VoidCallback onPressed) =>
+                  FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.surfaceContainerHighest,
+                      foregroundColor: colors.onSurface,
+                      minimumSize: Size(0, hudMetrics.touchTarget),
+                      visualDensity: VisualDensity.standard,
+                      splashFactory: NoSplash.splashFactory,
+                      animationDuration: Duration.zero,
+                      enableFeedback: false,
+                    ),
+                    onPressed: onPressed,
+                    child: Text(label),
+                  );
+              Widget? statusChip;
+              if (!isNavigationBlocked && _discoveryChipTimer != null) {
+                statusChip = TapRegion(
+                  onTapOutside: (_) => _dismissDiscoveryChip(),
+                  child: statusButton(l10n.autoExploreSaveView,
+                      () => _saveDiscovery(activeController)),
+                );
+              } else if (_showResetHint &&
+                  _canSampleResetHint &&
+                  // Use the new layout, not the previous paint boundary size.
+                  !_isResetView(activeController, activeController.view,
+                      viewport: Size(constraints.maxWidth - canvasRight,
+                          constraints.maxHeight - canvasBottom))) {
+                statusChip = statusButton(
+                    l10n.resetView, () => _resetView(activeController));
+              }
+              final exploreStatus = statusChip == null
                   ? ambientPill
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        discoveryChip,
+                        statusChip,
                         if (ambientPill != null) ambientPill,
                       ],
                     );
@@ -2430,7 +2586,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           .ceilToDouble(),
                     );
               final exploreStatusHeight = explorePillHeight +
-                  (discoveryChip == null ? 0 : hudMetrics.touchTarget);
+                  (statusChip == null ? 0 : hudMetrics.touchTarget);
               final viewerChrome = ViewerChromeLayout.compute(
                 viewportHeight: constraints.maxHeight,
                 topInset: topInset,
@@ -2667,23 +2823,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                     );
 
-              return Stack(
+              final body = Stack(
                 children: [
                   // Fractal renderer (single or compare)
                   Positioned(
                     key: _fractalViewportKey,
                     left: 0,
                     top: 0,
-                    right: _fourierEnabled &&
-                            _fourierDisplayMode == FourierDisplayMode.split &&
-                            landscape
-                        ? constraints.maxWidth / 2
-                        : 0,
-                    bottom: _fourierEnabled &&
-                            _fourierDisplayMode == FourierDisplayMode.split &&
-                            !landscape
-                        ? constraints.maxHeight / 2
-                        : 0,
+                    right: canvasRight,
+                    bottom: canvasBottom,
                     child: _compareMode
                         ? CompareRenderer(
                             keyA: _fractalKeyA,
@@ -2700,10 +2848,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             onOpenPresets: () => _openPresets(context),
                             onOpenExport: () => _openExport(context),
                             onUserInteraction: _onAutoExploreUserCorrection,
-                            onUserInteractionStart:
-                                _onAutoExploreUserInteractionStart,
-                            onUserInteractionEnd:
-                                _onAutoExploreUserInteractionEnd,
+                            onUserInteractionStart: _onCanvasInteractionStart,
+                            onUserInteractionEnd: _onCanvasInteractionEnd,
                             freezeFrame: !_liveRenderingEnabled,
                             activeSnapshotSink: _fourierRenderSnapshotSink,
                           )
@@ -2725,9 +2871,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 onResetView: () => _resetView(controller),
                                 onUserInteraction: _onAutoExploreUserCorrection,
                                 onUserInteractionStart:
-                                    _onAutoExploreUserInteractionStart,
-                                onUserInteractionEnd:
-                                    _onAutoExploreUserInteractionEnd,
+                                    _onCanvasInteractionStart,
+                                onUserInteractionEnd: _onCanvasInteractionEnd,
                                 overrideChild: CpuFallbackPane(
                                   boundaryKey: _fractalKeyA,
                                   initialSnapshot: _lastGpuSnapshot,
@@ -2758,9 +2903,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                                 onResetView: () => _resetView(controller),
                                 onUserInteraction: _onAutoExploreUserCorrection,
                                 onUserInteractionStart:
-                                    _onAutoExploreUserInteractionStart,
-                                onUserInteractionEnd:
-                                    _onAutoExploreUserInteractionEnd,
+                                    _onCanvasInteractionStart,
+                                onUserInteractionEnd: _onCanvasInteractionEnd,
                                 onShaderFrame: _onShaderFrame,
                               )),
                   ),
@@ -3127,6 +3271,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         child: FocusScope(
                           node: _looperFocus,
                           child: LooperSheet(
+                            feedbackMessenger: ScaffoldMessenger.of(context),
                             controller: looper,
                             isExporting: _exporting,
                             onClose: _closeLooper,
@@ -3149,6 +3294,20 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                       ),
                     ),
                 ],
+              );
+              return _withExportNotices(
+                body,
+                clearance: EdgeInsets.only(
+                  // Floating SnackBars don't account for horizontal insets.
+                  left: safeInsets.left + railClearance,
+                  right: safeInsets.right,
+                  // Scaffold already offsets floating notices by viewPadding.
+                  bottom: fixedBottomTools
+                      ? toolsClearance +
+                          safeInsets.bottom -
+                          media.viewPadding.bottom
+                      : 0,
+                ),
               );
             },
           ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -236,19 +235,8 @@ void main() {
     expect(harness.controller.params['bailout'], bailout);
   });
 
-  testWidgets('an editor with only one slider row has no step buttons',
+  testWidgets('Mandelbrot has no step buttons in the Iterations editor',
       (tester) async {
-    final julia = harness.registry.byId('julia');
-    harness.controller.selectModule(FractalModule(
-      id: julia.id,
-      displayName: julia.displayName,
-      dimension: julia.dimension,
-      shaderAsset: julia.shaderAsset,
-      parameters: julia.parameters.where((p) => p.id == 'iterations').toList(),
-      defaultPreset: julia.defaultPreset,
-      builtInPresets: julia.builtInPresets,
-      setUniforms: julia.setUniforms,
-    ));
     await pumpSelected(tester);
     expect(find.byType(Slider), findsOneWidget);
     expect(find.byTooltip('Previous parameter'), findsNothing);
@@ -295,8 +283,9 @@ void main() {
 
   for (final size in const [Size(320, 568), Size(568, 320), Size(667, 280)]) {
     for (final locale in const [Locale('en'), Locale('es')]) {
-      testWidgets('selected control fits $size at 3x ${locale.languageCode}',
+      testWidgets('selected Julia control fits $size at 3x ${locale.languageCode}',
           (tester) async {
+        harness.controller.selectModule(harness.registry.byId('julia'));
         await pumpSelected(tester,
             size: size, locale: locale, scale: 3, accessible: true);
         final chooser =
@@ -359,14 +348,16 @@ void main() {
   }
 
   for (final width in [768.0, 1440.0]) {
-    testWidgets('wide $width HUD retains simultaneous sliders', (tester) async {
+    testWidgets('wide $width Julia HUD retains simultaneous sliders',
+        (tester) async {
+      harness.controller.selectModule(harness.registry.byId('julia'));
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 1024);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpWidget(harness.wrapScaffold(const FractalControlsHud()));
       await tester.pumpAndSettle();
-      expect(find.byType(Slider), findsNWidgets(2));
+      expect(find.byType(Slider), findsNWidgets(4));
       expect(find.text('Iterations'), findsOneWidget);
       expect(find.text('Bailout'), findsOneWidget);
       expect(tester.takeException(), isNull);

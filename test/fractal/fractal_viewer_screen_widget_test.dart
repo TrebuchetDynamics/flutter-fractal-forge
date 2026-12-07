@@ -275,6 +275,7 @@ class _ScreenSizeExportService extends ExportService {
   String? shareText;
   bool failShare = false;
   Completer<void>? saveGate;
+  Completer<void>? shareGate;
   double? logicalWidth;
   double? logicalHeight;
   double? physicalScreenWidth;
@@ -326,6 +327,7 @@ class _ScreenSizeExportService extends ExportService {
     shareCalls++;
     sharedResult = result;
     shareText = text;
+    await shareGate?.future;
     if (failShare) throw StateError('share unavailable');
   }
 }
@@ -1568,37 +1570,38 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
-    testWidgets('restores a durable session before the viewer is rendered',
+    testWidgets(
+        'restores a durable session before the viewer is rendered with Controls closed',
         (tester) async {
-      await viewerSessionStore.save(
-        ViewerSessionSnapshot(
-          moduleId: 'julia',
-          params: const <String, Object>{
-            'iterations': 444,
-            'colorScheme': 5,
-          },
-          view: FractalViewState(
-            pan: Vector2(0.125, -0.75),
-            zoom: 12,
-            rotation: Vector3.zero(),
-          ),
-          transparentBackground: false,
-          rotationLocked: true,
-          glowEnabled: true,
-          glowSigma: 1.5,
-          glowIntensity: 0.7,
-          fluidModeEnabled: false,
-          fluidStrength: 1,
-          kaleidoscopeEnabled: false,
-          kaleidoscopeSectors: 8,
-          kaleidoscopeMirror: true,
-          kaleidoscopeRotation: 0,
-          kaleidoscopeMirrorMode: 0,
-          controlsVisible: true,
-          fullscreenUnobtrusive: false,
-          viewerActive: true,
+      final snapshot = ViewerSessionSnapshot(
+        moduleId: 'julia',
+        params: <String, Object>{
+          ...registry.byId('julia').defaultPreset.params,
+          'iterations': 444,
+          'colorScheme': 5,
+        },
+        view: FractalViewState(
+          pan: Vector2(0.125, -0.75),
+          zoom: 12,
+          rotation: Vector3.zero(),
         ),
+        transparentBackground: false,
+        rotationLocked: true,
+        glowEnabled: true,
+        glowSigma: 1.5,
+        glowIntensity: 0.7,
+        fluidModeEnabled: false,
+        fluidStrength: 1,
+        kaleidoscopeEnabled: false,
+        kaleidoscopeSectors: 8,
+        kaleidoscopeMirror: true,
+        kaleidoscopeRotation: 0,
+        kaleidoscopeMirrorMode: 0,
+        controlsVisible: true,
+        fullscreenUnobtrusive: false,
+        viewerActive: true,
       );
+      await viewerSessionStore.save(snapshot);
 
       String? moduleAtFirstPostFrame;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1609,15 +1612,17 @@ void main() {
         await buildTestWidget(provideViewerSessionStore: true),
       );
 
-      expect(moduleAtFirstPostFrame, 'julia');
-      expect(controller.module.id, 'julia');
-      expect(controller.params['iterations'], 444);
-      expect(controller.view.zoom, 12);
-      expect(controller.view.pan.y, -0.75);
+      expect(moduleAtFirstPostFrame, snapshot.moduleId);
+      await tester.pumpAndSettle();
+      expect(controller.module.id, snapshot.moduleId);
+      expect(controller.params, snapshot.params);
+      expect(controller.view.zoom, snapshot.view.zoom);
+      expect(controller.view.pan, snapshot.view.pan);
+      expect(controller.view.rotation, snapshot.view.rotation);
       expect(controller.rotationLocked, isTrue);
       expect(controller.glowEnabled, isTrue);
       expect(find.text('Julia'), findsOneWidget);
-      expect(find.byType(FractalControlsHud), findsOneWidget);
+      expect(find.byType(FractalControlsHud), findsNothing);
       await tester.pump(const Duration(milliseconds: 600));
     });
 
@@ -1955,6 +1960,252 @@ void main() {
             ),
         isFalse,
       );
+    });
+
+    const resetChipSettle = Duration(milliseconds: 500);
+    final resetChip = find.text('Reset View');
+
+    Future<void> doubleTapCanvas(WidgetTester tester) async {
+      final point = tester.getCenter(find.byType(FractalRenderer));
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+    }
+
+    AutoExploreFrameSample uniformFrame() => AutoExploreFrameSample(
+          width: 2,
+          height: 2,
+          brightness: const [0, 0, 0, 0],
+        );
+
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      testWidgets(
+          'Reset view chip recovers a flat frame in ${locale.languageCode}',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 780);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        controller.resetView(viewport: const Size(360, 780));
+        final reset = controller.view;
+        var samples = 0;
+        await tester.pumpWidget(await buildTestWidget(
+          locale: locale,
+          autoExploreFrameSampler: () {
+            samples++;
+            return uniformFrame();
+          },
+        ));
+        final label =
+            locale.languageCode == 'es' ? 'Restablecer vista' : 'Reset View';
+        final chip = find.text(label);
+        await tester.pumpAndSettle();
+        await tester.pump(resetChipSettle);
+        expect(samples, 0,
+            reason: 'opening at the reset view is not a gesture');
+        expect(chip, findsNothing);
+
+        await doubleTapCanvas(tester);
+        final zoomed = controller.view;
+        expect(zoomed.zoom, greaterThan(reset.zoom));
+        expect(chip, findsNothing);
+        expect(samples, 0);
+        await tester.pump(resetChipSettle);
+        await tester.pump();
+        expect(chip.hitTestable(), findsOneWidget);
+        expect(samples, 1);
+        final buttonRect = tester.getRect(find.ancestor(
+          of: chip,
+          matching: find.byType(FilledButton),
+        ));
+        final toolsRect =
+            tester.getRect(find.byKey(const Key('viewerFabColumn')));
+        expect(buttonRect.overlaps(toolsRect), isFalse);
+        final button = tester.getSemantics(chip).getSemanticsData();
+        expect(button.label, label);
+        expect(button.flagsCollection.isButton, isTrue);
+        expect(button.hasAction(SemanticsAction.tap), isTrue);
+
+        await tester.pump(const Duration(seconds: 7));
+        expect(chip, findsOneWidget);
+        expect(samples, 1);
+        expect(controller.view.zoom, zoomed.zoom);
+        expect(controller.view.pan, zoomed.pan);
+
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, reset.zoom);
+        expect(controller.view.pan, reset.pan);
+        expect(controller.view.rotation, reset.rotation);
+        expect(chip, findsNothing);
+      });
+    }
+
+    testWidgets(
+        'Reset view chip waits for a held gesture to end before sampling',
+        (tester) async {
+      controller.selectModule(registry.byId('mandelbulb'), animate: false);
+      controller.setRotationLocked(true);
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return uniformFrame();
+      }));
+      await tester.pumpAndSettle();
+      final originalZoom = controller.view.zoom;
+      await doubleTapCanvas(tester);
+      final zoomed = controller.view;
+      expect(zoomed.zoom, greaterThan(originalZoom));
+      expect(samples, 0);
+
+      // A drag with rotation locked leaves the zoomed camera alone, but
+      // sampling must still wait until the gesture has settled.
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(FractalRenderer)),
+      );
+      await drag.moveBy(const Offset(90, 0));
+      expect(_cameraBytes(controller.view), _cameraBytes(zoomed));
+      await tester.pump(resetChipSettle);
+      expect(samples, 0);
+      expect(resetChip, findsNothing);
+
+      await drag.up();
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(samples, 1);
+      expect(resetChip, findsOneWidget);
+    });
+
+    testWidgets('Reset view chip is hidden when resizing makes the view reset',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      controller.selectModule(registry.byId('mandelbulb'), animate: false);
+      await tester.pumpWidget(await buildTestWidget(
+        autoExploreFrameSampler: uniformFrame,
+      ));
+      await tester.pumpAndSettle();
+      controller.resetView(
+          viewport: tester.getSize(find.byType(FractalRenderer)));
+      await tester.pump();
+      // Double the portrait-fit zoom to reach the default landscape camera.
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip, findsOneWidget);
+
+      tester.view.physicalSize = const Size(800, 400);
+      await tester.pumpAndSettle();
+      final viewport = tester.getSize(find.byType(FractalRenderer));
+      expect(_cameraBytes(controller.view),
+          _cameraBytes(controller.viewForReset(viewport: viewport)));
+      expect(resetChip, findsNothing);
+    });
+
+    testWidgets('Reset view chip is not shown for structured frames',
+        (tester) async {
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return AutoExploreFrameSample(
+          width: 2,
+          height: 2,
+          brightness: const [0, 1, 1, 0],
+        );
+      }));
+      await tester.pumpAndSettle();
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      expect(samples, 1);
+      expect(resetChip, findsNothing);
+    });
+
+    testWidgets(
+        'Reset view chip clears on camera movement, including during a read',
+        (tester) async {
+      var sample = Completer<AutoExploreFrameSample>();
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return sample.future;
+      }));
+      await tester.pumpAndSettle();
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      expect(samples, 1);
+      final zoom = controller.view.zoom;
+      controller.updateZoom(zoom + 1);
+      controller.updateZoom(zoom);
+      sample.complete(uniformFrame());
+      await tester.pump();
+      expect(resetChip, findsNothing, reason: 'an in-flight read is stale');
+
+      sample = Completer<AutoExploreFrameSample>()..complete(uniformFrame());
+      await tester.drag(find.byType(FractalRenderer), const Offset(100, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip, findsOneWidget);
+      controller.updateZoom(controller.view.zoom + 1);
+      await tester.pump();
+      expect(resetChip, findsNothing);
+      await tester.pump(resetChipSettle);
+      expect(samples, 2, reason: 'programmatic view changes do not sample');
+    });
+
+    testWidgets(
+        'Reset view chip does not sample after returning to the reset view',
+        (tester) async {
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return uniformFrame();
+      }));
+      await tester.pumpAndSettle();
+      controller.resetView(
+          viewport: tester.getSize(find.byType(FractalRenderer)));
+      final reset = controller.view;
+      controller.updateZoom(reset.zoom / 2);
+      await doubleTapCanvas(tester);
+      expect(controller.view.zoom, reset.zoom);
+      expect(controller.view.pan, reset.pan);
+      await tester.pump(resetChipSettle);
+      expect(samples, 0);
+      expect(resetChip, findsNothing);
+    });
+
+    testWidgets('Reset view chip does not sample while auto-explore is running',
+        (tester) async {
+      final sample = Completer<AutoExploreFrameSample>();
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return sample.future;
+      }));
+      await tester.pumpAndSettle();
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService>();
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(service.isExploring, isTrue);
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      expect(service.isExploring, isTrue);
+      expect(samples, 1, reason: 'only the auto-explore read');
+      sample.complete(uniformFrame());
+      await tester.pump();
+      expect(resetChip, findsNothing);
+      service.stop();
+      await tester.pumpAndSettle();
     });
 
     const explorePill = Key('viewerAutoExplorePill');
@@ -3313,13 +3564,101 @@ void main() {
       expect(exportService.exportCalls, 1);
     });
 
+    for (final (size, accessibleNavigation) in const [
+      (Size(360, 780), false),
+      (Size(360, 780), true),
+      (Size(914, 411), false),
+    ]) {
+      testWidgets(
+          'quick save stays clear of the toolbar '
+          '($size, accessible navigation: $accessibleNavigation)',
+          (tester) async {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform, (_) async => null);
+        addTearDown(() => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null));
+        final sideRail = size.width > size.height;
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        tester.view.viewPadding =
+            FakeViewPadding(left: sideRail ? 44 : 0, right: sideRail ? 44 : 0);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetViewPadding);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(
+                accessibleNavigation: accessibleNavigation);
+        addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final exportService = _ScreenSizeExportService();
+        await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(MaterialPageRoute<void>(
+          builder: (_) => FractalViewerScreen(exportService: exportService),
+        ));
+        await tester.pumpAndSettle();
+
+        final save = find.byKey(const ValueKey('viewerSaveShareButton'));
+        final l10n = AppLocalizations.of(tester.element(save))!;
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        final notice = find.text(l10n.exportSaved);
+        final surface = find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first;
+        // FractalViewControls also owns layout space above its painted toolbar,
+        // and SnackBar's outer bounds include the transparent margin.
+        final toolbar = find.descendant(
+          of: find.byType(FractalViewControls),
+          matching: find.byKey(const ValueKey('viewerFabColumn')),
+        );
+        void expectNoticeClearOfToolbar() {
+          expect(notice, findsOneWidget);
+          final noticeRect = tester.getRect(surface);
+          final toolbarRect = tester.getRect(toolbar);
+          if (sideRail) {
+            expect(noticeRect.left, greaterThanOrEqualTo(toolbarRect.right));
+          } else {
+            expect(noticeRect.bottom, lessThanOrEqualTo(toolbarRect.top));
+          }
+        }
+
+        expectNoticeClearOfToolbar();
+        if (accessibleNavigation) {
+          await tester.pump(const Duration(seconds: 10));
+          expectNoticeClearOfToolbar();
+        }
+
+        final before = Map<String, Object>.of(controller.params);
+        final edit = find.byKey(const ValueKey('viewerControlsButton'));
+        await tester.ensureVisible(edit);
+        await tester.tapAt(tester.getCenter(edit));
+        await tester.pumpAndSettle();
+        expect(controller.params, isNot(before));
+        expect(exportService.shareCalls, 0);
+        expect(notice, findsOneWidget);
+
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Catalog route'), findsOneWidget);
+        expect(notice, findsNothing);
+      });
+    }
+
     testWidgets('quick save reports a share failure after leaving the viewer',
         (tester) async {
       tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
-      final exportService = _ScreenSizeExportService()..failShare = true;
+      final shareGate = Completer<void>();
+      final exportService = _ScreenSizeExportService()
+        ..failShare = true
+        ..shareGate = shareGate;
       await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       navigator.push(MaterialPageRoute<void>(
@@ -3329,9 +3668,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('viewerSaveShareButton')));
       await tester.pumpAndSettle();
 
-      navigator.pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(FractalViewerScreen), findsNothing);
       final action = find.byType(SnackBarAction);
       expect(action, findsOneWidget);
       final l10n = AppLocalizations.of(tester.element(action))!;
@@ -3339,6 +3675,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(exportService.shareCalls, 1);
       expect(exportService.sharedResult, same(exportService.savedResult));
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(FractalViewerScreen), findsNothing);
+      expect(find.text(l10n.exportSavedShareFailed), findsNothing);
+      shareGate.complete();
+      await tester.pumpAndSettle();
       expect(find.text(l10n.exportSavedShareFailed), findsOneWidget);
     });
 

@@ -1094,6 +1094,7 @@
   "viewerActionSettingsRandomCompact": "Azar: opciones",
   "viewerActionSettingsFourierCompactTitle": "Fourier",
   "paletteRainbow": "Arcoíris",
+  "paletteReliefName": "Relieve {base} {number}",
   "paletteHueRed": "Rojo",
   "paletteHueOrange": "Naranja",
   "paletteHueYellow": "Amarillo",
