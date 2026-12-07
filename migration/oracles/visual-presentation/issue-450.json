@@ -4796,7 +4796,7 @@
         "lib/features/viewer/langton_ant_view.dart": "0831e3ae06a593440fa2545060a38394997fdbf17637d4010eeb522d88c63748",
         "lib/features/viewer/navigation/mix_flat_default_ids.dart": "8d68aca8ad7503918e582f6609c1c9a2ae8b801430502e18a07d1d6ca0ce4a30",
         "lib/features/viewer/navigation/viewer_history.dart": "14f19ae032c171926fcfaf8fc547a673b8cacb247a7f68569133086c032173fc",
-        "lib/features/viewer/navigation/viewer_interactions.dart": "5fc817a1738d81d290a8c591f3f5b7d22a5992f7a0fac16f690640adb792bad7",
+        "lib/features/viewer/navigation/viewer_interactions.dart": "ee76d13b2b529d73d0459f8832dfb83b13791cc5bb484885b18e79dcd78f2c30",
         "lib/features/viewer/overlays/auto_pilot_alignment_overlay.dart": "3b84e7536a6bed3a8d3bf6410497daeaed420f451dc258706e15419c0a071a94",
         "lib/features/viewer/overlays/viewer_hud.dart": "a816c7bb6a5b073d50fa000fb0cab184f137f3b4430b75a88ff017822567b859",
         "lib/features/viewer/prime_norm_quaternion_slice.dart": "7afd4c4f6ebddcd0007c1c6dd53a9c69277c193cf97f1c64481af721a3c0de28",
@@ -10393,7 +10393,7 @@
       }
     }
   },
-  "candidate_identity": "becec18eba12d79ce50c729263a712dbbcc6487066d4dfe2b79558e43463e40d",
+  "candidate_identity": "6df99e15c83463f6612497ecc80b5e5e3f9ff76248a74431ac2bc9dc06daa7f8",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},

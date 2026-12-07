@@ -198,8 +198,8 @@ List<String> viewerRandomCategories(ModuleRegistry registry) {
 
 /// Explore-visible modules eligible for the next random pick.
 ///
-/// The audit passes [includeFlatDefaults] to remeasure previously excluded
-/// entries without bypassing the other eligibility rules.
+/// [includeFlatDefaults] preserves the original pool for Tour and allows the
+/// audit to remeasure excluded entries without bypassing the other rules.
 @visibleForTesting
 List<FractalModule> viewerRandomFractalCandidates(
   ModuleRegistry registry, {
@@ -241,6 +241,8 @@ Future<void>? _viewerJumpToRandomFractal(
     registry,
     currentModuleId: controller.module.id,
     allowedCategories: allowedCategories,
+    // The flat-default exclusion is for manual Mix, not Tour handoffs.
+    includeFlatDefaults: canContinue != null,
   );
   if (candidates.isEmpty) return null;
   final rng = math.Random();

@@ -5392,9 +5392,11 @@ void main() {
       addTearDown(accessibility.dispose);
       await accessibility.setReducedMotion(true);
       controller.dispose();
+      // The manual Mix filter must not change the Tour's eligible modules.
+      const tourDestination = 'mix_half_2_3';
       final scripted = _ScriptedExploreController(_TwoModuleExploreRegistry([
         registry.byId('mandelbrot'),
-        registry.byId('julia'),
+        registry.byId(tourDestination),
       ]));
       controller = scripted;
       // Hold the first sample until the real tour fallback takes the only
@@ -5411,7 +5413,7 @@ void main() {
       await tester.tap(start);
       await tester.pump();
       await tester.pump(const Duration(minutes: 3));
-      expect(controller.module.id, 'julia');
+      expect(controller.module.id, tourDestination);
       firstSample.complete(null);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -5430,7 +5432,7 @@ void main() {
       expect(controller.module.id, 'mandelbrot');
       await tester.tap(await revealMoreAction(tester, 'viewerRedoButton'));
       await tester.pumpAndSettle();
-      expect(controller.module.id, 'julia');
+      expect(controller.module.id, tourDestination);
       expect(controller.view.zoom, 24);
     });
 

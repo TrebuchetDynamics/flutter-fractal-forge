@@ -81,14 +81,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final registry = ModuleRegistry();
 
+  final candidates = viewerRandomFractalCandidates(
+    registry,
+    currentModuleId: '',
+    includeFlatDefaults: true,
+  );
+
   if (Platform.environment['GENERATE_MIX_FLAT_DEFAULTS'] == '1') {
     test('generates Mix flat-default IDs', () async {
       final stopwatch = Stopwatch()..start();
-      final candidates = viewerRandomFractalCandidates(
-        registry,
-        currentModuleId: '',
-        includeFlatDefaults: true,
-      );
       final flatIds = <String>[];
       var rendered = 0;
       for (final module in candidates) {
@@ -130,6 +131,13 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 5)));
     return;
   }
+
+  test('generated Mix list stays within the 20% guard', () {
+    expect(mixFlatDefaultIds.length * 5, lessThanOrEqualTo(candidates.length),
+        reason: '${mixFlatDefaultIds.length} of ${candidates.length} '
+            'candidates exceed the 20% guard. $_repair. '
+            'If the count still exceeds 20%, report it for an owner decision.');
+  });
 
   test('generated Mix list is sorted and has no duplicates', () {
     final sortedIds = mixFlatDefaultIds.toList()..sort();
