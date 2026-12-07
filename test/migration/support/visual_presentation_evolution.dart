@@ -724,6 +724,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/fractal_viewer_screen.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('KALEIDOSCOPE-GEOMETRIC-427', [
+    'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_geometric_gpu.frag',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
