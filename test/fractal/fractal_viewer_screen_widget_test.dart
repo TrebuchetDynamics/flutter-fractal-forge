@@ -2008,6 +2008,60 @@ void main() {
       });
     }
 
+    testWidgets('Reset view chip survives an unchanged gesture before sampling',
+        (tester) async {
+      controller.selectModule(registry.byId('mandelbulb'), animate: false);
+      controller.setRotationLocked(true);
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return uniformFrame();
+      }));
+      await tester.pumpAndSettle();
+      final originalZoom = controller.view.zoom;
+      await doubleTapCanvas(tester);
+      final zoomed = controller.view;
+      expect(zoomed.zoom, greaterThan(originalZoom));
+      expect(samples, 0);
+
+      // A drag with rotation locked leaves the zoomed camera alone.
+      await tester.drag(find.byType(FractalRenderer), const Offset(90, 0));
+      expect(_cameraBytes(controller.view), _cameraBytes(zoomed));
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(samples, 1);
+      expect(resetChip, findsOneWidget);
+    });
+
+    testWidgets('Reset view chip is hidden when resizing makes the view reset',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      controller.selectModule(registry.byId('mandelbulb'), animate: false);
+      await tester.pumpWidget(await buildTestWidget(
+        autoExploreFrameSampler: uniformFrame,
+      ));
+      await tester.pumpAndSettle();
+      controller.resetView(
+          viewport: tester.getSize(find.byType(FractalRenderer)));
+      await tester.pump();
+      // Double the portrait-fit zoom to reach the default landscape camera.
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip, findsOneWidget);
+
+      tester.view.physicalSize = const Size(800, 400);
+      await tester.pumpAndSettle();
+      final viewport = tester.getSize(find.byType(FractalRenderer));
+      expect(_cameraBytes(controller.view),
+          _cameraBytes(controller.viewForReset(viewport: viewport)));
+      expect(resetChip, findsNothing);
+    });
+
     testWidgets('Reset view chip is not shown for structured frames',
         (tester) async {
       var samples = 0;

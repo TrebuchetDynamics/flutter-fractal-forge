@@ -750,9 +750,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   void _onCanvasInteractionStart() {
     _autoExploreService?.onUserInteractionStart();
-    // A new gesture makes a pending read stale, but an already visible
-    // suggestion stays until the view actually changes.
-    if (!_showResetHint) _clearResetHint();
+    // An interaction that leaves the camera alone need not cancel the hint.
     final controller = _lastController!;
     _resetHintGestureStart = _canSampleResetHint
         ? (view: controller.view, jumpRevision: controller.viewJumpRevision)
@@ -787,7 +785,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _log.debug('renderer', 'Reset hint frame sample unavailable',
             data: {'error': error.toString()});
       }
-      // A new gesture, view change or mode transition can invalidate the read.
+      // A view change or mode transition can invalidate the read.
       if (!mounted || !identical(_resetHintView, view)) return;
       if (_canSampleResetHint &&
           !_isResetView(controller, view) &&
@@ -807,8 +805,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _autoExploreService?.isExploring != true &&
       _looperController?.isPlaying != true;
 
-  bool _isResetView(FractalController controller, FractalViewState view) =>
-      _sameView(view, controller.viewForReset(viewport: _resetViewport));
+  bool _isResetView(FractalController controller, FractalViewState view,
+          {Size? viewport}) =>
+      _sameView(
+          view, controller.viewForReset(viewport: viewport ?? _resetViewport));
 
   static bool _sameView(FractalViewState a, FractalViewState b) =>
       a.zoom == b.zoom &&
@@ -2362,6 +2362,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               }
               final activeController = _activeController(context);
               final landscape = constraints.maxWidth > constraints.maxHeight;
+              final splitFourier = _fourierEnabled &&
+                  _fourierDisplayMode == FourierDisplayMode.split;
+              final canvasRight =
+                  splitFourier && landscape ? constraints.maxWidth / 2 : 0.0;
+              final canvasBottom =
+                  splitFourier && !landscape ? constraints.maxHeight / 2 : 0.0;
               final media = MediaQuery.of(context);
               final sideRail = isShortLandscape(media.size);
               // extendBody includes the reminder in padding.bottom for chrome
@@ -2469,7 +2475,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   child: statusButton(l10n.autoExploreSaveView,
                       () => _saveDiscovery(activeController)),
                 );
-              } else if (_showResetHint && _canSampleResetHint) {
+              } else if (_showResetHint &&
+                  _canSampleResetHint &&
+                  // Use the new layout, not the previous paint boundary size.
+                  !_isResetView(activeController, activeController.view,
+                      viewport: Size(constraints.maxWidth - canvasRight,
+                          constraints.maxHeight - canvasBottom))) {
                 statusChip = statusButton(
                     l10n.resetView, () => _resetView(activeController));
               }
@@ -2737,16 +2748,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     key: _fractalViewportKey,
                     left: 0,
                     top: 0,
-                    right: _fourierEnabled &&
-                            _fourierDisplayMode == FourierDisplayMode.split &&
-                            landscape
-                        ? constraints.maxWidth / 2
-                        : 0,
-                    bottom: _fourierEnabled &&
-                            _fourierDisplayMode == FourierDisplayMode.split &&
-                            !landscape
-                        ? constraints.maxHeight / 2
-                        : 0,
+                    right: canvasRight,
+                    bottom: canvasBottom,
                     child: _compareMode
                         ? CompareRenderer(
                             keyA: _fractalKeyA,
