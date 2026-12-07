@@ -3071,9 +3071,9 @@ void main() {
             locale.languageCode == 'es' ? 'Vista de Fourier' : 'Fourier view';
         final expectedHint = locale.languageCode == 'es'
             ? 'Muestra el fractal actual en los dominios espacial y de frecuencia. '
-                'Mantén pulsado o usa Mayús+Intro para abrir la acción secundaria.'
+                'Mantén pulsado para abrir la acción secundaria.'
             : 'View the current fractal in spatial and frequency domains. '
-                'Long press or Shift+Enter opens the secondary action.';
+                'Long press opens the secondary action.';
         final semantics = tester.widget<Semantics>(
           find.descendant(
             of: find.byKey(const ValueKey('viewerFourierFab')),
@@ -3088,7 +3088,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('Julia camera looper stays open while setting a moved view',
         (tester) async {

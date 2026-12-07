@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -263,6 +264,41 @@ void main() {
         handle.dispose();
       });
     }
+    testWidgets('secondary-action hints in ${locale.languageCode}',
+        (tester) async {
+      await _pumpControls(tester,
+          locale: locale, isExporting: false, onOpenWallpaper: () {});
+      final l10n =
+          AppLocalizations.of(tester.element(_key('viewerControlsButton')))!;
+      final spanish = locale.languageCode == 'es';
+      final shortcut = spanish ? 'Mayús+Intro' : 'Shift+Enter';
+      final touchHint = spanish
+          ? 'Mantén pulsado para abrir la acción secundaria.'
+          : 'Long press opens the secondary action.';
+      final editHint = tester
+          .getSemantics(find.bySemanticsLabel(l10n.hudRandomizeTooltip))
+          .getSemanticsData()
+          .hint;
+      await _reveal(tester, 'viewerFourierFab');
+      final fourierHint = tester
+          .getSemantics(find.bySemanticsLabel(l10n.fourierSettingsTitle))
+          .getSemanticsData()
+          .hint;
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        expect(editHint, contains(shortcut));
+        expect(fourierHint, contains(shortcut));
+      } else {
+        expect(editHint, touchHint);
+        expect(editHint, isNot(contains(shortcut)));
+        expect(fourierHint, '${l10n.fourierOptionsDescription} $touchHint');
+        expect(fourierHint, isNot(contains(shortcut)));
+      }
+    },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.linux,
+        }));
     testWidgets(
         'Edit Shift+Enter and semantic hold open Controls ${locale.languageCode}',
         (tester) async {
@@ -285,7 +321,7 @@ void main() {
           AppLocalizations.of(tester.element(_key('viewerControlsButton')))!;
       final node =
           tester.getSemantics(find.bySemanticsLabel(l10n.hudRandomizeTooltip));
-      expect(node.getSemanticsData().hint, l10n.viewerSecondaryActionHint);
+      expect(node.getSemanticsData().hint, l10n.viewerSecondaryActionTouchHint);
       tester.binding.renderViews.single.owner!.semanticsOwner!
           .performAction(node.id, SemanticsAction.longPress);
       await tester.pumpAndSettle();
@@ -293,7 +329,7 @@ void main() {
       expect(randomized, 0);
       expect(find.byType(BottomSheet), findsNothing);
       handle.dispose();
-    });
+    }, variant: const TargetPlatformVariant({TargetPlatform.android}));
   }
 
   testWidgets('exact walls retain ordinary tools but omit auxiliary tools',

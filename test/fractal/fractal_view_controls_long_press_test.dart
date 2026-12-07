@@ -68,7 +68,7 @@ void main() {
     expect(find.byKey(const ValueKey('viewerTextOverlayFab')), findsNothing);
     expect(find.byType(BottomSheet), findsNothing);
     handle.dispose();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('viewer overflow exposes localized actions and dispatches each',
       (tester) async {

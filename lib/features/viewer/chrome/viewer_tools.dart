@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_control_status.dart';
@@ -429,6 +430,11 @@ ViewerToolPresentation resolveViewerTool(
         onLongPress: gated(context.onShowKaleidoscope),
       );
     case ViewerTool.fourier:
+      final secondaryHint = !kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.android ||
+                  defaultTargetPlatform == TargetPlatform.iOS)
+          ? l10n.viewerSecondaryActionTouchHint
+          : l10n.viewerSecondaryActionHint;
       return ViewerToolPresentation(
         icon: Icons.blur_on_rounded,
         semanticLabel: context.fourierEnabled
@@ -440,8 +446,7 @@ ViewerToolPresentation resolveViewerTool(
         effectName: l10n.fourierSettingsTitle,
         settingsLabel: l10n.viewerActionSettingsFourier,
         settingsCaption: tiny ? l10n.viewerActionSettingsFourierCompact : null,
-        hint:
-            '${l10n.fourierOptionsDescription} ${l10n.viewerSecondaryActionHint}',
+        hint: '${l10n.fourierOptionsDescription} $secondaryHint',
         selected: context.fourierEnabled,
         onPressed: gated(commands.motion.toggleFourier),
         onLongPress: gated(commands.motion.openFourierSettings),

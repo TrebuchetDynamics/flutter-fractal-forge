@@ -3987,6 +3987,12 @@ abstract class AppLocalizations {
   /// **'Long press or Shift+Enter opens the secondary action.'**
   String get viewerSecondaryActionHint;
 
+  /// No description provided for @viewerSecondaryActionTouchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long press opens the secondary action.'**
+  String get viewerSecondaryActionTouchHint;
+
   /// No description provided for @viewerRandomizeShape.
   ///
   /// In en, this message translates to:
