@@ -577,7 +577,8 @@ class AutoExploreService extends ChangeNotifier {
 
     Timer? detailCheck;
     var bestVariance = initialSample?.brightnessVariance ?? 0.0;
-    var leastDominantShare = initialSample?.dominantValueShare ?? 1.0;
+    // Without a baseline sample, don't suppress the dominance check.
+    var leastDominantShare = initialSample?.dominantValueShare ?? 0.0;
     final generation = _motionGeneration;
     bool ownsLeg() =>
         generation == _motionGeneration && identical(_animCompleter, completer);
@@ -590,7 +591,7 @@ class AutoExploreService extends ChangeNotifier {
           final variance = sample.brightnessVariance;
           final dominantShare = sample.dominantValueShare;
           // A structured patch can sit on an extensive solid background.
-          // Turn only if one tone gains ground relative to earlier frames.
+          // Don't turn based on dominance alone if it hasn't grown.
           if (variance < _inwardVarianceFloor ||
               variance < bestVariance * _inwardVarianceRetention ||
               (dominantShare >= _inwardDominantValueLimit &&

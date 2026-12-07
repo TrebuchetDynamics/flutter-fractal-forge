@@ -4697,7 +4697,7 @@
         "lib/features/auto_explore/auto_explore_control_status.dart": "37fc4be51a318a03dfb73362c1236fa89a39c7bffdcfe39022f3e3bfd067e6b4",
         "lib/features/auto_explore/auto_explore_controls.dart": "2ff41485792a6883d4d190f76b5f32a7442f0df8579b079d5e9a931de60173d4",
         "lib/features/auto_explore/auto_explore_runtime_state.dart": "7651c886b8bdc1d31d4199b7d1f25ebb16deb723dce676337c15c01330b164cb",
-        "lib/features/auto_explore/auto_explore_service.dart": "ff4cfc3c5baac53f34c6a207b8118401d599427eceb130451c90c08a31836933",
+        "lib/features/auto_explore/auto_explore_service.dart": "035241b6dd75b2d21f17abb961bc5de8820c30babf425e8e830ebc8caaab4a6a",
         "lib/features/auto_explore/auto_explore_zoom_planner.dart": "5da6320e7f3a97195f61e22fa65b80874c42542363d15476a8dfaec68715d6fc",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
         "lib/features/catalog/data/catalog_family.dart": "a3d30511e33a2e91a5e2e3c92fb370a20c37221e527d09c028106266e3937fff",
@@ -10392,7 +10392,7 @@
       }
     }
   },
-  "candidate_identity": "0e5f6ccec507c678d6ac6e5f694723d4f651487106b1fd3b894c182a82af7198",
+  "candidate_identity": "b50267cef51c7be84a84ac3dc6d9c65e6514510b7e61f9dc6f29e252562a653a",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},

@@ -276,71 +276,77 @@ void main() {
       });
     }
 
-    testWidgets('turns at the first mostly black frame despite its variance',
-        (tester) async {
-      const side = 20;
-      AutoExploreFrameSample frame(double Function(int x, int y) brightness) =>
-          AutoExploreFrameSample(
-            width: side,
-            height: side,
-            brightness: List.generate(
-              side * side,
-              (i) => brightness(i % side, i ~/ side),
-            ),
-          );
-      final frames = [
-        frame((x, y) => (x + y).isEven ? 0.25 : 0.75),
-        frame((x, y) => x < 6 && y < 6 ? 0.548 : 0), // 91% black
-        frame((x, y) => x < 4 && y < 3 ? 0.181 : 0), // 97% black
-      ];
-      expect(frames[0].brightnessVariance, closeTo(0.0625, 1e-9));
-      expect(frames[1].brightnessVariance, closeTo(0.0246, 1e-5));
-      expect(frames[2].brightnessVariance, closeTo(0.00095, 1e-5));
+    for (final missingInitialSample in [false, true]) {
+      testWidgets(
+          'turns at the first mostly black frame despite its variance '
+          '(${missingInitialSample ? 'no initial sample' : 'structured start'})',
+          (tester) async {
+        const side = 20;
+        AutoExploreFrameSample frame(
+                double Function(int x, int y) brightness) =>
+            AutoExploreFrameSample(
+              width: side,
+              height: side,
+              brightness: List.generate(
+                side * side,
+                (i) => brightness(i % side, i ~/ side),
+              ),
+            );
+        final frames = [
+          frame((x, y) => (x + y).isEven ? 0.25 : 0.75),
+          frame((x, y) => x < 6 && y < 6 ? 0.548 : 0), // 91% black
+          frame((x, y) => x < 4 && y < 3 ? 0.181 : 0), // 97% black
+        ];
+        expect(frames[0].brightnessVariance, closeTo(0.0625, 1e-9));
+        expect(frames[1].brightnessVariance, closeTo(0.0246, 1e-5));
+        expect(frames[2].brightnessVariance, closeTo(0.00095, 1e-5));
 
-      final registry = ModuleRegistry();
-      final controller = FractalController(registry)
-        ..selectModule(registry.byId('mandelbrot'), animate: false)
-        ..updateZoom(4);
-      final sampledZooms = <double>[];
-      final service = AutoExploreService(
-        controller: controller,
-        frameSampler: () {
-          final index = sampledZooms.length;
-          sampledZooms.add(controller.view.zoom);
-          return index < frames.length ? frames[index] : null;
-        },
-      );
-      addTearDown(controller.dispose);
-      addTearDown(service.dispose);
+        final registry = ModuleRegistry();
+        final controller = FractalController(registry)
+          ..selectModule(registry.byId('mandelbrot'), animate: false)
+          ..updateZoom(4);
+        final sampledZooms = <double>[];
+        final service = AutoExploreService(
+          controller: controller,
+          frameSampler: () {
+            final index = sampledZooms.length;
+            sampledZooms.add(controller.view.zoom);
+            if (missingInitialSample && index == 0) return null;
+            return index < frames.length ? frames[index] : null;
+          },
+        );
+        addTearDown(controller.dispose);
+        addTearDown(service.dispose);
 
-      Future<void> advance(Duration fakeTime) async {
-        // The sampling timers use fake time; the camera uses wall time.
-        await tester.runAsync(() => Future<void>.delayed(
-              const Duration(milliseconds: 30),
-            ));
-        await tester.pump(fakeTime);
-      }
+        Future<void> advance(Duration fakeTime) async {
+          // The sampling timers use fake time; the camera uses wall time.
+          await tester.runAsync(() => Future<void>.delayed(
+                const Duration(milliseconds: 30),
+              ));
+          await tester.pump(fakeTime);
+        }
 
-      service.start();
-      await tester.pump();
-      await advance(const Duration(seconds: 1));
-      expect(sampledZooms, hasLength(2));
-      final firstMostlyBlackZoom = controller.view.zoom;
-      await advance(const Duration(milliseconds: 500));
-      final nextZoom = controller.view.zoom;
-      await advance(const Duration(milliseconds: 500));
-      await advance(const Duration(milliseconds: 500));
-      final laterZoom = controller.view.zoom;
-      service.stop();
+        service.start();
+        await tester.pump();
+        await advance(const Duration(seconds: 1));
+        expect(sampledZooms, hasLength(2));
+        final firstMostlyBlackZoom = controller.view.zoom;
+        await advance(const Duration(milliseconds: 500));
+        final nextZoom = controller.view.zoom;
+        await advance(const Duration(milliseconds: 500));
+        await advance(const Duration(milliseconds: 500));
+        final laterZoom = controller.view.zoom;
+        service.stop();
 
-      expect(firstMostlyBlackZoom, greaterThan(4));
-      expect(nextZoom, lessThan(firstMostlyBlackZoom),
-          reason: 'Expected to back out after the 91% black sample; '
-              'sampled at $sampledZooms, then zoomed to $nextZoom after the '
-              'second sample and $laterZoom after the third sample was due.');
-      expect(sampledZooms, hasLength(2),
-          reason: 'The 97% black frame is too late to start backing out.');
-    });
+        expect(firstMostlyBlackZoom, greaterThan(4));
+        expect(nextZoom, lessThan(firstMostlyBlackZoom),
+            reason: 'Expected to back out after the 91% black sample; '
+                'sampled at $sampledZooms, then zoomed to $nextZoom after the '
+                'second sample and $laterZoom after the third sample was due.');
+        expect(sampledZooms, hasLength(2),
+            reason: 'The 97% black frame is too late to start backing out.');
+      });
+    }
 
     testWidgets('sustained structure reaches the planned peak', (tester) async {
       final controller = FractalController(ModuleRegistry())..updateZoom(4);
