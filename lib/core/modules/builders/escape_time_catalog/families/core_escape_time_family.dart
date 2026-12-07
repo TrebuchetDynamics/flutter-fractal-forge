@@ -7,6 +7,7 @@ final List<EscapeTimeConfig> _coreEscapeTimeFamilyCatalog = [
     name: 'Mandelbrot',
     displayName: (l10n) => l10n.moduleMandelbrot,
     shaderAsset: 'shaders/legacy/escape_time/mandel_step_smooth.frag',
+    showBailoutControl: false,
     defaultCenterX: -0.747,
     defaultCenterY: 0.1,
     defaultZoom: 8.0,

@@ -56,10 +56,14 @@ import 'package:vector_math/vector_math_64.dart';
 class FractalController extends ChangeNotifier {
   static const _curated2DPilotIds = {'mandelbrot', 'burning_ship', 'newton_z3'};
 
-  // Whole-shape Reset framing, independent of the curated opening presets.
+  // Whole-shape framing, independent of the curated opening presets.
   static const _wholeShapeBounds = {
     'mandelbrot': Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
   };
+
+  /// Plane bounds for framing a whole set, when defined for [moduleId].
+  static Rect? wholeShapeBoundsFor(String moduleId) =>
+      _wholeShapeBounds[moduleId];
 
   bool _notificationsSuppressed = false;
 
@@ -570,18 +574,21 @@ class FractalController extends ChangeNotifier {
   /// Otherwise, resets to centered pan, 1.0 zoom, and zero rotation.
   void resetView({Size? viewport}) {
     cancelNumberWallRequest();
-    FractalViewState? fitted;
-    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
-      final bounds = _wholeShapeBounds[_module.id];
-      if (bounds != null) {
-        fitted = fitPlaneBounds(bounds, viewport);
-      } else if (_module.dimension == FractalDimension.threeD) {
-        fitted = _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
-      }
-    }
-    _resetViewState(fitted);
+    _resetViewState(viewForReset(viewport: viewport));
     notifyListeners();
     _logChange('stateChange', 'reset', 'Reset view');
+  }
+
+  /// Computes the camera [resetView] would use without changing it.
+  FractalViewState viewForReset({Size? viewport}) {
+    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
+      final bounds = _wholeShapeBounds[_module.id];
+      if (bounds != null) return fitPlaneBounds(bounds, viewport);
+      if (_module.dimension == FractalDimension.threeD) {
+        return _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
+      }
+    }
+    return FractalViewState.initial();
   }
 
   void _resetViewState([FractalViewState? view]) {
@@ -619,7 +626,7 @@ class FractalController extends ChangeNotifier {
     _logChange('stateChange', 'reset', 'Reset session');
   }
 
-  /// Randomizes non-palette parameters within their valid ranges.
+  /// Randomizes non-palette parameters that aren't marked for preservation.
   ///
   /// Creates interesting, unpredictable fractal configurations.
   /// Useful for exploration and discovery.
@@ -632,7 +639,7 @@ class FractalController extends ChangeNotifier {
     cancelNumberWallRequest();
     final target = {
       for (final param in _module.parameters)
-        param.id: _preserveOnRandomize(param.id)
+        param.id: _preserveOnRandomize(param)
             ? (_params[param.id] ?? param.defaultValue)
             : randomFractalParamValue(param, source),
     };
@@ -698,8 +705,10 @@ class FractalController extends ChangeNotifier {
     return true;
   }
 
-  bool _preserveOnRandomize(String id) =>
-      id == 'colorScheme' || id == 'colorCycleSpeed';
+  bool _preserveOnRandomize(FractalParameter param) =>
+      param.preserveOnRandomize ||
+      param.id == 'colorScheme' ||
+      param.id == 'colorCycleSpeed';
 
   void _startParamLerp(Map<String, Object> target) {
     final from = Map<String, Object>.from(_params);
@@ -751,7 +760,7 @@ class FractalController extends ChangeNotifier {
     Object target,
     double t,
   ) {
-    if (_preserveOnRandomize(param.id)) return from;
+    if (_preserveOnRandomize(param)) return from;
     if (param.type == FractalParamType.boolean ||
         param.type == FractalParamType.enumeration) {
       return from;

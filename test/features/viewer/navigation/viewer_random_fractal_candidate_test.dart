@@ -3,6 +3,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,6 +65,20 @@ void main() {
       expect(decision.reason,
           ViewerRandomFractalCandidateReason.performanceFractal);
       expect(decision.isEligible, isFalse);
+    });
+
+    test('only picks modules shown in Explore', () {
+      final registry = ModuleRegistry();
+      final exploreIds = CatalogRepository.fromFamilies(
+        coreModules: registry.modules,
+      ).exploreEntries.map((entry) => entry.module.id).toSet();
+      final candidateIds = viewerRandomFractalCandidates(
+        registry,
+        currentModuleId: 'mandelbrot',
+      ).map((module) => module.id).toSet();
+
+      expect(candidateIds.difference(exploreIds), isEmpty);
+      expect(candidateIds, isNot(contains('f1143_anti_buddhabrot')));
     });
 
     test('uses catalog categories for the chooser and candidate filter', () {

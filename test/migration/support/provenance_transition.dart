@@ -332,6 +332,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == catalogDefaultFramingTask ||
           s['task'] == mandelboxFramingTask ||
           s['task'] == sierpinskiTriangleFramingTask ||
+          s['task'] == reliefPaletteNamesTask ||
           isCatalogAdditionTask(s['task']))
       .toList();
   final pending = selected.where((s) => !visual.contains(s)).toList();

@@ -59,10 +59,12 @@ class CommonFractalParams {
     );
   }
 
+  /// Builds a bailout parameter, optionally omitting its editor.
   static FractalParameter bailout({
     required double defaultValue,
     double min = 2.0,
     double max = 8.0,
+    bool showInControls = true,
   }) {
     return FractalParameter(
       id: 'bailout',
@@ -72,6 +74,7 @@ class CommonFractalParams {
       max: max < defaultValue ? defaultValue : max,
       step: 0.1,
       defaultValue: defaultValue,
+      showInControls: showInControls,
     );
   }
 

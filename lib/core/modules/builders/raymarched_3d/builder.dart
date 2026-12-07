@@ -55,6 +55,9 @@ class Raymarched3DConfig {
   final double defaultRotationY;
   final double defaultRotationZ;
   final List<FractalParamOption> fractalTypeOptions;
+
+  /// Whether Randomize parameters leaves the selected formula variant alone.
+  final bool preserveFractalTypeOnRandomize;
   final List<FractalPreset> extraPresets;
   final List<FractalParameter> extraParams;
 
@@ -84,6 +87,7 @@ class Raymarched3DConfig {
     this.defaultRotationY = -0.4,
     this.defaultRotationZ = 0.0,
     this.fractalTypeOptions = const [],
+    this.preserveFractalTypeOnRandomize = false,
     this.extraPresets = const [],
     this.extraParams = const [],
   });
@@ -131,6 +135,7 @@ FractalModule buildRaymarched3DModule(Raymarched3DConfig config) {
         step: 1,
         defaultValue: config.defaultFractalType.toDouble(),
         options: config.fractalTypeOptions,
+        preserveOnRandomize: config.preserveFractalTypeOnRandomize,
       ),
     ...config.extraParams,
   ];

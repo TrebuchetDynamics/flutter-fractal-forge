@@ -2142,6 +2142,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Long press or Shift+Enter opens the secondary action.';
 
   @override
+  String get viewerSecondaryActionTouchHint =>
+      'Long press opens the secondary action.';
+
+  @override
   String get viewerRandomizeShape => 'Randomize shape';
 
   @override
@@ -2767,6 +2771,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paletteRainbow => 'Rainbow';
+
+  @override
+  String paletteReliefName(String base, int number) {
+    return '$base relief $number';
+  }
 
   @override
   String get paletteHueRed => 'Red';

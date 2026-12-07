@@ -10,6 +10,9 @@
 
   cat > .ci-flutter/bin/flutter <<'EOF_FLUTTER'
 #!/usr/bin/env bash
+if [[ "$*" == '--version --machine' ]]; then
+  printf '{"frameworkVersion": "test-version"}\n'
+fi
 exit 0
 EOF_FLUTTER
 

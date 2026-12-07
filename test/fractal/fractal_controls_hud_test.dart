@@ -82,14 +82,30 @@ void main() {
       expect(find.text('Iterations'), findsOneWidget);
     });
 
-    testWidgets('renders core param sliders', (tester) async {
+    for (final moduleId in ['mandelbrot', 'julia']) {
+      testWidgets('$moduleId exposes only visible parameter rows on a phone',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 780);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        harness.controller.selectModule(harness.registry.byId(moduleId));
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        expect(find.widgetWithText(TextButton, 'Iterations'), findsOneWidget);
+        expect(find.widgetWithText(TextButton, 'Bailout'),
+            moduleId == 'julia' ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('renders visible Mandelbrot controls', (tester) async {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       // Should show iterations slider
       expect(find.text('Iterations'), findsOneWidget);
-      // Should show bailout slider
-      expect(find.text('Bailout'), findsOneWidget);
+      expect(find.text('Bailout'), findsNothing);
       // The palette picker lives in the viewer tools, not the controls panel.
       expect(find.text('Palette'), findsNothing);
       // The viewer never paints a transparent fractal; export options own it.

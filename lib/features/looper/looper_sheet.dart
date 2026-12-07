@@ -11,12 +11,16 @@ class LooperSheet extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onExportGif;
 
+  /// Keeps looper feedback on the app messenger when embedded in the viewer.
+  final ScaffoldMessengerState? feedbackMessenger;
+
   const LooperSheet({
     super.key,
     required this.controller,
     required this.isExporting,
     required this.onClose,
     required this.onExportGif,
+    this.feedbackMessenger,
   });
 
   void _randomize(BuildContext context, int index, {bool append = false}) {
@@ -26,7 +30,7 @@ class LooperSheet extends StatelessWidget {
         (append
             ? controller.addRandomPoint()
             : controller.randomizePoint(index));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    (feedbackMessenger ?? ScaffoldMessenger.of(context)).showSnackBar(SnackBar(
       content: Text(changed
           ? l10n.looperPointRandomized(label)
           : l10n.looperPointUnchanged(label)),

@@ -170,47 +170,44 @@ final class ViewerRandomFractalCandidate {
   }
 }
 
-Map<String, String> _viewerCatalogCategoriesById(ModuleRegistry registry) => {
-      for (final entry
-          in CatalogRepository.fromFamilies(coreModules: registry.modules)
-              .entries)
-        entry.module.id: entry.category,
-    };
+Iterable<CatalogEntry> _viewerExploreEntries(ModuleRegistry registry) =>
+    CatalogRepository.fromFamilies(coreModules: registry.modules)
+        .exploreEntries;
 
 /// Catalog categories that random navigation can currently choose from.
 List<String> viewerRandomCategories(ModuleRegistry registry) {
-  final categoriesById = _viewerCatalogCategoriesById(registry);
   final categories = <String>{
-    for (final module in registry.modules)
+    for (final entry in _viewerExploreEntries(registry))
       if (ViewerRandomFractalCandidate.fromModule(
-        module,
+        entry.module,
         // Keep the category list stable while browsing: the current module is
         // excluded from the next pick, not from the chooser itself.
         currentModuleId: '',
+        family: entry.family,
       ).isEligible)
-        categoriesById[module.id]!,
+        entry.category,
   }.toList()
     ..sort();
   return categories;
 }
 
+/// Explore-visible modules eligible for the next random pick.
 @visibleForTesting
 List<FractalModule> viewerRandomFractalCandidates(
   ModuleRegistry registry, {
   required String currentModuleId,
   Set<String>? allowedCategories,
 }) {
-  final categoriesById =
-      allowedCategories == null ? null : _viewerCatalogCategoriesById(registry);
   return [
-    for (final module in registry.modules)
+    for (final entry in _viewerExploreEntries(registry))
       if (ViewerRandomFractalCandidate.fromModule(
-            module,
+            entry.module,
             currentModuleId: currentModuleId,
+            family: entry.family,
           ).isEligible &&
           (allowedCategories == null ||
-              allowedCategories.contains(categoriesById![module.id])))
-        module,
+              allowedCategories.contains(entry.category)))
+        entry.module,
   ];
 }
 
@@ -228,11 +225,6 @@ Future<void>? _viewerJumpToRandomFractal(
     currentModuleId: controller.module.id,
     allowedCategories: allowedCategories,
   );
-  if (canContinue != null && controller.module.id == 'burning_ship') {
-    // The controller resolves these entries back to the current module.
-    candidates
-        .removeWhere((module) => burningShipDegrees.containsKey(module.id));
-  }
   if (candidates.isEmpty) return null;
   final rng = math.Random();
   final pick = candidates[rng.nextInt(candidates.length)];
