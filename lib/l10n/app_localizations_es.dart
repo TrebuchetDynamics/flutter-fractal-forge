@@ -2802,6 +2802,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get paletteRainbow => 'Arcoíris';
 
   @override
+  String paletteReliefName(String base, int number) {
+    return 'Relieve $base $number';
+  }
+
+  @override
   String get paletteHueRed => 'Rojo';
 
   @override
