@@ -1,0 +1,55 @@
+{
+  "launcher_encoded_bytes": 14224,
+  "cmake_encoded_bytes": 14649,
+  "encoded_limit_bytes": 32768,
+  "scalar_defines": {
+    "INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE": "false",
+    "RUST_CORE": "true",
+    "FLUTTER_BUILD_NAME": "1.1.0",
+    "FLUTTER_BUILD_NUMBER": "38",
+    "FLUTTER_VERSION": "3.47.9",
+    "FLUTTER_CHANNEL": "[user-branch]",
+    "FLUTTER_GIT_URL": "https://github.com/flutter/flutter.git",
+    "FLUTTER_FRAMEWORK_REVISION": "c197ca5199",
+    "FLUTTER_ENGINE_REVISION": "89c39edfdf",
+    "FLUTTER_DART_VERSION": "3.13.7"
+  },
+  "selected_module_ids": [
+    "mandelbrot",
+    "julia",
+    "cantor_set",
+    "recursive_sine_sphere",
+    "kaleidoscope_basic",
+    "kaleidoscope_fractal",
+    "number_wall",
+    "thomas_attractor",
+    "four_wing",
+    "lorenz_2d"
+  ],
+  "projections": {
+    "STATE_SESSION_MODULES": {
+      "original_path": "migration/baseline/modules.json",
+      "original_sha256": "571fb9c2c6ae14572485574c4ca382de2a55eeb6a32e5958869a671d2fbd62d3",
+      "projected_sha256": "8176789bab9eeb2459bf2be0f60cc70318f3b33a7e2edaed66083b5fee147b39",
+      "projected_bytes": 4850
+    },
+    "STATE_SESSION_PARAMETERS": {
+      "original_path": "migration/baseline/parameters.json",
+      "original_sha256": "5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517",
+      "projected_sha256": "6317622c1a5b517ea9acac7f0056aa3277e2942d34161bd03d9571276040c2b0",
+      "projected_bytes": 34764
+    },
+    "STATE_SESSION_PRESETS": {
+      "original_path": "migration/baseline/presets.json",
+      "original_sha256": "318a6c336b2f4310d4fef0d5b7ae09f8a2bff5597471eac742757b088c6b381e",
+      "projected_sha256": "972583d9991f557edc0ac362e74da73368f8109651cce700fb308b4d466754a3",
+      "projected_bytes": 14783
+    },
+    "STATE_SESSION_CAPABILITIES": {
+      "original_path": "migration/baseline/capabilities.json",
+      "original_sha256": "5f6e0c69a46faf5ebfa627757a9fc29b7124624b038ada4ca21241fe240261aa",
+      "projected_sha256": "51b302655322d01383d378caf384977512eaff514bdc72fea3b22020f8490530",
+      "projected_bytes": 19405
+    }
+  }
+}

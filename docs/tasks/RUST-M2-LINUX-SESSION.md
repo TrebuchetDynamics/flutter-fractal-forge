@@ -1,5 +1,79 @@
 # RUST-M2-LINUX-SESSION — Official Linux whole-session transport
 
+## 2026-12-07 — Stage A Linux rerun (issue #388)
+
+The official reserved-port Linux driver ran the unchanged whole-session fixture
+at main revision **`afe515e2fa9235bd8b053590e1f7559214dc1571`**. The log records
+**one test body plus teardown (`+2`), zero skips**. The
+[wrapper receipt](../qa/rust-m2-session/linux/run.json) records `exit_code: 0`,
+`protocol_success: true`, and `cleanup.remaining_pids: []`. The
+[host protocol response](../qa/rust-m2-session/linux/protocol-success.json) is
+`{"allTestsPassed":true}`. No fixture or launcher repair was needed.
+
+All 100 IPv4 loopback ports in **`29400..29499`** were bound simultaneously,
+then released for the wrapper's availability check. The only sampled TCP listener
+was `127.0.0.1:29400`. `TMPDIR` was private, mode **`0700`**. The provisioned
+SDKs supplied Flutter **3.47.9** (matching the
+[repository pin](../../fdroid/flutter.version)), Dart **3.13.7**, and Rust/Cargo
+**1.95.0**. Pub resolution was offline and lock-enforced.
+
+```sh
+: "${AUTOWORK_PORT_BASE:?real current allocation required}" "${TMPDIR:?private scratch required}"
+/usr/bin/python3 scripts/migration/run_state_session_smoke.py --session -- \
+  timeout --kill-after=10s 660 bash scripts/run-native-integration.sh \
+  integration_test/migration/rust_state_whole_session_smoke_test.dart \
+  --timeout 600 --dart-define=RUST_CORE=true
+```
+
+Without `AUTOWORK_PORT_BASE`, the same launcher/wrapper chain (without the shell
+precondition) refused before launch with exit 2: `AUTOWORK_PORT_BASE must reserve
+100 non-privileged ports within 1024..65535`. Bind a free range as above and
+export its first port before rerunning.
+
+- [Source inventory](../qa/rust-m2-session/linux/sources.sha256): all 1,198
+  tracked paths matched the tested Git tree and the checkout before and after
+  the run. From a clean checkout root, use
+  `sha256sum --check docs/qa/rust-m2-session/linux/sources.sha256` to verify bytes.
+  To catch added or removed paths as well, compare the listed paths with
+  `git ls-files` for `lib/`, `rust/`, `packages/`, `integration_test/migration/`,
+  `migration/baseline/`, `scripts/migration/`, `linux/`, `test_driver/`, `assets/`,
+  `shaders/`, `test/shaders/`, `pubspec.yaml`, `pubspec.lock`,
+  `flutter_rust_bridge.yaml`, `l10n.yaml`, `scripts/run-native-integration.sh`,
+  `fdroid/flutter.version`, and `THIRD_PARTY_NOTICES.md`. The receipt-only commit
+  leaves that input set unchanged; later source drift requires a fresh run.
+- [Decoded define summary](../qa/rust-m2-session/linux/defines.json): all four
+  input defines decoded and decompressed from the actual CMake/Ninja build
+  configuration matched the launcher projections byte-for-byte. The launcher
+  used 14,224 encoded bytes; CMake used 14,649 including driver and Flutter
+  flags, below the 32,768-byte limit.
+- [Mapped library and backend](../qa/rust-m2-session/linux/backend.json): the
+  app's mapped `libfractal_bridge.so` matched the installed bundle and Cargo
+  output, SHA-256 `14c98f1ab830c9bf438dfb0d3fdfdfb1cca9f178874c8e3f0f67c8aec799fe1b`.
+  The app and observer agreed on the hash. Same-display GLX reported Mesa
+  25.2.8, `llvmpipe (LLVM 20.1.2, 256 bits)`, and `Accelerated: no`; Rust
+  reported `rendering=false`. The receipt includes executable, kernel, and
+  CMake/Ninja configuration hashes.
+- [Private evidence hashes](../qa/rust-m2-session/linux/private-logs.sha256):
+  paths are relative to the run's excluded `.orbi/` directory. Raw logs, the
+  full wrapper receipt, build inventory, and process maps are not committed.
+  The public `run.json` normalizes the SDK path and replaces the four projected
+  define values with references to the summary.
+
+Launcher pytest (14), focused analysis, and adapter/engine tests (12) passed.
+The unchanged [common offline gate](../../AGENTS.md#common-offline-integration-gate)
+ran all eight stages on unmodified `afe515e2fa9235bd8b053590e1f7559214dc1571`.
+Both lockfiles stayed unchanged. Pub, Cargo fmt/clippy/test, Flutter analysis
+and tests (4,376 passed, 9 skipped), and Python (804 passed, 1 skipped) passed.
+The gate exited 1 at Bats: `Windows packaging replaces the old archive and
+provenance` also failed when run alone on that base. Its Flutter stub emits no
+version, so the native build script rejects `unknown` against `test-version`.
+No gate stage was skipped and no test was changed. Full offline
+verification remains blocked until the base test is repaired.
+
+This is Linux whole-session transport evidence only. It neither enables Rust
+product routing nor qualifies full M2, production rendering, device/browser
+operation, physical GPUs, or performance. Earlier results below are historical.
+
 ## Current result and boundary
 
 Independent review re-executed the official Linux command below after the base
