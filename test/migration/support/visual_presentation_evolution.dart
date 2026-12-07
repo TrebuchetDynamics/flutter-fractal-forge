@@ -688,6 +688,11 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/auto_explore/auto_explore_service.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-410', [
+    'lib/features/auto_explore/auto_explore_service.dart',
+    'lib/features/auto_explore/auto_explore_zoom_planner.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
