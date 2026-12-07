@@ -872,9 +872,6 @@ class _EmptyState extends StatelessWidget {
                       ? l10n.actionClearSearch
                       : l10n.catalogClearFilters,
                 ),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                ),
               ),
             ],
           ),
