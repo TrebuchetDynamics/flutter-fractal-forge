@@ -570,18 +570,21 @@ class FractalController extends ChangeNotifier {
   /// Otherwise, resets to centered pan, 1.0 zoom, and zero rotation.
   void resetView({Size? viewport}) {
     cancelNumberWallRequest();
-    FractalViewState? fitted;
-    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
-      final bounds = _wholeShapeBounds[_module.id];
-      if (bounds != null) {
-        fitted = fitPlaneBounds(bounds, viewport);
-      } else if (_module.dimension == FractalDimension.threeD) {
-        fitted = _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
-      }
-    }
-    _resetViewState(fitted);
+    _resetViewState(viewForReset(viewport: viewport));
     notifyListeners();
     _logChange('stateChange', 'reset', 'Reset view');
+  }
+
+  /// Computes the camera [resetView] would use without changing it.
+  FractalViewState viewForReset({Size? viewport}) {
+    if (viewport != null && !viewport.isEmpty && viewport.isFinite) {
+      final bounds = _wholeShapeBounds[_module.id];
+      if (bounds != null) return fitPlaneBounds(bounds, viewport);
+      if (_module.dimension == FractalDimension.threeD) {
+        return _module.defaultPreset.view.fitRayMarchedPortrait(viewport);
+      }
+    }
+    return FractalViewState.initial();
   }
 
   void _resetViewState([FractalViewState? view]) {

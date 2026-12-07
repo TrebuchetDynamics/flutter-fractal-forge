@@ -1928,6 +1928,187 @@ void main() {
       );
     });
 
+    const resetChipSettle = Duration(milliseconds: 500);
+    final resetChip = find.text('Reset View');
+
+    Future<void> doubleTapCanvas(WidgetTester tester) async {
+      final point = tester.getCenter(find.byType(FractalRenderer));
+      await tester.tapAt(point);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+    }
+
+    AutoExploreFrameSample uniformFrame() => AutoExploreFrameSample(
+          width: 2,
+          height: 2,
+          brightness: const [0, 0, 0, 0],
+        );
+
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      testWidgets(
+          'Reset view chip recovers a flat frame in ${locale.languageCode}',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 780);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        controller.resetView(viewport: const Size(360, 780));
+        final reset = controller.view;
+        var samples = 0;
+        await tester.pumpWidget(await buildTestWidget(
+          locale: locale,
+          autoExploreFrameSampler: () {
+            samples++;
+            return uniformFrame();
+          },
+        ));
+        final label =
+            locale.languageCode == 'es' ? 'Restablecer vista' : 'Reset View';
+        final chip = find.text(label);
+        await tester.pumpAndSettle();
+        await tester.pump(resetChipSettle);
+        expect(samples, 0,
+            reason: 'opening at the reset view is not a gesture');
+        expect(chip, findsNothing);
+
+        await doubleTapCanvas(tester);
+        final zoomed = controller.view;
+        expect(zoomed.zoom, greaterThan(reset.zoom));
+        expect(chip, findsNothing);
+        expect(samples, 0);
+        await tester.pump(resetChipSettle);
+        await tester.pump();
+        expect(chip.hitTestable(), findsOneWidget);
+        expect(samples, 1);
+        final buttonRect = tester.getRect(find.ancestor(
+          of: chip,
+          matching: find.byType(FilledButton),
+        ));
+        final toolsRect =
+            tester.getRect(find.byKey(const Key('viewerFabColumn')));
+        expect(buttonRect.overlaps(toolsRect), isFalse);
+        final button = tester.getSemantics(chip).getSemanticsData();
+        expect(button.label, label);
+        expect(button.flagsCollection.isButton, isTrue);
+        expect(button.hasAction(SemanticsAction.tap), isTrue);
+
+        await tester.pump(const Duration(seconds: 7));
+        expect(chip, findsOneWidget);
+        expect(samples, 1);
+        expect(controller.view.zoom, zoomed.zoom);
+        expect(controller.view.pan, zoomed.pan);
+
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, reset.zoom);
+        expect(controller.view.pan, reset.pan);
+        expect(controller.view.rotation, reset.rotation);
+        expect(chip, findsNothing);
+      });
+    }
+
+    testWidgets('Reset view chip is not shown for structured frames',
+        (tester) async {
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return AutoExploreFrameSample(
+          width: 2,
+          height: 2,
+          brightness: const [0, 1, 1, 0],
+        );
+      }));
+      await tester.pumpAndSettle();
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      expect(samples, 1);
+      expect(resetChip, findsNothing);
+    });
+
+    testWidgets(
+        'Reset view chip clears on camera movement, including during a read',
+        (tester) async {
+      var sample = Completer<AutoExploreFrameSample>();
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return sample.future;
+      }));
+      await tester.pumpAndSettle();
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      expect(samples, 1);
+      final zoom = controller.view.zoom;
+      controller.updateZoom(zoom + 1);
+      controller.updateZoom(zoom);
+      sample.complete(uniformFrame());
+      await tester.pump();
+      expect(resetChip, findsNothing, reason: 'an in-flight read is stale');
+
+      sample = Completer<AutoExploreFrameSample>()..complete(uniformFrame());
+      await tester.drag(find.byType(FractalRenderer), const Offset(100, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(resetChipSettle);
+      await tester.pump();
+      expect(resetChip, findsOneWidget);
+      controller.updateZoom(controller.view.zoom + 1);
+      await tester.pump();
+      expect(resetChip, findsNothing);
+      await tester.pump(resetChipSettle);
+      expect(samples, 2, reason: 'programmatic view changes do not sample');
+    });
+
+    testWidgets(
+        'Reset view chip does not sample after returning to the reset view',
+        (tester) async {
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return uniformFrame();
+      }));
+      await tester.pumpAndSettle();
+      controller.resetView(
+          viewport: tester.getSize(find.byType(FractalRenderer)));
+      final reset = controller.view;
+      controller.updateZoom(reset.zoom / 2);
+      await doubleTapCanvas(tester);
+      expect(controller.view.zoom, reset.zoom);
+      expect(controller.view.pan, reset.pan);
+      await tester.pump(resetChipSettle);
+      expect(samples, 0);
+      expect(resetChip, findsNothing);
+    });
+
+    testWidgets('Reset view chip does not sample while auto-explore is running',
+        (tester) async {
+      final sample = Completer<AutoExploreFrameSample>();
+      var samples = 0;
+      await tester
+          .pumpWidget(await buildTestWidget(autoExploreFrameSampler: () {
+        samples++;
+        return sample.future;
+      }));
+      await tester.pumpAndSettle();
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService>();
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(service.isExploring, isTrue);
+      await doubleTapCanvas(tester);
+      await tester.pump(resetChipSettle);
+      expect(service.isExploring, isTrue);
+      expect(samples, 1, reason: 'only the auto-explore read');
+      sample.complete(uniformFrame());
+      await tester.pump();
+      expect(resetChip, findsNothing);
+      service.stop();
+      await tester.pumpAndSettle();
+    });
+
     const explorePill = Key('viewerAutoExplorePill');
     const exploreStop = Key('viewerAutoExploreStopButton');
 

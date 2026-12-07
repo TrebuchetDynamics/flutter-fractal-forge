@@ -688,6 +688,11 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/auto_explore/auto_explore_service.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('RESET-VIEW-CHIP-412', [
+    'lib/core/controllers/fractal_controller.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
