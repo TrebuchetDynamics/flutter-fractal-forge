@@ -52,6 +52,7 @@ class AutoExploreService extends ChangeNotifier {
   bool _isPaused = false;
   bool _pausedByUserCorrection = false;
   bool _isUserInteracting = false;
+  bool _isApplyingMotion = false;
   double _speed = 1.0;
 
   Timer? _timer;
@@ -89,6 +90,10 @@ class AutoExploreService extends ChangeNotifier {
 
   /// True while user interaction temporarily takes control.
   bool get pausedByUserCorrection => _pausedByUserCorrection;
+
+  /// Whether the service is publishing an automatic camera frame, rather
+  /// than the controller notifying about a manual edit during playback.
+  bool get isApplyingMotion => _isApplyingMotion;
 
   /// Test-only: whether a zoom-leg animation future is still unresolved.
   ///
@@ -559,10 +564,15 @@ class AutoExploreService extends ChangeNotifier {
           ? null
           : startView.pan +
               worldDelta * (1 - (1 - eased) * startView.zoom / zoom);
-      controller.updateView(
-        controller.view.copyWith(pan: pan, zoom: zoom),
-        adaptIterationsForZoom: true,
-      );
+      _isApplyingMotion = true;
+      try {
+        controller.updateView(
+          controller.view.copyWith(pan: pan, zoom: zoom),
+          adaptIterationsForZoom: true,
+        );
+      } finally {
+        _isApplyingMotion = false;
+      }
       _lastCorrectionZoom = _clampZoom(controller.view.zoom);
 
       if (progress.reachedEnd) {

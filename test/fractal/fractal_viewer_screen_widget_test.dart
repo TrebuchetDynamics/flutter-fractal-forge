@@ -672,6 +672,35 @@ class _ControlledReplayController extends FractalController {
   }
 }
 
+class _TwoModuleExploreRegistry extends ModuleRegistry {
+  _TwoModuleExploreRegistry(this._modules);
+
+  final List<FractalModule> _modules;
+
+  @override
+  List<FractalModule> get modules => _modules;
+}
+
+class _ScriptedExploreController extends FractalController {
+  _ScriptedExploreController(super.registry);
+
+  FractalViewState? nextMotionView;
+
+  @override
+  void updateView(
+    FractalViewState view, {
+    bool adaptIterationsForZoom = false,
+  }) {
+    if (!adaptIterationsForZoom) return super.updateView(view);
+    // Let the real service drive the clock, but hold each scripted view until
+    // the test supplies another one on a later motion tick.
+    if (nextMotionView case final next?) {
+      nextMotionView = null;
+      super.updateView(next, adaptIterationsForZoom: true);
+    }
+  }
+}
+
 Future<void> pumpAutoExploreMotion(
     WidgetTester tester, AutoExploreService service) async {
   // A real viewer samples the painted boundary before starting a leg.
@@ -2008,7 +2037,8 @@ void main() {
       });
     }
 
-    testWidgets('Reset view chip survives an unchanged gesture before sampling',
+    testWidgets(
+        'Reset view chip waits for a held gesture to end before sampling',
         (tester) async {
       controller.selectModule(registry.byId('mandelbulb'), animate: false);
       controller.setRotationLocked(true);
@@ -2025,9 +2055,19 @@ void main() {
       expect(zoomed.zoom, greaterThan(originalZoom));
       expect(samples, 0);
 
-      // A drag with rotation locked leaves the zoomed camera alone.
-      await tester.drag(find.byType(FractalRenderer), const Offset(90, 0));
+      // A drag with rotation locked leaves the zoomed camera alone, but
+      // sampling must still wait until the gesture has settled.
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(FractalRenderer)),
+      );
+      await drag.moveBy(const Offset(90, 0));
       expect(_cameraBytes(controller.view), _cameraBytes(zoomed));
+      await tester.pump(resetChipSettle);
+      expect(samples, 0);
+      expect(resetChip, findsNothing);
+
+      await drag.up();
+      await tester.pumpAndSettle();
       await tester.pump(resetChipSettle);
       await tester.pump();
       expect(samples, 1);
@@ -5037,6 +5077,196 @@ void main() {
       expect(controller.module.id, first);
       historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    for (final ending in ['pause', 'stop', 'pause and resume']) {
+      testWidgets('auto-explore $ending is one Undo and Redo step',
+          (tester) async {
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        controller.dispose();
+        final scripted = _ScriptedExploreController(registry);
+        controller = scripted;
+        await tester.pumpWidget(
+          await buildTestWidget(autoExploreFrameSampler: () => null),
+        );
+        final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+        final service = tester.element(start).read<AutoExploreService>();
+        final older = historyProvider.currentEntry!.view;
+        // Start before the user's latest view can be recorded by the debounce.
+        controller.updatePan(Vector2(-0.7, 0.11));
+        final before = controller.view;
+        await tester.tap(start);
+        final atStart = historyProvider.currentEntry?.view;
+        await tester.pump();
+
+        Future<void> dwell(double zoom) async {
+          scripted.nextMotionView = before.copyWith(zoom: zoom);
+          await tester.pump(const Duration(milliseconds: 32));
+          expect(controller.view.zoom, zoom);
+          await tester.pump(const Duration(milliseconds: 600));
+        }
+
+        for (final zoom in [12.0, 24.0, 48.0]) {
+          await dwell(zoom);
+        }
+        if (ending == 'stop') {
+          service.stop();
+        } else {
+          await tester.tap(find.byKey(exploreStop));
+          expect(service.isPaused, isTrue);
+        }
+        await tester.pumpAndSettle();
+        if (ending == 'pause and resume') {
+          await tester.tap(
+            await revealMoreAction(tester, 'viewerAutoExploreButton'),
+          );
+          // Resuming can wait up to one second for the next frame sample.
+          await tester.pump(const Duration(seconds: 1));
+          await dwell(96);
+          await tester.tap(find.byKey(exploreStop));
+          await tester.pumpAndSettle();
+        }
+        final endpoint = controller.view;
+
+        await tester
+            .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
+        await tester.pumpAndSettle();
+        expect(controller.view.zoom, before.zoom);
+        expect(_cameraBytes(controller.view), _cameraBytes(before));
+        expect(_cameraBytes(atStart!), _cameraBytes(before));
+        expect(
+            historyProvider.history.map((entry) => _cameraBytes(entry.view)), [
+          _cameraBytes(older),
+          _cameraBytes(before),
+          _cameraBytes(endpoint)
+        ]);
+
+        await tester.tap(await revealMoreAction(tester, 'viewerRedoButton'));
+        await tester.pumpAndSettle();
+        expect(_cameraBytes(controller.view), _cameraBytes(endpoint));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('auto-explore does not swallow a pending manual edit',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      controller.dispose();
+      final scripted = _ScriptedExploreController(registry);
+      controller = scripted;
+      await tester.pumpWidget(
+        await buildTestWidget(autoExploreFrameSampler: () => null),
+      );
+      await tester
+          .tap(await revealMoreAction(tester, 'viewerAutoExploreButton'));
+      await tester.pumpAndSettle();
+      final before = controller.view;
+      controller.updateParam('iterations', 444);
+      controller.updatePan(Vector2(-0.7, 0.11));
+      final manual = controller.view;
+      scripted.nextMotionView = manual.copyWith(zoom: 24);
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(controller.view.zoom, 24);
+      await tester.tap(find.byKey(exploreStop));
+      await tester.pumpAndSettle();
+
+      final undo = find.byKey(const ValueKey('viewerPreviousFractalButton'));
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(_cameraBytes(controller.view), _cameraBytes(manual));
+      expect(controller.params['iterations'], 444);
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(_cameraBytes(controller.view), _cameraBytes(before));
+    });
+
+    testWidgets('continuous auto-explore Undo returns to the earlier module',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await rendererSettings.setAutoExploreContinueToNext(true);
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setReducedMotion(true);
+      controller.dispose();
+      final scripted = _ScriptedExploreController(_TwoModuleExploreRegistry([
+        registry.byId('mandelbrot'),
+        registry.byId('julia'),
+      ]));
+      controller = scripted;
+      // Hold the first sample until the real tour fallback takes the only
+      // available handoff. Then let the second module's motion run normally.
+      final firstSample = Completer<AutoExploreFrameSample?>();
+      await tester.pumpWidget(await buildTestWidget(
+        accessibility: accessibility,
+        autoExploreFrameSampler: () =>
+            firstSample.isCompleted ? null : firstSample.future,
+      ));
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService>();
+      expect(controller.module.id, 'mandelbrot');
+      await tester.tap(start);
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 3));
+      expect(controller.module.id, 'julia');
+      firstSample.complete(null);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      scripted.nextMotionView = controller.view.copyWith(zoom: 24);
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(controller.view.zoom, 24);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(service.isExploring && !service.isPaused, isTrue);
+
+      // Reveal the chrome after its idle timer hid it during the tour.
+      await tester.tapAt(const Offset(400, 300));
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
+      await tester.pumpAndSettle();
+      expect(controller.module.id, 'mandelbrot');
+      await tester.tap(await revealMoreAction(tester, 'viewerRedoButton'));
+      await tester.pumpAndSettle();
+      expect(controller.module.id, 'julia');
+      expect(controller.view.zoom, 24);
+    });
+
+    testWidgets('Redo retains its target when it stops a restarted explore',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      controller.dispose();
+      final scripted = _ScriptedExploreController(registry);
+      controller = scripted;
+      await tester.pumpWidget(
+        await buildTestWidget(autoExploreFrameSampler: () => null),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      final before = controller.view;
+      controller.updateZoom(12);
+      final redoTarget = controller.view;
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester
+          .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
+      await tester.pumpAndSettle();
+      expect(controller.view.zoom, before.zoom);
+
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService>();
+      await tester.tap(start);
+      await tester.pump();
+      final redo = await revealMoreAction(tester, 'viewerRedoButton');
+      scripted.nextMotionView = before.copyWith(zoom: 24);
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(controller.view.zoom, 24);
+      expect(
+          tester.widget<FloatingActionButtonWidget>(redo).onPressed, isNotNull);
+
+      await tester.tap(redo);
+      await tester.pumpAndSettle();
+      expect(service.isExploring, isFalse);
+      expect(controller.view.zoom, redoTarget.zoom);
+      expect(_cameraBytes(controller.view), _cameraBytes(redoTarget));
+      expect(historyProvider.historyCount, 2);
     });
 
     testWidgets('Redo in Tools restores the view left by Undo', (tester) async {

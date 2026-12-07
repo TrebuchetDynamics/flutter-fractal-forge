@@ -18,6 +18,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector2;
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
+import 'package:flutter_fractals/core/models/history/history_entry.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
 import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -277,6 +278,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // History tracking
   FractalController? _lastController;
   HistoryProvider? _historyProvider;
+  var _autoExploreHistoryPlayback = (exploring: false, paused: false);
+  HistoryEntry? _autoExploreHistoryEndpoint;
+  bool _stoppingAutoExploreForRedo = false;
 
   ViewerSessionTracker? _sessionTracker;
 
@@ -521,6 +525,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _tourFractalsVisited = 1;
       _tourFinished = false;
       _autoExploreService?.dispose();
+      _autoExploreHistoryPlayback = (exploring: false, paused: false);
+      _autoExploreHistoryEndpoint = null;
       _discoveryChipTimer?.cancel();
       _discoveryChipTimer = null;
       _autoExploreService = AutoExploreService(
@@ -573,6 +579,25 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _resetHintGestureStart = null;
       _clearResetHint();
     }
+    final previous = _autoExploreHistoryPlayback;
+    _autoExploreHistoryPlayback = (
+      exploring: service.isExploring,
+      paused: service.isPaused,
+    );
+    if (!isNavigationBlocked && !_viewerSessionRestorePending) {
+      if (service.isExploring && !previous.exploring) {
+        _recordHistory(context, immediate: true);
+      } else if (previous.exploring &&
+          !previous.paused &&
+          (!service.isExploring || service.isPaused) &&
+          !_stoppingAutoExploreForRedo) {
+        // Resume keeps the same run: move its endpoint, not its start.
+        _autoExploreHistoryEndpoint = _recordHistory(context,
+                immediate: true, replace: _autoExploreHistoryEndpoint) ??
+            _autoExploreHistoryEndpoint;
+      }
+    }
+    if (!service.isExploring) _autoExploreHistoryEndpoint = null;
     if (!service.isExploring ||
         service.isPaused ||
         service.pausedByUserCorrection) {
@@ -768,11 +793,21 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     final view = controller.view;
-    if (_sameView(view, start.view) || _isResetView(controller, view)) return;
+    final deferredSample = _resetHintTimer?.isActive == false;
+    if (!deferredSample && _sameView(view, start.view)) return;
+    if (_isResetView(controller, view)) {
+      _clearResetHint();
+      return;
+    }
 
     // The renderer has finished any animation or momentum from this gesture.
+    _resetHintTimer?.cancel();
     _resetHintView = view;
     _resetHintTimer = Timer(_resetHintSettle, () async {
+      // Keep the expired timer as a pending read if a new gesture is held.
+      // At its end, rearm the read even if that gesture changed nothing.
+      if (_resetHintGestureStart != null) return;
+      _resetHintTimer = null;
       if (!_canSampleResetHint || _isResetView(controller, view)) {
         _clearResetHint();
         return;
@@ -840,10 +875,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final moduleChanged =
         prevModuleId != null && prevModuleId != controller.module.id;
 
-    if (moduleChanged) _resetHintGestureStart = null;
-    final hintView = _resetHintView;
-    if (hintView != null &&
-        (moduleChanged || !_sameView(hintView, controller.view))) {
+    final gestureStart = _resetHintGestureStart;
+    if (moduleChanged ||
+        (gestureStart != null &&
+            gestureStart.jumpRevision != controller.viewJumpRevision)) {
+      _resetHintGestureStart = null;
+      _clearResetHint();
+    } else if (_resetHintView case final hintView?
+        when !_sameView(hintView, controller.view)) {
       _clearResetHint();
     }
 
@@ -867,8 +906,19 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     // not enter history or replace the saved session.
     final exportOwnsController = isNavigationBlocked;
 
-    // Record view/config changes into history
-    if (!exportOwnsController) _recordHistory(context);
+    if (!exportOwnsController) {
+      final explore = _autoExploreService;
+      if (moduleChanged &&
+          explore != null &&
+          explore.isExploring &&
+          !explore.isPaused) {
+        // Each tour module is a history step. Its eventual endpoint may
+        // replace this entry, but must not cover up the preceding module.
+        _autoExploreHistoryEndpoint = _recordHistory(context, immediate: true);
+      } else if (explore?.isApplyingMotion != true) {
+        _recordHistory(context);
+      }
+    }
     if (controller.module.id == 'number_wall' ||
         controller.module.id == 'langton_ant') {
       // A continuous run can visit these entries without enabling ordinary
@@ -1908,7 +1958,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final history = context.read<HistoryProvider?>();
     if (history == null || !history.canGoForward) return;
     _looperController?.stop();
-    _autoExploreService?.stop();
+    // Redo discards uncommitted motion. Saving that frame as a new history
+    // entry would truncate the forward branch before it can be replayed.
+    _stoppingAutoExploreForRedo = true;
+    try {
+      _autoExploreService?.stop();
+    } finally {
+      _stoppingAutoExploreForRedo = false;
+    }
     final controller = _activeController(context);
     history.replayForward(controller,
         shouldCommit: () =>
@@ -2184,7 +2241,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _viewerOnRandomFractalFab(this, context);
 
   /// Records the current location in history.
-  void _recordHistory(BuildContext context) => _viewerRecordHistory(context);
+  HistoryEntry? _recordHistory(BuildContext context,
+          {bool immediate = false, HistoryEntry? replace}) =>
+      _viewerRecordHistory(context, immediate: immediate, replace: replace);
 
   Widget _buildTopFab({
     required IconData icon,
