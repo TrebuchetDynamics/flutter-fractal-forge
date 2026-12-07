@@ -226,6 +226,7 @@ void main() {
       catalogDefaultFramingTask,
       mandelboxFramingTask,
       sierpinskiTriangleFramingTask,
+      reliefPaletteNamesTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

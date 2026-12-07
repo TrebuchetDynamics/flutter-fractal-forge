@@ -1147,6 +1147,8 @@
   "viewerActionSettingsRandomCompact": "Random choices",
   "viewerActionSettingsFourierCompactTitle": "Fourier",
   "paletteRainbow": "Rainbow",
+  "paletteReliefName": "{base} relief {number}",
+  "@paletteReliefName": {"placeholders": {"base": {"type": "String"}, "number": {"type": "int"}}},
   "paletteHueRed": "Red",
   "paletteHueOrange": "Orange",
   "paletteHueYellow": "Yellow",

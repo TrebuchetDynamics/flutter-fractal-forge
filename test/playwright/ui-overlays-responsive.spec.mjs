@@ -13,7 +13,7 @@ const labels = Object.fromEntries(['en', 'es'].map((locale) => [locale,
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const output = process.env.UI_OVERLAY_CAPTURE_DIR;
 const sample = 'Capture sample preset';
-const lastPalette = 'Relief 180° Ocean'; // CommonParams.colorScheme64 / BuiltInPaletteNames
+const lastPalette = { en: 'Ocean relief 4', es: 'Relieve Océano 4' }; // Index 63
 const expected = { baseline: 69, stress: 14, oled: 1 };
 
 function selectRows(matrix) {
@@ -196,7 +196,7 @@ async function openSurface(page, row, c) {
       return surface('paramColorScheme', { marker: b('colorFire') });
     case 'palette-last-selected': {
       await tool('viewerActionSettingsPalette');
-      const selected = b(lastPalette);
+      const selected = b(lastPalette[row.inputs.locale]);
       await expect(selected).toHaveAttribute('aria-current', 'true');
       return surface('paramColorScheme', { marker: selected, anchor: selected, terminalFirst: true });
     }
