@@ -590,13 +590,16 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        _PreviewThumbnail(
-                          catalogId: widget.entry.catalogId,
-                          module: widget.entry.module,
-                          category: widget.entry.category,
-                          layout: thumbnailLayout,
-                          showApproximateLabel: !widget.miniatures,
-                          shimmerController: widget.shimmerController,
+                        LayoutBuilder(
+                          builder: (context, constraints) => _PreviewThumbnail(
+                            catalogId: widget.entry.catalogId,
+                            module: widget.entry.module,
+                            category: widget.entry.category,
+                            layout: thumbnailLayout,
+                            viewport: constraints.biggest,
+                            showApproximateLabel: !widget.miniatures,
+                            shimmerController: widget.shimmerController,
+                          ),
                         ),
                         if (widget.miniatures)
                           Positioned(
@@ -1019,6 +1022,7 @@ class _ModuleCardState extends State<_ModuleCard>
                     module: widget.entry.module,
                     category: widget.entry.category,
                     layout: CatalogThumbnailLayout.square,
+                    viewport: Size.square(thumbnailSize),
                     shimmerController: widget.shimmerController,
                   ),
                 ),
@@ -1145,6 +1149,7 @@ class _PreviewThumbnail extends StatefulWidget {
   final FractalModule module;
   final String category;
   final CatalogThumbnailLayout layout;
+  final Size viewport;
   final bool showApproximateLabel;
   final _GlobalShimmerController? shimmerController;
 
@@ -1153,9 +1158,17 @@ class _PreviewThumbnail extends StatefulWidget {
     required this.module,
     required this.category,
     required this.layout,
+    required this.viewport,
     this.showApproximateLabel = true,
     this.shimmerController,
   });
+
+  String get signature => CatalogThumbnailCache.renderSignatureForModule(
+        catalogId,
+        module,
+        layout: layout,
+        viewport: viewport,
+      );
 
   @override
   State<_PreviewThumbnail> createState() => _PreviewThumbnailState();
@@ -1171,13 +1184,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   Uint8List? _cachedPreviewBytes;
   bool _cacheLoadStarted = false;
 
-  /// Deterministic cache key for this entry's rendered pixels.
-  String get _thumbnailSignature =>
-      CatalogThumbnailCache.renderSignatureForModule(
-        widget.catalogId,
-        widget.module,
-        layout: widget.layout,
-      );
+  String get _thumbnailSignature => widget.signature;
 
   @override
   void initState() {
@@ -1224,7 +1231,9 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   void didUpdateWidget(_PreviewThumbnail oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.catalogId != widget.catalogId ||
-        oldWidget.layout != widget.layout) {
+        oldWidget.layout != widget.layout ||
+        (oldWidget.viewport != widget.viewport &&
+            oldWidget.signature != widget.signature)) {
       _imageLoaded = false;
       _imageError = false;
       _runtimePreviewEnabled = false;
@@ -1416,6 +1425,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
               module: widget.module,
               category: widget.category,
               signature: _thumbnailSignature,
+              viewport: widget.viewport,
               onRendered: _onRuntimePreviewRendered,
             );
           }
@@ -1511,6 +1521,7 @@ class _RuntimePreviewThumbnail extends StatefulWidget {
   /// Render signature this instance was built with. Captured pixels are
   /// always cached under this key, even if the tile is recycled mid-render.
   final String signature;
+  final Size viewport;
 
   /// Reports the PNG bytes of the first fully-painted frame. The parent swaps
   /// this live GPU render for the cached image, disposing the renderer.
@@ -1522,6 +1533,7 @@ class _RuntimePreviewThumbnail extends StatefulWidget {
     required this.module,
     required this.category,
     required this.signature,
+    required this.viewport,
     required this.onRendered,
   });
 
@@ -1810,7 +1822,11 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
                   ChangeNotifierProvider<FractalController>(
                     key: ValueKey('runtimeThumb_${widget.catalogId}'),
                     create: (context) => _thumbnailController(
-                        context, widget.catalogId, widget.module),
+                      context,
+                      widget.catalogId,
+                      widget.module,
+                      widget.viewport,
+                    ),
                     child: IgnorePointer(
                       child: FractalRenderer(
                         boundaryKey: _captureKey,
@@ -1834,6 +1850,7 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
     BuildContext context,
     String catalogId,
     FractalModule module,
+    Size viewport,
   ) {
     final controller = FractalController(context.read<ModuleRegistry>());
     controller.selectModule(CatalogThumbnailCache.moduleForRender(module),
@@ -1858,7 +1875,8 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
     if (paletteIndex != null) {
       controller.updateParam('colorScheme', paletteIndex);
     }
-    final viewOverride = CatalogThumbnailCache.viewOverrideFor(catalogId);
+    final viewOverride =
+        CatalogThumbnailCache.viewOverrideFor(catalogId, viewport: viewport);
     if (viewOverride != null) {
       final pan = controller.view.pan
         ..setValues(viewOverride.centerX, viewOverride.centerY);

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -1282,6 +1283,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         ? preset.copyWith(
             view: preset.view.fitRayMarchedPortrait(MediaQuery.sizeOf(context)))
         : preset);
+    final bounds = FractalController.wholeShapeBoundsFor(module.id);
+    if (bounds != null) {
+      controller.updateView(fitPlaneBounds(bounds, MediaQuery.sizeOf(context)));
+    }
     final normalDuration =
         heroTag != null ? AppAnimations.slow : AppAnimations.normal;
     final duration = context

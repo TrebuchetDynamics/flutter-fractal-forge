@@ -91,6 +91,23 @@ Future<void> pumpCatalog(WidgetTester tester, ModuleRegistry registry) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+Future<String> mandelbrotGridSignature(
+    WidgetTester tester, ModuleRegistry registry) async {
+  await pumpCatalog(tester, registry);
+  final preview = find.descendant(
+    of: find.byKey(const Key('catalogStartHereCard_core.mandelbrot')),
+    matching: find.byTooltip('Approximate preview; reduced quality'),
+  );
+  final viewport = tester.getSize(preview);
+  await tester.pumpWidget(const SizedBox.shrink());
+  return CatalogThumbnailCache.renderSignatureForModule(
+    'core.mandelbrot',
+    registry.byId('mandelbrot'),
+    layout: CatalogThumbnailLayout.gridPortrait,
+    viewport: viewport,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -102,12 +119,7 @@ void main() {
   testWidgets('every visible tile serves cached pixels on a warm cache',
       (tester) async {
     final registry = ModuleRegistry();
-    final module = registry.byId('mandelbrot');
-    final signature = CatalogThumbnailCache.renderSignatureForModule(
-      'core.mandelbrot',
-      module,
-      layout: CatalogThumbnailLayout.gridPortrait,
-    );
+    final signature = await mandelbrotGridSignature(tester, registry);
     await CatalogThumbnailCache.store(signature, kTinyPng);
 
     await pumpCatalog(tester, registry);
@@ -128,12 +140,7 @@ void main() {
   testWidgets('corrupt cached bytes fall back without a decode exception',
       (tester) async {
     final registry = ModuleRegistry();
-    final module = registry.byId('mandelbrot');
-    final signature = CatalogThumbnailCache.renderSignatureForModule(
-      'core.mandelbrot',
-      module,
-      layout: CatalogThumbnailLayout.gridPortrait,
-    );
+    final signature = await mandelbrotGridSignature(tester, registry);
     await CatalogThumbnailCache.store(
       signature,
       Uint8List.fromList(<int>[1, 2, 3]),
