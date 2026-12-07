@@ -1029,7 +1029,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         onCommitted: () {
           if (!mounted) return;
           setState(() {
-            _showControlsHud = snapshot.controlsVisible;
+            _showControlsHud = false;
             _fullscreenUnobtrusive = snapshot.fullscreenUnobtrusive;
           });
         },
