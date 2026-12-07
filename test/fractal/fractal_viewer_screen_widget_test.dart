@@ -1570,37 +1570,38 @@ void main() {
       historyProvider.cancelPendingRecord();
     });
 
-    testWidgets('restores a durable session before the viewer is rendered',
+    testWidgets(
+        'restores a durable session before the viewer is rendered with Controls closed',
         (tester) async {
-      await viewerSessionStore.save(
-        ViewerSessionSnapshot(
-          moduleId: 'julia',
-          params: const <String, Object>{
-            'iterations': 444,
-            'colorScheme': 5,
-          },
-          view: FractalViewState(
-            pan: Vector2(0.125, -0.75),
-            zoom: 12,
-            rotation: Vector3.zero(),
-          ),
-          transparentBackground: false,
-          rotationLocked: true,
-          glowEnabled: true,
-          glowSigma: 1.5,
-          glowIntensity: 0.7,
-          fluidModeEnabled: false,
-          fluidStrength: 1,
-          kaleidoscopeEnabled: false,
-          kaleidoscopeSectors: 8,
-          kaleidoscopeMirror: true,
-          kaleidoscopeRotation: 0,
-          kaleidoscopeMirrorMode: 0,
-          controlsVisible: true,
-          fullscreenUnobtrusive: false,
-          viewerActive: true,
+      final snapshot = ViewerSessionSnapshot(
+        moduleId: 'julia',
+        params: <String, Object>{
+          ...registry.byId('julia').defaultPreset.params,
+          'iterations': 444,
+          'colorScheme': 5,
+        },
+        view: FractalViewState(
+          pan: Vector2(0.125, -0.75),
+          zoom: 12,
+          rotation: Vector3.zero(),
         ),
+        transparentBackground: false,
+        rotationLocked: true,
+        glowEnabled: true,
+        glowSigma: 1.5,
+        glowIntensity: 0.7,
+        fluidModeEnabled: false,
+        fluidStrength: 1,
+        kaleidoscopeEnabled: false,
+        kaleidoscopeSectors: 8,
+        kaleidoscopeMirror: true,
+        kaleidoscopeRotation: 0,
+        kaleidoscopeMirrorMode: 0,
+        controlsVisible: true,
+        fullscreenUnobtrusive: false,
+        viewerActive: true,
       );
+      await viewerSessionStore.save(snapshot);
 
       String? moduleAtFirstPostFrame;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1611,15 +1612,17 @@ void main() {
         await buildTestWidget(provideViewerSessionStore: true),
       );
 
-      expect(moduleAtFirstPostFrame, 'julia');
-      expect(controller.module.id, 'julia');
-      expect(controller.params['iterations'], 444);
-      expect(controller.view.zoom, 12);
-      expect(controller.view.pan.y, -0.75);
+      expect(moduleAtFirstPostFrame, snapshot.moduleId);
+      await tester.pumpAndSettle();
+      expect(controller.module.id, snapshot.moduleId);
+      expect(controller.params, snapshot.params);
+      expect(controller.view.zoom, snapshot.view.zoom);
+      expect(controller.view.pan, snapshot.view.pan);
+      expect(controller.view.rotation, snapshot.view.rotation);
       expect(controller.rotationLocked, isTrue);
       expect(controller.glowEnabled, isTrue);
       expect(find.text('Julia'), findsOneWidget);
-      expect(find.byType(FractalControlsHud), findsOneWidget);
+      expect(find.byType(FractalControlsHud), findsNothing);
       await tester.pump(const Duration(milliseconds: 600));
     });
 

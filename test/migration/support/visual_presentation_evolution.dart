@@ -720,6 +720,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/controllers/fractal_controller.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('VIEWER-RESTORE-CONTROLS-CLOSED-420', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
