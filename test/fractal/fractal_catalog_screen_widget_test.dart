@@ -459,6 +459,77 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    for (final source in ['system', 'app', 'normal']) {
+      testWidgets('loading thumbnail shimmer with $source motion preference',
+          (tester) async {
+        FractalCatalogScreen.debugAnimateShimmer = true;
+        addTearDown(() => FractalCatalogScreen.debugAnimateShimmer = false);
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        final dispatcher = tester.binding.platformDispatcher;
+        addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+        void setSystemReducedMotion(bool enabled) {
+          dispatcher.accessibilityFeaturesTestValue =
+              FakeAccessibilityFeatures(disableAnimations: enabled);
+        }
+
+        setSystemReducedMotion(source == 'system');
+        await accessibility.setReducedMotion(source == 'app');
+        // Inspect the first frame while the asset manifest is still loading.
+        await tester
+            .pumpWidget(await buildTestWidget(accessibility: accessibility));
+        final thumbnail = find.descendant(
+          of: startHereCard('mandelbrot'),
+          matching: find.byTooltip('Approximate preview; reduced quality'),
+        );
+        final skeleton = find.descendant(
+          of: thumbnail,
+          matching: find.byWidgetPredicate((widget) =>
+              widget is AnimatedBuilder &&
+              widget.listenable is AnimationController),
+        );
+        expect(skeleton, findsOneWidget);
+        expect(MediaQuery.disableAnimationsOf(tester.element(thumbnail)),
+            source == 'system');
+        final shimmer = tester.widget<AnimatedBuilder>(skeleton).listenable
+            as AnimationController;
+        final shader = find.descendant(
+          of: skeleton,
+          matching: find.byType(ShaderMask),
+        );
+        final reduced = source != 'normal';
+        expect(shimmer.isAnimating, !reduced);
+        expect(shader, reduced ? findsNothing : findsOneWidget);
+        if (reduced) {
+          final base = tester.widget<DecoratedBox>(find.descendant(
+            of: skeleton,
+            matching: find.byType(DecoratedBox),
+          ));
+          expect((base.decoration as BoxDecoration).color,
+              const Color(0xFF2A2A3A));
+        } else {
+          final phase = shimmer.value;
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(shimmer.value, isNot(phase));
+
+          // Either signal can stop the same controller without remounting.
+          setSystemReducedMotion(true);
+          await tester.pump();
+          expect(shimmer.isAnimating, isFalse);
+          await accessibility.setReducedMotion(true);
+          setSystemReducedMotion(false);
+          await tester.pump();
+          expect(shimmer.isAnimating, isFalse);
+          await accessibility.setReducedMotion(false);
+          await tester.pump();
+          expect(shimmer.isAnimating, isTrue);
+          await accessibility.setReducedMotion(true);
+          await tester.pump();
+          expect(shimmer.isAnimating, isFalse);
+        }
+      });
+    }
+
     testWidgets('tapping module card selects module', (tester) async {
       final accessibility = await AccessibilityService.create();
       addTearDown(accessibility.dispose);

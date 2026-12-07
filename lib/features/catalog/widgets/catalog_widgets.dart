@@ -518,7 +518,7 @@ class _ModuleGridTile extends StatefulWidget {
   final bool isFavorite;
   final bool startHere;
   final bool miniatures;
-  final _GlobalShimmerController? shimmerController;
+  final AnimationController? shimmerController;
 
   const _ModuleGridTile({
     required this.entry,
@@ -775,9 +775,8 @@ class _CatalogFavoriteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final label = isFavorite
-        ? l10n.viewerRemoveFromFavorites
-        : l10n.viewerAddToFavorites;
+    final label =
+        isFavorite ? l10n.viewerRemoveFromFavorites : l10n.viewerAddToFavorites;
     return Semantics(
       toggled: isFavorite,
       child: IconButton(
@@ -890,7 +889,7 @@ class _ModuleCard extends StatefulWidget {
   final bool isFavorite;
   final bool startHere;
   final AppLocalizations l10n;
-  final _GlobalShimmerController? shimmerController;
+  final AnimationController? shimmerController;
 
   const _ModuleCard({
     required this.entry,
@@ -1151,7 +1150,7 @@ class _PreviewThumbnail extends StatefulWidget {
   final CatalogThumbnailLayout layout;
   final Size viewport;
   final bool showApproximateLabel;
-  final _GlobalShimmerController? shimmerController;
+  final AnimationController? shimmerController;
 
   const _PreviewThumbnail({
     required this.catalogId,
@@ -1176,7 +1175,8 @@ class _PreviewThumbnail extends StatefulWidget {
 
 class _PreviewThumbnailState extends State<_PreviewThumbnail>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _localShimmerController;
+  late final AnimationController _shimmerController;
+  late bool _reduceMotion;
   Timer? _fallbackTimer;
   bool _imageLoaded = false;
   bool _imageError = false;
@@ -1189,18 +1189,12 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   @override
   void initState() {
     super.initState();
-    // Use global controller if available, otherwise local fallback
-    if (widget.shimmerController != null) {
-      _localShimmerController = widget.shimmerController!.controller;
-    } else {
-      _localShimmerController = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1200),
-      );
-      if (!RuntimeModeService.isAutomatedTest) {
-        _localShimmerController.repeat();
-      }
-    }
+    // Use the catalog's shared controller if available, otherwise a local one.
+    _shimmerController = widget.shimmerController ??
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1200),
+        );
     // Force show image or fallback after timeout - prevents infinite gray in release.
     // Widget tests should settle deterministically instead of waiting on preview timeouts.
     if (!RuntimeModeService.isAutomatedTest) {
@@ -1218,11 +1212,19 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = _catalogReducesMotion(context);
+    if (widget.shimmerController == null) {
+      _syncShimmer(_shimmerController, reduceMotion: _reduceMotion);
+    }
+  }
+
+  @override
   void dispose() {
     _fallbackTimer?.cancel();
-    // Only dispose local controller, not the global one
     if (widget.shimmerController == null) {
-      _localShimmerController.dispose();
+      _shimmerController.dispose();
     }
     super.dispose();
   }
@@ -1437,7 +1439,10 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
               children: [
                 // Show shimmer while loading OR show gradient fallback on error.
                 if (thumbnail.showsLoadingPlaceholder)
-                  _ShimmerSkeleton(controller: _localShimmerController)
+                  _ShimmerSkeleton(
+                    controller: _shimmerController,
+                    reduceMotion: _reduceMotion,
+                  )
                 else if (thumbnail.showsFallbackPreview)
                   _GradientFallback(
                     catalogId: widget.catalogId,
@@ -1467,7 +1472,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                       }
                       return AnimatedOpacity(
                         opacity: imageReady ? 1.0 : 0.0,
-                        duration: imageReady
+                        duration: _reduceMotion || imageReady
                             ? Duration.zero
                             : const Duration(milliseconds: 250),
                         child: child,
@@ -1894,13 +1899,20 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
 
 class _ShimmerSkeleton extends StatelessWidget {
   final AnimationController controller;
-  const _ShimmerSkeleton({required this.controller});
+  final bool reduceMotion;
+
+  const _ShimmerSkeleton(
+      {required this.controller, required this.reduceMotion});
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: controller,
-      builder: (context, _) {
+      child: const DecoratedBox(
+        decoration: BoxDecoration(color: Color(0xFF2A2A3A)),
+      ),
+      builder: (context, child) {
+        if (reduceMotion) return child!;
         final shimmerPos = controller.value * 2 - 0.5;
         return ShaderMask(
           blendMode: BlendMode.srcATop,
@@ -1916,9 +1928,7 @@ class _ShimmerSkeleton extends StatelessWidget {
             ],
             stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
           ).createShader(bounds),
-          child: const DecoratedBox(
-            decoration: BoxDecoration(color: Color(0xFF2A2A3A)),
-          ),
+          child: child,
         );
       },
     );
