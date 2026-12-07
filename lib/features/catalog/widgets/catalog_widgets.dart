@@ -1370,8 +1370,9 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Tooltip(
-      message: AppLocalizations.of(context)!.catalogApproximatePreview,
+      message: l10n.catalogApproximatePreview,
       child: FutureBuilder<Set<String>>(
         future: _PreviewThumbnail._thumbnailAssetIds,
         initialData: _PreviewThumbnail._cachedThumbnailAssetIds,
@@ -1481,7 +1482,6 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                     },
                   ),
 
-                // "Preview approximate" label
                 if (isApproximate && widget.showApproximateLabel)
                   Positioned(
                     bottom: 4,
@@ -1491,15 +1491,14 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 4, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: AppColors.background,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        'Preview approximate',
+                        l10n.catalogApproximatePreviewShort,
                         textAlign: TextAlign.center,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: Colors.white70,
-                          fontSize: 9,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ),

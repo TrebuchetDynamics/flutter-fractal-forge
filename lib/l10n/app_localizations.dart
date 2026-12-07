@@ -548,6 +548,12 @@ abstract class AppLocalizations {
   /// **'Approximate preview; reduced quality'**
   String get catalogApproximatePreview;
 
+  /// Short badge on an approximate catalog thumbnail.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate preview'**
+  String get catalogApproximatePreviewShort;
+
   /// No description provided for @catalogMathDetails.
   ///
   /// In en, this message translates to:

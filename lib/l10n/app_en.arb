@@ -84,6 +84,10 @@
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
   "catalogApproximatePreview": "Approximate preview; reduced quality",
+  "catalogApproximatePreviewShort": "Approximate preview",
+  "@catalogApproximatePreviewShort": {
+    "description": "Short badge on an approximate catalog thumbnail."
+  },
   "catalogMathDetails": "Formula and limits",
   "actionClearSearch": "Clear search",
   "catalogClearFilters": "Clear all",

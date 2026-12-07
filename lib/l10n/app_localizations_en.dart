@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Approximate preview; reduced quality';
 
   @override
+  String get catalogApproximatePreviewShort => 'Approximate preview';
+
+  @override
   String get catalogMathDetails => 'Formula and limits';
 
   @override

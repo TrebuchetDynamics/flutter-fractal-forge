@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
@@ -17,6 +18,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../integration_test/helpers/ui_test_helpers.dart';
+import '../a11y/accent_contrast_test.dart' show contrastRatio;
 import '../helpers/viewer_test_app.dart';
 
 void main() {
@@ -55,12 +57,14 @@ void main() {
       Future<CatalogViewMode> Function()? viewModeLoader,
       AccessibilityService? accessibility,
       Locale locale = const Locale('en'),
+      double? textScale,
     }) {
       return viewerTestApp(
         controller: controller,
         accessibility: accessibility,
         rendererSettings: rendererSettings,
         locale: locale,
+        textScale: textScale,
         extraProviders: [Provider.value(value: presetStore)],
         home: Scaffold(
           body: FractalCatalogScreen(viewModeLoader: viewModeLoader),
@@ -794,12 +798,90 @@ void main() {
       expect(prefs.getBool('catalog_view_grid'), isFalse);
     });
 
+    Future<void> showApproximateGrid(
+      WidgetTester tester, {
+      Locale locale = const Locale('en'),
+      double? textScale,
+    }) async {
+      await tester.pumpWidget(await buildTestWidget(
+        viewModeLoader: () async => CatalogViewMode.miniatures,
+        locale: locale,
+        textScale: textScale,
+      ));
+      await tester.pumpAndSettle();
+      // Seed the fallback after starting the catalog's thumbnail session.
+      CatalogRuntimeThumbnailCache.setManifestForTesting(const <String>{});
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('approximate grid badge is localized and fits above the title',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await showApproximateGrid(tester,
+          locale: const Locale('es'), textScale: 1.5);
+
+      const label = 'Vista previa aproximada';
+      final card = startHereCard('mandelbrot');
+      final badge = find.descendant(of: card, matching: find.text(label));
+      expect(badge, findsOneWidget);
+      expect(find.text('Preview approximate'), findsNothing);
+
+      final caption =
+          find.byKey(const Key('catalogStartHereCaption_core.mandelbrot'));
+      final paragraph = tester.renderObject<RenderParagraph>(badge);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      // Wrapped trailing whitespace may extend past the line; check the words.
+      for (final word in RegExp(r'\S+').allMatches(label)) {
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: word.start, extentOffset: word.end),
+        );
+        expect(boxes, isNotEmpty);
+        for (final box in boxes) {
+          expect(box.left, greaterThanOrEqualTo(0));
+          expect(box.right, lessThanOrEqualTo(paragraph.size.width));
+          expect(box.top, greaterThanOrEqualTo(0));
+          expect(box.bottom, lessThanOrEqualTo(paragraph.size.height));
+        }
+      }
+      expect(tester.getRect(badge).bottom,
+          lessThanOrEqualTo(tester.getRect(caption).top));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('approximate grid badge clears 7:1 across thumbnail colors',
+        (tester) async {
+      await showApproximateGrid(tester);
+
+      final card = startHereCard('mandelbrot');
+      final preview = find.descendant(
+        of: card,
+        matching: find.byTooltip('Approximate preview; reduced quality'),
+      );
+      final badge = find.descendant(of: preview, matching: find.byType(Text));
+      final style = tester.widget<Text>(badge).style!;
+      final backing = tester.widget<Container>(find.ancestor(
+        of: badge,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Container && widget.child is Text,
+        ),
+      ));
+      final backingColor = (backing.decoration! as BoxDecoration).color!;
+      expect(style.fontSize, greaterThanOrEqualTo(12));
+      for (final thumbnail in [Colors.white, Colors.black]) {
+        final background = Color.alphaBlend(backingColor, thumbnail);
+        final foreground = Color.alphaBlend(style.color!, background);
+        expect(contrastRatio(foreground, background), greaterThanOrEqualTo(7));
+      }
+    });
+
     testWidgets('miniatures view shows four thumbnails per row on phones',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final badge = find.text('Preview approximate');
+      final badge = find.text('Approximate preview');
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       // Seed the catalog session with no exact thumbnails so these cards
