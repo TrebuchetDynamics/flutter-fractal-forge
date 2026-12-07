@@ -771,6 +771,11 @@ const _sierpinskiTriangleShader =
 // Like #232, only this module's default pan and zoom fields may change.
 const _sierpinskiTriangleFramingDeltaHash =
     '37c44480fbfd2cda30fc9ab44faf9808588eed035eb2ed355e33d9725abfd9af';
+const reliefPaletteNamesTask = 'RELIEF-PALETTE-NAMES-419';
+// Only English display labels for colorScheme options 50–63 in the catalog
+// parameter inventory and interpolation schema snapshots.
+const _reliefPaletteNamesDeltaHash =
+    '01fc446ae5c5a63693d9b2101840d01791167f8b6b28eeecfdb21fd20326eda7';
 const catalogStartHereTask = 'CATALOG-START-HERE-203';
 const _catalogStartHerePaths = [
   'lib/features/catalog/data/catalog_repository.dart',
@@ -1216,6 +1221,13 @@ void validateVisualStage(Map stage,
             _sierpinskiTriangleShader,
             'test/migration/support/reference_capture.dart',
           ],
+        reliefPaletteNamesTask => const [
+            'lib/core/models/palette/built_in_palette_names.dart',
+            'lib/l10n/app_localizations.dart',
+            'lib/l10n/app_localizations_en.dart',
+            'lib/l10n/app_localizations_es.dart',
+            ..._maintenanceHelpers,
+          ],
         catalogStartHereTask => _catalogStartHerePaths,
         escapeTimeUniformDefaultsTask => const [
             'lib/core/modules/builders/escape_time_catalog/families/convergent_root_finding.dart',
@@ -1289,6 +1301,7 @@ void validateVisualStage(Map stage,
   final mandelboxFraming = stage['task'] == mandelboxFramingTask;
   final sierpinskiTriangleFraming =
       stage['task'] == sierpinskiTriangleFramingTask;
+  final reliefPaletteNames = stage['task'] == reliefPaletteNamesTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
@@ -1371,6 +1384,7 @@ void validateVisualStage(Map stage,
         catalogDefaultFraming ||
         mandelboxFraming ||
         sierpinskiTriangleFraming ||
+        reliefPaletteNames ||
         antPlayback ||
         precisionChange ||
         stage['task'] == juliaUniformOrderTask ||
@@ -1441,6 +1455,9 @@ void validateVisualStage(Map stage,
   } else if (sierpinskiTriangleFraming) {
     visualRequire(visualHash(deltas) == _sierpinskiTriangleFramingDeltaHash,
         'unapproved Sierpinski Triangle default framing semantic deltas');
+  } else if (reliefPaletteNames) {
+    visualRequire(visualHash(deltas) == _reliefPaletteNamesDeltaHash,
+        'unapproved relief palette label deltas');
   } else if (catalogVisibility) {
     final changes = deltas['modules'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
@@ -2262,6 +2279,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == focalZoomClampTask ||
               stage['task'] == catalogDefaultFramingTask ||
               stage['task'] == sierpinskiTriangleFramingTask ||
+              stage['task'] == reliefPaletteNamesTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),
