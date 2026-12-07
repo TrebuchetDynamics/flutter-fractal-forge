@@ -755,6 +755,15 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/shared/widgets/app_tool_button.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-450', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/navigation/viewer_interactions.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/features/viewer/navigation/mix_flat_default_ids.dart'
+    },
+  }),
 ];
 
 const _catalogFavoritesStorePath =

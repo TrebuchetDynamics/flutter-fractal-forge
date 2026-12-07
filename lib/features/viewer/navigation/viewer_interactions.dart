@@ -106,6 +106,9 @@ enum ViewerRandomFractalCandidateReason {
   currentModule,
   diagnosticModule,
   performanceFractal,
+
+  /// The default frame met the flatness threshold in the catalog audit.
+  flatDefaultFrame,
 }
 
 /// Replayable candidate decision for the random-fractal navigation action.
@@ -148,7 +151,9 @@ final class ViewerRandomFractalCandidate {
     }
     return ViewerRandomFractalCandidate._(
       moduleId: module.id,
-      reason: ViewerRandomFractalCandidateReason.eligible,
+      reason: mixFlatDefaultIds.contains(module.id)
+          ? ViewerRandomFractalCandidateReason.flatDefaultFrame
+          : ViewerRandomFractalCandidateReason.eligible,
     );
   }
 
@@ -192,23 +197,35 @@ List<String> viewerRandomCategories(ModuleRegistry registry) {
 }
 
 /// Explore-visible modules eligible for the next random pick.
+///
+/// The audit passes [includeFlatDefaults] to remeasure previously excluded
+/// entries without bypassing the other eligibility rules.
 @visibleForTesting
 List<FractalModule> viewerRandomFractalCandidates(
   ModuleRegistry registry, {
   required String currentModuleId,
   Set<String>? allowedCategories,
+  bool includeFlatDefaults = false,
 }) {
-  return [
-    for (final entry in _viewerExploreEntries(registry))
-      if (ViewerRandomFractalCandidate.fromModule(
-            entry.module,
-            currentModuleId: currentModuleId,
-            family: entry.family,
-          ).isEligible &&
-          (allowedCategories == null ||
-              allowedCategories.contains(entry.category)))
-        entry.module,
-  ];
+  final candidates = <FractalModule>[];
+  for (final entry in _viewerExploreEntries(registry)) {
+    if (allowedCategories != null &&
+        !allowedCategories.contains(entry.category)) {
+      continue;
+    }
+    final candidate = ViewerRandomFractalCandidate.fromModule(
+      entry.module,
+      currentModuleId: currentModuleId,
+      family: entry.family,
+    );
+    if (candidate.isEligible ||
+        (includeFlatDefaults &&
+            candidate.reason ==
+                ViewerRandomFractalCandidateReason.flatDefaultFrame)) {
+      candidates.add(entry.module);
+    }
+  }
+  return candidates;
 }
 
 Future<void>? _viewerJumpToRandomFractal(

@@ -3454,11 +3454,10 @@ void main() {
 
     testWidgets('random fractal FAB switches module with palette',
         (tester) async {
-      // This registry is recreated in setUp. Keep one eligible destination so
-      // palette coverage never depends on an unrestricted random module draw.
-      registry.modules.removeWhere(
-        (module) => module.id != 'mandelbrot' && module.id != 'julia',
-      );
+      // Keep a known flat default in the registry. Mix must skip it, leaving
+      // Julia as the only eligible destination for the palette check.
+      const ids = {'mandelbrot', 'julia', 'mix_half_2_3'};
+      registry.modules.removeWhere((module) => !ids.contains(module.id));
       final publishedPalettes = <Object?>[];
       void recordPublishedPalette() {
         if (controller.module.id != 'mandelbrot') {

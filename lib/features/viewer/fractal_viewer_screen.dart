@@ -14,6 +14,7 @@ import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:flutter_fractals/features/viewer/actions/text_overlay_controller.dart';
 import 'package:flutter_fractals/features/viewer/actions/viewer_session_tracker.dart';
+import 'package:flutter_fractals/features/viewer/navigation/mix_flat_default_ids.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 import 'package:flutter_fractals/core/models/export_options.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
