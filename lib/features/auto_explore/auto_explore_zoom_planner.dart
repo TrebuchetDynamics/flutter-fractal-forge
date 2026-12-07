@@ -5,6 +5,8 @@ import 'package:flutter_fractals/features/renderer/policy/precision_ladder_polic
 /// A row-major frame sample with one brightness value in [0, 1] per cell.
 class AutoExploreFrameSample {
   static const double uniformVarianceThreshold = 0.0001;
+  // Slightly more than one step of 8-bit greyscale (1 / 255).
+  static const double _brightnessTolerance = 0.004;
   static const int _regionSize = 4;
   // Summing the same brightness values in a different order can round the
   // variance differently. Treat differences at that scale as ties.
@@ -25,7 +27,28 @@ class AutoExploreFrameSample {
   /// Population variance of the brightness values across the entire frame.
   late final double brightnessVariance = _variance(0, 0, width, height);
 
+  /// Largest share of cells within 0.004 of a sampled brightness value.
+  late final double dominantValueShare = _dominantValueShare();
+
   bool get isUniform => brightnessVariance < uniformVarianceThreshold;
+
+  double _dominantValueShare() {
+    final sorted = brightness.toList()..sort();
+    var low = 0;
+    var high = 0;
+    var most = 0;
+    for (final value in sorted) {
+      while (value - sorted[low] > _brightnessTolerance) {
+        low++;
+      }
+      while (high < sorted.length &&
+          sorted[high] - value <= _brightnessTolerance) {
+        high++;
+      }
+      most = max(most, high - low);
+    }
+    return most / sorted.length;
+  }
 
   /// The most detailed region's centre, in shorter-side units from frame centre.
   /// Positive y points down, as in the renderer's 2D gesture mapping.

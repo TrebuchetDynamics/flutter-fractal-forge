@@ -31,6 +31,29 @@ void main() {
       );
       expect(sample.isUniform, isTrue);
       expect(sample.detailTarget(), isNull);
+      expect(sample.dominantValueShare, 1.0);
+    });
+
+    test('counts nearly equal brightness values together in a 90/10 frame', () {
+      final sample = AutoExploreFrameSample(
+        width: 10,
+        height: 10,
+        brightness: [
+          ...List.filled(60, 0.0),
+          ...List.filled(30, 1 / 255), // One 8-bit greyscale step.
+          ...List.filled(10, 0.55),
+        ],
+      );
+      expect(sample.dominantValueShare, 0.90);
+    });
+
+    test('does not group the tones of a structured gradient', () {
+      final sample = AutoExploreFrameSample(
+        width: 32,
+        height: 32,
+        brightness: List.generate(32 * 32, (i) => 0.425 + 0.15 * (i % 32) / 31),
+      );
+      expect(sample.dominantValueShare, 1 / 32);
     });
 
     test('breaks equal-variance ties by distance from the frame centre', () {
