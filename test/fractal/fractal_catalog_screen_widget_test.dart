@@ -66,6 +66,7 @@ void main() {
       Future<CatalogViewMode> Function()? viewModeLoader,
       AccessibilityService? accessibility,
       Locale locale = const Locale('en'),
+      ThemeData? theme,
       double? textScale,
     }) {
       return viewerTestApp(
@@ -73,6 +74,7 @@ void main() {
         accessibility: accessibility,
         rendererSettings: rendererSettings,
         locale: locale,
+        theme: theme,
         textScale: textScale,
         extraProviders: [Provider.value(value: presetStore)],
         home: Scaffold(
@@ -782,7 +784,7 @@ void main() {
 
     testWidgets('search miss shows empty state and clear restores results',
         (tester) async {
-      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpWidget(await buildTestWidget(theme: AppTheme.dark));
       await tester.pumpAndSettle();
 
       await showSearch(tester);
@@ -792,9 +794,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.search_off_rounded), findsOneWidget);
-      expect(find.byKey(const Key('catalogClearSearchButton')), findsOneWidget);
+      final clearButton = find.byKey(const Key('catalogClearSearchButton'));
+      expect(clearButton, findsOneWidget);
+      final label = find.descendant(
+        of: clearButton,
+        matching: find.text('Clear search'),
+      );
+      final labelContext = tester.element(label);
+      final foreground = DefaultTextStyle.of(labelContext).style.color!;
+      final background = Theme.of(labelContext).scaffoldBackgroundColor;
+      expect(contrastRatio(foreground, background), greaterThanOrEqualTo(7));
 
-      await tester.tap(find.byKey(const Key('catalogClearSearchButton')));
+      await tester.tap(clearButton);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
