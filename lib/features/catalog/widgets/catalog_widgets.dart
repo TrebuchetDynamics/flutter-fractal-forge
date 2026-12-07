@@ -1414,67 +1414,65 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
     final l10n = AppLocalizations.of(context)!;
     // List thumbnails retain their existing badge; miniatures suppress it.
     final gridBadge = widget.layout != CatalogThumbnailLayout.square;
-    return Tooltip(
-      message: l10n.catalogApproximatePreview,
-      child: FutureBuilder<Set<String>>(
-        future: _PreviewThumbnail._thumbnailAssetIds,
-        initialData: _PreviewThumbnail._cachedThumbnailAssetIds,
-        builder: (context, snapshot) {
-          final thumbnail = CatalogThumbnailAvailability.fromCatalogId(
-            catalogId: widget.catalogId,
-            availableThumbnailIds: snapshot.data,
-            manifestFailed: snapshot.hasError,
-            imageLoaded: _imageLoaded,
-            imageError: _imageError,
-          );
-          final isApproximate = thumbnail.isApproximatePreview;
+    return FutureBuilder<Set<String>>(
+      future: _PreviewThumbnail._thumbnailAssetIds,
+      initialData: _PreviewThumbnail._cachedThumbnailAssetIds,
+      builder: (context, snapshot) {
+        final thumbnail = CatalogThumbnailAvailability.fromCatalogId(
+          catalogId: widget.catalogId,
+          availableThumbnailIds: snapshot.data,
+          manifestFailed: snapshot.hasError,
+          imageLoaded: _imageLoaded,
+          imageError: _imageError,
+        );
+        final isApproximate = thumbnail.isApproximatePreview;
 
-          // Serve previously-rendered pixels (in-memory or on-disk) instead of
-          // re-rendering on the GPU: a tile that was already rendered stays
-          // instant across scroll-back, filters, and second+ launches.
-          final cachedBytes = _cachedPreviewBytes;
-          if (cachedBytes != null) {
-            final signature = _thumbnailSignature;
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                cachedBytes,
-                key: Key('catalogCachedThumbnail_${widget.catalogId}'),
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.high,
-                width: 256,
-                height: 256,
-                cacheWidth: CatalogThumbnailCache.targetWidth,
-                errorBuilder: (context, error, stackTrace) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _discardCachedPreview(signature);
-                  });
-                  return _GradientFallback(
-                    catalogId: widget.catalogId,
-                    category: widget.category,
-                  );
-                },
-              ),
-            );
-          }
-
-          if (_runtimePreviewEnabled && thumbnail.showsFallbackPreview) {
-            return _RuntimePreviewThumbnail(
-              // Keyed so a recycled tile never reuses another module's render
-              // state: the capture below stores under the signature the child
-              // was built with.
-              key: ValueKey('runtimePreview_$_thumbnailSignature'),
-              catalogId: widget.catalogId,
-              module: widget.module,
-              category: widget.category,
-              signature: _thumbnailSignature,
-              viewport: widget.viewport,
-              onRendered: _onRuntimePreviewRendered,
-            );
-          }
-
+        // Serve previously-rendered pixels (in-memory or on-disk) instead of
+        // re-rendering on the GPU: a tile that was already rendered stays
+        // instant across scroll-back, filters, and second+ launches.
+        final cachedBytes = _cachedPreviewBytes;
+        if (cachedBytes != null) {
+          final signature = _thumbnailSignature;
           return ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(
+              cachedBytes,
+              key: Key('catalogCachedThumbnail_${widget.catalogId}'),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.high,
+              width: 256,
+              height: 256,
+              cacheWidth: CatalogThumbnailCache.targetWidth,
+              errorBuilder: (context, error, stackTrace) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _discardCachedPreview(signature);
+                });
+                return _GradientFallback(
+                  catalogId: widget.catalogId,
+                  category: widget.category,
+                );
+              },
+            ),
+          );
+        }
+
+        final Widget preview;
+        if (_runtimePreviewEnabled && thumbnail.showsFallbackPreview) {
+          preview = _RuntimePreviewThumbnail(
+            // Keyed so a recycled tile never reuses another module's render
+            // state: the capture below stores under the signature the child
+            // was built with.
+            key: ValueKey('runtimePreview_$_thumbnailSignature'),
+            catalogId: widget.catalogId,
+            module: widget.module,
+            category: widget.category,
+            signature: _thumbnailSignature,
+            viewport: widget.viewport,
+            onRendered: _onRuntimePreviewRendered,
+          );
+        } else {
+          preview = ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Stack(
               fit: StackFit.expand,
@@ -1558,8 +1556,11 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
               ],
             ),
           );
-        },
-      ),
+        }
+        return isApproximate
+            ? Tooltip(message: l10n.catalogApproximatePreview, child: preview)
+            : preview;
+      },
     );
   }
 }

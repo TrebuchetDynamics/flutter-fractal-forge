@@ -21,6 +21,15 @@ import '../../integration_test/helpers/ui_test_helpers.dart';
 import '../a11y/accent_contrast_test.dart' show contrastRatio;
 import '../helpers/viewer_test_app.dart';
 
+class _ThumbnailAssetBundle extends CachingAssetBundle {
+  static const thumbnailPath = 'assets/catalog_thumbs/mandelbrot.png';
+
+  @override
+  Future<ByteData> load(String key) => rootBundle.load(key == thumbnailPath
+      ? 'migration/baseline/reference-renders/mandelbrot.png'
+      : key);
+}
+
 void main() {
   group('FractalCatalogScreen', () {
     late ModuleRegistry registry;
@@ -484,18 +493,14 @@ void main() {
         // Inspect the first frame while the asset manifest is still loading.
         await tester
             .pumpWidget(await buildTestWidget(accessibility: accessibility));
-        final thumbnail = find.descendant(
-          of: startHereCard('mandelbrot'),
-          matching: find.byTooltip('Approximate preview; reduced quality'),
-        );
         final skeleton = find.descendant(
-          of: thumbnail,
+          of: startHereCard('mandelbrot'),
           matching: find.byWidgetPredicate((widget) =>
               widget is AnimatedBuilder &&
               widget.listenable is AnimationController),
         );
         expect(skeleton, findsOneWidget);
-        expect(MediaQuery.disableAnimationsOf(tester.element(thumbnail)),
+        expect(MediaQuery.disableAnimationsOf(tester.element(skeleton)),
             source == 'system');
         final shimmer = tester.widget<AnimatedBuilder>(skeleton).listenable
             as AnimationController;
@@ -878,6 +883,55 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('catalog_view_grid'), isFalse);
+    });
+
+    testWidgets('loaded asset thumbnail has no approximate tooltip',
+        (tester) async {
+      await tester.pumpWidget(DefaultAssetBundle(
+        bundle: _ThumbnailAssetBundle(),
+        child: await buildTestWidget(
+          viewModeLoader: () async => CatalogViewMode.miniatures,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      CatalogRuntimeThumbnailCache.setManifestForTesting({'mandelbrot'});
+      // Enter grid view with the asset present in the thumbnail manifest.
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+
+      final card = startHereCard('mandelbrot');
+      final image = find.descendant(of: card, matching: find.byType(Image));
+      await tester.runAsync(() => precacheImage(
+            tester.widget<Image>(image).image,
+            tester.element(image),
+          ).timeout(const Duration(seconds: 10)));
+      await tester.pumpAndSettle();
+      final pixels =
+          find.descendant(of: image, matching: find.byType(RawImage));
+      expect(tester.widget<RawImage>(pixels).image, isNotNull);
+      expect(
+          find.descendant(of: card, matching: find.text('Approximate preview')),
+          findsNothing);
+
+      const message = 'Approximate preview; reduced quality';
+      expect(find.descendant(of: card, matching: find.byTooltip(message)),
+          findsNothing);
+
+      bool checkPreviewSemantics(SemanticsNode node) {
+        final data = node.getSemanticsData();
+        expect(data.label, isNot(contains(message)));
+        expect(data.tooltip, isNot(contains(message)));
+        node.visitChildren(checkPreviewSemantics);
+        return true;
+      }
+
+      final cardSemantics = find.ancestor(
+        of: card,
+        matching: find.byWidgetPredicate((widget) =>
+            widget is Semantics &&
+            (widget.properties.label ?? '').contains('Mandelbrot fractal')),
+      );
+      checkPreviewSemantics(tester.getSemantics(cardSemantics));
     });
 
     Future<void> showApproximateGrid(
