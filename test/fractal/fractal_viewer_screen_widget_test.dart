@@ -4960,6 +4960,44 @@ void main() {
       expect(controller.view.zoom, 24);
     });
 
+    testWidgets('Redo retains its target when it stops a restarted explore',
+        (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      controller.dispose();
+      final scripted = _ScriptedExploreController(registry);
+      controller = scripted;
+      await tester.pumpWidget(
+        await buildTestWidget(autoExploreFrameSampler: () => null),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      final before = controller.view;
+      controller.updateZoom(12);
+      final redoTarget = controller.view;
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester
+          .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
+      await tester.pumpAndSettle();
+      expect(controller.view.zoom, before.zoom);
+
+      final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
+      final service = tester.element(start).read<AutoExploreService>();
+      await tester.tap(start);
+      await tester.pump();
+      final redo = await revealMoreAction(tester, 'viewerRedoButton');
+      scripted.nextMotionView = before.copyWith(zoom: 24);
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(controller.view.zoom, 24);
+      expect(tester.widget<FloatingActionButtonWidget>(redo).onPressed,
+          isNotNull);
+
+      await tester.tap(redo);
+      await tester.pumpAndSettle();
+      expect(service.isExploring, isFalse);
+      expect(controller.view.zoom, redoTarget.zoom);
+      expect(_cameraBytes(controller.view), _cameraBytes(redoTarget));
+      expect(historyProvider.historyCount, 2);
+    });
+
     testWidgets('Redo in Tools restores the view left by Undo', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();

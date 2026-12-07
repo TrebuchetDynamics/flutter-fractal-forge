@@ -279,6 +279,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   HistoryProvider? _historyProvider;
   var _autoExploreHistoryPlayback = (exploring: false, paused: false);
   HistoryEntry? _autoExploreHistoryEndpoint;
+  bool _stoppingAutoExploreForRedo = false;
 
   ViewerSessionTracker? _sessionTracker;
 
@@ -570,7 +571,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         _recordHistory(context, immediate: true);
       } else if (previous.exploring &&
           !previous.paused &&
-          (!service.isExploring || service.isPaused)) {
+          (!service.isExploring || service.isPaused) &&
+          !_stoppingAutoExploreForRedo) {
         // Resume keeps the same run: move its endpoint, not its start.
         _autoExploreHistoryEndpoint = _recordHistory(context,
                 immediate: true, replace: _autoExploreHistoryEndpoint) ??
@@ -1840,7 +1842,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final history = context.read<HistoryProvider?>();
     if (history == null || !history.canGoForward) return;
     _looperController?.stop();
-    _autoExploreService?.stop();
+    // Redo discards uncommitted motion. Saving that frame as a new history
+    // entry would truncate the forward branch before it can be replayed.
+    _stoppingAutoExploreForRedo = true;
+    try {
+      _autoExploreService?.stop();
+    } finally {
+      _stoppingAutoExploreForRedo = false;
+    }
     final controller = _activeController(context);
     history.replayForward(controller,
         shouldCommit: () =>
