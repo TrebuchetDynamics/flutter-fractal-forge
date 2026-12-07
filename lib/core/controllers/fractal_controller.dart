@@ -626,7 +626,7 @@ class FractalController extends ChangeNotifier {
     _logChange('stateChange', 'reset', 'Reset session');
   }
 
-  /// Randomizes non-palette parameters within their valid ranges.
+  /// Randomizes non-palette parameters that aren't marked for preservation.
   ///
   /// Creates interesting, unpredictable fractal configurations.
   /// Useful for exploration and discovery.
@@ -639,7 +639,7 @@ class FractalController extends ChangeNotifier {
     cancelNumberWallRequest();
     final target = {
       for (final param in _module.parameters)
-        param.id: _preserveOnRandomize(param.id)
+        param.id: _preserveOnRandomize(param)
             ? (_params[param.id] ?? param.defaultValue)
             : randomFractalParamValue(param, source),
     };
@@ -705,8 +705,10 @@ class FractalController extends ChangeNotifier {
     return true;
   }
 
-  bool _preserveOnRandomize(String id) =>
-      id == 'colorScheme' || id == 'colorCycleSpeed';
+  bool _preserveOnRandomize(FractalParameter param) =>
+      param.preserveOnRandomize ||
+      param.id == 'colorScheme' ||
+      param.id == 'colorCycleSpeed';
 
   void _startParamLerp(Map<String, Object> target) {
     final from = Map<String, Object>.from(_params);
@@ -758,7 +760,7 @@ class FractalController extends ChangeNotifier {
     Object target,
     double t,
   ) {
-    if (_preserveOnRandomize(param.id)) return from;
+    if (_preserveOnRandomize(param)) return from;
     if (param.type == FractalParamType.boolean ||
         param.type == FractalParamType.enumeration) {
       return from;

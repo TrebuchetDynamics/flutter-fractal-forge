@@ -960,6 +960,7 @@ final List<Raymarched3DConfig> raymarched3DCatalog = [
     defaultBailout: 2.0,
     defaultFractalType: 0,
     maxFractalType: 1,
+    preserveFractalTypeOnRandomize: true,
     fractalTypeOptions: [
       FractalParamOption(value: 0, label: (_) => 'Mandelbulb'),
       FractalParamOption(value: 1, label: (_) => 'Mandelbox'),
