@@ -672,6 +672,15 @@ class _ControlledReplayController extends FractalController {
   }
 }
 
+class _TwoModuleExploreRegistry extends ModuleRegistry {
+  _TwoModuleExploreRegistry(this._modules);
+
+  final List<FractalModule> _modules;
+
+  @override
+  List<FractalModule> get modules => _modules;
+}
+
 class _ScriptedExploreController extends FractalController {
   _ScriptedExploreController(super.registry);
 
@@ -4930,30 +4939,46 @@ void main() {
         (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await rendererSettings.setAutoExploreContinueToNext(true);
+      final accessibility = await AccessibilityService.create();
+      addTearDown(accessibility.dispose);
+      await accessibility.setReducedMotion(true);
       controller.dispose();
-      final scripted = _ScriptedExploreController(registry);
+      final scripted = _ScriptedExploreController(_TwoModuleExploreRegistry([
+        registry.byId('mandelbrot'),
+        registry.byId('julia'),
+      ]));
       controller = scripted;
-      await tester.pumpWidget(
-        await buildTestWidget(autoExploreFrameSampler: () => null),
-      );
+      // Hold the first sample until the real tour fallback takes the only
+      // available handoff. Then let the second module's motion run normally.
+      final firstSample = Completer<AutoExploreFrameSample?>();
+      await tester.pumpWidget(await buildTestWidget(
+        accessibility: accessibility,
+        autoExploreFrameSampler: () =>
+            firstSample.isCompleted ? null : firstSample.future,
+      ));
       final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
       final service = tester.element(start).read<AutoExploreService>();
-      final earlierModule = controller.module.id;
+      expect(controller.module.id, 'mandelbrot');
       await tester.tap(start);
       await tester.pump();
-      // Script one continuous handoff without depending on a random pick.
-      controller.selectModule(registry.byId('julia'), animate: false);
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(minutes: 3));
+      expect(controller.module.id, 'julia');
+      firstSample.complete(null);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       scripted.nextMotionView = controller.view.copyWith(zoom: 24);
       await tester.pump(const Duration(milliseconds: 32));
       expect(controller.view.zoom, 24);
       await tester.pump(const Duration(milliseconds: 600));
       expect(service.isExploring && !service.isPaused, isTrue);
 
+      // Reveal the chrome after its idle timer hid it during the tour.
+      await tester.tapAt(const Offset(400, 300));
+      await tester.pumpAndSettle();
       await tester
           .tap(find.byKey(const ValueKey('viewerPreviousFractalButton')));
       await tester.pumpAndSettle();
-      expect(controller.module.id, earlierModule);
+      expect(controller.module.id, 'mandelbrot');
       await tester.tap(await revealMoreAction(tester, 'viewerRedoButton'));
       await tester.pumpAndSettle();
       expect(controller.module.id, 'julia');
@@ -4987,8 +5012,8 @@ void main() {
       scripted.nextMotionView = before.copyWith(zoom: 24);
       await tester.pump(const Duration(milliseconds: 32));
       expect(controller.view.zoom, 24);
-      expect(tester.widget<FloatingActionButtonWidget>(redo).onPressed,
-          isNotNull);
+      expect(
+          tester.widget<FloatingActionButtonWidget>(redo).onPressed, isNotNull);
 
       await tester.tap(redo);
       await tester.pumpAndSettle();
