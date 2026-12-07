@@ -142,6 +142,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   static const _recentCategory = '@recent';
   static const _categorySwipeVelocity = 350.0;
 
+  // Keep the field mounted when the sliver switches between header types.
+  final _filterBarKey = GlobalKey();
   final _searchController = TextEditingController();
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
@@ -410,10 +412,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         dimensionFilter: _dimensionFilter,
       );
 
+  static bool _usesFloatingFilterHeader(Size size) =>
+      size.height > size.width || isShortLandscape(size);
+
   void _toggleSearch() {
-    // Search from Home also returns to the top of a scrolled landscape
-    // catalog, where the field is reachable even if it already had focus.
-    if (isShortLandscape(MediaQuery.sizeOf(context)) &&
+    // Return to the field even if the floating header has scrolled away.
+    if (_usesFloatingFilterHeader(MediaQuery.sizeOf(context)) &&
         _scrollController.hasClients &&
         _scrollController.offset > 0) {
       _scrollController.jumpTo(0);
@@ -702,7 +706,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       );
     }
     final filterResult = filteredCatalog.result;
-    final floating = isShortLandscape(MediaQuery.sizeOf(context));
+    final size = MediaQuery.sizeOf(context);
+    final floating = _usesFloatingFilterHeader(size);
+    final keepSearchVisible = size.height > size.width &&
+        (_isSearchFocused || _searchController.text.isNotEmpty);
     return GestureDetector(
       key: const Key('catalogCategorySwipeArea'),
       behavior: HitTestBehavior.opaque,
@@ -717,7 +724,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           slivers: [
             SliverPersistentHeader(
               key: const Key('catalogPinnedFilterBar'),
-              pinned: !floating,
+              pinned: !floating || keepSearchVisible,
               floating: floating,
               delegate: _FilterHeaderDelegate(
                 vsync: floating ? this : null,
@@ -813,6 +820,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     CatalogFilterResult filterResult,
   ) {
     return DecoratedBox(
+      key: _filterBarKey,
       decoration: BoxDecoration(
         color: AppColors.background,
         border: Border(

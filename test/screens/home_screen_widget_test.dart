@@ -206,6 +206,30 @@ void main() {
       });
     }
 
+    testWidgets('Home search focuses the hidden portrait catalog field',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 780);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final catalog = find.byKey(const Key('catalogCategorySwipeArea'));
+      final scroll = find.descendant(
+          of: catalog, matching: find.byType(CustomScrollView));
+      final search = find.byKey(const Key('catalogSearchField'));
+
+      await tester.drag(scroll, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(search.hitTestable(), findsNothing);
+
+      await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+      await tester.pumpAndSettle();
+      expect(search.hitTestable(), findsOneWidget);
+      expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a platform link opens a renamed module by its legacy id',
         (tester) async {
       final links = await platformLinks();
