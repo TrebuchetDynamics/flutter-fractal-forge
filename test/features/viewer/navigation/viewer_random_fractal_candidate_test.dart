@@ -44,6 +44,23 @@ void main() {
       expect(decision.isEligible, isFalse);
     });
 
+    test('skips the flat default of Half Mix 2+3 but keeps Julia', () {
+      final registry = ModuleRegistry();
+      final flat = ViewerRandomFractalCandidate.fromModule(
+        registry.byId('mix_half_2_3'),
+        currentModuleId: 'mandelbrot',
+      );
+      final varied = ViewerRandomFractalCandidate.fromModule(
+        registry.byId('julia'),
+        currentModuleId: 'mandelbrot',
+      );
+
+      expect(flat.isEligible, isFalse);
+      expect(flat.reason, ViewerRandomFractalCandidateReason.flatDefaultFrame);
+      expect(varied.isEligible, isTrue);
+      expect(varied.reason, ViewerRandomFractalCandidateReason.eligible);
+    });
+
     test('keeps real catalog ids containing diag eligible', () {
       final decision = ViewerRandomFractalCandidate.fromModule(
         _module(id: 'farey_diagram'),
@@ -79,6 +96,9 @@ void main() {
 
       expect(candidateIds.difference(exploreIds), isEmpty);
       expect(candidateIds, isNot(contains('f1143_anti_buddhabrot')));
+      expect(exploreIds, contains('mix_half_2_3'));
+      expect(candidateIds, isNot(contains('mix_half_2_3')));
+      expect(candidateIds, containsAll(['langton_ant', 'number_wall']));
     });
 
     test('uses catalog categories for the chooser and candidate filter', () {
@@ -92,7 +112,7 @@ void main() {
         allowedCategories: {category},
       );
       expect(candidates.map((module) => module.id),
-          contains('kaleidoscope_basic'));
+          contains('kaleidoscope_geometric'));
     });
 
     test('excludes debug diagnostic modules from random navigation', () {

@@ -3454,11 +3454,10 @@ void main() {
 
     testWidgets('random fractal FAB switches module with palette',
         (tester) async {
-      // This registry is recreated in setUp. Keep one eligible destination so
-      // palette coverage never depends on an unrestricted random module draw.
-      registry.modules.removeWhere(
-        (module) => module.id != 'mandelbrot' && module.id != 'julia',
-      );
+      // Keep a known flat default in the registry. Mix must skip it, leaving
+      // Julia as the only eligible destination for the palette check.
+      const ids = {'mandelbrot', 'julia', 'mix_half_2_3'};
+      registry.modules.removeWhere((module) => !ids.contains(module.id));
       final publishedPalettes = <Object?>[];
       void recordPublishedPalette() {
         if (controller.module.id != 'mandelbrot') {
@@ -5393,9 +5392,11 @@ void main() {
       addTearDown(accessibility.dispose);
       await accessibility.setReducedMotion(true);
       controller.dispose();
+      // The manual Mix filter must not change the Tour's eligible modules.
+      const tourDestination = 'mix_half_2_3';
       final scripted = _ScriptedExploreController(_TwoModuleExploreRegistry([
         registry.byId('mandelbrot'),
-        registry.byId('julia'),
+        registry.byId(tourDestination),
       ]));
       controller = scripted;
       // Hold the first sample until the real tour fallback takes the only
@@ -5412,7 +5413,7 @@ void main() {
       await tester.tap(start);
       await tester.pump();
       await tester.pump(const Duration(minutes: 3));
-      expect(controller.module.id, 'julia');
+      expect(controller.module.id, tourDestination);
       firstSample.complete(null);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -5431,7 +5432,7 @@ void main() {
       expect(controller.module.id, 'mandelbrot');
       await tester.tap(await revealMoreAction(tester, 'viewerRedoButton'));
       await tester.pumpAndSettle();
-      expect(controller.module.id, 'julia');
+      expect(controller.module.id, tourDestination);
       expect(controller.view.zoom, 24);
     });
 
