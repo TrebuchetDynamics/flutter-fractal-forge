@@ -159,6 +159,23 @@ void main() {
     }
   }
 
+  testWidgets('Mandelbrot preserves a preset bailout through Controls',
+      (tester) async {
+    final preset = registry.byId('mandelbrot').defaultPreset;
+    await controller.applyPreset(
+      preset.copyWith(params: {...preset.params, 'bailout': 6.0}),
+    );
+    expect(controller.params['bailout'], 6.0);
+
+    await open(tester, size: const Size(360, 780));
+    expect(find.byType(FractalControlsHud), findsOneWidget);
+    expect(controller.params['bailout'], 6.0);
+    await tester.tap(find.byTooltip('Close this dialog'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FractalControlsHud), findsNothing);
+    expect(controller.params['bailout'], 6.0);
+  });
+
   Future<void> reveal(WidgetTester tester, Finder target) async {
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();

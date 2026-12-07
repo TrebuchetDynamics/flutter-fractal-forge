@@ -8,6 +8,61 @@ import 'package:flutter_fractals/features/renderer/diagnostics/render_audit_metr
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Mandelbrot default view is nearly unchanged across the bailout range',
+      () async {
+    const side = 128;
+    const size = ui.Size(side * 1.0, side * 1.0);
+    final module = ModuleRegistry().byId('mandelbrot');
+    final preset = module.defaultPreset;
+    final program = await ui.FragmentProgram.fromAsset(module.shaderAsset);
+
+    Future<ByteData> render(double bailout) async {
+      final shader = program.fragmentShader();
+      ui.Picture? picture;
+      ui.Image? frame;
+      try {
+        module.setUniforms(
+          shader,
+          FractalRenderState(
+            transparentBackground: false,
+            params: {...preset.params, 'bailout': bailout},
+            view: preset.view,
+          ),
+          size,
+          0,
+        );
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(recorder).drawRect(
+          ui.Offset.zero & size,
+          ui.Paint()..shader = shader,
+        );
+        picture = recorder.endRecording();
+        frame = await picture.toImage(side, side);
+        return (await frame.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      } finally {
+        frame?.dispose();
+        picture?.dispose();
+        shader.dispose();
+      }
+    }
+
+    final low = await render(2.0);
+    final high = await render(8.0);
+    var changed = 0;
+    for (var pixel = 0; pixel < side * side; pixel++) {
+      for (var channel = 0; channel < 4; channel++) {
+        final offset = pixel * 4 + channel;
+        if ((low.getUint8(offset) - high.getUint8(offset)).abs() > 8) {
+          changed++;
+          break;
+        }
+      }
+    }
+    debugPrint('Mandelbrot bailout: $changed of ${side * side} pixels differ');
+    expect(changed / (side * side), lessThan(0.01));
+  });
+
   // Each preset is an independent pixel-health assertion. Do not put seven
   // variable-cost runtime-effect rasterizations behind one shared deadline.
   for (final entry in {

@@ -728,6 +728,14 @@ const maintenanceStages = <MaintenanceStage>[
     'shaders/kaleidoscopes/classic_symmetry/kaleidoscope_geometric_gpu.frag',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-429', [
+    'lib/core/models/fractal_parameter.dart',
+    'lib/core/modules/builders/escape_time/builder.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart',
+    'lib/core/modules/common_params.dart',
+    'lib/features/viewer/chrome/fractal_controls_hud.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
