@@ -206,7 +206,7 @@ void main() {
       });
     }
 
-    testWidgets('Home search focuses the hidden portrait catalog field',
+    testWidgets('Home search reveals and toggles the portrait catalog field',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 780);
@@ -218,15 +218,30 @@ void main() {
       final scroll = find.descendant(
           of: catalog, matching: find.byType(CustomScrollView));
       final search = find.byKey(const Key('catalogSearchField'));
+      final toggle = find.byKey(const Key('catalogSearchToggleButton'));
+      final controller = tester.widget<CustomScrollView>(scroll).controller!;
 
       await tester.drag(scroll, const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(search.hitTestable(), findsNothing);
 
-      await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
+      await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(search.hitTestable(), findsOneWidget);
-      expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+      final focus = tester.widget<TextField>(search).focusNode!;
+      expect(focus.hasFocus, isTrue);
+
+      await tester.drag(scroll, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(search.hitTestable(), findsOneWidget);
+      final offset = controller.offset;
+      expect(offset, greaterThan(0));
+      expect(focus.hasFocus, isTrue);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(controller.offset, offset);
       expect(tester.takeException(), isNull);
     });
 

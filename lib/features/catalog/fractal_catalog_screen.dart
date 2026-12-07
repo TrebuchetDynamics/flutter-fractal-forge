@@ -415,9 +415,16 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   static bool _usesFloatingFilterHeader(Size size) =>
       size.height > size.width || isShortLandscape(size);
 
+  // Standard floating also hides a focused field when scrolling results.
+  bool _keepsSearchVisible(Size size) =>
+      size.height > size.width &&
+      (_isSearchFocused || _searchController.text.isNotEmpty);
+
   void _toggleSearch() {
-    // Return to the field even if the floating header has scrolled away.
-    if (_usesFloatingFilterHeader(MediaQuery.sizeOf(context)) &&
+    final size = MediaQuery.sizeOf(context);
+    // Return to the field if it can have scrolled away; otherwise toggle focus.
+    if (_usesFloatingFilterHeader(size) &&
+        !_keepsSearchVisible(size) &&
         _scrollController.hasClients &&
         _scrollController.offset > 0) {
       _scrollController.jumpTo(0);
@@ -708,8 +715,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final filterResult = filteredCatalog.result;
     final size = MediaQuery.sizeOf(context);
     final floating = _usesFloatingFilterHeader(size);
-    final keepSearchVisible = size.height > size.width &&
-        (_isSearchFocused || _searchController.text.isNotEmpty);
     return GestureDetector(
       key: const Key('catalogCategorySwipeArea'),
       behavior: HitTestBehavior.opaque,
@@ -724,7 +729,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           slivers: [
             SliverPersistentHeader(
               key: const Key('catalogPinnedFilterBar'),
-              pinned: !floating || keepSearchVisible,
+              pinned: !floating || _keepsSearchVisible(size),
               floating: floating,
               delegate: _FilterHeaderDelegate(
                 vsync: floating ? this : null,
