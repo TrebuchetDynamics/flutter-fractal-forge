@@ -102,6 +102,24 @@ void main() {
       expect(colourOwners, {'number_wall'});
     });
 
+    test('only Mandelbrot hides a bailout editor without removing its value',
+        () {
+      final hidden = {
+        for (final module in registry.modules)
+          for (final parameter in module.parameters)
+            if (!parameter.showInControls) '${module.id}.${parameter.id}',
+      };
+      expect(hidden, {'mandelbrot.bailout'});
+
+      final mandelbrot = registry.byId('mandelbrot');
+      final bailout =
+          mandelbrot.parameters.singleWhere((p) => p.id == 'bailout');
+      expect(bailout.min, 2.0);
+      expect(bailout.max, 8.0);
+      expect(bailout.defaultValue, 4.0);
+      expect(mandelbrot.defaultPreset.params['bailout'], 4.0);
+    });
+
     test('exact grid modules hide the shared effect controls', () {
       final hiding = {
         for (final module in registry.modules)

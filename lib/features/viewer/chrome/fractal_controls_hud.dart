@@ -156,7 +156,8 @@ class _FractalControlsHudState extends State<FractalControlsHud> {
         media.disableAnimations || accessibility?.reducedMotionEnabled == true;
     final bottomInset = metrics.bottomInset;
     final phoneChooser = widget.content == null && media.size.width < 768;
-    final parameters = controller.module.parameters;
+    final parameters =
+        controller.module.parameters.where((p) => p.showInControls);
     // Keep core rows first, then module-specific rows. The phone editor steps
     // through exactly the slider rows from this same list.
     final hudParameters = [
