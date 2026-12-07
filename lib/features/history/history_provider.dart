@@ -53,6 +53,7 @@ class HistoryProvider extends ChangeNotifier {
 
   /// Debounce timer to avoid recording too many entries during quick navigation.
   Timer? _debounceTimer;
+  void Function()? _pendingRecord;
   static const Duration _debounceDelay = Duration(milliseconds: 500);
 
   /// Last recorded state to detect meaningful changes.
@@ -194,14 +195,19 @@ class HistoryProvider extends ChangeNotifier {
   /// If the user has gone back and then makes a change,
   /// forward history is discarded (like a browser).
   ///
-  /// Debounces rapid changes to avoid cluttering history
-  /// with intermediate positions during smooth navigation.
-  void recordLocation({
+  /// Debounces rapid changes to avoid cluttering history unless [immediate]
+  /// is set. An immediate record first commits any pending manual edit and
+  /// returns the new entry, or null if there is nothing new to record.
+  /// [replace] lets an immediate record update the given entry in place, but
+  /// only if it is still the current tip for the same module.
+  HistoryEntry? recordLocation({
     required String moduleId,
     required FractalViewState view,
     required Map<String, Object> params,
+    bool immediate = false,
+    HistoryEntry? replace,
   }) {
-    if (_disposed) return;
+    if (_disposed) return null;
     final pendingStart = _pendingStart;
     if (pendingStart != null) {
       if (isSameHistoryLocation(
@@ -211,24 +217,36 @@ class HistoryProvider extends ChangeNotifier {
         otherModuleId: pendingStart.moduleId,
         otherView: pendingStart.view,
         otherParams: pendingStart.params,
-      )) return;
+      )) return null;
       // A genuinely changed committed view is an edit, not replay status noise.
       _invalidateReplay();
+    }
+    if (immediate) {
+      _flushPendingRecord();
+      return _doRecordLocation(moduleId, view, params, replace: replace);
     }
     final viewSnapshot = snapshotHistoryView(view);
     final paramsSnapshot = snapshotHistoryParams(params);
 
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(_debounceDelay, () {
-      _doRecordLocation(moduleId, viewSnapshot, paramsSnapshot);
-    });
+    _pendingRecord =
+        () => _doRecordLocation(moduleId, viewSnapshot, paramsSnapshot);
+    _debounceTimer = Timer(_debounceDelay, _flushPendingRecord);
+    return null;
   }
 
-  void _doRecordLocation(
+  void _flushPendingRecord() {
+    final record = _pendingRecord;
+    cancelPendingRecord();
+    record?.call();
+  }
+
+  HistoryEntry? _doRecordLocation(
     String moduleId,
     FractalViewState view,
-    Map<String, Object> params,
-  ) {
+    Map<String, Object> params, {
+    HistoryEntry? replace,
+  }) {
     final entry = HistoryEntry.fromState(
       moduleId: moduleId,
       view: view,
@@ -237,21 +255,29 @@ class HistoryProvider extends ChangeNotifier {
 
     // Skip if essentially the same location as the last entry
     if (_lastRecorded != null && _lastRecorded!.isSameLocation(entry)) {
-      return;
+      return null;
     }
 
-    final window = HistoryWindowPolicy.append(
-      entries: _history,
-      currentIndex: _currentIndex,
-      entry: entry,
-      maxEntries: HistoryStore.maxHistoryEntries,
-    );
-    _history = window.entries;
-    _currentIndex = window.currentIndex;
+    if (replace != null &&
+        replace.moduleId == moduleId &&
+        identical(currentEntry, replace) &&
+        !canGoForward) {
+      _history = List.of(_history)..[_currentIndex] = entry;
+    } else {
+      final window = HistoryWindowPolicy.append(
+        entries: _history,
+        currentIndex: _currentIndex,
+        entry: entry,
+        maxEntries: HistoryStore.maxHistoryEntries,
+      );
+      _history = window.entries;
+      _currentIndex = window.currentIndex;
+    }
     _lastRecorded = entry;
 
     unawaited(_store.saveHistory(_history));
     _notifyIfAlive();
+    return entry;
   }
 
   /// Cursor-only compatibility API. Production navigation uses [replayBack].
@@ -384,6 +410,7 @@ class HistoryProvider extends ChangeNotifier {
   void cancelPendingRecord() {
     _debounceTimer?.cancel();
     _debounceTimer = null;
+    _pendingRecord = null;
   }
 
   @override
