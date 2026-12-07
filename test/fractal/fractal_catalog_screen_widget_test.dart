@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -177,7 +178,52 @@ void main() {
       }
     });
 
-    testWidgets('Julia in Start here opens its viewer', (tester) async {
+    for (final fromStartHere in [true, false]) {
+      final section = fromStartHere ? 'Start here' : 'family';
+      testWidgets('Mandelbrot opens with the whole set from $section',
+          (tester) async {
+        const viewport = Size(360, 780);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = viewport;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(await buildTestWidget());
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+        await tester.pumpAndSettle();
+        if (!fromStartHere) {
+          await showSearch(tester);
+          await tester.enterText(
+              find.byKey(const Key('catalogSearchField')), 'core.mandelbrot');
+          await tester.pump(const Duration(milliseconds: 350));
+          await tester.pumpAndSettle();
+        }
+        final card = fromStartHere
+            ? startHereCard('mandelbrot')
+            : moduleCard('mandelbrot');
+        expect(card.hitTestable(), findsOneWidget);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FractalViewerScreen), findsOneWidget);
+        expect(controller.module.id, 'mandelbrot');
+        final expected = fitPlaneBounds(
+          const Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
+          viewport,
+        );
+        expect(controller.view.zoom, closeTo(expected.zoom, 1e-9));
+        expect(controller.view.pan.x, closeTo(expected.pan.x, 1e-9));
+        expect(controller.view.pan.y, closeTo(expected.pan.y, 1e-9));
+        final preset = registry.byId('mandelbrot').defaultPreset;
+        expect(controller.params['colorScheme'], preset.params['colorScheme']);
+        expect(preset.view.zoom, 8.0);
+      });
+    }
+
+    testWidgets('Julia in Start here opens its default preset view',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(await buildTestWidget());
@@ -187,6 +233,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(FractalViewerScreen), findsOneWidget);
       expect(controller.module.id, 'julia');
+      final defaultView = registry.byId('julia').defaultPreset.view;
+      expect(controller.view.zoom, defaultView.zoom);
+      expect(controller.view.pan, defaultView.pan);
+      expect(controller.view.rotation, defaultView.rotation);
     });
 
     testWidgets('displays catalog modules in default grid view',

@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_thumbnail_cache.dart';
 
 void main() {
@@ -31,9 +33,55 @@ void main() {
         CatalogThumbnailCache.viewOverrideFor('core.barnsley_fern'),
         (centerX: 0.0, centerY: 0.5, zoom: 1.0),
       );
+    });
+
+    test('Mandelbrot thumbnail is centered on the whole set', () {
+      final override = CatalogThumbnailCache.viewOverrideFor('core.mandelbrot');
+      expect(override, isNotNull);
+      expect(override!.centerX, -0.75);
+      expect(override.centerY, 0);
+      expect(override.zoom, closeTo(1 / (3.5 * 1.1), 1e-9));
+      final wide = CatalogThumbnailCache.viewOverrideFor('core.mandelbrot',
+          viewport: const Size(200, 100));
+      expect(wide!.zoom, closeTo(1 / (2.5 * 1.1), 1e-9));
+    });
+
+    test('Mandelbrot signature rejects thumbnails rendered at the preset view',
+        () {
+      const catalogId = 'core.mandelbrot';
+      const size = CatalogThumbnailCache.targetWidth;
+      final module = ModuleRegistry().byId('mandelbrot');
+      final preset = module.defaultPreset;
+      final view = preset.view;
+      final presetSignature = CatalogThumbnailCache.renderSignature(
+        catalogId: catalogId,
+        maxIterations: CatalogThumbnailCache.maxIterationsFor(catalogId),
+        maxColorCount: CatalogThumbnailCache.maxColorCount,
+        paletteIndex: CatalogThumbnailCache.paletteIndexForModule(module),
+        width: size,
+        height: size,
+        recipe: [
+          module.shaderAsset,
+          ...(preset.params.keys.toList()..sort()).map(
+            (key) => '$key=${preset.params[key]}',
+          ),
+          view.pan.x,
+          view.pan.y,
+          view.zoom,
+          view.rotation.x,
+          view.rotation.y,
+          view.rotation.z,
+        ].join('|'),
+      );
+      expect(view.zoom, 8.0);
+      final squareSignature =
+          CatalogThumbnailCache.renderSignatureForModule(catalogId, module);
+      expect(squareSignature, isNot(presetSignature));
       expect(
-        CatalogThumbnailCache.viewOverrideFor('core.mandelbrot'),
-        isNull,
+        CatalogThumbnailCache.renderSignatureForModule(catalogId, module,
+            viewport: const Size(100, 200)),
+        isNot(squareSignature),
+        reason: 'different aspects cannot share pixels even at the same zoom',
       );
     });
 

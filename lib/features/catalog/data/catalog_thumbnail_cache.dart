@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/builders/uniform_layout.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
@@ -55,12 +56,21 @@ class CatalogThumbnailCache {
   static int maxIterationsFor(String catalogId) =>
       catalogId == 'core.barnsley_fern' ? (kIsWeb ? 64 : 120) : maxIterations;
 
+  /// Framing for thumbnails that do not use the module's default view.
   static ({double centerX, double centerY, double zoom})? viewOverrideFor(
-    String catalogId,
-  ) =>
-      catalogId == 'core.barnsley_fern'
-          ? (centerX: 0.0, centerY: 0.5, zoom: 1.0)
-          : null;
+    String catalogId, {
+    ui.Size viewport = const ui.Size.square(targetWidth * 1.0),
+  }) {
+    if (catalogId == 'core.mandelbrot') {
+      final bounds = FractalController.wholeShapeBoundsFor('mandelbrot')!;
+      final view = fitPlaneBounds(bounds, viewport);
+      return (centerX: view.pan.x, centerY: view.pan.y, zoom: view.zoom);
+    }
+    if (catalogId == 'core.barnsley_fern') {
+      return (centerX: 0.0, centerY: 0.5, zoom: 1.0);
+    }
+    return null;
+  }
 
   /// Only the offscreen thumbnail controller uses the pre-framing render.
   static FractalModule moduleForRender(FractalModule module) {
@@ -172,9 +182,14 @@ class CatalogThumbnailCache {
     int width = targetWidth,
     int height = targetWidth,
     CatalogThumbnailLayout layout = CatalogThumbnailLayout.square,
+    ui.Size? viewport,
   }) {
     final paletteIndex = paletteIndexForModule(module);
     final view = _recipeView(module);
+    final size = viewport ?? ui.Size(width.toDouble(), height.toDouble());
+    final override = catalogId == 'core.mandelbrot'
+        ? viewOverrideFor(catalogId, viewport: size)
+        : null;
     return renderSignature(
       catalogId: catalogId,
       maxIterations: maxIterationsFor(catalogId),
@@ -188,12 +203,14 @@ class CatalogThumbnailCache {
         ...(module.defaultPreset.params.keys.toList()..sort()).map(
           (key) => '$key=${module.defaultPreset.params[key]}',
         ),
-        view.pan.x,
-        view.pan.y,
-        view.zoom,
+        override?.centerX ?? view.pan.x,
+        override?.centerY ?? view.pan.y,
+        override?.zoom ?? view.zoom,
         view.rotation.x,
         view.rotation.y,
         view.rotation.z,
+        // A cached image with a different aspect can be cropped when reused.
+        if (override != null) size.aspectRatio,
       ].join('|'),
     );
   }

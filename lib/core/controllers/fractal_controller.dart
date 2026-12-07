@@ -56,10 +56,14 @@ import 'package:vector_math/vector_math_64.dart';
 class FractalController extends ChangeNotifier {
   static const _curated2DPilotIds = {'mandelbrot', 'burning_ship', 'newton_z3'};
 
-  // Whole-shape Reset framing, independent of the curated opening presets.
+  // Whole-shape framing, independent of the curated opening presets.
   static const _wholeShapeBounds = {
     'mandelbrot': Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
   };
+
+  /// Plane bounds for framing a whole set, when defined for [moduleId].
+  static Rect? wholeShapeBoundsFor(String moduleId) =>
+      _wholeShapeBounds[moduleId];
 
   bool _notificationsSuppressed = false;
 
