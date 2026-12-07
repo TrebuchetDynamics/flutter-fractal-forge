@@ -819,8 +819,10 @@ void main() {
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Just below the two-to-one column breakpoint, the enlarged Spanish
+      // label needs more vertical space than the usual thumbnail provides.
       await showApproximateGrid(tester,
-          locale: const Locale('es'), textScale: 1.5);
+          locale: const Locale('es'), textScale: 1.9375);
 
       const label = 'Vista previa aproximada';
       final card = startHereCard('mandelbrot');
@@ -845,8 +847,12 @@ void main() {
           expect(box.bottom, lessThanOrEqualTo(paragraph.size.height));
         }
       }
-      expect(tester.getRect(badge).bottom,
-          lessThanOrEqualTo(tester.getRect(caption).top));
+      final controls =
+          find.byKey(const Key('catalogStartHereMathDetails_core.mandelbrot'));
+      final badgeRect = tester.getRect(badge);
+      expect(
+          badgeRect.top, greaterThanOrEqualTo(tester.getRect(controls).bottom));
+      expect(badgeRect.bottom, lessThanOrEqualTo(tester.getRect(caption).top));
       expect(tester.takeException(), isNull);
     });
 
@@ -881,7 +887,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final badge = find.text('Approximate preview');
+      final listBadge = find.text('Preview approximate');
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
       // Seed the catalog session with no exact thumbnails so these cards
@@ -890,11 +896,12 @@ void main() {
 
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
-      expect(badge, findsWidgets); // List
+      expect(listBadge, findsWidgets);
 
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
-      expect(badge, findsNothing);
+      expect(listBadge, findsNothing);
+      expect(find.text('Approximate preview'), findsNothing);
 
       const approximationMessage = 'Approximate preview; reduced quality';
       final cards = visibleModuleCards().hitTestable();
@@ -920,7 +927,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
       await tester.pumpAndSettle();
-      expect(badge, findsWidgets); // Grid
+      expect(find.text('Approximate preview'), findsWidgets); // Grid
     });
   });
 }

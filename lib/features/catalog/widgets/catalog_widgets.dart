@@ -510,6 +510,9 @@ Key _catalogEntryKey(String part, String catalogId, bool startHere) {
   return Key('catalog${familyPart}_$catalogId');
 }
 
+const _catalogGridControlSize = 48.0;
+const _catalogGridBorderWidth = 1.0;
+
 class _ModuleGridTile extends StatefulWidget {
   final CatalogEntry entry;
   final AppLocalizations l10n;
@@ -578,6 +581,7 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                     highlighted ? AppColors.surfaceElevated : AppColors.surface,
                 borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                 border: Border.all(
+                  width: _catalogGridBorderWidth,
                   color:
                       highlighted ? AppColors.primary : AppColors.borderLight,
                 ),
@@ -718,7 +722,8 @@ class _CatalogMathDetailsButton extends StatelessWidget {
     return IconButton(
       key: _catalogEntryKey('MathDetails', entry.catalogId, startHere),
       tooltip: l10n.catalogMathDetails,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      constraints: const BoxConstraints.tightFor(
+          width: _catalogGridControlSize, height: _catalogGridControlSize),
       padding: const EdgeInsets.all(8),
       icon: Container(
         width: 32,
@@ -784,7 +789,8 @@ class _CatalogFavoriteButton extends StatelessWidget {
         key: _catalogEntryKey('Favorite', catalogId, startHere),
         tooltip: label,
         onPressed: onPressed,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        constraints: const BoxConstraints.tightFor(
+            width: _catalogGridControlSize, height: _catalogGridControlSize),
         padding: const EdgeInsets.all(8),
         style: IconButton.styleFrom(
           backgroundColor: Colors.transparent,
@@ -1130,6 +1136,42 @@ class _PreviewThumbnail extends StatefulWidget {
     'FORCE_RUNTIME_CATALOG_THUMBNAILS',
     defaultValue: false,
   );
+  static const _badgeInset = 4.0;
+  static const _badgePadding = EdgeInsets.symmetric(horizontal: 4, vertical: 2);
+  static final _gridBadgeStyle =
+      AppTypography.bodySmall.copyWith(color: AppColors.textPrimary);
+
+  // A positioned badge cannot grow the sliver cell during layout. Measure
+  // the same wrapped label once for the grid, so it clears the top controls.
+  static double gridBadgeHeight(
+    BuildContext context,
+    AppLocalizations l10n,
+    double tileWidth,
+  ) {
+    final frame = (_catalogGridBorderWidth + _badgeInset) * 2;
+    final defaultStyle = DefaultTextStyle.of(context);
+    final style = defaultStyle.style.merge(_gridBadgeStyle);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: l10n.catalogApproximatePreviewShort,
+        style: MediaQuery.boldTextOf(context)
+            ? style.copyWith(fontWeight: FontWeight.bold)
+            : style,
+      ),
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      locale: Localizations.localeOf(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textHeightBehavior: defaultStyle.textHeightBehavior ??
+          DefaultTextHeightBehavior.maybeOf(context),
+    )..layout(
+        maxWidth: math.max(0, tileWidth - frame - _badgePadding.horizontal));
+    final height =
+        painter.height.ceilToDouble() + frame + _badgePadding.vertical;
+    painter.dispose();
+    return height;
+  }
+
   static Set<String>? _cachedThumbnailAssetIds;
   static Future<Set<String>> _thumbnailAssetIds = _loadThumbnailAssetIds();
 
@@ -1371,6 +1413,8 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // List thumbnails retain their existing badge; miniatures suppress it.
+    final gridBadge = widget.layout != CatalogThumbnailLayout.square;
     return Tooltip(
       message: l10n.catalogApproximatePreview,
       child: FutureBuilder<Set<String>>(
@@ -1484,22 +1528,28 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
 
                 if (isApproximate && widget.showApproximateLabel)
                   Positioned(
-                    bottom: 4,
-                    left: 4,
-                    right: 4,
+                    bottom: _PreviewThumbnail._badgeInset,
+                    left: _PreviewThumbnail._badgeInset,
+                    right: _PreviewThumbnail._badgeInset,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 2),
+                      padding: _PreviewThumbnail._badgePadding,
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: gridBadge
+                            ? AppColors.background
+                            : Colors.black.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        l10n.catalogApproximatePreviewShort,
+                        gridBadge
+                            ? l10n.catalogApproximatePreviewShort
+                            : 'Preview approximate',
                         textAlign: TextAlign.center,
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
+                        style: gridBadge
+                            ? _PreviewThumbnail._gridBadgeStyle
+                            : AppTypography.labelSmall.copyWith(
+                                color: Colors.white70,
+                                fontSize: 9,
+                              ),
                       ),
                     ),
                   ),

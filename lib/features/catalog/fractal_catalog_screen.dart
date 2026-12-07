@@ -1203,7 +1203,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           accessibleColumns;
       final tileHeight = miniatures
           ? tileWidth
-          : tileWidth * 0.9 + _catalogCaptionHeight(context);
+          : math.max(
+                tileWidth * 0.9,
+                _catalogGridControlSize +
+                    _PreviewThumbnail.gridBadgeHeight(context, l10n, tileWidth),
+              ) +
+              _catalogCaptionHeight(context);
       final spacing = miniatures ? AppSpacing.xs : AppSpacing.md;
       final children = <Widget>[];
       var sectionIndex = 0;
