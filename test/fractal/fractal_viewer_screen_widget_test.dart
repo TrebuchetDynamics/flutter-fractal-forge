@@ -3561,16 +3561,27 @@ void main() {
       expect(exportService.exportCalls, 1);
     });
 
-    for (final accessibleNavigation in [false, true]) {
+    for (final (size, accessibleNavigation) in const [
+      (Size(360, 780), false),
+      (Size(360, 780), true),
+      (Size(914, 411), false),
+    ]) {
       testWidgets(
           'quick save stays clear of the toolbar '
-          '(accessible navigation: $accessibleNavigation)', (tester) async {
+          '($size, accessible navigation: $accessibleNavigation)',
+          (tester) async {
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
             SystemChannels.platform, (_) async => null);
         addTearDown(() => tester.binding.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, null));
-        await tester.binding.setSurfaceSize(const Size(360, 780));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final sideRail = size.width > size.height;
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        tester.view.viewPadding =
+            FakeViewPadding(left: sideRail ? 44 : 0, right: sideRail ? 44 : 0);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetViewPadding);
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(
                 accessibleNavigation: accessibleNavigation);
@@ -3602,16 +3613,21 @@ void main() {
           of: find.byType(FractalViewControls),
           matching: find.byKey(const ValueKey('viewerFabColumn')),
         );
-        void expectNoticeAboveToolbar() {
+        void expectNoticeClearOfToolbar() {
           expect(notice, findsOneWidget);
-          expect(tester.getRect(surface).bottom,
-              lessThanOrEqualTo(tester.getRect(toolbar).top));
+          final noticeRect = tester.getRect(surface);
+          final toolbarRect = tester.getRect(toolbar);
+          if (sideRail) {
+            expect(noticeRect.left, greaterThanOrEqualTo(toolbarRect.right));
+          } else {
+            expect(noticeRect.bottom, lessThanOrEqualTo(toolbarRect.top));
+          }
         }
 
-        expectNoticeAboveToolbar();
+        expectNoticeClearOfToolbar();
         if (accessibleNavigation) {
           await tester.pump(const Duration(seconds: 10));
-          expectNoticeAboveToolbar();
+          expectNoticeClearOfToolbar();
         }
 
         final before = Map<String, Object>.of(controller.params);

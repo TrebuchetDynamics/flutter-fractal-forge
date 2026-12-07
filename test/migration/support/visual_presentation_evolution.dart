@@ -705,6 +705,11 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/fractal_viewer_screen.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-413', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/navigation/viewer_interactions.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('VIEWER-EXPORT-NOTICE-414', [
     'lib/features/looper/looper_sheet.dart',
     'lib/features/viewer/export/viewer_export_actions.dart',

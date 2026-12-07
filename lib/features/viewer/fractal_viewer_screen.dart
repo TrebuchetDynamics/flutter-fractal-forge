@@ -20,7 +20,6 @@ import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/models/history/history_entry.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
-import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -54,6 +53,7 @@ import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_rend
 import 'package:flutter_fractals/features/renderer/models/fractal_render_snapshot.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_entry.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_family.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
@@ -3298,7 +3298,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               return _withExportNotices(
                 body,
                 clearance: EdgeInsets.only(
-                  left: railClearance,
+                  // Floating SnackBars don't account for horizontal insets.
+                  left: safeInsets.left + railClearance,
+                  right: safeInsets.right,
                   // Scaffold already offsets floating notices by viewPadding.
                   bottom: fixedBottomTools
                       ? toolsClearance +
