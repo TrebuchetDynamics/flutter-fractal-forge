@@ -611,21 +611,24 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                             right: 0,
                             bottom: 0,
                             child: Container(
-                              padding: const EdgeInsets.fromLTRB(6, 16, 6, 6),
+                              padding: const EdgeInsets.all(6),
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  colors: [Colors.transparent, Colors.black87],
+                                  colors: [Colors.black87, Colors.black],
                                 ),
                               ),
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 10,
+                              child: Tooltip(
+                                message: name,
+                                excludeFromSemantics: true,
+                                child: Text(
+                                  name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -639,16 +642,17 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                               startHere: widget.startHere,
                             ),
                           ),
-                        PositionedDirectional(
-                          top: 0,
-                          end: 0,
-                          child: _CatalogFavoriteButton(
-                            catalogId: widget.entry.catalogId,
-                            startHere: widget.startHere,
-                            isFavorite: widget.isFavorite,
-                            onPressed: widget.onFavoriteToggle,
+                        if (!widget.miniatures)
+                          PositionedDirectional(
+                            top: 0,
+                            end: 0,
+                            child: _CatalogFavoriteButton(
+                              catalogId: widget.entry.catalogId,
+                              startHere: widget.startHere,
+                              isFavorite: widget.isFavorite,
+                              onPressed: widget.onFavoriteToggle,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

@@ -629,7 +629,7 @@ void main() {
       expect(controller.view.zoom, module.defaultPreset.view.zoom);
     });
 
-    for (final mode in CatalogViewMode.values) {
+    for (final mode in [CatalogViewMode.grid, CatalogViewMode.list]) {
       testWidgets(
           'favorite keyboard activation does not open the card in ${mode.name}',
           (tester) async {
@@ -1015,6 +1015,145 @@ void main() {
         final background = Color.alphaBlend(backingColor, thumbnail);
         final foreground = Color.alphaBlend(style.color!, background);
         expect(contrastRatio(foreground, background), greaterThanOrEqualTo(7));
+      }
+    });
+
+    for (final (width, columns, tileWidth, textScale) in [
+      (360.0, 4, 76.0, 1.0),
+      (390.0, 4, 83.5, 1.0),
+      (600.0, 6, 88.0, 1.0),
+      (1024.0, 10, 92.0, 1.0),
+      (1920.0, 19, 91.8, 1.0),
+      (390.0, 2, 175.0, 2.0),
+    ]) {
+      testWidgets('miniature tile geometry at ${width}dp and $textScale× text',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 1024));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        // Use a category with enough entries to fill multiple desktop rows.
+        SharedPreferences.setMockInitialValues({
+          'catalog_browse_category': 'Complex dynamics',
+        });
+        await tester.pumpWidget(await buildTestWidget(
+          viewModeLoader: () async => CatalogViewMode.miniatures,
+          textScale: textScale,
+        ));
+        await tester.pumpAndSettle();
+
+        final cards = visibleModuleCards().hitTestable();
+        final first = tester.getRect(cards.first);
+        final firstRow = cards
+            .evaluate()
+            .map((element) => tester.getRect(find.byKey(element.widget.key!)))
+            .where((rect) => rect.top == first.top)
+            .toList();
+        expect(firstRow, hasLength(columns));
+        for (final rect in firstRow) {
+          expect(rect.width, closeTo(tileWidth, 0.5));
+          expect(rect.height, closeTo(rect.width, 0.5));
+        }
+        for (var i = 1; i < firstRow.length; i++) {
+          expect(firstRow[i].left - firstRow[i - 1].right, closeTo(8, 0.5));
+        }
+        expect(tester.getRect(cards.at(columns)).top - first.bottom,
+            closeTo(8, 0.5));
+      });
+    }
+
+    testWidgets(
+        'only grid cards have favorite controls; miniature tap opens viewer',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      SharedPreferences.setMockInitialValues({
+        'catalog_favorite_ids': ['core.mandelbrot'],
+      });
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      void expectFavoriteControls({required bool inGrid}) {
+        for (final element in visibleModuleCards().evaluate()) {
+          final card = find.byKey(element.widget.key!);
+          final key = find.byWidgetPredicate((widget) {
+            final key = widget.key;
+            return key is ValueKey<String> &&
+                (!inGrid || widget is IconButton) &&
+                (key.value.startsWith('catalogFavorite') ||
+                    key.value.startsWith('catalogStartHereFavorite'));
+          });
+          final tip = find.byWidgetPredicate((widget) =>
+              widget is Tooltip &&
+              (widget.message == 'Add to favorites' ||
+                  widget.message == 'Remove from favorites'));
+          final expected = inGrid ? findsOneWidget : findsNothing;
+          expect(find.descendant(of: card, matching: key), expected);
+          expect(find.descendant(of: card, matching: tip), expected);
+        }
+      }
+
+      expectFavoriteControls(inGrid: true);
+      final toggle = find.byKey(const Key('catalogViewToggleButton'));
+      await tester.tap(toggle); // List.
+      await tester.pumpAndSettle();
+      await tester.tap(toggle); // Miniatures.
+      await tester.pumpAndSettle();
+      expect(visibleModuleCards(), findsWidgets);
+      expectFavoriteControls(inGrid: false);
+
+      final card = startHereCard('julia');
+      await tester.tapAt(tester.getTopRight(card) + const Offset(-20, 20));
+      await tester.pumpAndSettle();
+      expect(controller.module.id, 'julia');
+      expect(find.byType(FractalViewerScreen), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('catalog_favorite_ids'), ['core.mandelbrot']);
+    });
+
+    testWidgets(
+        'truncated miniature caption has a full-name tooltip and contrast',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget(
+        viewModeLoader: () async => CatalogViewMode.miniatures,
+      ));
+      await tester.pumpAndSettle();
+
+      const name = 'Sierpinski Triangle';
+      final card = startHereCard('sierpinski_triangle');
+      final caption = find.descendant(of: card, matching: find.text(name));
+      final text = tester.widget<Text>(caption);
+      expect(text.style!.fontSize, greaterThanOrEqualTo(12));
+      expect(text.maxLines, 2);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(tester.renderObject<RenderParagraph>(caption).didExceedMaxLines,
+          isTrue);
+      expect(find.descendant(of: card, matching: find.byTooltip(name)),
+          findsOneWidget);
+
+      final scrim = find.ancestor(
+        of: caption,
+        matching: find.byWidgetPredicate((widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).gradient is LinearGradient),
+      );
+      final gradient =
+          (tester.widget<Container>(scrim).decoration! as BoxDecoration)
+              .gradient! as LinearGradient;
+      final scrimRect = tester.getRect(scrim);
+      final textRect = tester.getRect(caption);
+      expect(gradient.begin, Alignment.topCenter);
+      expect(gradient.end, Alignment.bottomCenter);
+      for (final y in [textRect.top, textRect.bottom]) {
+        final position = (y - scrimRect.top) / scrimRect.height;
+        final color =
+            Color.lerp(gradient.colors.first, gradient.colors.last, position)!;
+        expect(color.a, greaterThanOrEqualTo(0.87));
+        expect(
+            contrastRatio(
+                text.style!.color!, Color.alphaBlend(color, Colors.white)),
+            greaterThanOrEqualTo(7));
       }
     });
 

@@ -1180,8 +1180,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }) {
     return SliverLayoutBuilder(builder: (context, constraints) {
       final width = constraints.crossAxisExtent;
+      final available = width - AppSpacing.lg * 2;
+      final spacing = miniatures ? AppSpacing.sm : AppSpacing.md;
+      const maxMiniatureWidth = 96.0;
       final crossAxisCount = miniatures
-          ? 4
+          ? math.max(
+              1, ((available + spacing) / (maxMiniatureWidth + spacing)).ceil())
           : width >= 1024
               ? 5
               : width >= 840
@@ -1192,11 +1196,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       final textScale = MediaQuery.textScalerOf(context).scale(13) / 13;
       final accessibleColumns =
           textScale >= 2 ? math.max(1, crossAxisCount ~/ 2) : crossAxisCount;
-      final tileWidth = (width -
-              AppSpacing.lg * 2 -
-              (accessibleColumns - 1) *
-                  (miniatures ? AppSpacing.xs : AppSpacing.md)) /
-          accessibleColumns;
+      final tileWidth =
+          (available - (accessibleColumns - 1) * spacing) / accessibleColumns;
       final tileHeight = miniatures
           ? tileWidth
           : math.max(
@@ -1205,7 +1206,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                     _PreviewThumbnail.gridBadgeHeight(context, l10n, tileWidth),
               ) +
               _catalogCaptionHeight(context);
-      final spacing = miniatures ? AppSpacing.xs : AppSpacing.md;
       final children = <Widget>[];
       var sectionIndex = 0;
 
