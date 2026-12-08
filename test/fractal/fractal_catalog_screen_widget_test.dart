@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -883,6 +884,59 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('catalog_view_grid'), isFalse);
+    });
+
+    testWidgets('list card titles wrap and disclose clipped names at 360dp',
+        (tester) async {
+      // Ahem's fixed-width glyphs are wider than the app's proportional font.
+      // Use the pinned SDK's Roboto Bold fallback for the Poppins title style.
+      await tester.runAsync(() async {
+        final sdk = Platform.environment['FLUTTER_ROOT']!;
+        final font =
+            File('$sdk/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf');
+        await (FontLoader(AppTypography.titleFont)
+              ..addFont(font.readAsBytes().then(ByteData.sublistView)))
+            .load();
+      });
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final dispatcher = tester.platformDispatcher;
+      addTearDown(dispatcher.clearLetterSpacingOverrideTestValue);
+      const name = 'Baker / Wandering-Domain Map';
+      for (final (scale, letterSpacing, expectedClipped) in [
+        (1.0, null, false),
+        (1.3, null, null),
+        (2.0, null, true),
+        (1.0, 4.0, true),
+      ]) {
+        if (letterSpacing != null) {
+          dispatcher.letterSpacingOverrideTestValue = letterSpacing;
+        }
+        final settings = '$scale× text, letter spacing: $letterSpacing';
+        await tester.pumpWidget(await buildTestWidget(
+          viewModeLoader: () async => CatalogViewMode.list,
+          textScale: scale,
+        ));
+        await tester.pumpAndSettle();
+        await enterCatalogSearch(tester, name);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: settings);
+
+        final title = find.descendant(
+          of: moduleCard('baker_wandering_domain'),
+          matching: find.text(name),
+        );
+        expect(tester.widget<Text>(title).maxLines, 2);
+        final clipped =
+            tester.renderObject<RenderParagraph>(title).didExceedMaxLines;
+        if (expectedClipped != null) {
+          expect(clipped, expectedClipped, reason: settings);
+        }
+        expect(find.ancestor(of: title, matching: find.byTooltip(name)),
+            clipped ? findsOneWidget : findsNothing,
+            reason: settings);
+      }
     });
 
     BoxDecoration listCardDecoration(WidgetTester tester, Finder card) {
