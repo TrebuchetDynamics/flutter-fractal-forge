@@ -953,7 +953,7 @@ class _ModuleCardState extends State<_ModuleCard>
 
     final reduceMotion = _catalogReducesMotion(context);
     final content =
-        _buildCardContent(dimensionLabel, reduceMotion: reduceMotion);
+        _buildCardContent(name, dimensionLabel, reduceMotion: reduceMotion);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -993,7 +993,43 @@ class _ModuleCardState extends State<_ModuleCard>
     );
   }
 
-  Widget _buildCardContent(String dimensionLabel,
+  Widget _buildTitle(String name) {
+    const maxLines = 2;
+    final style = AppTypography.titleMedium.copyWith(
+      color: AppColors.textPrimary,
+      fontWeight: FontWeight.w700,
+    );
+    return LayoutBuilder(builder: (context, constraints) {
+      final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
+      final painter = TextPainter(
+        text: TextSpan(
+          text: name,
+          style: MediaQuery.boldTextOf(context)
+              ? effectiveStyle.copyWith(fontWeight: FontWeight.bold)
+              : effectiveStyle,
+        ),
+        maxLines: maxLines,
+        ellipsis: '…',
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.localeOf(context),
+      )..layout(maxWidth: constraints.maxWidth);
+      final clipped = painter.didExceedMaxLines;
+      painter.dispose();
+
+      final title = Text(
+        name,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+      return clipped
+          ? Tooltip(message: name, excludeFromSemantics: true, child: title)
+          : title;
+    });
+  }
+
+  Widget _buildCardContent(String name, String dimensionLabel,
       {required bool reduceMotion}) {
     final highlighted = _isHovered || _isPressed;
     final duration = reduceMotion ? Duration.zero : AppAnimations.fast;
@@ -1043,15 +1079,7 @@ class _ModuleCardState extends State<_ModuleCard>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        widget.entry.module.displayName(widget.l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleMedium.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      _buildTitle(name),
                       const SizedBox(height: 4),
                       Text(
                         '$dimensionLabel / ${mathematicalLabel(context, widget.entry.category)}',
