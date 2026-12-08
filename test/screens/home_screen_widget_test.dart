@@ -1134,6 +1134,31 @@ void main() {
           find.byKey(const Key('catalogSearchToggleButton')), findsOneWidget);
     });
 
+    for (final (locale, label) in const [
+      (Locale('en'), 'Explore catalog'),
+      (Locale('es'), 'Explorar catálogo'),
+    ]) {
+      testWidgets('Explore catalog semantics are localized in $locale',
+          (tester) async {
+        await tester.pumpWidget(FlutterFractalsApp(
+          presetStore: harness.presetStore,
+          accessibilityService: harness.accessibilityService,
+          rendererSettingsService: harness.rendererSettingsService,
+          locale: locale,
+        ));
+        await tester.pumpAndSettle();
+
+        final catalogSemantics = find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.child is FractalCatalogScreen,
+        );
+        expect(tester.getSemantics(catalogSemantics).label, label);
+        if (locale.languageCode == 'es') {
+          expect(find.bySemanticsLabel('Explore catalog'), findsNothing);
+        }
+      });
+    }
+
     final mandelbrotCard =
         find.byKey(const Key('catalogModuleCard_core.mandelbrot'));
     final catalogStar =

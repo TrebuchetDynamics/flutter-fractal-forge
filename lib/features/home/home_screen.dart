@@ -489,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   Expanded(
                     child: Semantics(
-                      label: 'Explore catalog',
+                      label: l10n.semanticExploreCatalog,
                       child: FractalCatalogScreen(
                         toolbarController: _catalogToolbarController,
                         onOpenViewer: (duration, family) => _pushViewer(

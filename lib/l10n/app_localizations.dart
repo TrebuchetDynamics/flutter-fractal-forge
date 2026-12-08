@@ -458,6 +458,12 @@ abstract class AppLocalizations {
   /// **'Fractal Catalog'**
   String get catalogTitle;
 
+  /// No description provided for @semanticExploreCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore catalog'**
+  String get semanticExploreCatalog;
+
   /// No description provided for @viewerBackToCatalog.
   ///
   /// In en, this message translates to:
