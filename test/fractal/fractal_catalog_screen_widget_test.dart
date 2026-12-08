@@ -1109,53 +1109,60 @@ void main() {
       expect(prefs.getStringList('catalog_favorite_ids'), ['core.mandelbrot']);
     });
 
-    testWidgets(
-        'truncated miniature caption has a full-name tooltip and contrast',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(await buildTestWidget(
-        viewModeLoader: () async => CatalogViewMode.miniatures,
-      ));
-      await tester.pumpAndSettle();
+    // 337dp is just above the four-column breakpoint.
+    for (final (width, textScale) in [(360.0, 1.0), (337.0, 1.99)]) {
+      testWidgets(
+          'truncated miniature caption has a full-name tooltip and contrast '
+          'at ${width}dp and $textScale× text',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget(
+          viewModeLoader: () async => CatalogViewMode.miniatures,
+          textScale: textScale,
+        ));
+        await tester.pumpAndSettle();
 
-      const name = 'Sierpinski Triangle';
-      final card = startHereCard('sierpinski_triangle');
-      final caption = find.descendant(of: card, matching: find.text(name));
-      final text = tester.widget<Text>(caption);
-      expect(text.style!.fontSize, greaterThanOrEqualTo(12));
-      expect(text.maxLines, 2);
-      expect(text.overflow, TextOverflow.ellipsis);
-      expect(tester.renderObject<RenderParagraph>(caption).didExceedMaxLines,
-          isTrue);
-      expect(find.descendant(of: card, matching: find.byTooltip(name)),
-          findsOneWidget);
+        const name = 'Sierpinski Triangle';
+        final card = startHereCard('sierpinski_triangle');
+        final caption = find.descendant(of: card, matching: find.text(name));
+        final text = tester.widget<Text>(caption);
+        expect(text.style!.fontSize, greaterThanOrEqualTo(12));
+        expect(text.maxLines, 2);
+        expect(text.overflow, TextOverflow.ellipsis);
+        expect(tester.renderObject<RenderParagraph>(caption).didExceedMaxLines,
+            isTrue);
+        expect(find.descendant(of: card, matching: find.byTooltip(name)),
+            findsOneWidget);
 
-      final scrim = find.ancestor(
-        of: caption,
-        matching: find.byWidgetPredicate((widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration as BoxDecoration).gradient is LinearGradient),
-      );
-      final gradient =
-          (tester.widget<Container>(scrim).decoration! as BoxDecoration)
-              .gradient! as LinearGradient;
-      final scrimRect = tester.getRect(scrim);
-      final textRect = tester.getRect(caption);
-      expect(gradient.begin, Alignment.topCenter);
-      expect(gradient.end, Alignment.bottomCenter);
-      for (final y in [textRect.top, textRect.bottom]) {
-        final position = (y - scrimRect.top) / scrimRect.height;
-        final color =
-            Color.lerp(gradient.colors.first, gradient.colors.last, position)!;
-        expect(color.a, greaterThanOrEqualTo(0.87));
-        expect(
-            contrastRatio(
-                text.style!.color!, Color.alphaBlend(color, Colors.white)),
-            greaterThanOrEqualTo(7));
-      }
-    });
+        final scrim = find.ancestor(
+          of: caption,
+          matching: find.byWidgetPredicate((widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).gradient is LinearGradient),
+        );
+        final gradient =
+            (tester.widget<Container>(scrim).decoration! as BoxDecoration)
+                .gradient! as LinearGradient;
+        final scrimRect = tester.getRect(scrim);
+        final textRect = tester.getRect(caption);
+        // Keep some artwork exposed, including its approximate-preview tooltip.
+        expect(scrimRect.top, greaterThan(tester.getRect(card).top + 1));
+        expect(gradient.begin, Alignment.topCenter);
+        expect(gradient.end, Alignment.bottomCenter);
+        for (final y in [textRect.top, textRect.bottom]) {
+          final position = (y - scrimRect.top) / scrimRect.height;
+          final color =
+              Color.lerp(gradient.colors.first, gradient.colors.last, position)!;
+          expect(color.a, greaterThanOrEqualTo(0.87));
+          expect(
+              contrastRatio(
+                  text.style!.color!, Color.alphaBlend(color, Colors.white)),
+              greaterThanOrEqualTo(7));
+        }
+      });
+    }
 
     testWidgets('miniatures view shows four thumbnails per row on phones',
         (tester) async {

@@ -611,12 +611,13 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                             right: 0,
                             bottom: 0,
                             child: Container(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  colors: [Colors.black87, Colors.black],
+                                  colors: [Color(0xE0000000), Colors.black],
                                 ),
                               ),
                               child: Tooltip(
@@ -628,6 +629,9 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTypography.labelMedium.copyWith(
                                     color: Colors.white,
+                                    // Leave room for the artwork just below
+                                    // the accessibility column breakpoint.
+                                    height: 1.15,
                                   ),
                                 ),
                               ),
