@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -882,6 +883,105 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('catalog_view_grid'), isFalse);
+    });
+
+    BoxDecoration listCardDecoration(WidgetTester tester, Finder card) {
+      final background = find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate((widget) =>
+            widget is DecoratedBox &&
+            widget.position == DecorationPosition.background),
+      );
+      return tester.widget<DecoratedBox>(background.first).decoration
+          as BoxDecoration;
+    }
+
+    for (final source in ['system', 'app', 'normal']) {
+      testWidgets('list card press feedback with $source motion preference',
+          (tester) async {
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        final dispatcher = tester.binding.platformDispatcher;
+        addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+        dispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: source == 'system');
+        await accessibility.setReducedMotion(source == 'app');
+        await tester.pumpWidget(await buildTestWidget(
+          accessibility: accessibility,
+          viewModeLoader: () async => CatalogViewMode.list,
+        ));
+        await tester.pumpAndSettle();
+
+        final card = startHereCard('mandelbrot');
+        final scales = find.descendant(
+          of: card,
+          matching: find.byType(ScaleTransition),
+        );
+        final arrow = find.descendant(
+          of: card,
+          matching: find.byIcon(Icons.arrow_forward_rounded),
+        );
+        expect(listCardDecoration(tester, card).color, AppColors.surface);
+        final press = await tester.startGesture(tester.getCenter(card));
+        await tester.pump(kPressTimeout);
+
+        if (source == 'normal') {
+          await tester.pump(AppAnimations.fast);
+          expect(tester.widget<ScaleTransition>(scales).scale.value, 0.98);
+        } else {
+          final arrowBackground = find
+              .ancestor(
+                of: arrow,
+                matching: find.byType(DecoratedBox),
+              )
+              .first;
+          final decoration = listCardDecoration(tester, card);
+          expect(decoration.color, AppColors.surfaceElevated);
+          expect((decoration.border! as Border).top.color,
+              AppColors.primary.withValues(alpha: 0.45));
+          expect(tester.widget<Icon>(arrow).color, AppColors.primary);
+          expect(
+            (tester.widget<DecoratedBox>(arrowBackground).decoration
+                    as BoxDecoration)
+                .color,
+            AppColors.primary.withValues(alpha: 0.2),
+          );
+          expect(
+            tester
+                .widgetList<ScaleTransition>(scales)
+                .map((w) => w.scale.value),
+            everyElement(1.0),
+          );
+        }
+
+        await press.cancel();
+        await tester.pump();
+        if (source == 'normal') {
+          await tester.pump(AppAnimations.fast);
+          expect(tester.widget<ScaleTransition>(scales).scale.value, 1.0);
+        }
+        expect(listCardDecoration(tester, card).color, AppColors.surface);
+      });
+    }
+
+    testWidgets('list card highlights on mouse enter and clears on exit',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget(
+        viewModeLoader: () async => CatalogViewMode.list,
+      ));
+      await tester.pumpAndSettle();
+
+      final card = startHereCard('mandelbrot');
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(card));
+      await tester.pumpAndSettle();
+      expect(listCardDecoration(tester, card).color, AppColors.surfaceElevated);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(listCardDecoration(tester, card).color, AppColors.surface);
     });
 
     testWidgets('list view labels only approximate thumbnails', (tester) async {

@@ -920,6 +920,7 @@ class _ModuleCardState extends State<_ModuleCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
+  bool _isHovered = false;
   bool _isPressed = false;
 
   @override
@@ -950,8 +951,9 @@ class _ModuleCardState extends State<_ModuleCard>
     // inline in English.
     final semanticLabel = widget.l10n.semanticFractalCard(name, dimensionLabel);
 
-    final reduceMotion = MediaQuery.of(context).disableAnimations ||
-        (context.read<AccessibilityService?>()?.reducedMotionEnabled ?? false);
+    final reduceMotion = _catalogReducesMotion(context);
+    final content =
+        _buildCardContent(dimensionLabel, reduceMotion: reduceMotion);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -963,50 +965,49 @@ class _ModuleCardState extends State<_ModuleCard>
               'Card', widget.entry.catalogId, widget.startHere),
           onActivate: widget.onTap,
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          child: GestureDetector(
-            onTapDown: reduceMotion
-                ? null
-                : (_) {
-                    setState(() => _isPressed = true);
-                    _controller.forward();
-                  },
-            onTapUp: reduceMotion
-                ? null
-                : (_) {
-                    setState(() => _isPressed = false);
-                    _controller.reverse();
-                  },
-            onTapCancel: reduceMotion
-                ? null
-                : () {
-                    setState(() => _isPressed = false);
-                    _controller.reverse();
-                  },
-            onTap: widget.onTap,
-            child: reduceMotion
-                ? _buildCardContent(dimensionLabel)
-                : ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: _buildCardContent(dimensionLabel),
-                  ),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _isHovered = true),
+            onExit: (_) => setState(() => _isHovered = false),
+            child: GestureDetector(
+              onTapDown: (_) {
+                setState(() => _isPressed = true);
+                _controller.forward();
+              },
+              onTapUp: (_) {
+                setState(() => _isPressed = false);
+                _controller.reverse();
+              },
+              onTapCancel: () {
+                setState(() => _isPressed = false);
+                _controller.reverse();
+              },
+              onTap: widget.onTap,
+              child: reduceMotion
+                  ? content
+                  : ScaleTransition(scale: _scaleAnimation, child: content),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCardContent(String dimensionLabel) {
+  Widget _buildCardContent(String dimensionLabel,
+      {required bool reduceMotion}) {
+    final highlighted = _isHovered || _isPressed;
+    final duration = reduceMotion ? Duration.zero : AppAnimations.fast;
     return AnimatedContainer(
-      duration: AppAnimations.fast,
+      duration: duration,
       decoration: BoxDecoration(
-        color: _isPressed ? AppColors.surfaceElevated : AppColors.surface,
+        color: highlighted ? AppColors.surfaceElevated : AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         border: Border.all(
-          color: _isPressed
+          color: highlighted
               ? AppColors.primary.withValues(alpha: 0.45)
               : AppColors.borderLight.withValues(alpha: 0.36),
         ),
-        boxShadow: _isPressed
+        boxShadow: highlighted
             ? [
                 BoxShadow(
                   color: AppColors.primary.withValues(alpha: 0.1),
@@ -1071,10 +1072,10 @@ class _ModuleCardState extends State<_ModuleCard>
                   onPressed: widget.onFavoriteToggle,
                 ),
                 AnimatedContainer(
-                  duration: AppAnimations.fast,
+                  duration: duration,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: _isPressed
+                    color: highlighted
                         ? AppColors.primary.withValues(alpha: 0.2)
                         : AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
@@ -1082,7 +1083,8 @@ class _ModuleCardState extends State<_ModuleCard>
                   child: Icon(
                     Icons.arrow_forward_rounded,
                     size: 18,
-                    color: _isPressed ? AppColors.primary : AppColors.textMuted,
+                    color:
+                        highlighted ? AppColors.primary : AppColors.textMuted,
                   ),
                 ),
               ],
