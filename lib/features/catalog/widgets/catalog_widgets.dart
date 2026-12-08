@@ -1061,11 +1061,6 @@ class _ModuleCardState extends State<_ModuleCard>
                           module: widget.entry.module,
                           category: widget.entry.category,
                           compact: true),
-                      Text(
-                        widget.l10n.catalogApproximatePreview,
-                        style: AppTypography.labelSmall
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
                     ],
                   ),
                 ),
