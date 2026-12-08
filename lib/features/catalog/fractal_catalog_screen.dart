@@ -1122,8 +1122,9 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       }
       flatItems.add(_ListItem.spacing());
     }
-    // Bottom padding
+    // Leave room for the system navigation area only at the end of the list.
     flatItems.add(_ListItem.spacing());
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return SliverList(
       delegate: SliverChildBuilderDelegate(
@@ -1144,7 +1145,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ),
             );
           } else if (item.isSpacing) {
-            return const SizedBox(height: AppSpacing.lg);
+            final isLast = index == flatItems.length - 1;
+            return SizedBox(height: AppSpacing.lg + (isLast ? bottomInset : 0));
           } else {
             final entry = item.entry!;
             return Padding(
