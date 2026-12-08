@@ -1000,14 +1000,15 @@ class _ModuleCardState extends State<_ModuleCard>
       fontWeight: FontWeight.w700,
     );
     return LayoutBuilder(builder: (context, constraints) {
-      final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
+      // Use the same platform text settings as Text when measuring line breaks.
+      final effectiveStyle =
+          DefaultTextStyle.of(context).style.merge(style).copyWith(
+            fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+            letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+            wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+          );
       final painter = TextPainter(
-        text: TextSpan(
-          text: name,
-          style: MediaQuery.boldTextOf(context)
-              ? effectiveStyle.copyWith(fontWeight: FontWeight.bold)
-              : effectiveStyle,
-        ),
+        text: TextSpan(text: name, style: effectiveStyle),
         maxLines: maxLines,
         ellipsis: '…',
         textDirection: Directionality.of(context),

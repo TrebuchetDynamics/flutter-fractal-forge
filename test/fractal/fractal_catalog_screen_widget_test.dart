@@ -901,8 +901,19 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
+      final dispatcher = tester.platformDispatcher;
+      addTearDown(dispatcher.clearLetterSpacingOverrideTestValue);
       const name = 'Baker / Wandering-Domain Map';
-      for (final scale in [1.0, 1.3, 2.0]) {
+      for (final (scale, letterSpacing, expectedClipped) in [
+        (1.0, null, false),
+        (1.3, null, null),
+        (2.0, null, true),
+        (1.0, 4.0, true),
+      ]) {
+        if (letterSpacing != null) {
+          dispatcher.letterSpacingOverrideTestValue = letterSpacing;
+        }
+        final settings = '$scale× text, letter spacing: $letterSpacing';
         await tester.pumpWidget(await buildTestWidget(
           viewModeLoader: () async => CatalogViewMode.list,
           textScale: scale,
@@ -910,7 +921,7 @@ void main() {
         await tester.pumpAndSettle();
         await enterCatalogSearch(tester, name);
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '$scale× text');
+        expect(tester.takeException(), isNull, reason: settings);
 
         final title = find.descendant(
           of: moduleCard('baker_wandering_domain'),
@@ -919,10 +930,12 @@ void main() {
         expect(tester.widget<Text>(title).maxLines, 2);
         final clipped =
             tester.renderObject<RenderParagraph>(title).didExceedMaxLines;
-        if (scale == 1.0) expect(clipped, isFalse);
-        if (scale == 2.0) expect(clipped, isTrue);
+        if (expectedClipped != null) {
+          expect(clipped, expectedClipped, reason: settings);
+        }
         expect(find.ancestor(of: title, matching: find.byTooltip(name)),
-            clipped ? findsOneWidget : findsNothing);
+            clipped ? findsOneWidget : findsNothing,
+            reason: settings);
       }
     });
 
