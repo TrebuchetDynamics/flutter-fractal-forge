@@ -830,7 +830,6 @@ void main() {
       expect(find.byIcon(Icons.view_module_rounded), findsOneWidget);
       // And the grid-to-list icon should not be the active toggle icon.
       expect(find.byIcon(Icons.view_list_rounded), findsNothing);
-      expect(find.text('Approximate preview; reduced quality'), findsWidgets);
     });
 
     testWidgets('initial preference load does not overwrite a user view toggle',
@@ -883,6 +882,47 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('catalog_view_grid'), isFalse);
+    });
+
+    testWidgets('list view labels only approximate thumbnails', (tester) async {
+      await tester.pumpWidget(DefaultAssetBundle(
+        bundle: _ThumbnailAssetBundle(),
+        child: await buildTestWidget(),
+      ));
+      await tester.pumpAndSettle();
+      CatalogRuntimeThumbnailCache.setManifestForTesting({'mandelbrot'});
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+
+      final exactCard = startHereCard('mandelbrot');
+      final approximateCard = startHereCard('julia');
+      final image =
+          find.descendant(of: exactCard, matching: find.byType(Image));
+      await tester.runAsync(() => precacheImage(
+            tester.widget<Image>(image).image,
+            tester.element(image),
+          ).timeout(const Duration(seconds: 10)));
+      await tester.pumpAndSettle();
+      final pixels =
+          find.descendant(of: image, matching: find.byType(RawImage));
+      expect(tester.widget<RawImage>(pixels).image, isNotNull);
+
+      const message = 'Approximate preview; reduced quality';
+      final badge = find.text('Preview approximate');
+      for (final card in [exactCard, approximateCard]) {
+        expect(card, findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text(message)),
+            findsNothing);
+      }
+      expect(find.descendant(of: exactCard, matching: badge), findsNothing);
+      expect(find.descendant(of: exactCard, matching: find.byTooltip(message)),
+          findsNothing);
+      expect(find.descendant(of: approximateCard, matching: badge),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: approximateCard, matching: find.byTooltip(message)),
+          findsOneWidget);
     });
 
     testWidgets('loaded asset thumbnail has no approximate tooltip',
