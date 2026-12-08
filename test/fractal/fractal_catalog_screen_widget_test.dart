@@ -1149,6 +1149,21 @@ void main() {
       expect(prefs.getStringList('catalog_favorite_ids'), ['core.mandelbrot']);
     });
 
+    testWidgets('list card subtitle meets 7:1 contrast on the card surface',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget(theme: AppTheme.dark));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('catalogViewToggleButton')));
+      await tester.pumpAndSettle();
+
+      final subtitle = find.descendant(
+        of: startHereCard('mandelbrot'),
+        matching: find.text('2D / Complex dynamics'),
+      );
+      final color = tester.widget<Text>(subtitle).style!.color!;
+      expect(contrastRatio(color, AppColors.surface), greaterThanOrEqualTo(7));
+    });
+
     // 337dp is just above the four-column breakpoint.
     for (final (width, textScale) in [(360.0, 1.0), (337.0, 1.99)]) {
       testWidgets(
