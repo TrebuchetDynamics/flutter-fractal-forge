@@ -1055,9 +1055,7 @@ class _ModuleCardState extends State<_ModuleCard>
                       const SizedBox(height: 4),
                       Text(
                         '$dimensionLabel / ${mathematicalLabel(context, widget.entry.category)}',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
-                        ),
+                        style: AppTypography.bodySmall,
                       ),
                       const SizedBox(height: 4),
                       FractalMathSummary(
