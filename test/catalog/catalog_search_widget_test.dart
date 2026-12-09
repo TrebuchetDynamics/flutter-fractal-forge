@@ -23,6 +23,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
 
   final Completer<void>? ready;
   Completer<void>? queryWrite;
+  Completer<void>? dimensionWrite;
   final writes = <String>[];
 
   @override
@@ -34,6 +35,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
   @override
   Future<bool> setValue(String valueType, String key, Object value) async {
     writes.add(key);
+    if (key == 'flutter.catalog_browse_dimension') await dimensionWrite?.future;
     final result = await super.setValue(valueType, key, value);
     if (key == 'flutter.catalog_browse_query') await queryWrite?.future;
     return result;
@@ -500,6 +502,7 @@ void main() {
     });
     await pumpCatalog(tester);
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     expect(prefs.getInt('catalog_browse_dimension'),
         CatalogDimensionFilter.all.index);
     expect(find.byTooltip('Kaleidoscope'), findsNothing);
@@ -509,8 +512,14 @@ void main() {
     // All it equals the menu's All-dimensions count.
     await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
     await tester.pumpAndSettle();
+    final allChoice = find.byKey(const Key('catalogDimensionChip_all'));
+    expect(
+      tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(allChoice)
+          .checked,
+      isTrue,
+    );
     final allItem = find.descendant(
-      of: find.byKey(const Key('catalogDimensionChip_all')),
+      of: allChoice,
       matching: find.textContaining('All dimensions · '),
     );
     final allCount =
@@ -522,6 +531,35 @@ void main() {
     final allCategories =
         tester.getSemantics(find.byKey(const Key('catalogCategoryChip_all')));
     expect(allCategories.label, contains(' $allCount fractals'));
+  });
+
+  testWidgets('a failed legacy dimension write does not block browse restore',
+      (tester) async {
+    final store = _RecordingPreferences({
+      'flutter.catalog_browse_dimension':
+          CatalogDimensionFilter.kaleidoscope.index,
+      'flutter.catalog_browse_query': 'Mandelbrot',
+    });
+    final dimensionWrite = store.dimensionWrite = Completer<void>();
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester);
+
+    expect(store.writes, ['flutter.catalog_browse_dimension']);
+    final searchField = find.byKey(const Key('catalogSearchField'));
+    expect(tester.widget<TextField>(searchField).controller!.text, 'Mandelbrot');
+    expect(find.byTooltip('All dimensions'), findsOneWidget);
+
+    store.dimensionWrite = null;
+    dimensionWrite.completeError(PlatformException(code: 'write-failed'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(searchField, 'Barnsley Fern');
+    await tester.pump(const Duration(milliseconds: 300));
+    final saved = await store.getAll();
+    expect(saved['flutter.catalog_browse_query'], 'Barnsley Fern');
+    expect(saved['flutter.catalog_browse_dimension'],
+        CatalogDimensionFilter.all.index);
   });
 
   for (final saved in [

@@ -227,7 +227,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             ? storedCategory
             : null);
     final category = _normalizeCategory(storedCategory);
-    final dimensionIndex = prefs.getInt(_dimensionPrefKey) ?? 0;
+    final dimensionIndex =
+        prefs.getInt(_dimensionPrefKey) ?? CatalogDimensionFilter.all.index;
     // Kaleidoscope is no longer a menu choice: a value saved by an older
     // version loads as All, like an unknown index.
     final dimension = dimensionIndex >= 0 &&
@@ -235,10 +236,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             dimensionIndex != CatalogDimensionFilter.kaleidoscope.index
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
-    if (prefs.containsKey(_dimensionPrefKey) &&
-        dimensionIndex != dimension.index) {
-      await prefs.setInt(_dimensionPrefKey, dimension.index);
-    }
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
     final offset = prefs.getDouble(_scrollOffsetPrefKey) ?? 0.0;
     final changed = revision != _browseStateRevision;
@@ -268,7 +265,18 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       });
     }
     _browsingStateLoaded = true;
-    if (mounted && changed) await _persistBrowsingState();
+    if (mounted && changed) {
+      await _persistBrowsingState();
+    } else if (dimensionIndex != dimension.index) {
+      // The catalog is already restored; a failed repair must not block it.
+      try {
+        if (!await prefs.setInt(_dimensionPrefKey, dimension.index)) {
+          debugPrint('Could not save the corrected catalog dimension.');
+        }
+      } catch (error) {
+        debugPrint('Could not save the corrected catalog dimension: $error');
+      }
+    }
   }
 
   void _onCatalogScrolled() {
@@ -931,7 +939,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           CatalogDimensionFilter.all => l10n.catalogAllDimensions,
           CatalogDimensionFilter.twoD => l10n.dimension2d,
           CatalogDimensionFilter.threeD => l10n.dimension3d,
-          // A persisted compatibility value is readable, never a new choice.
+          // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
     return ConstrainedBox(
