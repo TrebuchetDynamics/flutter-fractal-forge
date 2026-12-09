@@ -444,6 +444,7 @@ class _DimChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderWidth = selected ? 1.5 : 1.0;
     return Semantics(
       button: true,
       selected: selected,
@@ -460,17 +461,20 @@ class _DimChip extends StatelessWidget {
           builder: (isPressed) => AnimatedContainer(
             duration: AppAnimations.fast,
             constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            // The decoration adds its border to the padding. Keep the total
+            // inset unchanged so the thicker outline doesn't resize the chip.
+            padding: EdgeInsets.symmetric(
+              horizontal: 13 - borderWidth,
+              vertical: 9 - borderWidth,
+            ),
             decoration: BoxDecoration(
               color: selected
                   ? AppColors.primary.withValues(alpha: 0.16)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: selected
-                    ? AppColors.primary.withValues(alpha: 0.55)
-                    : Colors.transparent,
-                width: 1,
+                color: selected ? AppColors.primary : Colors.transparent,
+                width: borderWidth,
               ),
             ),
             child: Row(
