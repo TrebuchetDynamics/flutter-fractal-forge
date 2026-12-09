@@ -14,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
+import '../a11y/accent_contrast_test.dart' show contrastRatio;
+
 class _RecordingPreferences extends InMemorySharedPreferencesStore {
   _RecordingPreferences(Map<String, Object> data, {this.ready})
       : super.withData(data);
@@ -726,11 +728,23 @@ void main() {
     expect(searchField.focusNode?.hasFocus, isTrue);
 
     final decoration = searchField.decoration!;
-    final focusedBorder = decoration.focusedBorder! as OutlineInputBorder;
+    final focused =
+        (decoration.focusedBorder! as OutlineInputBorder).borderSide;
+    final enabled =
+        (decoration.enabledBorder! as OutlineInputBorder).borderSide;
+    const background = AppColors.background;
+    final focusedColor = Color.alphaBlend(focused.color, background);
+    final enabledColor = Color.alphaBlend(enabled.color, background);
+    final fill = decoration.fillColor!;
 
-    expect(focusedBorder.borderSide.color,
-        AppColors.primary.withValues(alpha: 0.6));
-    expect(focusedBorder.borderSide.width, 1.5);
+    expect(contrastRatio(focusedColor, background), greaterThanOrEqualTo(3));
+    expect(contrastRatio(Color.alphaBlend(focused.color, fill), fill),
+        greaterThanOrEqualTo(3));
+    expect(contrastRatio(focusedColor, enabledColor), greaterThanOrEqualTo(3));
+    expect(focused.color, AppColors.primary);
+    expect(focused.width, greaterThanOrEqualTo(2));
+    expect(contrastRatio(enabledColor, background), greaterThanOrEqualTo(3));
+    expect(decoration.border!.borderSide, enabled);
 
     await tester.pump(const Duration(seconds: 3));
   });
