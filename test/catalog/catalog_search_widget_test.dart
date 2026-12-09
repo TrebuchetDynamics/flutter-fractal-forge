@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -799,10 +800,11 @@ void main() {
     final searchField = find.byKey(const Key('catalogSearchField'));
     final results = find.byType(CustomScrollView);
     final scroll = tester.widget<CustomScrollView>(results).controller!;
-    final allCategories = find.bySemanticsLabel(
-      RegExp(r'All categories filter, selected, \d+ fractals'),
-    );
-    final unfilteredLabel = tester.getSemantics(allCategories).label;
+    final allCategories = find.byKey(const Key('catalogCategoryChip_all'));
+    final unfiltered = tester.getSemantics(allCategories);
+    expect(unfiltered.label, matches(r'^All categories filter, \d+ fractals'));
+    expect(unfiltered.flagsCollection.isSelected, Tristate.isTrue);
+    final unfilteredLabel = unfiltered.label;
     await tester.enterText(searchField, 'mandel');
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getSemantics(allCategories).label, isNot(unfilteredLabel));
@@ -815,7 +817,9 @@ void main() {
     await tester.pump();
 
     expect(scroll.offset, 0);
-    expect(tester.getSemantics(allCategories).label, unfilteredLabel);
+    final restored = tester.getSemantics(allCategories);
+    expect(restored.label, unfilteredLabel);
+    expect(restored.flagsCollection.isSelected, Tristate.isTrue);
     expect(find.byKey(const Key('catalogActiveSearchChip')), findsNothing);
     expect(
       tester.widget<TextField>(searchField).controller?.text,

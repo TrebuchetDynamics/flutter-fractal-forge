@@ -2183,6 +2183,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String semanticCatalogFilterChip(String label, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fractals',
+      one: '1 fractal',
+    );
+    return '$label filter, $_temp0';
+  }
+
+  @override
   String get semanticFeaturedSection => 'Featured fractals carousel';
 
   @override

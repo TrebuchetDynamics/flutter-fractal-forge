@@ -924,6 +924,14 @@
       "count": {}
     }
   },
+  "semanticCatalogFilterChip": "{label} filter, {count, plural, one{1 fractal} other{{count} fractals}}",
+  "@semanticCatalogFilterChip": {
+    "description": "Accessible label for a catalog filter chip; selection is exposed separately.",
+    "placeholders": {
+      "label": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
   "semanticFeaturedSection": "Featured fractals carousel",
   "semanticControlsSectionHeader": "{title} controls section",
 

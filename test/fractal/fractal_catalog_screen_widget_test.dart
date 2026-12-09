@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -320,14 +321,39 @@ void main() {
       });
     }
 
+    final allCategories = find.byKey(const Key('catalogCategoryChip_all'));
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
+      final node = tester.getSemantics(allCategories);
+      expect(node.label, startsWith('All categories filter, '));
+      expect(node.label, isNot(contains('selected')));
+      expect(node.flagsCollection.isSelected, Tristate.isTrue);
+    });
+
+    testWidgets('Spanish catalog chips have localized semantics',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'catalog_browse_collection': '@favorites',
+        'catalog_favorite_ids': ['core.mandelbrot'],
+      });
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
+      await tester.pumpAndSettle();
+
+      final node = tester.getSemantics(allCategories);
       expect(
-        find.bySemanticsLabel(RegExp(r'All categories filter, selected')),
-        findsOneWidget,
+          node.label, matches(r'^Filtro: Todas las categorías, 1 fractal\b'));
+      expect(node.label, isNot(contains('seleccionad')));
+      expect(node.flagsCollection.isSelected, Tristate.isTrue);
+      final recent = tester.getSemantics(
+        find.byKey(const Key('catalogCategoryChip_recent')),
       );
+      expect(recent.label, startsWith('Filtro: Recientes, 0 fractales'));
+      expect(recent.flagsCollection.isSelected, Tristate.isFalse);
+      expect(find.semantics.byLabel(RegExp(r'filter,')), findsNothing);
     });
 
     testWidgets('category section headers collapse their cards',
@@ -380,12 +406,10 @@ void main() {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('catalogCategoryChip_all')));
+      await tester.tap(allCategories);
       await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel(RegExp(r'All categories filter, selected')),
-        findsOneWidget,
-      );
+      expect(tester.getSemantics(allCategories).flagsCollection.isSelected,
+          Tristate.isTrue);
 
       await tester.fling(
         find.byKey(const Key('catalogCategorySwipeArea')),
@@ -393,10 +417,8 @@ void main() {
         1000,
       );
       await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel(RegExp(r'All categories filter, selected')),
-        findsNothing,
-      );
+      expect(tester.getSemantics(allCategories).flagsCollection.isSelected,
+          Tristate.isFalse);
 
       await tester.fling(
         find.byKey(const Key('catalogCategorySwipeArea')),
@@ -404,10 +426,8 @@ void main() {
         1000,
       );
       await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel(RegExp(r'All categories filter, selected')),
-        findsOneWidget,
-      );
+      expect(tester.getSemantics(allCategories).flagsCollection.isSelected,
+          Tristate.isTrue);
     });
 
     testWidgets('category rail uses circular edge controls when it clips',
