@@ -952,7 +952,6 @@
       "count": {"type": "int"}
     }
   },
-  "semanticFeaturedSection": "Featured fractals carousel",
   "semanticControlsSectionHeader": "{title} controls section",
 
   "tooltipReportFractal": "Report fractal",
