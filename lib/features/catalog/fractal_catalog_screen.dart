@@ -10,6 +10,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -227,9 +228,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             ? storedCategory
             : null);
     final category = _normalizeCategory(storedCategory);
-    final dimensionIndex = prefs.getInt(_dimensionPrefKey) ?? 0;
+    final dimensionIndex =
+        prefs.getInt(_dimensionPrefKey) ?? CatalogDimensionFilter.all.index;
+    // Kaleidoscope is no longer a menu choice: a value saved by an older
+    // version loads as All, like an unknown index.
     final dimension = dimensionIndex >= 0 &&
-            dimensionIndex < CatalogDimensionFilter.values.length
+            dimensionIndex < CatalogDimensionFilter.values.length &&
+            dimensionIndex != CatalogDimensionFilter.kaleidoscope.index
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
@@ -261,7 +266,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       });
     }
     _browsingStateLoaded = true;
-    if (mounted && changed) await _persistBrowsingState();
+    if (mounted && changed) {
+      await _persistBrowsingState();
+    } else if (mounted && dimensionIndex != dimension.index) {
+      // A failed repair must not prevent the catalog from loading.
+      try {
+        if (!await prefs.setInt(_dimensionPrefKey, dimension.index)) {
+          AppLogger.instance
+              .warn('catalog', 'Corrected dimension write was rejected');
+        }
+      } catch (error) {
+        AppLogger.instance.warn('catalog', 'Could not save corrected dimension',
+            data: {'error': error.toString()});
+      }
+    }
   }
 
   void _onCatalogScrolled() {
@@ -305,30 +323,38 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     await prefs.setStringList(_recentPrefKey, recent);
   }
 
-  void _onSearchChanged() {
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      final nextQuery = _searchController.text;
-      if (nextQuery == _debouncedQuery) return;
-      final previousQuery = CatalogSearchQuery.fromText(_debouncedQuery);
-      _browseStateRevision++;
-      setState(() => _debouncedQuery = nextQuery);
-      if (_scrollController.hasClients) _scrollController.jumpTo(0);
-      unawaited(_persistBrowsingState());
+  void _onSearchChanged() => _searchDebouncer.schedule(_applySearchQuery);
 
-      final query = CatalogSearchQuery.fromText(nextQuery);
-      if (query.isEmpty || query.value == previousQuery.value) return;
-      // Use the results of the filter pass that updates the visible catalog.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _debouncedQuery != nextQuery) return;
-        final count = _filteredCatalog!.result.filteredEntries.length;
-        final l10n = AppLocalizations.of(context)!;
-        AccessibilityService.announce(
-          count == 0
-              ? l10n.catalogSearchEmpty
-              : l10n.catalogResultsCount(count),
-        );
-      });
+  // The keyboard's Search key applies the query without waiting for the
+  // debounce, then closes the keyboard.
+  void _onSearchSubmitted(String _) {
+    _searchDebouncer.cancel();
+    _applySearchQuery();
+    _focusNode.unfocus();
+  }
+
+  void _applySearchQuery() {
+    if (!mounted) return;
+    final nextQuery = _searchController.text;
+    if (nextQuery == _debouncedQuery) return;
+    final previousQuery = CatalogSearchQuery.fromText(_debouncedQuery);
+    _browseStateRevision++;
+    setState(() => _debouncedQuery = nextQuery);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    unawaited(_persistBrowsingState());
+
+    final query = CatalogSearchQuery.fromText(nextQuery);
+    if (query.isEmpty || query.value == previousQuery.value) return;
+    // Use the results of the filter pass that updates the visible catalog.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _debouncedQuery != nextQuery) return;
+      final count = _filteredCatalog!.result.filteredEntries.length;
+      final l10n = AppLocalizations.of(context)!;
+      AccessibilityService.announce(
+        count == 0
+            ? l10n.catalogSearchEmpty
+            : l10n.catalogResultsCount(count),
+      );
     });
   }
 
@@ -811,14 +837,23 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   List<String?> _categoryChoices(CatalogFilterResult filterResult) {
-    final counts = CatalogFilter.countCategories(_catalog!.exploreEntries);
-    final categories = counts.keys.toList()
-      ..sort((a, b) {
-        final countCompare = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-        if (countCompare != 0) return countCompare;
-        return a.compareTo(b);
-      });
-    return [null, ...categories];
+    // Same list and order as the category rail.
+    return [null, ..._visibleCategories(filterResult)];
+  }
+
+  /// The rail's categories: the fixed order of every Explore category,
+  /// keeping those with matches for the current search and 2D/3D filter,
+  /// plus the selected one at its own place even when it has none.
+  List<String> _visibleCategories(CatalogFilterResult filterResult) {
+    final counts = filterResult.categoryCounts;
+    return [
+      for (final category in CatalogFilter.sortCategories(
+        CatalogFilter.countCategories(_catalog!.exploreEntries),
+        selectedCategory: _selectedCategory,
+      ))
+        if ((counts[category] ?? 0) > 0 || category == _selectedCategory)
+          category,
+    ];
   }
 
   /// Reserve the search field, two filter rows and their actual padding.
@@ -860,7 +895,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     CatalogFilterResult result,
   ) {
     return LayoutBuilder(builder: (context, constraints) {
-      final compactDimension = constraints.maxWidth < 340;
+      final rowWidth = constraints.maxWidth - 2 * AppSpacing.lg;
+      final compactDimension = rowWidth < 340;
       return Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, 0),
@@ -906,7 +942,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _buildDimensionMenu(l10n, result, compact: compactDimension),
+                _buildDimensionMenu(
+                  l10n,
+                  result,
+                  compact: compactDimension &&
+                      _dimensionFilter == CatalogDimensionFilter.all,
+                ),
               ],
             ),
           ],
@@ -924,9 +965,15 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           CatalogDimensionFilter.all => l10n.catalogAllDimensions,
           CatalogDimensionFilter.twoD => l10n.dimension2d,
           CatalogDimensionFilter.threeD => l10n.dimension3d,
-          // A persisted compatibility value is readable, never a new choice.
+          // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
+    // A choice with no matches can't be picked, unless it is the current
+    // one; All always can (#488).
+    bool selectable(CatalogDimensionFilter filter) =>
+        filter == CatalogDimensionFilter.all ||
+        filter == _dimensionFilter ||
+        result.countForDimension(filter) > 0;
     final filterName =
         l10n.catalogDimensionFilterLabel(label(_dimensionFilter));
     final menu = ConstrainedBox(
@@ -956,8 +1003,15 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               }}'),
               value: filter,
               checked: _dimensionFilter == filter,
+              enabled: selectable(filter),
               child: Text(
-                  '${label(filter)} · ${result.countForDimension(filter)}'),
+                '${label(filter)} · ${result.countForDimension(filter)}',
+                // The default disabled colour (38 % opacity) is below 4.5:1.
+                style: selectable(filter)
+                    ? null
+                    : TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
             ),
         ],
         child: Container(
@@ -1011,10 +1065,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     AppLocalizations l10n,
     CatalogFilterResult filterResult,
   ) {
-    final categories = CatalogFilter.sortCategories(
-      CatalogFilter.countCategories(_catalog!.exploreEntries),
-      selectedCategory: _selectedCategory,
-    );
+    final categories = _visibleCategories(filterResult);
     final categoryCounts = filterResult.categoryCounts;
     final totalCategoryCount = filterResult.categoryBaseEntries.length;
     final showLocalActions = widget.toolbarController == null;
@@ -1073,6 +1124,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             key: const Key('catalogSearchField'),
             controller: _searchController,
             focusNode: _focusNode,
+            // Names and formulas such as z^3+c aren't dictionary words.
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            enableSuggestions: false,
+            onSubmitted: _onSearchSubmitted,
             style:
                 AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
             decoration: InputDecoration(
@@ -1152,18 +1208,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         (context, index) {
           final item = flatItems[index];
           if (item.isHeader) {
-            return Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: item.title!,
-                count: item.count!,
-                collapsed: _collapsedCategories.contains(item.title!),
-                onToggle: () => _toggleCategorySection(item.title!),
-              ),
+            return _SectionHeader(
+              title: item.title!,
+              count: item.count!,
+              collapsed: _collapsedCategories.contains(item.title!),
+              onToggle: () => _toggleCategorySection(item.title!),
             );
           } else if (item.isSpacing) {
             final isLast = index == flatItems.length - 1;
@@ -1239,18 +1288,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             : '${slugify(section.key)}_${sectionIndex++}';
         children.add(
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: section.key,
-                count: section.value.length,
-                collapsed: _collapsedCategories.contains(section.key),
-                onToggle: () => _toggleCategorySection(section.key),
-              ),
+            child: _SectionHeader(
+              title: section.key,
+              count: section.value.length,
+              collapsed: _collapsedCategories.contains(section.key),
+              onToggle: () => _toggleCategorySection(section.key),
             ),
           ),
         );

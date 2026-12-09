@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -23,6 +24,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
 
   final Completer<void>? ready;
   Completer<void>? queryWrite;
+  Completer<void>? dimensionWrite;
   final writes = <String>[];
 
   @override
@@ -34,6 +36,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
   @override
   Future<bool> setValue(String valueType, String key, Object value) async {
     writes.add(key);
+    if (key == 'flutter.catalog_browse_dimension') await dimensionWrite?.future;
     final result = await super.setValue(valueType, key, value);
     if (key == 'flutter.catalog_browse_query') await queryWrite?.future;
     return result;
@@ -88,6 +91,12 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('catalogSearchField')), findsOneWidget);
+  }
+
+  void expectDimensionLabel(WidgetTester tester, String label) {
+    final menu = find.byKey(const Key('catalogDimensionMenu'));
+    final tooltip = find.descendant(of: menu, matching: find.byType(Tooltip));
+    expect(tester.widget<Tooltip>(tooltip).message, 'Dimension filter: $label');
   }
 
   group('catalog search announcements', () {
@@ -294,6 +303,179 @@ void main() {
     expect(results.controller!.offset, 120.0);
   });
 
+  group('category chips with no matches', () {
+    // Category rail chip keys (All included, collection chips excluded),
+    // in on-screen order.
+    List<String> railChips(WidgetTester tester) {
+      final elements = find
+          .byWidgetPredicate((widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>)
+                  .value
+                  .startsWith('catalogCategoryChip_') &&
+              widget.key != const Key('catalogCategoryChip_favorites') &&
+              widget.key != const Key('catalogCategoryChip_recent'))
+          .evaluate()
+          .toList()
+        ..sort((a, b) => tester
+            .getRect(find.byWidget(a.widget))
+            .left
+            .compareTo(tester.getRect(find.byWidget(b.widget)).left));
+      return [
+        for (final element in elements)
+          (element.widget.key! as ValueKey<String>).value.substring(20),
+      ];
+    }
+
+    bool isSelected(WidgetTester tester, String chip) =>
+        tester
+            .getSemantics(find.byKey(Key('catalogCategoryChip_$chip')))
+            .flagsCollection
+            .isSelected ==
+        Tristate.isTrue;
+
+    String semanticsLabel(WidgetTester tester, String chip) =>
+        tester.getSemantics(find.byKey(Key('catalogCategoryChip_$chip'))).label;
+
+    Future<void> search(WidgetTester tester, String query) async {
+      await tester.enterText(find.byKey(const Key('catalogSearchField')), query);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    // 'sierpinski' matches entries in exactly these two categories.
+    const sierpinskiChips = [
+      'all',
+      'complex_dynamics',
+      'ifs_and_geometric_constructions',
+    ];
+
+    testWidgets('a search hides the categories it does not match',
+        (tester) async {
+      await pumpCatalog(tester);
+      await showSearch(tester);
+      await search(tester, 'sierpinski');
+
+      expect(railChips(tester), sierpinskiChips);
+      expect(find.byKey(const Key('catalogCategoryChip_root_finding')),
+          findsNothing);
+      // Collection chips stay.
+      expect(find.byKey(const Key('catalogCategoryChip_favorites')),
+          findsOneWidget);
+      expect(find.byKey(const Key('catalogCategoryChip_recent')),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('the selected category stays when the search misses it',
+        (tester) async {
+      await pumpCatalog(tester);
+      final rootFinding = find.byKey(const Key('catalogCategoryChip_root_finding'));
+      await tester.ensureVisible(rootFinding);
+      await tester.pump();
+      await tester.tap(rootFinding);
+      await tester.pump(const Duration(milliseconds: 300));
+      await showSearch(tester);
+      await search(tester, 'sierpinski');
+
+      expect(railChips(tester), [...sierpinskiChips, 'root_finding']);
+      expect(isSelected(tester, 'root_finding'), isTrue);
+      expect(semanticsLabel(tester, 'root_finding'), contains('0 fractals'));
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('the category swipe visits only categories with matches',
+        (tester) async {
+      await pumpCatalog(tester);
+      await showSearch(tester);
+      await search(tester, 'sierpinski');
+      // Swipes are ignored while the search field has focus.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+
+      final visited = <String>[];
+      for (var i = 0; i < 4; i++) {
+        visited.add(railChips(tester).singleWhere(
+            (chip) => isSelected(tester, chip)));
+        await tester.fling(
+          find.byKey(const Key('catalogCategorySwipeArea')),
+          const Offset(-500, 0),
+          1000,
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+      }
+      // The swipe stops at the last visible category.
+      expect(visited, [...sierpinskiChips, sierpinskiChips.last]);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('clearing the search brings every chip back in place',
+        (tester) async {
+      await pumpCatalog(tester);
+      await showSearch(tester);
+      final before = railChips(tester);
+      expect(before.length, greaterThan(sierpinskiChips.length));
+
+      await search(tester, 'sierpinski');
+      expect(railChips(tester), sierpinskiChips);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+
+      expect(railChips(tester), before);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    Future<void> chooseDimension(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
+      await tester.pumpAndSettle();
+      final item = find.byKey(Key('catalogDimensionChip_$key'));
+      await tester.ensureVisible(item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the 3D filter hides categories without 3D entries',
+        (tester) async {
+      await pumpCatalog(tester);
+      final before = railChips(tester);
+      await chooseDimension(tester, '3d');
+
+      final after = railChips(tester);
+      expect(after.length, lessThan(before.length));
+      expect(after.first, 'all');
+      // Same relative order, nothing added.
+      expect(before.where(after.contains).toList(), after);
+      for (final chip in after.skip(1)) {
+        expect(semanticsLabel(tester, chip), isNot(contains(' 0 fractals')),
+            reason: '$chip has no 3D entries');
+      }
+
+      // A selected category without 3D entries stays, at its own place.
+      final hidden = before.firstWhere((chip) => !after.contains(chip));
+      await chooseDimension(tester, 'all');
+      final hiddenChip = find.byKey(Key('catalogCategoryChip_$hidden'));
+      await tester.ensureVisible(hiddenChip);
+      await tester.pumpAndSettle();
+      await tester.tap(hiddenChip);
+      await tester.pumpAndSettle();
+
+      // The menu no longer allows choosing 3D in this category. Restore the
+      // combination through saved browsing state to exercise the empty chip.
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await prefs.setInt(
+          'catalog_browse_dimension', CatalogDimensionFilter.threeD.index);
+      await pumpCatalog(tester);
+      expectDimensionLabel(tester, '3D');
+      expect(railChips(tester),
+          before.where((chip) => after.contains(chip) || chip == hidden));
+      expect(isSelected(tester, hidden), isTrue);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  });
+
   testWidgets('Catalog searches dimension and name together', (tester) async {
     await pumpCatalog(tester);
     await showSearch(tester);
@@ -493,26 +675,185 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('legacy dimension restores without becoming a selectable choice',
+  testWidgets('a saved legacy Kaleidoscope dimension loads and saves as All',
       (tester) async {
-    SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 3});
+    SharedPreferences.setMockInitialValues({
+      'catalog_browse_dimension': CatalogDimensionFilter.kaleidoscope.index,
+    });
     await pumpCatalog(tester);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('catalog_browse_dimension'), 3);
-    final menu = find.byKey(const Key('catalogDimensionMenu'));
-    final tooltip = find.descendant(of: menu, matching: find.byType(Tooltip));
-    expect(tester.widget<Tooltip>(tooltip).message,
-        'Dimension filter: Kaleidoscope');
-    await tester.tap(menu);
+    await prefs.reload();
+    expect(prefs.getInt('catalog_browse_dimension'),
+        CatalogDimensionFilter.all.index);
+    expectDimensionLabel(tester, 'All dimensions');
+
+    // Count the available cards without scrolling the lazy grids. Start Here
+    // repeats cards from the Explore sections and is not part of this count.
+    final startHere = find.descendant(
+      of: find.byKey(const Key('catalogSectionGrid_start_here')),
+      matching: find.byType(SliverGrid),
+    );
+    final featuredGrid = tester.widget<SliverGrid>(startHere);
+    final listedCount = tester
+        .widgetList<SliverGrid>(find.byType(SliverGrid, skipOffstage: false))
+        .where((grid) => grid != featuredGrid)
+        .fold(0, (count, grid) => count + grid.delegate.estimatedChildCount!);
+    final registry =
+        tester.element(find.byType(FractalCatalogScreen)).read<ModuleRegistry>();
+    expect(listedCount,
+        CatalogRepository.fromRegistry(registry).exploreEntries.length);
+
+    await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
     await tester.pumpAndSettle();
+    final allChoice = find.byKey(const Key('catalogDimensionChip_all'));
+    expect(
+      tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(allChoice)
+          .checked,
+      isTrue,
+    );
     expect(find.byKey(const Key('catalogDimensionChip_kaleidoscope')),
         findsNothing);
-    for (final choice in ['all', '2d', '3d']) {
-      expect(find.byKey(Key('catalogDimensionChip_$choice')), findsOneWidget);
-    }
+
     await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')));
     await tester.pumpAndSettle();
-    expect(prefs.getInt('catalog_browse_dimension'), 2);
+    await prefs.reload();
+    expect(prefs.getInt('catalog_browse_dimension'),
+        CatalogDimensionFilter.threeD.index);
+  });
+
+  testWidgets('a failed legacy dimension write does not block browse restore',
+      (tester) async {
+    final store = _RecordingPreferences({
+      'flutter.catalog_browse_dimension':
+          CatalogDimensionFilter.kaleidoscope.index,
+      'flutter.catalog_browse_query': 'Mandelbrot',
+    });
+    final dimensionWrite = store.dimensionWrite = Completer<void>();
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester);
+
+    expect(store.writes, ['flutter.catalog_browse_dimension']);
+    final searchField = find.byKey(const Key('catalogSearchField'));
+    expect(tester.widget<TextField>(searchField).controller!.text, 'Mandelbrot');
+    expectDimensionLabel(tester, 'All dimensions');
+
+    store.dimensionWrite = null;
+    dimensionWrite.completeError(PlatformException(code: 'write-failed'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(searchField, 'Barnsley Fern');
+    await tester.pump(const Duration(milliseconds: 300));
+    final saved = await store.getAll();
+    expect(saved['flutter.catalog_browse_query'], 'Barnsley Fern');
+    expect(saved['flutter.catalog_browse_dimension'],
+        CatalogDimensionFilter.all.index);
+  });
+
+  for (final index in [-1, CatalogDimensionFilter.values.length]) {
+    testWidgets('out-of-range saved dimension $index loads and saves as All',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': index});
+      await pumpCatalog(tester);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      expect(prefs.getInt('catalog_browse_dimension'),
+          CatalogDimensionFilter.all.index);
+      expectDimensionLabel(tester, 'All dimensions');
+    });
+  }
+
+  for (final saved in [
+    CatalogDimensionFilter.all,
+    CatalogDimensionFilter.twoD,
+    CatalogDimensionFilter.threeD,
+  ]) {
+    testWidgets('a saved ${saved.name} dimension loads unchanged',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(
+          {'catalog_browse_dimension': saved.index});
+      await pumpCatalog(tester);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      expect(prefs.getInt('catalog_browse_dimension'), saved.index);
+      final label = switch (saved) {
+        CatalogDimensionFilter.twoD => '2D',
+        CatalogDimensionFilter.threeD => '3D',
+        _ => 'All dimensions',
+      };
+      expectDimensionLabel(tester, label);
+    });
+  }
+
+  testWidgets('search field shows a Search key without autocorrect',
+      (tester) async {
+    await pumpCatalog(tester);
+    final field = tester.widget<TextField>(
+        find.byKey(const Key('catalogSearchField')));
+    expect(field.textInputAction, TextInputAction.search);
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+  });
+
+  testWidgets('the Search key applies the query at once and closes the keyboard',
+      (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    expect(find.byKey(const Key('catalogStartHereCard_core.julia')),
+        findsOneWidget);
+
+    await tester.enterText(field, 'mandelbulb');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    // No debounce wait: one frame after the key press.
+    await tester.pump();
+
+    expect(find.byKey(const Key('catalogStartHereCard_core.julia')),
+        findsNothing);
+    expect(find.byKey(const Key('catalogModuleCard_core.mandelbulb')),
+        findsOneWidget);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
+    await tester.pumpAndSettle();
+  });
+
+  const searchSuggestion = 'Try a family name such as Julia or Lyapunov.';
+
+  testWidgets('a search with no matches suggests what to try', (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    await tester.enterText(field, 'zzzz-no-such-fractal');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.text('No fractals match your search.'), findsOneWidget);
+    expect(find.text(searchSuggestion), findsOneWidget);
+
+    // The suggestion leads somewhere: the named family has matches.
+    await tester.enterText(field, 'Lyapunov');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.text('No fractals match your search.'), findsNothing);
+  });
+
+  testWidgets('filters alone that match nothing show no search suggestion',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'catalog_browse_collection': '@favorites'});
+    await pumpCatalog(tester);
+    expect(find.text('No fractals match your search.'), findsOneWidget);
+    expect(find.text(searchSuggestion), findsNothing);
+  });
+
+  testWidgets('the search suggestion is translated', (tester) async {
+    await pumpCatalog(tester, locale: const Locale('es'));
+    await showSearch(tester);
+    await tester.enterText(
+        find.byKey(const Key('catalogSearchField')), 'zzzz-no-such-fractal');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(
+        find.text('Prueba con un nombre de familia, como Julia o Lyapunov.'),
+        findsOneWidget);
   });
 
   testWidgets('search remains visible and toolbar close preserves the query',
@@ -528,7 +869,8 @@ void main() {
     expect(tester.widget<TextField>(field).controller!.text, 'Mandelbrot');
     expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
     expect(find.byKey(const Key('catalogCategoryScroll')), findsOneWidget);
-    expect(find.byKey(const Key('catalogCategoryChip_root_finding')),
+    // Categories that match the query stay in the rail (#479 hides the rest).
+    expect(find.byKey(const Key('catalogCategoryChip_complex_dynamics')),
         findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('catalog_browse_query'), 'Mandelbrot');
@@ -558,6 +900,56 @@ void main() {
     await tester.pump();
     expect(prefs.getString('catalog_browse_category'), 'Complex dynamics');
     expect(prefs.getString('catalog_browse_collection'), isNull);
+  });
+
+  group('dimension menu choices with no matches', () {
+    CheckedPopupMenuItem<CatalogDimensionFilter> item(
+            WidgetTester tester, String key) =>
+        tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(
+            find.byKey(Key('catalogDimensionChip_$key')));
+
+    Future<void> searchAndOpenMenu(WidgetTester tester) async {
+      // 'barnsley' matches only 2D entries.
+      await tester.enterText(
+        find.byKey(const Key('catalogSearchField')),
+        'barnsley',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a dimension with no matches is disabled', (tester) async {
+      await pumpCatalog(tester);
+      await searchAndOpenMenu(tester);
+
+      expect(find.text('3D · 0'), findsOneWidget);
+      expect(item(tester, '3d').enabled, isFalse);
+      expect(item(tester, 'all').enabled, isTrue);
+      expect(item(tester, '2d').enabled, isTrue);
+
+      await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')),
+          warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(item(tester, 'all').checked, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('catalogModuleCard_core.barnsley_fern')),
+          findsOneWidget);
+    });
+
+    testWidgets('the current dimension stays enabled with no matches',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
+      await pumpCatalog(tester);
+      await searchAndOpenMenu(tester);
+
+      expect(find.text('3D · 0'), findsOneWidget);
+      expect(item(tester, '3d').enabled, isTrue);
+      expect(item(tester, '3d').checked, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    });
   });
 
   testWidgets('dimension filter intersects the collection and family',
@@ -603,8 +995,11 @@ void main() {
           collection == '@favorites' ? 'mandelbrot' : 'barnsley_fern';
       expect(
           find.byKey(Key('catalogModuleCard_core.$expected')), findsOneWidget);
-      await tester
-          .tap(find.byKey(const Key('catalogCategoryChip_complex_dynamics')));
+      // A category with entries in this collection (#479 hides the others).
+      final category = collection == '@favorites'
+          ? 'complex_dynamics'
+          : 'ifs_and_geometric_constructions';
+      await tester.tap(find.byKey(Key('catalogCategoryChip_$category')));
       await tester.pump();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('catalog_browse_collection'), collection);

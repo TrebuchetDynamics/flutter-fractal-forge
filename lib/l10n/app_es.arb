@@ -79,6 +79,7 @@
   "catalogNameFormulaOrFamily": "Nombre, fórmula o familia",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
+  "catalogSearchSuggestion": "Prueba con un nombre de familia, como Julia o Lyapunov.",
   "catalogApproximatePreview": "Vista previa aproximada; calidad reducida",
   "catalogApproximatePreviewShort": "Vista previa aproximada",
   "catalogMathDetails": "Fórmula y límites",
@@ -438,6 +439,7 @@
       "dimension": {}
     }
   },
+  "semanticFractalCardStartHere": "Fractal {name}, {dimension}, en Empieza aquí",
   "semanticSlider": "Control deslizante {label}. Valor actual: {value}. Mínimo: {min}, Máximo: {max}",
   "@semanticSlider": {
     "placeholders": {
@@ -880,11 +882,11 @@
     }
   },
 
-  "semanticSectionHeader": "Sección {name}, {count} fractales",
+  "semanticSectionHeader": "Sección {name}, {count, plural, =1{1 fractal} other{{count} fractales}}",
   "@semanticSectionHeader": {
     "placeholders": {
       "name": {},
-      "count": {}
+      "count": {"type": "int"}
     }
   },
   "semanticCatalogFilterChip": "Filtro: {label}, {count, plural, one{1 fractal} other{{count} fractales}}",

@@ -290,6 +290,17 @@ void main() {
       expect(tokenResult.filteredEntries.single.catalogId, 'core.levy_c_curve');
     });
 
+    test('selecting a category does not change the category order', () {
+      const counts = {'B': 5, 'A': 5, 'C': 9, 'D': 1};
+      final unselected = CatalogFilter.sortCategories(counts);
+      expect(unselected, ['C', 'A', 'B', 'D']);
+      for (final selected in counts.keys) {
+        expect(
+            CatalogFilter.sortCategories(counts, selectedCategory: selected),
+            unselected);
+      }
+    });
+
     test('keeps selected category visible even when current dimension hides it',
         () {
       final result = CatalogFilter.apply(
@@ -304,7 +315,14 @@ void main() {
 
       expect(result.filteredEntries, isEmpty);
       expect(result.categoryCounts.containsKey('3D Fractals'), isFalse);
-      expect(result.sortedCategories.first, '3D Fractals');
+      // Listed at its sorted place with count 0: after every category that
+      // has matches.
+      expect(result.sortedCategories, contains('3D Fractals'));
+      expect(result.sortedCategories.last, '3D Fractals');
+      for (final category in result.sortedCategories
+          .where((category) => category != '3D Fractals')) {
+        expect(result.categoryCounts[category], greaterThan(0));
+      }
       expect(result.countForDimension(CatalogDimensionFilter.all), 1);
       expect(result.countForDimension(CatalogDimensionFilter.threeD), 1);
     });
