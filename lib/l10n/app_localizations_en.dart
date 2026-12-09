@@ -270,6 +270,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogSearchEmpty => 'No fractals match your search.';
 
   @override
+  String get catalogSearchSuggestion =>
+      'Try a family name such as Julia or Lyapunov.';
+
+  @override
   String get catalogApproximatePreview =>
       'Approximate preview; reduced quality';
 

@@ -560,6 +560,12 @@ abstract class AppLocalizations {
   /// **'No fractals match your search.'**
   String get catalogSearchEmpty;
 
+  /// Shown under the empty search result when the user searched for text; both names must stay searchable catalog families.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a family name such as Julia or Lyapunov.'**
+  String get catalogSearchSuggestion;
+
   /// No description provided for @catalogApproximatePreview.
   ///
   /// In en, this message translates to:

@@ -79,6 +79,7 @@
   "catalogNameFormulaOrFamily": "Nombre, fórmula o familia",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
+  "catalogSearchSuggestion": "Prueba con un nombre de familia, como Julia o Lyapunov.",
   "catalogApproximatePreview": "Vista previa aproximada; calidad reducida",
   "catalogApproximatePreviewShort": "Vista previa aproximada",
   "catalogMathDetails": "Fórmula y límites",
