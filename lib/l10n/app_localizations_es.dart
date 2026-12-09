@@ -273,6 +273,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay fractales que coincidan con tu búsqueda.';
 
   @override
+  String get catalogSearchSuggestion =>
+      'Prueba con un nombre de familia, como Julia o Lyapunov.';
+
+  @override
   String get catalogApproximatePreview =>
       'Vista previa aproximada; calidad reducida';
 
