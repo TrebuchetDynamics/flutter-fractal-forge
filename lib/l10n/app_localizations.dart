@@ -4047,6 +4047,12 @@ abstract class AppLocalizations {
   /// **'{name} section, {count} fractals'**
   String semanticSectionHeader(Object name, Object count);
 
+  /// Accessible label for a catalog filter chip; selection is exposed separately.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} filter, {count, plural, one{1 fractal} other{{count} fractals}}'**
+  String semanticCatalogFilterChip(String label, int count);
+
   /// No description provided for @semanticFeaturedSection.
   ///
   /// In en, this message translates to:

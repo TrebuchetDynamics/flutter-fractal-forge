@@ -448,9 +448,10 @@ class _DimChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: selected
-          ? '$label filter, selected, $count fractals'
-          : '$label filter, $count fractals',
+      label: AppLocalizations.of(context)!.semanticCatalogFilterChip(
+        label,
+        count,
+      ),
       child: _FocusableTapRegion(
         regionKey: chipKey,
         onActivate: onTap,
