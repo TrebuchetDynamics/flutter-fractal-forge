@@ -1087,24 +1087,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: _clearSearchInput,
                     ),
+              // Keep the resting outline distinct from both the dark bar
+              // and the purple focus outline (>3:1 against each).
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.3),
-                ),
+                borderSide: const BorderSide(color: AppColors.textPrimary),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.3),
-                ),
+                borderSide: const BorderSide(color: AppColors.textPrimary),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(
-                  color: AppColors.primary.withValues(alpha: 0.6),
-                  width: 1.5,
-                ),
+                borderSide:
+                    const BorderSide(color: AppColors.primary, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
