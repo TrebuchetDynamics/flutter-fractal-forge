@@ -601,6 +601,75 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // #486: on narrow phones the menu is a bare icon only for All.
+    final dimensionMenu = find.byKey(const Key('catalogDimensionMenu'));
+    Finder menuText(String text) =>
+        find.descendant(of: dimensionMenu, matching: find.text(text));
+
+    Future<void> chooseDimension(WidgetTester tester, String key) async {
+      await tester.tap(dimensionMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('catalogDimensionChip_$key')));
+      await tester.pumpAndSettle();
+    }
+
+    // The bare icon applies below 340 dp of screen width; at 360 dp the
+    // text form already shows, so 360 is a regression check only.
+    for (final width in const [320.0, 360.0]) {
+      testWidgets('dimension menu shows 3D once chosen at $width dp',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget());
+        await tester.pumpAndSettle();
+        expect(menuText('3D'), findsNothing);
+
+        await chooseDimension(tester, '3d');
+        expect(menuText('3D'), findsOneWidget);
+
+        await chooseDimension(tester, 'all');
+        expect(menuText('3D'), findsNothing);
+        if (width < 340) {
+          expect(tester.getSize(dimensionMenu).width, lessThanOrEqualTo(48));
+        }
+      });
+
+      testWidgets('a restored 3D filter shows on the menu at $width dp',
+          (tester) async {
+        SharedPreferences.setMockInitialValues(
+            {'catalog_browse_dimension': 2});
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget());
+        await tester.pumpAndSettle();
+        expect(menuText('3D'), findsOneWidget);
+      });
+    }
+
+    testWidgets('Spanish Recientes stays reachable beside the 3D menu',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
+      await tester.pumpAndSettle();
+      expect(menuText('3D'), findsOneWidget);
+      final scroll =
+          find.byKey(const Key('catalogCollectionAndDimensionScroll'));
+      final recent = find.text('Recientes');
+      await tester.drag(scroll, const Offset(-160, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(recent).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(recent).right, lessThanOrEqualTo(320));
+      expect(recent.hitTestable(), findsOneWidget);
+      await tester.tap(recent);
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('catalog_browse_collection'), '@recent');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('offers dimension filters independently of families',
         (tester) async {
       await tester.pumpWidget(await buildTestWidget());

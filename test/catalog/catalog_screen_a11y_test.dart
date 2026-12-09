@@ -22,12 +22,16 @@ Future<void> _pumpCatalog(
   String query = '',
   double keyboardInset = 0,
   ThemeData? theme,
+  int? dimension,
 }) async {
   if (size != null) {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
-  SharedPreferences.setMockInitialValues({'catalog_browse_query': query});
+  SharedPreferences.setMockInitialValues({
+    'catalog_browse_query': query,
+    if (dimension != null) 'catalog_browse_dimension': dimension,
+  });
   final registry = ModuleRegistry();
   final controller = FractalController(registry);
   addTearDown(controller.dispose);
@@ -164,6 +168,31 @@ void main() {
     // The repo's layout sweep in test/layout covers 375/428/768 at up to 2.0x.
     // The narrow widths and 3.0x below are where the sheets and the HUD broke,
     // so the catalogue is held to them too.
+    // #486: an active 2D filter shows as text on the narrowest phone too.
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      for (final scale in const [1.0, 3.0]) {
+        testWidgets(
+            'compact dimension menu shows 2D at ${scale}x '
+            '(${locale.languageCode})', (tester) async {
+          await expectNoOverflow(
+            () => _pumpCatalog(tester,
+                textScale: scale,
+                size: const Size(320, 568),
+                locale: locale,
+                dimension: 1),
+            reason: '2D at $scale x (${locale.languageCode})',
+          );
+          final menu = find.byKey(const Key('catalogDimensionMenu'));
+          expect(find.descendant(of: menu, matching: find.text('2D')),
+              findsOneWidget);
+          final rect = tester.getRect(menu);
+          expect(rect.height, greaterThanOrEqualTo(48));
+          expect(rect.width, greaterThanOrEqualTo(48));
+          expect(rect.right, lessThanOrEqualTo(304));
+        });
+      }
+    }
+
     for (final scale in const [1.0, 1.3, 2.0, 3.0]) {
       for (final size in const [Size(360, 640), Size(320, 568)]) {
         testWidgets('no overflow at ${scale}x on $size', (tester) async {

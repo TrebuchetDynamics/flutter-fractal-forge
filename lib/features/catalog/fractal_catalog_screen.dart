@@ -906,7 +906,10 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _buildDimensionMenu(l10n, result, compact: compactDimension),
+                _buildDimensionMenu(l10n, result,
+                    // The text form shows an active 2D or 3D filter (#486).
+                    compact: compactDimension &&
+                        _dimensionFilter == CatalogDimensionFilter.all),
               ],
             ),
           ],
