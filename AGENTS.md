@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Start with the [current product contract](PRD.md) and [workflow queues and history](docs/README.md#queues-and-history): GitHub issues/Orbi delivery, scoped Autowork tasks, and the historical archive have different owners.
+Start with the [current product contract](PRD.md) and [work queue and history](docs/README.md#queues-and-history): GitHub Issues and Orbi are the only execution queue and delivery path; task items, goals, and the archive are historical records.
 
 Generated directory inventories in nested `AGENTS.md` files and the historical `AI_RULES.md` are snapshots, not current catalog counts, API examples or SDK pins. Keep applicable manual safety instructions; resolve volatile details through the [toolchain pin](fdroid/flutter.version), [manifest](pubspec.yaml), actual source and [documentation roles](docs/README.md#artifact-roles-and-evidence-boundaries).
 
@@ -28,8 +28,8 @@ Shadertoy shader and the clean-room steps are in
 | `l10n.yaml` | Localization configuration |
 | `analysis_options.yaml` | Dart analyzer rules |
 | [PRD.md](PRD.md) | Current product contract |
-| [docs/README.md](docs/README.md) | Documentation index and workflow queue owners |
-| [tasks/items/](tasks/items/) | Scoped Autowork task records, not the GitHub/Orbi issue queue |
+| [docs/README.md](docs/README.md) | Documentation index and GitHub Issues/Orbi workflow |
+| [tasks/items/](tasks/items/) and [tasks/goals/](tasks/goals/) | Historical task and goal records, not an execution queue |
 | [todo.archive.md](todo.archive.md) | Historical task bodies and provenance, not current eligibility |
 | `docs/engineering/performance/PERFORMANCE.md` | Performance optimization notes |
 | `docs/engineering/performance/SHADER_OPTIMIZATIONS.md` | GPU shader optimization strategies |
@@ -176,44 +176,3 @@ This section localizes the Karpathy guardrails for `workspace-sidon/trebuchet-dy
 - Surgical boundary: do not rely on visual vibes; validate rendering numerically and describe results in screen-reader-friendly text.
 - For underspecified visual work, derive measurable acceptance criteria from existing patterns and accessibility requirements, implement a reversible improvement, and validate it. Escalate only a material unresolved product decision; continue other work.
 <!-- karpathy-project-adjustment:end -->
-
-<!-- autowork-local-authority:start -->
-## Autowork: autonomous local progress
-
-An Autowork invocation or recurring Autowork job authorizes routine local
-repository improvement: plan, implement, test, document and make scoped local
-commits. Choose reasonable reversible implementation details without waiting for
-an owner, parent session or another profile to approve them. This section replaces
-older owner-acknowledgement and blanket main-only development requirements for
-that local work; it does not override product safety or explicit task exclusions.
-
-- Read the current task and repository state. Repair attributable task metadata,
-  links and missing backlog structure from source evidence; preserve existing
-  decisions and never invent acceptance, ownership release or completed checks.
-- If no task is runnable, inspect implementation, tests, docs and UI/accessibility
-  for a concrete improvement. Record a bounded task with acceptance criteria and
-  dependencies, then execute it. Keep a few independent ready tasks when evidence
-  supports them; do not manufacture busywork or count planning as implementation.
-- Separate offline implementation and tests from device, production and other
-  live qualification. Complete the local task while retaining an explicit pending
-  live task; never mark the combined feature qualified from offline evidence.
-- Use supported isolated task branches/worktrees when needed. Keep one writer per
-  workspace. A historical ACTIVE claim alone is not a permanent veto: check actual
-  worker/session activity and candidate changes. Preserve prior work; adopt an
-  idle candidate only after verifying it is no longer being written. If activity
-  cannot be established, select non-overlapping work instead of guessing.
-- The current Autowork coordinator may review and integrate its verified local
-  changes into canonical main without a separate parent/owner acknowledgement.
-  Serialize canonical writes, inspect fresh status, preserve unrelated dirty
-  work, and use the supported integration path. Do not bypass runtime guards,
-  repin evidence to hide drift, force-push, reset or discard another writer's work.
-- After a repeated blocker, take a different concrete action in the same run:
-  repair the local cause, execute independent work, or report one precise external
-  input that is genuinely unavailable. Do not repeatedly audit the same hold.
-- Run checks proportional to the change. Commit only attributable, verified work.
-  Report task ID/title, actual changes, checks, commit, next task and exact remaining
-  blocker. Distinguish local commit, integration, push and live acceptance.
-- Existing explicit publication authority remains valid; this policy alone does
-  not authorize remote publication, deployment, money movement, secret access or
-  destructive/live operations. Preserve paused jobs and task-specific exclusions.
-<!-- autowork-local-authority:end -->

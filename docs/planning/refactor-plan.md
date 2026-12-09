@@ -2,7 +2,7 @@
 
 > **Goal**: Maximize code reuse, streamline architecture for easier maintenance, debugging, and readability.
 >
-> The original inventory and R1–R7 proposals below are historical, not a current execution order or proof of dead code. Use the [bounded current frontier](#bounded-code-refactor-frontier-2026-10-25) and its `tasks/` records for the present planning handoff.
+> The inventories, plans and handoffs below are historical, not a current execution order or proof of dead code. The [bounded refactor frontier](#bounded-code-refactor-frontier-2026-10-25) and its `tasks/` records document the original handoff. Use [GitHub Issues/Orbi](../README.md#queues-and-history) for current work and the [runbook's port setup](../engineering/runbook.md#owned-linux-runtime-with-reserved-ports) instead of the historical port leases below.
 
 ## Current Architecture Summary
 
@@ -366,7 +366,7 @@ The accepted architecture-quality direction is partially verified, not a blank c
 
 ### Task handoff
 
-Task IDs are allocated through `autowork tasks`; the final saved records below are the execution contracts, not this historical roadmap.
+The retired workflow allocated the task IDs below. The saved records document the original contracts; use [GitHub Issues/Orbi](../README.md#queues-and-history) for any current execution.
 
 | Requested direction / derived outcome | Saved task | Placement and prerequisites |
 | --- | --- | --- |
@@ -387,7 +387,7 @@ All implementation/build checks below are **proposed and unrun by this planning 
 
 Pre-mortem: (1) Moving musical helpers changes isolate reachability or cancellation ordering: keep top-level callback identities/order and use current compute/playback/coordinator guards plus web compilation. (2) New codec silently changes alias precedence, numeric formatting, accepted origins or DTO identity: keep one DTO, old facade exports and the exact old tables; exercise both APIs and existing boundary tests. Browser-address parsing intentionally accepts preview hosts; do not confuse it with the strict native/universal-link allowlist. (3) Planning/integration overwrites active or unintegrated work: use isolated write sets, preserve the catalog candidate and actual active task contracts, and inspect current source at execution/landing rather than treating this baseline as a lease.
 
-Planning completion requires CLI task readback, a fresh read-only builder check, `autowork tasks validate --worktree .`, applicable local link/whitespace checks, and one scoped planning commit. The saved batch is branch-local until the canonical consumer includes it; report that distinction rather than claiming the runner can select unintegrated task IDs. Planning stops at that handoff and does not start implementation.
+This planning pass required CLI task readback, a fresh read-only builder check, `autowork tasks validate --worktree .`, local link/whitespace checks, and one scoped planning commit. The batch was branch-local until included by its consumer. Planning stopped at that handoff and did not start implementation.
 
 ### Planning validation and delivery boundary
 

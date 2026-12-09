@@ -56,7 +56,7 @@ The browser journey uses the same edited geometry with animation opted in, edits
 
 ## Reproduction and remaining checks
 
-Use the pinned SDK/cache setup in root `AGENTS.md`. Native test prerequisites include an authorized display/GL backend and host `sha256sum`. `SINE_SPHERE_EVIDENCE_DIR` (Dart define) chooses an artifact directory; otherwise it uses a subdirectory of `Directory.systemTemp`. `SINE_SPHERE_BACKEND` records the operator-supplied backend label; obtain it from real backend inspection, never infer hardware from the label alone.
+The commands below are retained for reproduction. For a current browser run, use the [runbook's setup subshell](../engineering/runbook.md#owned-linux-runtime-with-reserved-ports) and replace its final invocation with the browser build and test commands. Use the pinned SDK/cache setup in root `AGENTS.md`. Native test prerequisites include an authorized display/GL backend and host `sha256sum`. `SINE_SPHERE_EVIDENCE_DIR` (Dart define) chooses an artifact directory; otherwise it uses a subdirectory of `Directory.systemTemp`. `SINE_SPHERE_BACKEND` records the operator-supplied backend label; obtain it from real backend inspection, never infer hardware from the label alone.
 
 ```sh
 flutter test integration_test/rendering/recursive_sine_sphere_test.dart -d linux --dart-define=FORCE_GPU_RENDER=true --reporter expanded
