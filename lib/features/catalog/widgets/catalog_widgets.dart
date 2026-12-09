@@ -20,6 +20,36 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final badgeLabel = '$count';
+    final badgeStyle = AppTypography.labelSmall.copyWith(
+      // primaryLight, not primary, for text on a surface (UI_GUIDELINES.md).
+      color: AppColors.primaryLight,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    );
+
+    // Let the larger badge grow into the trailing gutter instead of moving
+    // the chevron. At very large scales give the badge room within the row.
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final measuredStyle = inheritedStyle.merge(badgeStyle).copyWith(
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+        );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      text: TextSpan(
+        text: badgeLabel,
+        style: measuredStyle.copyWith(fontSize: 10),
+      ),
+    )..layout();
+    final previousWidth = painter.width;
+    painter.text = TextSpan(text: badgeLabel, style: measuredStyle);
+    painter.layout();
+    final badgeGrowth = painter.width - previousWidth;
+    painter.dispose();
+
     final headerKey = Key('catalogSectionHeader_${slugify(title)}');
     final toggle = onToggle;
     final content = InkWell(
@@ -29,9 +59,9 @@ class _SectionHeader extends StatelessWidget {
       canRequestFocus: false,
       borderRadius: BorderRadius.circular(8),
       onTap: toggle,
-      child: _buildRow(),
+      child: _buildRow(badgeLabel, badgeStyle),
     );
-    return Semantics(
+    final header = Semantics(
       header: true,
       button: toggle != null,
       expanded: toggle == null ? null : !collapsed,
@@ -45,9 +75,17 @@ class _SectionHeader extends StatelessWidget {
               child: content,
             ),
     );
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.lg,
+        end: AppSpacing.lg - badgeGrowth.clamp(0.0, AppSpacing.lg),
+        top: AppSpacing.md,
+      ),
+      child: header,
+    );
   }
 
-  Widget _buildRow() {
+  Widget _buildRow(String badgeLabel, TextStyle badgeStyle) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
@@ -97,13 +135,7 @@ class _SectionHeader extends StatelessWidget {
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  '$count',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: Text(badgeLabel, style: badgeStyle),
               ),
             ),
           ],
