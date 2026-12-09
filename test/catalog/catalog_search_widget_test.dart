@@ -460,7 +460,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(hiddenChip);
       await tester.pumpAndSettle();
-      await chooseDimension(tester, '3d');
+
+      // The menu no longer allows choosing 3D in this category. Restore the
+      // combination through saved browsing state to exercise the empty chip.
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await prefs.setInt(
+          'catalog_browse_dimension', CatalogDimensionFilter.threeD.index);
+      await pumpCatalog(tester);
+      expectDimensionLabel(tester, '3D');
       expect(railChips(tester),
           before.where((chip) => after.contains(chip) || chip == hidden));
       expect(isSelected(tester, hidden), isTrue);
@@ -892,6 +900,56 @@ void main() {
     await tester.pump();
     expect(prefs.getString('catalog_browse_category'), 'Complex dynamics');
     expect(prefs.getString('catalog_browse_collection'), isNull);
+  });
+
+  group('dimension menu choices with no matches', () {
+    CheckedPopupMenuItem<CatalogDimensionFilter> item(
+            WidgetTester tester, String key) =>
+        tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(
+            find.byKey(Key('catalogDimensionChip_$key')));
+
+    Future<void> searchAndOpenMenu(WidgetTester tester) async {
+      // 'barnsley' matches only 2D entries.
+      await tester.enterText(
+        find.byKey(const Key('catalogSearchField')),
+        'barnsley',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a dimension with no matches is disabled', (tester) async {
+      await pumpCatalog(tester);
+      await searchAndOpenMenu(tester);
+
+      expect(find.text('3D · 0'), findsOneWidget);
+      expect(item(tester, '3d').enabled, isFalse);
+      expect(item(tester, 'all').enabled, isTrue);
+      expect(item(tester, '2d').enabled, isTrue);
+
+      await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')),
+          warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(item(tester, 'all').checked, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('catalogModuleCard_core.barnsley_fern')),
+          findsOneWidget);
+    });
+
+    testWidgets('the current dimension stays enabled with no matches',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
+      await pumpCatalog(tester);
+      await searchAndOpenMenu(tester);
+
+      expect(find.text('3D · 0'), findsOneWidget);
+      expect(item(tester, '3d').enabled, isTrue);
+      expect(item(tester, '3d').checked, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    });
   });
 
   testWidgets('dimension filter intersects the collection and family',

@@ -968,6 +968,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
+    // A choice with no matches can't be picked, unless it is the current
+    // one; All always can (#488).
+    bool selectable(CatalogDimensionFilter filter) =>
+        filter == CatalogDimensionFilter.all ||
+        filter == _dimensionFilter ||
+        result.countForDimension(filter) > 0;
     final filterName =
         l10n.catalogDimensionFilterLabel(label(_dimensionFilter));
     final menu = ConstrainedBox(
@@ -997,8 +1003,15 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               }}'),
               value: filter,
               checked: _dimensionFilter == filter,
+              enabled: selectable(filter),
               child: Text(
-                  '${label(filter)} · ${result.countForDimension(filter)}'),
+                '${label(filter)} · ${result.countForDimension(filter)}',
+                // The default disabled colour (38 % opacity) is below 4.5:1.
+                style: selectable(filter)
+                    ? null
+                    : TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
             ),
         ],
         child: Container(
