@@ -228,10 +228,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             : null);
     final category = _normalizeCategory(storedCategory);
     final dimensionIndex = prefs.getInt(_dimensionPrefKey) ?? 0;
+    // Kaleidoscope is no longer a menu choice: a value saved by an older
+    // version loads as All, like an unknown index.
     final dimension = dimensionIndex >= 0 &&
-            dimensionIndex < CatalogDimensionFilter.values.length
+            dimensionIndex < CatalogDimensionFilter.values.length &&
+            dimensionIndex != CatalogDimensionFilter.kaleidoscope.index
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
+    if (prefs.containsKey(_dimensionPrefKey) &&
+        dimensionIndex != dimension.index) {
+      await prefs.setInt(_dimensionPrefKey, dimension.index);
+    }
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
     final offset = prefs.getDouble(_scrollOffsetPrefKey) ?? 0.0;
     final changed = revision != _browseStateRevision;

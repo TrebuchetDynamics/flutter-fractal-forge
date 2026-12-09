@@ -493,24 +493,59 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('legacy dimension restores without becoming a selectable choice',
+  testWidgets('a saved legacy Kaleidoscope dimension loads and saves as All',
       (tester) async {
-    SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 3});
+    SharedPreferences.setMockInitialValues({
+      'catalog_browse_dimension': CatalogDimensionFilter.kaleidoscope.index,
+    });
     await pumpCatalog(tester);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('catalog_browse_dimension'), 3);
-    expect(find.byTooltip('Kaleidoscope'), findsOneWidget);
+    expect(prefs.getInt('catalog_browse_dimension'),
+        CatalogDimensionFilter.all.index);
+    expect(find.byTooltip('Kaleidoscope'), findsNothing);
+    expect(find.byTooltip('All dimensions'), findsOneWidget);
+
+    // The category rail counts what the dimension filter lets through; with
+    // All it equals the menu's All-dimensions count.
     await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
     await tester.pumpAndSettle();
+    final allItem = find.descendant(
+      of: find.byKey(const Key('catalogDimensionChip_all')),
+      matching: find.textContaining('All dimensions · '),
+    );
+    final allCount =
+        tester.widget<Text>(allItem).data!.split(' · ').last.trim();
     expect(find.byKey(const Key('catalogDimensionChip_kaleidoscope')),
         findsNothing);
-    for (final choice in ['all', '2d', '3d']) {
-      expect(find.byKey(Key('catalogDimensionChip_$choice')), findsOneWidget);
-    }
-    await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(prefs.getInt('catalog_browse_dimension'), 2);
+    final allCategories =
+        tester.getSemantics(find.byKey(const Key('catalogCategoryChip_all')));
+    expect(allCategories.label, contains(' $allCount fractals'));
   });
+
+  for (final saved in [
+    CatalogDimensionFilter.all,
+    CatalogDimensionFilter.twoD,
+    CatalogDimensionFilter.threeD,
+  ]) {
+    testWidgets('a saved ${saved.name} dimension loads unchanged',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(
+          {'catalog_browse_dimension': saved.index});
+      await pumpCatalog(tester);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('catalog_browse_dimension'), saved.index);
+      expect(
+        find.byTooltip(switch (saved) {
+          CatalogDimensionFilter.twoD => '2D',
+          CatalogDimensionFilter.threeD => '3D',
+          _ => 'All dimensions',
+        }),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('search remains visible and toolbar close preserves the query',
       (tester) async {
