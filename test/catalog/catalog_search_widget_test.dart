@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -23,6 +24,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
 
   final Completer<void>? ready;
   Completer<void>? queryWrite;
+  Completer<void>? dimensionWrite;
   final writes = <String>[];
 
   @override
@@ -34,6 +36,7 @@ class _RecordingPreferences extends InMemorySharedPreferencesStore {
   @override
   Future<bool> setValue(String valueType, String key, Object value) async {
     writes.add(key);
+    if (key == 'flutter.catalog_browse_dimension') await dimensionWrite?.future;
     final result = await super.setValue(valueType, key, value);
     if (key == 'flutter.catalog_browse_query') await queryWrite?.future;
     return result;
@@ -88,6 +91,12 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('catalogSearchField')), findsOneWidget);
+  }
+
+  void expectDimensionLabel(WidgetTester tester, String label) {
+    final menu = find.byKey(const Key('catalogDimensionMenu'));
+    final tooltip = find.descendant(of: menu, matching: find.byType(Tooltip));
+    expect(tester.widget<Tooltip>(tooltip).message, 'Dimension filter: $label');
   }
 
   group('catalog search announcements', () {
@@ -658,26 +667,145 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('legacy dimension restores without becoming a selectable choice',
+  testWidgets('a saved legacy Kaleidoscope dimension loads and saves as All',
       (tester) async {
-    SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 3});
+    SharedPreferences.setMockInitialValues({
+      'catalog_browse_dimension': CatalogDimensionFilter.kaleidoscope.index,
+    });
     await pumpCatalog(tester);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('catalog_browse_dimension'), 3);
-    final menu = find.byKey(const Key('catalogDimensionMenu'));
-    final tooltip = find.descendant(of: menu, matching: find.byType(Tooltip));
-    expect(tester.widget<Tooltip>(tooltip).message,
-        'Dimension filter: Kaleidoscope');
-    await tester.tap(menu);
+    await prefs.reload();
+    expect(prefs.getInt('catalog_browse_dimension'),
+        CatalogDimensionFilter.all.index);
+    expectDimensionLabel(tester, 'All dimensions');
+
+    // Count the available cards without scrolling the lazy grids. Start Here
+    // repeats cards from the Explore sections and is not part of this count.
+    final startHere = find.descendant(
+      of: find.byKey(const Key('catalogSectionGrid_start_here')),
+      matching: find.byType(SliverGrid),
+    );
+    final featuredGrid = tester.widget<SliverGrid>(startHere);
+    final listedCount = tester
+        .widgetList<SliverGrid>(find.byType(SliverGrid, skipOffstage: false))
+        .where((grid) => grid != featuredGrid)
+        .fold(0, (count, grid) => count + grid.delegate.estimatedChildCount!);
+    final registry =
+        tester.element(find.byType(FractalCatalogScreen)).read<ModuleRegistry>();
+    expect(listedCount,
+        CatalogRepository.fromRegistry(registry).exploreEntries.length);
+
+    await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
     await tester.pumpAndSettle();
+    final allChoice = find.byKey(const Key('catalogDimensionChip_all'));
+    expect(
+      tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(allChoice)
+          .checked,
+      isTrue,
+    );
     expect(find.byKey(const Key('catalogDimensionChip_kaleidoscope')),
         findsNothing);
-    for (final choice in ['all', '2d', '3d']) {
-      expect(find.byKey(Key('catalogDimensionChip_$choice')), findsOneWidget);
-    }
+
     await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')));
     await tester.pumpAndSettle();
-    expect(prefs.getInt('catalog_browse_dimension'), 2);
+    await prefs.reload();
+    expect(prefs.getInt('catalog_browse_dimension'),
+        CatalogDimensionFilter.threeD.index);
+  });
+
+  testWidgets('a failed legacy dimension write does not block browse restore',
+      (tester) async {
+    final store = _RecordingPreferences({
+      'flutter.catalog_browse_dimension':
+          CatalogDimensionFilter.kaleidoscope.index,
+      'flutter.catalog_browse_query': 'Mandelbrot',
+    });
+    final dimensionWrite = store.dimensionWrite = Completer<void>();
+    SharedPreferencesStorePlatform.instance = store;
+    await pumpCatalog(tester);
+
+    expect(store.writes, ['flutter.catalog_browse_dimension']);
+    final searchField = find.byKey(const Key('catalogSearchField'));
+    expect(tester.widget<TextField>(searchField).controller!.text, 'Mandelbrot');
+    expectDimensionLabel(tester, 'All dimensions');
+
+    store.dimensionWrite = null;
+    dimensionWrite.completeError(PlatformException(code: 'write-failed'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(searchField, 'Barnsley Fern');
+    await tester.pump(const Duration(milliseconds: 300));
+    final saved = await store.getAll();
+    expect(saved['flutter.catalog_browse_query'], 'Barnsley Fern');
+    expect(saved['flutter.catalog_browse_dimension'],
+        CatalogDimensionFilter.all.index);
+  });
+
+  for (final index in [-1, CatalogDimensionFilter.values.length]) {
+    testWidgets('out-of-range saved dimension $index loads and saves as All',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': index});
+      await pumpCatalog(tester);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      expect(prefs.getInt('catalog_browse_dimension'),
+          CatalogDimensionFilter.all.index);
+      expectDimensionLabel(tester, 'All dimensions');
+    });
+  }
+
+  for (final saved in [
+    CatalogDimensionFilter.all,
+    CatalogDimensionFilter.twoD,
+    CatalogDimensionFilter.threeD,
+  ]) {
+    testWidgets('a saved ${saved.name} dimension loads unchanged',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(
+          {'catalog_browse_dimension': saved.index});
+      await pumpCatalog(tester);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      expect(prefs.getInt('catalog_browse_dimension'), saved.index);
+      final label = switch (saved) {
+        CatalogDimensionFilter.twoD => '2D',
+        CatalogDimensionFilter.threeD => '3D',
+        _ => 'All dimensions',
+      };
+      expectDimensionLabel(tester, label);
+    });
+  }
+
+  testWidgets('search field shows a Search key without autocorrect',
+      (tester) async {
+    await pumpCatalog(tester);
+    final field = tester.widget<TextField>(
+        find.byKey(const Key('catalogSearchField')));
+    expect(field.textInputAction, TextInputAction.search);
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+  });
+
+  testWidgets('the Search key applies the query at once and closes the keyboard',
+      (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    expect(find.byKey(const Key('catalogStartHereCard_core.julia')),
+        findsOneWidget);
+
+    await tester.enterText(field, 'mandelbulb');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    // No debounce wait: one frame after the key press.
+    await tester.pump();
+
+    expect(find.byKey(const Key('catalogStartHereCard_core.julia')),
+        findsNothing);
+    expect(find.byKey(const Key('catalogModuleCard_core.mandelbulb')),
+        findsOneWidget);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('search remains visible and toolbar close preserves the query',
