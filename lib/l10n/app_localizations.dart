@@ -524,6 +524,18 @@ abstract class AppLocalizations {
   /// **'All dimensions'**
   String get catalogAllDimensions;
 
+  /// Accessible name and tooltip of the catalog dimension filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimension filter: {value}'**
+  String catalogDimensionFilterLabel(String value);
+
+  /// No description provided for @catalogDimensionFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a menu'**
+  String get catalogDimensionFilterHint;
+
   /// No description provided for @catalogSearchByNameFormulaOrFamily.
   ///
   /// In en, this message translates to:
@@ -2505,6 +2517,12 @@ abstract class AppLocalizations {
   /// **'{name} fractal, {dimension}'**
   String semanticFractalCard(Object name, Object dimension);
 
+  /// Accessible label for the copy of a catalog card in the Start here section; the same fractal also appears in its family section.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} fractal, {dimension}, in Start here'**
+  String semanticFractalCardStartHere(String name, String dimension);
+
   /// No description provided for @semanticSlider.
   ///
   /// In en, this message translates to:
@@ -4050,8 +4068,8 @@ abstract class AppLocalizations {
   /// No description provided for @semanticSectionHeader.
   ///
   /// In en, this message translates to:
-  /// **'{name} section, {count} fractals'**
-  String semanticSectionHeader(Object name, Object count);
+  /// **'{name} section, {count, plural, =1{1 fractal} other{{count} fractals}}'**
+  String semanticSectionHeader(Object name, int count);
 
   /// Accessible label for a catalog filter chip; selection is exposed separately.
   ///
