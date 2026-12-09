@@ -86,6 +86,18 @@ void main() {
     expect(find.byKey(const Key('catalogSearchField')), findsOneWidget);
   }
 
+  testWidgets('Catalog search hint has at least 7:1 contrast', (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+
+    final field =
+        tester.widget<TextField>(find.byKey(const Key('catalogSearchField')));
+    final hintColor = field.decoration!.hintStyle!.color!;
+    final contrast = (hintColor.computeLuminance() + 0.05) /
+        (AppColors.surfaceVariant.computeLuminance() + 0.05);
+    expect(contrast, greaterThanOrEqualTo(7.0));
+  });
+
   testWidgets('Catalog search filters fractal modules', (tester) async {
     await pumpCatalog(tester);
     await showSearch(tester);
