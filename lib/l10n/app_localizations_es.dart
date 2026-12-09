@@ -1345,6 +1345,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String semanticFractalCardStartHere(String name, String dimension) {
+    return 'Fractal $name, $dimension, en Empieza aquí';
+  }
+
+  @override
   String semanticSlider(Object label, Object value, Object min, Object max) {
     return 'Control deslizante $label. Valor actual: $value. Mínimo: $min, Máximo: $max';
   }

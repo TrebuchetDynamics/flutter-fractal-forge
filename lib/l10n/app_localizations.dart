@@ -2511,6 +2511,12 @@ abstract class AppLocalizations {
   /// **'{name} fractal, {dimension}'**
   String semanticFractalCard(Object name, Object dimension);
 
+  /// Accessible label for the copy of a catalog card in the Start here section; the same fractal also appears in its family section.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} fractal, {dimension}, in Start here'**
+  String semanticFractalCardStartHere(String name, String dimension);
+
   /// No description provided for @semanticSlider.
   ///
   /// In en, this message translates to:

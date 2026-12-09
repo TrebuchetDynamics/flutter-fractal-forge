@@ -474,6 +474,14 @@
       "dimension": {}
     }
   },
+  "semanticFractalCardStartHere": "{name} fractal, {dimension}, in Start here",
+  "@semanticFractalCardStartHere": {
+    "description": "Accessible label for the copy of a catalog card in the Start here section; the same fractal also appears in its family section.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "dimension": {"type": "String"}
+    }
+  },
   "semanticSlider": "{label} slider. Current value: {value}. Minimum: {min}, Maximum: {max}",
   "@semanticSlider": {
     "placeholders": {
