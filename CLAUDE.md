@@ -2,7 +2,7 @@
 
 This file applies to the repository root. Read local project docs and manifests before making changes.
 
-If a sibling `AGENTS.md` exists, keep behavior consistent between the two instruction files.
+Follow the root [AGENTS.md](AGENTS.md) and keep behavior consistent between the two instruction files. Use [GitHub Issues and Orbi](docs/README.md#queues-and-history) as the only execution queue and delivery path; task items and goals are historical records.
 
 <!-- karpathy-guidelines:start -->
 ## Karpathy-Inspired Agent Guardrails

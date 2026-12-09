@@ -128,9 +128,3 @@ This section localizes the Karpathy guardrails for `workspace-sidon/trebuchet-dy
 - For underspecified visual work, derive measurable acceptance criteria from existing patterns and accessibility requirements, implement a reversible improvement, and validate it. Escalate only a material unresolved product decision; continue other work.
 
 <!-- karpathy-project-adjustment:end -->
-
-## Autowork local execution
-
-Follow the repository-root Autowork policy for autonomous local planning,
-implementation, verification and scoped commits. Keep this directory’s technical
-contracts and live-operation limits; ordinary local work needs no owner reply.

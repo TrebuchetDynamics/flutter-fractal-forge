@@ -17,13 +17,10 @@ The documentation tree is organized by responsibility:
 
 ## Queues and history
 
-These are distinct workflows, not one shared queue:
+- **GitHub Issues / Orbi is the only execution queue and delivery path.** Use [repository issues](https://github.com/TrebuchetDynamics/fractal-forge/issues) for scope, decisions, and acceptance. Orbi delivers each issue through its task branch and PR.
+- **Historical task records:** [task items](../tasks/items/) and [goals](../tasks/goals/) preserve past contracts, status, and ownership. [todo.archive.md](../todo.archive.md) preserves dated task bodies and provenance. This history is not an execution queue. Literal `TODO.md` / `goals.json` references name former files; do not recreate them.
 
-- **GitHub issues / Orbi delivery:** use [repository issues](https://github.com/TrebuchetDynamics/fractal-forge/issues) for issue scope, decisions and acceptance; Orbi delivers that issue through its task branch and PR. An issue delivery does not change Autowork task eligibility.
-- **Scoped Autowork work:** use [task items](../tasks/items/) and [goals](../tasks/goals/) for that workflow's contracts, status and ownership. Follow the [queue handoff runbook](engineering/runbook.md#queue-and-retained-check-handoff); read current records and source-bound evidence rather than infer admission from a documentation link.
-- **Historical archive:** [todo.archive.md](../todo.archive.md) preserves dated task bodies and provenance. It is not an execution queue and does not establish current eligibility. Literal `TODO.md` / `goals.json` references in retained history name the former files; do not recreate them or treat them as today's queue.
-
-On 2026-12-06, the owner moved all executable RUST-ENGINE-001 work to GitHub Issues/Orbi under [GitHub epic #386](https://github.com/TrebuchetDynamics/fractal-forge/issues/386) and fully deprecated Autowork.
+Autowork is retired. On 2026-12-06, the owner moved all executable RUST-ENGINE-001 work to GitHub Issues/Orbi under [GitHub epic #386](https://github.com/TrebuchetDynamics/fractal-forge/issues/386).
 
 ## Dated planning and other entry points
 

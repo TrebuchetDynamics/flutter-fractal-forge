@@ -92,7 +92,11 @@ The pinned `flutter test` command does **not** accept `--host-vmservice-port`; i
 
 For a supported host-protocol run, use [`scripts/run-native-integration.sh`](../../scripts/run-native-integration.sh) and the official SDK `integrationDriver` adapter in [`test_driver/integration_test.dart`](../../test_driver/integration_test.dart). In the retained Flutter 3.44.6 inspection, `DriveCommand` inherited `RunCommandBase.createDebuggingOptions`, including both VM-service port options. With DDS disabled, the explicit host port is not reassigned to DDS and the device port binds the Linux VM listener. No separate DTD, DevTools, WebDriver or host Dart VM-service listener is needed.
 
-Prerequisites: existing Linux build tools, `/usr/bin/python3`, `xvfb-run`/Xvfb, the pinned provisioned SDK and offline package cache. Reuse the [common offline setup](../../AGENTS.md#common-offline-integration-gate), including its version/import probes and missing-tool refusal; install nothing. The wrapper rejects an SDK that differs from [`fdroid/flutter.version`](../../fdroid/flutter.version). Use the **actual** task-provided `AUTOWORK_PORT_BASE` and `TMPDIR`; do not substitute another allocation or use an arbitrary temporary directory. From the task checkout, select the existing cache in a subshell before the authorized integration run:
+Prerequisites: existing Linux build tools, `/usr/bin/python3`, `xvfb-run`/Xvfb, the pinned provisioned SDK and offline package cache. Reuse the [common offline setup](../../AGENTS.md#common-offline-integration-gate), including its version/import probes and missing-tool refusal; install nothing. The wrapper rejects an SDK that differs from [`fdroid/flutter.version`](../../fdroid/flutter.version).
+
+From the repository root, select a free 100-port IPv4 loopback block with `_free_port_base()` from [`scripts/release_next.py`](../../scripts/release_next.py), export it as `AUTOWORK_PORT_BASE`, and create fresh private `TMPDIR` scratch. The helper probes the whole block and closes its sockets before returning; it does not hold a lease. Coordinate concurrent runs so they do not share the block, and never reuse a base from an old receipt.
+
+The exports below apply only inside the subshell. To reuse the setup for another test or qualification command, replace the final invocation inside the parentheses rather than running a second command after the subshell exits.
 
 ```sh
 (
@@ -102,14 +106,24 @@ Prerequisites: existing Linux build tools, `/usr/bin/python3`, `xvfb-run`/Xvfb, 
   export PUB_CACHE="$AUTOWORK_CACHE/pub-cache" &&
   test -x "$FLUTTER_ROOT/bin/flutter" && test -d "$PUB_CACHE" &&
   export PATH="$FLUTTER_ROOT/bin:/usr/bin:$PATH" &&
-  flutter pub get --offline --enforce-lockfile &&
-  autowork-run timeout --kill-after=10s 660 bash scripts/run-native-integration.sh \
+  timeout 120 flutter pub get --offline --enforce-lockfile &&
+  AUTOWORK_PORT_BASE="$(timeout 15 env PYTHONPATH="$PWD/scripts" /usr/bin/python3 -B -c '
+from release_next import _free_port_base
+base = _free_port_base()
+if base is None:
+    raise SystemExit("No free 100-port loopback block; retry after concurrent runs finish.")
+print(base)
+')" &&
+  export AUTOWORK_PORT_BASE &&
+  TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/fractal-forge-native.XXXXXXXX")" &&
+  export TMPDIR &&
+  timeout --kill-after=10s 660 bash scripts/run-native-integration.sh \
     integration_test/flows/double_tap_anchor_test.dart --timeout 600 \
     --dart-define=FORCE_GPU_RENDER=true
 )
 ```
 
-For an authorized interactive qualification session without a worker-provided allocation, obtain a fresh lease through the existing host-wide Autowork `parallel_dispatch.port_lease` allocator and keep its returned descriptor open for the entire supervised run; export its returned base as `AUTOWORK_PORT_BASE` and provide fresh private scratch. Do not merely set the variable to an unused-looking port or copy a finished worker's range. Release the descriptor only after owned-process cleanup. Missing allocation is an execution setup issue, not a new product decision; inability to acquire a real lease remains a refusal. The [2026-10-28 Web/Linux recovery](../qa/web-linux-port-recovery-20261028.md) records an actual leased execution and its remaining failed/unknown qualification checks.
+If no block is free, wait for concurrent runs to finish and retry. If the wrapper reports `reserved VM port <port> unavailable`, rerun the allocation step and leave the other listener alone. The [2026-10-28 Web/Linux recovery](../qa/web-linux-port-recovery-20261028.md) is historical evidence, not a current allocation.
 
 The wrapper refuses missing/invalid allocations before launch and uses the allocation's base port for **both** `--device-vmservice-port` and `--host-vmservice-port`. It fixes `-d linux --debug --no-pub --no-dds --no-devtools --no-publish-port --no-keep-app-running`, and only accepts extra `--dart-define=KEY=VALUE` arguments. `INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false` selects host collection rather than the Android/XCTest platform channel; it does not disable assertions or result collection. The official adapter requests and decodes the binding's terminal response. Only its success callback writes `protocol-success.json`; exit zero without this response is failure. App text such as “All tests passed” or a plugin-not-detected warning is not a substitute.
 
@@ -134,6 +148,6 @@ The subsequent full offline rerun on that source base plus the gate/runbook repa
 
 ## Queue and retained-check handoff
 
-For scoped Autowork work, the authoritative queue is [task items](../../tasks/items/) and [goals](../../tasks/goals/), as retained by the owner in the [release continuation decision](../../PRD.md#release-continuation-plan--2026-10-23). GitHub issues/Orbi delivery use their own [workflow queue](../README.md#queues-and-history), not this task store. Do not recreate `TODO.md` or `goals.json`. Preserve IDs, relative priority, focus, active owners, completed history and qualification gates. Read current committed records and source-bound evidence; this documentation does not establish task eligibility or admission. Do not clear historical attempts, restart a paused runner, relabel tasks runnable or mutate runner/slot/report state.
+GitHub Issues and Orbi are the only authoritative [execution queue and delivery path](../README.md#queues-and-history). Track scope, decisions, and acceptance in [repository issues](https://github.com/TrebuchetDynamics/fractal-forge/issues). [Task items](../../tasks/items/) and [goals](../../tasks/goals/) are historical records; preserve their IDs and source-bound evidence without treating old status or runner notices as current ownership or qualification. Do not recreate `TODO.md` or `goals.json`.
 
 **Historical retained-check handoff (not current task status):** `ACAD-008-74` is completed and archived; `7ae1dbd6` integrated the bounded metadata preparation and recorded full offline evidence. A stopped runner can still display an older failed-main notice and old slot questions. Read current committed tasks and source-bound logs before acting on that cache: historical slot names alone are not live ownership or a fresh user decision. At that handoff, APP-001-47, ACAD-007-f8 and SINEWARP-001-aa still needed their own retained-candidate/composed checks; the common repair is reusable setup, not automatic acceptance of their different inputs. No runner/slot/report mutation is part of Docs Sync.

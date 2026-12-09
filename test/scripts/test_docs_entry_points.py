@@ -45,9 +45,9 @@ def test_index_starts_at_current_product_and_release_owners():
 def test_queue_owners_are_distinct_and_reachable():
     index = text("docs/README.md").split("## Queues and history", 1)[1]
     assert f"({ISSUES})" in index and "Orbi" in index
-    assert "Autowork" in index and "(../tasks/items/)" in index and "(../tasks/goals/)" in index
+    assert "(../tasks/items/)" in index and "(../tasks/goals/)" in index
     assert "(../todo.archive.md)" in index and "not an execution queue" in index
-    assert "not one shared queue" in index
+    assert "Autowork is retired" in index
     for path in ("README.md", "AGENTS.md", "PRD.md"):
         assert "(docs/README.md#queues-and-history)" in text(path), path
 
