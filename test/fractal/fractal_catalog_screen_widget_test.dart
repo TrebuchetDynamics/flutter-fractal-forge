@@ -509,6 +509,172 @@ void main() {
           Tristate.isTrue);
     });
 
+    // Category rail chips (not the Favorites and Recent collection chips),
+    // in on-screen order.
+    List<Key> railChipKeys(WidgetTester tester) {
+      final keys = <Key>[];
+      for (final element in find
+          .byWidgetPredicate((widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>)
+                  .value
+                  .startsWith('catalogCategoryChip_') &&
+              widget.key != const Key('catalogCategoryChip_favorites') &&
+              widget.key != const Key('catalogCategoryChip_recent'))
+          .evaluate()) {
+        keys.add(element.widget.key!);
+      }
+      keys.sort((a, b) => tester
+          .getRect(find.byKey(a))
+          .left
+          .compareTo(tester.getRect(find.byKey(b)).left));
+      return keys;
+    }
+
+    bool isSelected(WidgetTester tester, Key key) =>
+        tester.getSemantics(find.byKey(key)).flagsCollection.isSelected ==
+        Tristate.isTrue;
+
+    Future<void> swipeToNextCategory(WidgetTester tester) async {
+      await tester.fling(
+        find.byKey(const Key('catalogCategorySwipeArea')),
+        const Offset(-500, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tapping a category chip leaves every chip in place',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final chips = railChipKeys(tester);
+      // The third category chip, scrolled into view first: at 390 dp the
+      // rail shows about one chip.
+      const index = 3;
+      final tapped = find.byKey(chips[index]);
+      final next = find.byKey(chips[index + 1]);
+      await tester.ensureVisible(tapped);
+      await tester.pumpAndSettle();
+      final tappedBefore = tester.getRect(tapped);
+      final nextBefore = tester.getRect(next);
+      await tester.tap(tapped);
+      await tester.pumpAndSettle();
+
+      expect(isSelected(tester, chips[index]), isTrue);
+      expect(railChipKeys(tester), chips);
+      final tappedAfter = tester.getRect(tapped);
+      final nextAfter = tester.getRect(next);
+      expect((tappedAfter.left - tappedBefore.left).abs(), lessThan(0.5));
+      expect((tappedAfter.top - tappedBefore.top).abs(), lessThan(0.5));
+      expect((nextAfter.left - nextBefore.left).abs(), lessThan(0.5));
+    });
+
+    testWidgets('the category swipe follows the rail order', (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final chips = railChipKeys(tester);
+      expect(isSelected(tester, chips[0]), isTrue);
+
+      for (var step = 1; step <= 3; step++) {
+        await swipeToNextCategory(tester);
+        expect(isSelected(tester, chips[step]), isTrue,
+            reason: 'swipe $step should select rail chip $step');
+        expect(railChipKeys(tester), chips);
+      }
+    });
+
+    for (final size in const [Size(390, 844), Size(1024, 768)])
+    testWidgets(
+        'swiping to an off-screen category scrolls its chip into view '
+        '(${size.width.toInt()} dp)', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final chips = railChipKeys(tester);
+      final rail = tester.getRect(find.byKey(const Key('catalogCategoryScroll')));
+      // The first category chip that starts off the right edge.
+      final target = chips.indexWhere(
+          (key) => tester.getRect(find.byKey(key)).left > rail.right);
+      expect(target, greaterThan(0), reason: 'needs an off-screen chip');
+
+      for (var step = 1; step <= target; step++) {
+        await swipeToNextCategory(tester);
+        final chip = tester.getRect(find.byKey(chips[step]));
+        if (chip.width >= rail.width) {
+          // Wider than the rail: its start is shown.
+          expect((chip.left - rail.left).abs(), lessThan(0.5),
+              reason: 'chip $step should start at the rail edge');
+        } else {
+          expect(chip.left, greaterThanOrEqualTo(rail.left - 0.5),
+              reason: 'chip $step should be fully visible');
+          expect(chip.right, lessThanOrEqualTo(rail.right + 0.5),
+              reason: 'chip $step should be fully visible');
+        }
+      }
+      expect(isSelected(tester, chips[target]), isTrue);
+      final chip = tester.getRect(find.byKey(chips[target]));
+      if (size.width > 1000) {
+        expect(chip.width, lessThan(rail.width - 96),
+            reason: 'the wide layout should exercise the edge-button check');
+      }
+      if (chip.width >= rail.width) return;
+      expect(chip.left, greaterThanOrEqualTo(rail.left - 0.5));
+      expect(chip.right, lessThanOrEqualTo(rail.right + 0.5));
+      // Clear of the 48 dp edge buttons when the chip leaves room for them;
+      // a wider chip gets equal margins instead.
+      final room = rail.width - chip.width;
+      final margin = room / 2 < 48.0 ? room / 2 : 48.0;
+      expect(chip.left - rail.left, greaterThanOrEqualTo(margin - 0.5));
+      expect(rail.right - chip.right, greaterThanOrEqualTo(margin - 0.5));
+      if (room >= 96) {
+        for (final edge in const [
+          Key('catalogCategoryScrollForwardButton'),
+          Key('catalogCategoryScrollBackButton'),
+        ]) {
+          final button = find.byKey(edge);
+          if (button.evaluate().isEmpty) continue;
+          expect(tester.getRect(button).overlaps(chip), isFalse,
+              reason: '$edge covers the selected chip');
+        }
+      }
+    });
+
+    testWidgets('a chip keeps keyboard focus after Enter selects it',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final chips = railChipKeys(tester);
+      final chip = find.byKey(chips[2]);
+
+      bool chipHasFocus() {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused == null) return false;
+        final chipElement = tester.element(chip);
+        if (focused == chipElement) return true;
+        var found = false;
+        focused.visitAncestorElements((ancestor) {
+          found = ancestor == chipElement;
+          return !found;
+        });
+        return found;
+      }
+
+      for (var i = 0; i < 80 && !chipHasFocus(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(chipHasFocus(), isTrue, reason: 'Tab never reached the chip');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, chips[2]), isTrue);
+      expect(chipHasFocus(), isTrue);
+    });
+
     testWidgets('category rail uses circular edge controls when it clips',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 568));

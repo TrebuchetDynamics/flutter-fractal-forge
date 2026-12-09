@@ -811,14 +811,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   List<String?> _categoryChoices(CatalogFilterResult filterResult) {
-    final counts = CatalogFilter.countCategories(_catalog!.exploreEntries);
-    final categories = counts.keys.toList()
-      ..sort((a, b) {
-        final countCompare = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-        if (countCompare != 0) return countCompare;
-        return a.compareTo(b);
-      });
-    return [null, ...categories];
+    // Same order as the category rail.
+    return [
+      null,
+      ...CatalogFilter.sortCategories(
+          CatalogFilter.countCategories(_catalog!.exploreEntries)),
+    ];
   }
 
   /// Reserve the search field, two filter rows and their actual padding.
