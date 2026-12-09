@@ -202,6 +202,8 @@ asks whether/how to continue after round 10, not to reapprove routine engineerin
 the standing device or an existing technical failure. No successor plan, goal
 qualification, waiver or coordinator receipt is created.
 
+On 2026-12-06, the owner’s continuation decision was recorded in [RUST-MIGRATION-CONTINUE](../../tasks/items/RUST-MIGRATION-CONTINUE.md).
+
 ## Planning verification and handoff
 
 Builder self-review (no subagent tool available): both target/mode inputs exist;
