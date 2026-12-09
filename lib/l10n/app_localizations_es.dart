@@ -282,7 +282,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String catalogResultsCount(int count) {
-    return '$count resultados';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count resultados',
+      one: '1 resultado',
+    );
+    return '$_temp0';
   }
 
   @override

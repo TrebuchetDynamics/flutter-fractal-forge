@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
@@ -85,6 +86,85 @@ void main() {
 
     expect(find.byKey(const Key('catalogSearchField')), findsOneWidget);
   }
+
+  group('catalog search announcements', () {
+    final announcements = <String>[];
+
+    setUp(() {
+      announcements.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler(SystemChannels.accessibility,
+              (message) async {
+        if (message is Map && message['type'] == 'announce') {
+          announcements.add((message['data'] as Map)['message'] as String);
+        }
+        return null;
+      });
+    });
+
+    testWidgets('announces the filtered count once after three quick edits',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'catalog_browse_collection': '@favorites',
+        'catalog_favorite_ids': [
+          'core.mandelbrot',
+          'core.mandelbulb',
+          'core.barnsley_fern',
+        ],
+      });
+      await pumpCatalog(tester);
+      await showSearch(tester);
+
+      final field = find.byKey(const Key('catalogSearchField'));
+      await tester.enterText(field, 'M');
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.enterText(field, 'Ma');
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.enterText(field, 'Man');
+      await tester.pump(const Duration(milliseconds: 299));
+      expect(announcements, isEmpty);
+
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(announcements, ['2 results']);
+      expect(find.text('2 results'), findsNothing);
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+
+      // Moving the cursor notifies the controller without changing the query.
+      tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: 'Man',
+        selection: TextSelection.collapsed(offset: 1),
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(announcements, ['2 results']);
+
+      await tester.enterText(field, 'man ');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(announcements, ['2 results']);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(announcements, ['2 results']);
+    });
+
+    testWidgets('announces the empty state once and stays silent on deletion',
+        (tester) async {
+      await pumpCatalog(tester);
+      await showSearch(tester);
+
+      final field = find.byKey(const Key('catalogSearchField'));
+      await tester.enterText(field, 'zzzz-no-such-fractal');
+      await tester.pump(const Duration(milliseconds: 300));
+      const emptyMessage = 'No fractals match your search.';
+      expect(find.text(emptyMessage), findsOneWidget);
+      expect(announcements, [emptyMessage]);
+
+      await tester.enterText(field, '');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(emptyMessage), findsNothing);
+      expect(announcements, [emptyMessage]);
+    });
+  });
 
   testWidgets('Catalog search filters fractal modules', (tester) async {
     await pumpCatalog(tester);
