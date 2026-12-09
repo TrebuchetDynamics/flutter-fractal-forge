@@ -310,7 +310,7 @@ Compilation alone does not qualify that producer or the native bridge.
 Pending M1 live qualification must follow
 [the owned Linux runtime](runbook.md#owned-linux-runtime-with-reserved-ports) and
 [the designated Waydroid contract](testing/waydroid-headless.md#standing-owner-designation-use-this-waydroid-target).
-For Linux, use the runbook's port allocation, private `TMPDIR`, and pinned SDK setup, then run:
+For Linux, replace the final invocation inside the runbook's setup subshell with:
 
 ```sh
 timeout --kill-after=10s 660 bash scripts/run-native-integration.sh integration_test/migration/rust_engine_smoke_test.dart --timeout 600 --dart-define=RUST_CORE=true --dart-define=FORCE_GPU_RENDER=true

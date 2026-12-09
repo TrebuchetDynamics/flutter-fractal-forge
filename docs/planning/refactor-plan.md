@@ -2,7 +2,7 @@
 
 > **Goal**: Maximize code reuse, streamline architecture for easier maintenance, debugging, and readability.
 >
-> The inventories, plans and handoffs below are historical, not a current execution order or proof of dead code. The [bounded refactor frontier](#bounded-code-refactor-frontier-2026-10-25) and its `tasks/` records document the original handoff. Use [GitHub Issues/Orbi](../README.md#queues-and-history) for current work.
+> The inventories, plans and handoffs below are historical, not a current execution order or proof of dead code. The [bounded refactor frontier](#bounded-code-refactor-frontier-2026-10-25) and its `tasks/` records document the original handoff. Use [GitHub Issues/Orbi](../README.md#queues-and-history) for current work and the [runbook's port setup](../engineering/runbook.md#owned-linux-runtime-with-reserved-ports) instead of the historical port leases below.
 
 ## Current Architecture Summary
 

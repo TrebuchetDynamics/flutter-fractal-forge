@@ -81,7 +81,7 @@ Every requested lane needs an explicit terminal record: verified/published, skip
 
 ### Release continuation plan — 2026-10-23
 
-Status: Historical planning continuation of the accepted independent-platform policy. The plan alone grants no execution or publication authority. For a later explicit release request, the standing release defaults supersede its separate approval checkpoint without changing qualification requirements.
+Status: Historical planning continuation of the accepted independent-platform policy. The task ownership, runner status, and handoff below are a record of that plan, not a current queue. Track any follow-up in [GitHub Issues / Orbi](docs/README.md#queues-and-history). The plan alone grants no execution or publication authority. For a later explicit release request, the standing release defaults supersede its separate approval checkpoint without changing qualification requirements.
 
 **User outcome:** plan a production release across Android/Play, F-Droid, web, Linux, Windows, macOS and iOS. Keep the accepted best-effort policy: a lane-local failure does not block qualified independent lanes. GitLab remains excluded. In this planning conversation the owner explicitly retained `tasks/` as the authoritative queue; do not recreate `TODO.md` or `goals.json` from the older queue preamble. Preserve task IDs, ordering, active owners, history and every qualification gate.
 

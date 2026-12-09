@@ -96,6 +96,8 @@ Prerequisites: existing Linux build tools, `/usr/bin/python3`, `xvfb-run`/Xvfb, 
 
 From the repository root, select a free 100-port IPv4 loopback block with `_free_port_base()` from [`scripts/release_next.py`](../../scripts/release_next.py), export it as `AUTOWORK_PORT_BASE`, and create fresh private `TMPDIR` scratch. The helper probes the whole block and closes its sockets before returning; it does not hold a lease. Coordinate concurrent runs so they do not share the block, and never reuse a base from an old receipt.
 
+The exports below apply only inside the subshell. To reuse the setup for another test or qualification command, replace the final invocation inside the parentheses rather than running a second command after the subshell exits.
+
 ```sh
 (
   AUTOWORK_CACHE="${AUTOWORK_CACHE:-$(git rev-parse --path-format=absolute --git-common-dir)/autowork-execution/cache}" &&

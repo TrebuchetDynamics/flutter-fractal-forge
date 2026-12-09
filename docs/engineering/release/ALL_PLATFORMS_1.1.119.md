@@ -67,9 +67,11 @@ native hosts.
 
 ## Local campaign execution environment
 
-This is the recipe that takes the campaign from "credentials unavailable" to a
-runnable invocation on this host. Values are names and locations, not secret
-contents; never commit or echo them.
+This recipe records the 1.1.119 campaign setup, not a current invocation. For a
+new campaign, use the [current prerequisites](PIPELINE.md#prerequisites) and
+[select a fresh port block](../runbook.md#owned-linux-runtime-with-reserved-ports)
+instead of requesting a worker allocation or reusing the example port base below.
+Values are names and locations, not secret contents; never commit or echo them.
 
 | Variable / tool | Value or location | Notes |
 | --- | --- | --- |
