@@ -486,6 +486,8 @@ Map validateBaselineCustody(Map clock, Map fixtureHashes, {List<Map>? stages}) {
   // A derived device-test asset, not part of the immutable M0 capture.
   // smoke_inputs_test.dart validates its contents against the retained inputs.
   const smokeInputs = 'migration/baseline/reference-renders/smoke-inputs.json';
+  const smokeInputsSha256 =
+      'd4b531ac8651062a3867854b451d979536f00d812acb218e0c8a67d56719ae1e';
   final expected = {
     ...original.keys,
     ...archives.keys,
@@ -495,8 +497,9 @@ Map validateBaselineCustody(Map clock, Map fixtureHashes, {List<Map>? stages}) {
   _require(_equal.equals(fixtureHashes.keys.toSet(), expected),
       'unknown/missing baseline file');
   _require(
-      fixtureHashes[smokeInputs] ==
-          sha256.convert(File(smokeInputs).readAsBytesSync()).toString(),
+      fixtureHashes[smokeInputs] == smokeInputsSha256 &&
+          sha256.convert(File(smokeInputs).readAsBytesSync()).toString() ==
+              smokeInputsSha256,
       'derived smoke input file hash');
   for (final entry in archives.entries) {
     _require(
