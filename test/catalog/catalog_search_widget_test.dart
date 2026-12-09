@@ -512,6 +512,46 @@ void main() {
     expect(prefs.getInt('catalog_browse_dimension'), 2);
   });
 
+  const searchSuggestion = 'Try a family name such as Julia or Lyapunov.';
+
+  testWidgets('a search with no matches suggests what to try', (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    await tester.enterText(field, 'zzzz-no-such-fractal');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.text('No fractals match your search.'), findsOneWidget);
+    expect(find.text(searchSuggestion), findsOneWidget);
+
+    // The suggestion leads somewhere: the named family has matches.
+    await tester.enterText(field, 'Lyapunov');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.text('No fractals match your search.'), findsNothing);
+  });
+
+  testWidgets('filters alone that match nothing show no search suggestion',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'catalog_browse_collection': '@favorites'});
+    await pumpCatalog(tester);
+    expect(find.text('No fractals match your search.'), findsOneWidget);
+    expect(find.text(searchSuggestion), findsNothing);
+  });
+
+  testWidgets('the search suggestion is translated', (tester) async {
+    await pumpCatalog(tester, locale: const Locale('es'));
+    await showSearch(tester);
+    await tester.enterText(
+        find.byKey(const Key('catalogSearchField')), 'zzzz-no-such-fractal');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(
+        find.text('Prueba con un nombre de familia, como Julia o Lyapunov.'),
+        findsOneWidget);
+  });
+
   testWidgets('search remains visible and toolbar close preserves the query',
       (tester) async {
     await pumpCatalog(tester);

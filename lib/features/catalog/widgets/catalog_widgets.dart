@@ -880,6 +880,15 @@ class _EmptyState extends StatelessWidget {
                     .copyWith(color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
+              if (query.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.catalogSearchSuggestion,
+                  style: AppTypography.bodyLarge
+                      .copyWith(color: AppColors.textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               TextButton.icon(
                 key: const Key('catalogClearSearchButton'),

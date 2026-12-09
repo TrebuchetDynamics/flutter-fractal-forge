@@ -84,6 +84,10 @@
   "catalogNameFormulaOrFamily": "Name, formula or family",
   "catalogSearchHint": "Search fractals",
   "catalogSearchEmpty": "No fractals match your search.",
+  "catalogSearchSuggestion": "Try a family name such as Julia or Lyapunov.",
+  "@catalogSearchSuggestion": {
+    "description": "Shown under the empty search result when the user searched for text; both names must stay searchable catalog families."
+  },
   "catalogApproximatePreview": "Approximate preview; reduced quality",
   "catalogApproximatePreviewShort": "Approximate preview",
   "@catalogApproximatePreviewShort": {
