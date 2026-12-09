@@ -512,6 +512,37 @@ void main() {
     expect(prefs.getInt('catalog_browse_dimension'), 2);
   });
 
+  testWidgets('search field shows a Search key without autocorrect',
+      (tester) async {
+    await pumpCatalog(tester);
+    final field = tester.widget<TextField>(
+        find.byKey(const Key('catalogSearchField')));
+    expect(field.textInputAction, TextInputAction.search);
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+  });
+
+  testWidgets('the Search key applies the query at once and closes the keyboard',
+      (tester) async {
+    await pumpCatalog(tester);
+    await showSearch(tester);
+    final field = find.byKey(const Key('catalogSearchField'));
+    expect(find.byKey(const Key('catalogStartHereCard_core.julia')),
+        findsOneWidget);
+
+    await tester.enterText(field, 'mandelbulb');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    // No debounce wait: one frame after the key press.
+    await tester.pump();
+
+    expect(find.byKey(const Key('catalogStartHereCard_core.julia')),
+        findsNothing);
+    expect(find.byKey(const Key('catalogModuleCard_core.mandelbulb')),
+        findsOneWidget);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('search remains visible and toolbar close preserves the query',
       (tester) async {
     await pumpCatalog(tester);
