@@ -10,6 +10,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -227,9 +228,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             ? storedCategory
             : null);
     final category = _normalizeCategory(storedCategory);
-    final dimensionIndex = prefs.getInt(_dimensionPrefKey) ?? 0;
+    final dimensionIndex =
+        prefs.getInt(_dimensionPrefKey) ?? CatalogDimensionFilter.all.index;
+    // Kaleidoscope is no longer a menu choice: a value saved by an older
+    // version loads as All, like an unknown index.
     final dimension = dimensionIndex >= 0 &&
-            dimensionIndex < CatalogDimensionFilter.values.length
+            dimensionIndex < CatalogDimensionFilter.values.length &&
+            dimensionIndex != CatalogDimensionFilter.kaleidoscope.index
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
@@ -261,7 +266,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       });
     }
     _browsingStateLoaded = true;
-    if (mounted && changed) await _persistBrowsingState();
+    if (mounted && changed) {
+      await _persistBrowsingState();
+    } else if (mounted && dimensionIndex != dimension.index) {
+      // A failed repair must not prevent the catalog from loading.
+      try {
+        if (!await prefs.setInt(_dimensionPrefKey, dimension.index)) {
+          AppLogger.instance
+              .warn('catalog', 'Corrected dimension write was rejected');
+        }
+      } catch (error) {
+        AppLogger.instance.warn('catalog', 'Could not save corrected dimension',
+            data: {'error': error.toString()});
+      }
+    }
   }
 
   void _onCatalogScrolled() {
@@ -924,7 +942,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           CatalogDimensionFilter.all => l10n.catalogAllDimensions,
           CatalogDimensionFilter.twoD => l10n.dimension2d,
           CatalogDimensionFilter.threeD => l10n.dimension3d,
-          // A persisted compatibility value is readable, never a new choice.
+          // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
     final filterName =
