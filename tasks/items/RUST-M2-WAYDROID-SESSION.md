@@ -3,7 +3,7 @@ schema = 1
 id = "RUST-M2-WAYDROID-SESSION"
 title = "Execute the whole-session event and scheduled-work fixture on the standing Waydroid instance"
 short = "Prove Waydroid whole-session transport"
-status = "open"
+status = "superseded"
 goal = "RUST-ENGINE-001"
 section = "Next"
 rank = 44000
@@ -22,6 +22,7 @@ live_at = "2026-10-26"
 live_scope = ["live", "waydroid", "android-waydroid", "integration_test/migration/rust_state_whole_session_smoke_test.dart", "scripts/migration/run_state_session_smoke.py", "scripts/migration/tests/test_state_session_smoke.py", "docs/tasks/RUST-M2-WAYDROID-SESSION.md"]
 +++
 
+- Superseded by [GitHub issue #389](https://github.com/TrebuchetDynamics/fractal-forge/issues/389), which now owns this outcome.
 - Sources: docs/planning/refactor-plan.md#flutter-shell-and-rust-engine-migration; docs/tasks/RUST-PLAN-11.md#common-verification-and-recovery; docs/tasks/RUST-PLAN-11.md#standing-waydroid-session-execution; docs/engineering/testing/waydroid-headless.md#standing-owner-designation-use-this-waydroid-target; docs/tasks/RUST-M2-WAYDROID-TRAJECTORY-U64.md#target-tools-and-execution
 - Repo obligations triggered: docs/engineering/spec.md#planned-rust-engine-boundary; ADRs 0005/0006. Maintain designated result note and preserve replay/exact-value/last-good/default-off and original native assertions. No generated/baseline changes.
 - Check setup: Use AGENTS.md pinned absolute Git-common-directory cache, Flutter 3.47.9/Dart 3.13.7, Rust 1.95.0 and existing isolated caches; FRB 2.13.0/cargo-expand 1.0.127. Compare Flutter with fdroid/flutter.version; verify /usr/bin/python3 pytest/jinja2/markupsafe.soft_str imports; run flutter pub get --offline --enforce-lockfile. No installation/ambient fallback/SDK/profile/lock changes. Runner owns merged-tree/full-main checks. Commands proposed/unrun in planning.

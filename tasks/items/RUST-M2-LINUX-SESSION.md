@@ -3,7 +3,7 @@ schema = 1
 id = "RUST-M2-LINUX-SESSION"
 title = "Execute the whole-session event and scheduled-work fixture through the official Linux driver"
 short = "Prove Linux whole-session transport"
-status = "open"
+status = "superseded"
 goal = "RUST-ENGINE-001"
 section = "Next"
 rank = 43000
@@ -18,6 +18,7 @@ checks = ["/usr/bin/python3 -m pytest -q scripts/migration/tests/test_state_sess
 exclusions = ["No production controller/renderer/input/startup/store changes, ownership switch, flag enablement, module admission, baseline/oracle refresh, new dependency/manifest/lock/build-rule/codegen/driver/SDK changes, publication/security authority or full-M2/browser/hardware/performance qualification.", "No device operations, arbitrary ports, raw flutter test -d linux replacement or edits to prior private evidence."]
 +++
 
+- Superseded by [GitHub issue #388](https://github.com/TrebuchetDynamics/fractal-forge/issues/388), which now owns this outcome.
 - Sources: docs/planning/refactor-plan.md#flutter-shell-and-rust-engine-migration; docs/tasks/RUST-PLAN-11.md#common-verification-and-recovery; docs/tasks/RUST-PLAN-11.md#official-linux-session-execution; docs/tasks/RUST-M2-LINUX-TRAJECTORY-U64.md#input-source-artifact-and-backend-binding
 - Repo obligations triggered: docs/engineering/spec.md#planned-rust-engine-boundary; ADRs 0005/0006. Maintain designated result note and preserve replay/exact-value/last-good/default-off and original native assertions. No generated/baseline changes.
 - Check setup: Use AGENTS.md pinned absolute Git-common-directory cache, Flutter 3.47.9/Dart 3.13.7, Rust 1.95.0 and existing isolated caches; FRB 2.13.0/cargo-expand 1.0.127. Compare Flutter with fdroid/flutter.version; verify /usr/bin/python3 pytest/jinja2/markupsafe.soft_str imports; run flutter pub get --offline --enforce-lockfile. No installation/ambient fallback/SDK/profile/lock changes. Runner owns merged-tree/full-main checks. Commands proposed/unrun in planning.
