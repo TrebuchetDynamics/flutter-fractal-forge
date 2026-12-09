@@ -888,7 +888,6 @@
     }
   },
   "semanticCatalogFilterChip": "Filtro: {label}, {count, plural, one{1 fractal} other{{count} fractales}}",
-  "semanticFeaturedSection": "Carrusel de fractales destacados",
   "semanticControlsSectionHeader": "Sección de controles {title}",
 
   "tooltipReportFractal": "Informar sobre el fractal",

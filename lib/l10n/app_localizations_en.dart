@@ -2202,9 +2202,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get semanticFeaturedSection => 'Featured fractals carousel';
-
-  @override
   String semanticControlsSectionHeader(Object title) {
     return '$title controls section';
   }

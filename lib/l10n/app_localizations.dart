@@ -4065,12 +4065,6 @@ abstract class AppLocalizations {
   /// **'{label} filter, {count, plural, one{1 fractal} other{{count} fractals}}'**
   String semanticCatalogFilterChip(String label, int count);
 
-  /// No description provided for @semanticFeaturedSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Featured fractals carousel'**
-  String get semanticFeaturedSection;
-
   /// No description provided for @semanticControlsSectionHeader.
   ///
   /// In en, this message translates to:
