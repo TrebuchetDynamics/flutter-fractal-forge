@@ -483,6 +483,48 @@ void main() {
       expect(find.byKey(const Key('catalogCategoryChip_all')), findsOneWidget);
     });
 
+    for (final source in ['system', 'app', 'normal']) {
+      testWidgets('category rail step with $source motion preference',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 568));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final dispatcher = tester.binding.platformDispatcher;
+        dispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: source == 'system');
+        addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+        final accessibility = await AccessibilityService.create();
+        addTearDown(accessibility.dispose);
+        await accessibility.setReducedMotion(source == 'app');
+        await tester
+            .pumpWidget(await buildTestWidget(accessibility: accessibility));
+        await tester.pumpAndSettle();
+
+        final scroll = tester.state<ScrollableState>(find.descendant(
+          of: find.byKey(const Key('catalogCategoryScroll')),
+          matching: find.byType(Scrollable),
+        ));
+        final initial = scroll.position.pixels;
+        final forward =
+            find.byKey(const Key('catalogCategoryScrollForwardButton'));
+        await tester.tap(forward);
+        await tester.pump();
+        if (source == 'normal') {
+          expect(scroll.position.pixels, initial);
+          await tester.pumpAndSettle();
+        }
+        expect(scroll.position.pixels, greaterThan(initial));
+
+        await tester
+            .tap(find.byKey(const Key('catalogCategoryScrollBackButton')));
+        await tester.pump();
+        if (source == 'normal') {
+          expect(scroll.position.pixels, greaterThan(initial));
+          await tester.pumpAndSettle();
+        }
+        expect(scroll.position.pixels, initial);
+      });
+    }
+
     testWidgets(
         'Spanish collection tabs stay fully visible beside a compact dimension menu',
         (tester) async {
