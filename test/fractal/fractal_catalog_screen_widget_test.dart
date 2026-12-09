@@ -333,6 +333,34 @@ void main() {
       expect(node.flagsCollection.isSelected, Tristate.isTrue);
     });
 
+    testWidgets('selected category chip has a 3:1 outline at least 1.5 px wide',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final category =
+          find.byKey(const Key('catalogCategoryChip_complex_dynamics'));
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(category).flagsCollection.isSelected,
+          Tristate.isTrue);
+
+      final chip = tester.widget<AnimatedContainer>(find.descendant(
+        of: category,
+        matching: find.byWidgetPredicate((widget) =>
+            widget is AnimatedContainer && widget.decoration is BoxDecoration),
+      ));
+      final border = (chip.decoration! as BoxDecoration).border! as Border;
+      const background = AppColors.background;
+      expect(
+        contrastRatio(
+            Color.alphaBlend(border.top.color, background), background),
+        greaterThanOrEqualTo(3.0),
+        reason: 'The selected category outline must contrast with the rail.',
+      );
+      expect(border.top.width, greaterThanOrEqualTo(1.5));
+    });
+
     testWidgets('Spanish catalog chips have localized semantics',
         (tester) async {
       SharedPreferences.setMockInitialValues({
