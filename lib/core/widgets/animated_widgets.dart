@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../services/platform/accessibility_service.dart';
 import '../theme/app_theme.dart';
 
 /// A card with glassmorphism effect and subtle animations.
@@ -554,8 +557,9 @@ class SectionHeader extends StatelessWidget {
 /// Reusable press-to-scale wrapper that eliminates duplicate tap animation boilerplate.
 ///
 /// Wraps a child in a [GestureDetector] + [ScaleTransition] that scales down
-/// on press and springs back on release. The [builder] receives the current
-/// `isPressed` state so consumers can adjust decoration (color, border, etc.).
+/// on press and springs back on release unless reduced motion is enabled.
+/// The [builder] still receives the current `isPressed` state so consumers can
+/// adjust decoration (color, border, etc.).
 class PressableScale extends StatefulWidget {
   /// Builder that receives the current pressed state.
   final Widget Function(bool isPressed) builder;
@@ -619,11 +623,13 @@ class _PressableScaleState extends State<PressableScale>
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true ||
+        context.watch<AccessibilityService?>()?.reducedMotionEnabled == true;
     return GestureDetector(
       onTapDown: enabled
           ? (_) {
               setState(() => _isPressed = true);
-              _controller.forward();
+              if (!reduceMotion) _controller.forward();
             }
           : null,
       onTapUp: enabled
@@ -640,7 +646,7 @@ class _PressableScaleState extends State<PressableScale>
           : null,
       onTap: widget.onTap,
       child: ScaleTransition(
-        scale: _scaleAnimation,
+        scale: reduceMotion ? kAlwaysCompleteAnimation : _scaleAnimation,
         child: widget.builder(_isPressed),
       ),
     );
