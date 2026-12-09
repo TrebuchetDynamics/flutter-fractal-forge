@@ -925,10 +925,10 @@
     }
   },
 
-  "semanticSectionHeader": "{name} section, {count, plural, one{1 fractal} other{{count} fractals}}",
+  "semanticSectionHeader": "{name} section, {count, plural, =1{1 fractal} other{{count} fractals}}",
   "@semanticSectionHeader": {
     "placeholders": {
-      "name": {"type": "String"},
+      "name": {},
       "count": {"type": "int"}
     }
   },

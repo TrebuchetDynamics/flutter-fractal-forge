@@ -6,8 +6,7 @@ void main() {
   test('section header label pluralizes in English', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(l10n.semanticSectionHeader('Julia', 1), 'Julia section, 1 fractal');
-    expect(
-        l10n.semanticSectionHeader('Julia', 5), 'Julia section, 5 fractals');
+    expect(l10n.semanticSectionHeader('Julia', 5), 'Julia section, 5 fractals');
   });
 
   test('section header label pluralizes in Spanish', () {

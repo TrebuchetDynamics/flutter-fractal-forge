@@ -2186,7 +2186,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String semanticSectionHeader(String name, int count) {
+  String semanticSectionHeader(Object name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
