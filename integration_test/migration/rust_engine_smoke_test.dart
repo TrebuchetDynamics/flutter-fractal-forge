@@ -23,6 +23,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../test/migration/support/baseline_inventory.dart'
+    show defaultPresetFromRecords;
 import '../../test/migration/support/reference_capture.dart';
 
 void main() {
@@ -99,6 +101,8 @@ void main() {
     final manifestText =
         await rootBundle.loadString('$referenceRoot/manifest.json');
     final manifest = jsonDecode(manifestText) as Map;
+    final smokeInputs = jsonDecode(
+        await rootBundle.loadString('$referenceRoot/smoke-inputs.json')) as Map;
     evidence['m0_manifest_sha256'] = referenceHash(utf8.encode(manifestText));
     evidence['m0_backend'] = manifest['provenance']['backend'];
     for (final id in [
@@ -111,7 +115,11 @@ void main() {
           (manifest['records'] as List).singleWhere((r) => r['state_id'] == id);
       final registry = ModuleRegistry();
       final module = registry.byId(id.replaceFirst('-edited', ''));
-      final preset = referencePreset(module, id);
+      final preset = referencePreset(module, id,
+          defaultPreset: defaultPresetFromRecords(
+            smokeInputs['presets']['records'][module.id] as Map,
+            smokeInputs['parameters']['records'][module.id] as Map,
+          ));
       final inputs = referenceInputs(module, preset);
       expect(objectHash(inputs), m0['input_sha256']);
       expect(inputs, m0['inputs']);

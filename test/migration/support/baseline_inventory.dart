@@ -35,10 +35,15 @@ Map retainedBaselineRecord(String kind, String id) {
       .singleWhere((r) => r[kind == 'modules' ? 'id' : 'module_id'] == id);
 }
 
-FractalPreset retainedDefaultPreset(String id) {
-  final record = retainedBaselineRecord('presets', id)['default'] as Map;
-  final parameters =
-      retainedBaselineRecord('parameters', id)['parameters'] as List;
+FractalPreset retainedDefaultPreset(String id) => defaultPresetFromRecords(
+      retainedBaselineRecord('presets', id),
+      retainedBaselineRecord('parameters', id),
+    );
+
+/// Reconstruct a default preset from retained records, regardless of storage.
+FractalPreset defaultPresetFromRecords(Map presetRecord, Map parameterRecord) {
+  final record = presetRecord['default'] as Map;
+  final parameters = parameterRecord['parameters'] as List;
   return FractalPreset.fromJson({
     ...Map<String, Object?>.from(record),
     'createdAt': '1970-01-01T00:00:00.000Z',

@@ -1,0 +1,778 @@
+{
+  "parameters": {
+    "records": {
+      "mandelbrot": {
+        "module_id": "mandelbrot",
+        "parameters": [
+          {
+            "control": null,
+            "default": 350.0,
+            "id": "iterations",
+            "label_en": "Iterations",
+            "max": 500.0,
+            "min": 20.0,
+            "options": [],
+            "order": 0,
+            "resolved_control": "slider",
+            "step": 1.0,
+            "type": "integer"
+          },
+          {
+            "control": null,
+            "default": 4.0,
+            "id": "bailout",
+            "label_en": "Bailout",
+            "max": 8.0,
+            "min": 2.0,
+            "options": [],
+            "order": 1,
+            "resolved_control": "slider",
+            "step": 0.1,
+            "type": "float"
+          },
+          {
+            "control": null,
+            "default": 0,
+            "id": "colorScheme",
+            "label_en": "Color Scheme",
+            "max": 63.0,
+            "min": 0.0,
+            "options": [
+              {
+                "label_en": "Fire",
+                "value": 0
+              },
+              {
+                "label_en": "Ocean",
+                "value": 1
+              },
+              {
+                "label_en": "Psychedelic",
+                "value": 2
+              },
+              {
+                "label_en": "Grayscale",
+                "value": 3
+              },
+              {
+                "label_en": "Phoenix",
+                "value": 4
+              },
+              {
+                "label_en": "Viridis Depth",
+                "value": 5
+              },
+              {
+                "label_en": "Magma Core",
+                "value": 6
+              },
+              {
+                "label_en": "Cividis",
+                "value": 7
+              },
+              {
+                "label_en": "Rainbow",
+                "value": 8
+              },
+              {
+                "label_en": "Warm Cool Relief",
+                "value": 9
+              },
+              {
+                "label_en": "Blue Yellow Opponent",
+                "value": 10
+              },
+              {
+                "label_en": "High Contrast Mono",
+                "value": 11
+              },
+              {
+                "label_en": "Blue / Orange / Yellow",
+                "value": 12
+              },
+              {
+                "label_en": "Violet / Pink (14)",
+                "value": 13
+              },
+              {
+                "label_en": "Magenta / Red (15)",
+                "value": 14
+              },
+              {
+                "label_en": "Red / Yellow (16)",
+                "value": 15
+              },
+              {
+                "label_en": "Orange / Green (17)",
+                "value": 16
+              },
+              {
+                "label_en": "Lime / Green (18)",
+                "value": 17
+              },
+              {
+                "label_en": "Green / Cyan (19)",
+                "value": 18
+              },
+              {
+                "label_en": "Teal / Blue (20)",
+                "value": 19
+              },
+              {
+                "label_en": "Blue / Magenta (21)",
+                "value": 20
+              },
+              {
+                "label_en": "Violet / Pink (22)",
+                "value": 21
+              },
+              {
+                "label_en": "Pink / Orange (23)",
+                "value": 22
+              },
+              {
+                "label_en": "Red / Lime (24)",
+                "value": 23
+              },
+              {
+                "label_en": "Yellow / Green (25)",
+                "value": 24
+              },
+              {
+                "label_en": "Lime / Teal (26)",
+                "value": 25
+              },
+              {
+                "label_en": "Green / Blue (27)",
+                "value": 26
+              },
+              {
+                "label_en": "Cyan / Violet (28)",
+                "value": 27
+              },
+              {
+                "label_en": "Blue / Magenta (29)",
+                "value": 28
+              },
+              {
+                "label_en": "Magenta / Red (30)",
+                "value": 29
+              },
+              {
+                "label_en": "Pink / Orange (31)",
+                "value": 30
+              },
+              {
+                "label_en": "Orange / Lime (32)",
+                "value": 31
+              },
+              {
+                "label_en": "Yellow / Green (33)",
+                "value": 32
+              },
+              {
+                "label_en": "Green / Cyan (34)",
+                "value": 33
+              },
+              {
+                "label_en": "Teal / Blue (35)",
+                "value": 34
+              },
+              {
+                "label_en": "Blue / Violet (36)",
+                "value": 35
+              },
+              {
+                "label_en": "Violet / Pink (37)",
+                "value": 36
+              },
+              {
+                "label_en": "Magenta / Red (38)",
+                "value": 37
+              },
+              {
+                "label_en": "Red / Yellow (39)",
+                "value": 38
+              },
+              {
+                "label_en": "Orange / Green (40)",
+                "value": 39
+              },
+              {
+                "label_en": "Lime / Green (41)",
+                "value": 40
+              },
+              {
+                "label_en": "Green / Cyan (42)",
+                "value": 41
+              },
+              {
+                "label_en": "Teal / Blue (43)",
+                "value": 42
+              },
+              {
+                "label_en": "Blue / Magenta (44)",
+                "value": 43
+              },
+              {
+                "label_en": "Violet / Pink (45)",
+                "value": 44
+              },
+              {
+                "label_en": "Pink / Orange (46)",
+                "value": 45
+              },
+              {
+                "label_en": "Red / Lime (47)",
+                "value": 46
+              },
+              {
+                "label_en": "Yellow / Green (48)",
+                "value": 47
+              },
+              {
+                "label_en": "Lime / Teal (49)",
+                "value": 48
+              },
+              {
+                "label_en": "Green / Blue (50)",
+                "value": 49
+              },
+              {
+                "label_en": "Relief 0° Fire",
+                "value": 50
+              },
+              {
+                "label_en": "Relief 14° Ocean",
+                "value": 51
+              },
+              {
+                "label_en": "Relief 28° Psychedelic",
+                "value": 52
+              },
+              {
+                "label_en": "Relief 42° Grayscale",
+                "value": 53
+              },
+              {
+                "label_en": "Relief 55° Fire",
+                "value": 54
+              },
+              {
+                "label_en": "Relief 69° Ocean",
+                "value": 55
+              },
+              {
+                "label_en": "Relief 83° Psychedelic",
+                "value": 56
+              },
+              {
+                "label_en": "Relief 97° Grayscale",
+                "value": 57
+              },
+              {
+                "label_en": "Relief 111° Fire",
+                "value": 58
+              },
+              {
+                "label_en": "Relief 125° Ocean",
+                "value": 59
+              },
+              {
+                "label_en": "Relief 138° Psychedelic",
+                "value": 60
+              },
+              {
+                "label_en": "Relief 152° Grayscale",
+                "value": 61
+              },
+              {
+                "label_en": "Relief 166° Fire",
+                "value": 62
+              },
+              {
+                "label_en": "Relief 180° Ocean",
+                "value": 63
+              }
+            ],
+            "order": 2,
+            "resolved_control": "chips",
+            "step": 1.0,
+            "type": "enumeration"
+          }
+        ]
+      },
+      "mandelbulb": {
+        "module_id": "mandelbulb",
+        "parameters": [
+          {
+            "control": null,
+            "default": 8.0,
+            "id": "power",
+            "label_en": "Power",
+            "max": 12.0,
+            "min": 2.0,
+            "options": [],
+            "order": 0,
+            "resolved_control": "slider",
+            "step": 0.1,
+            "type": "float"
+          },
+          {
+            "control": null,
+            "default": 50.0,
+            "id": "iterations",
+            "label_en": "Iterations",
+            "max": 100.0,
+            "min": 5.0,
+            "options": [],
+            "order": 1,
+            "resolved_control": "slider",
+            "step": 1.0,
+            "type": "integer"
+          },
+          {
+            "control": null,
+            "default": 120.0,
+            "id": "steps",
+            "label_en": "Steps",
+            "max": 200.0,
+            "min": 20.0,
+            "options": [],
+            "order": 2,
+            "resolved_control": "slider",
+            "step": 1.0,
+            "type": "integer"
+          },
+          {
+            "control": null,
+            "default": 2.0,
+            "id": "bailout",
+            "label_en": "Bailout",
+            "max": 8.0,
+            "min": 1.0,
+            "options": [],
+            "order": 3,
+            "resolved_control": "slider",
+            "step": 0.1,
+            "type": "float"
+          },
+          {
+            "control": null,
+            "default": 0.0,
+            "id": "colorScheme",
+            "label_en": "Color Scheme",
+            "max": 3.0,
+            "min": 0.0,
+            "options": [
+              {
+                "label_en": "Fire",
+                "value": 0
+              },
+              {
+                "label_en": "Ocean",
+                "value": 1
+              },
+              {
+                "label_en": "Psychedelic",
+                "value": 2
+              },
+              {
+                "label_en": "Grayscale",
+                "value": 3
+              }
+            ],
+            "order": 4,
+            "resolved_control": "chips",
+            "step": 1.0,
+            "type": "enumeration"
+          },
+          {
+            "control": null,
+            "default": 0.0,
+            "id": "fractalType",
+            "label_en": "Variant",
+            "max": 1.0,
+            "min": 0.0,
+            "options": [
+              {
+                "label_en": "Mandelbulb",
+                "value": 0
+              },
+              {
+                "label_en": "Mandelbox",
+                "value": 1
+              }
+            ],
+            "order": 5,
+            "resolved_control": "chips",
+            "step": 1.0,
+            "type": "enumeration"
+          }
+        ]
+      }
+    },
+    "source_sha256": "5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517"
+  },
+  "presets": {
+    "records": {
+      "mandelbrot": {
+        "built_in": [
+          {
+            "id": "mandelbrot-classic",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Classic",
+            "order": 0,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 0,
+              "iterations": 350.0
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.5,
+              "panY": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 0.35
+            }
+          },
+          {
+            "id": "mandelbrot-seahorse",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Seahorse Valley",
+            "order": 1,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 1,
+              "iterations": 350
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.747,
+              "panY": 0.1,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 25.0
+            }
+          },
+          {
+            "id": "mandelbrot-elephant",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Elephant Valley",
+            "order": 2,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 0,
+              "iterations": 300
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": 0.275,
+              "panY": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 15.0
+            }
+          },
+          {
+            "id": "mandelbrot-spiral",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Deep Spiral",
+            "order": 3,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 2,
+              "iterations": 400
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.743643887037158,
+              "panY": 0.13182590420533,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 500.0
+            }
+          },
+          {
+            "id": "mandelbrot-lightning",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Lightning Strike",
+            "order": 4,
+            "params": {
+              "bailout": 3.0,
+              "colorScheme": 3,
+              "iterations": 280
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.1011,
+              "panY": 0.9563,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 80.0
+            }
+          },
+          {
+            "id": "mandelbrot-mini",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Mini Mandelbrot",
+            "order": 5,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 0,
+              "iterations": 450
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -1.7497591451303784,
+              "panY": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 200.0
+            }
+          },
+          {
+            "id": "mandelbrot-aurora",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Aurora Borealis",
+            "order": 6,
+            "params": {
+              "bailout": 6.0,
+              "colorScheme": 1,
+              "iterations": 200
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.5,
+              "panY": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 1.0
+            }
+          },
+          {
+            "id": "mandelbrot-cosmic",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Cosmic Web",
+            "order": 7,
+            "params": {
+              "bailout": 4.5,
+              "colorScheme": 2,
+              "iterations": 380
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.16,
+              "panY": 1.0405,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 150.0
+            }
+          },
+          {
+            "id": "mandelbrot-relief-sunrise",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Bas-Relief: Sunrise",
+            "order": 8,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 50,
+              "iterations": 280
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.5,
+              "panY": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 1.0
+            }
+          },
+          {
+            "id": "mandelbrot-relief-seahorse",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Bas-Relief: Seahorse",
+            "order": 9,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 54,
+              "iterations": 350
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.747,
+              "panY": 0.1,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 25.0
+            }
+          },
+          {
+            "id": "mandelbrot-relief-moonlit",
+            "isBuiltIn": true,
+            "moduleId": "mandelbrot",
+            "name": "Bas-Relief: Moonlit",
+            "order": 10,
+            "params": {
+              "bailout": 4.0,
+              "colorScheme": 61,
+              "iterations": 400
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": -0.743643887037158,
+              "panY": 0.13182590420533,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "zoom": 500.0
+            }
+          }
+        ],
+        "default": {
+          "id": "mandelbrot-default",
+          "isBuiltIn": true,
+          "moduleId": "mandelbrot",
+          "name": "Default",
+          "params": {
+            "bailout": 4.0,
+            "colorScheme": 0,
+            "iterations": 350.0
+          },
+          "thumbnailPath": null,
+          "view": {
+            "panX": -0.5,
+            "panY": 0.0,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0,
+            "zoom": 0.35
+          }
+        },
+        "module_id": "mandelbrot"
+      },
+      "mandelbulb": {
+        "built_in": [
+          {
+            "id": "mandelbulb-classic",
+            "isBuiltIn": true,
+            "moduleId": "mandelbulb",
+            "name": "Classic",
+            "order": 0,
+            "params": {
+              "bailout": 2.0,
+              "colorScheme": 0,
+              "fractalType": 0,
+              "iterations": 50.0,
+              "power": 8.0,
+              "steps": 120.0
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": 0.0,
+              "panY": 0.0,
+              "rotX": 0.3,
+              "rotY": -0.4,
+              "rotZ": 0.0,
+              "zoom": 1.0
+            }
+          },
+          {
+            "id": "mandelbulb-classic-2",
+            "isBuiltIn": true,
+            "moduleId": "mandelbulb",
+            "name": "Classic Bulb",
+            "order": 1,
+            "params": {
+              "bailout": 2.0,
+              "colorScheme": 0,
+              "fractalType": 0,
+              "iterations": 50,
+              "power": 8.0,
+              "steps": 120
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": 0.0,
+              "panY": 0.0,
+              "rotX": 0.3,
+              "rotY": -0.4,
+              "rotZ": 0.0,
+              "zoom": 1.5
+            }
+          },
+          {
+            "id": "mandelbulb-spiky",
+            "isBuiltIn": true,
+            "moduleId": "mandelbulb",
+            "name": "Spiky Variant",
+            "order": 2,
+            "params": {
+              "bailout": 2.0,
+              "colorScheme": 2,
+              "fractalType": 0,
+              "iterations": 60,
+              "power": 10.0,
+              "steps": 140
+            },
+            "thumbnailPath": null,
+            "view": {
+              "panX": 0.0,
+              "panY": 0.0,
+              "rotX": 0.5,
+              "rotY": 0.2,
+              "rotZ": 0.1,
+              "zoom": 1.8
+            }
+          }
+        ],
+        "default": {
+          "id": "mandelbulb-default",
+          "isBuiltIn": true,
+          "moduleId": "mandelbulb",
+          "name": "Default",
+          "params": {
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0,
+            "iterations": 50.0,
+            "power": 8.0,
+            "steps": 120.0
+          },
+          "thumbnailPath": null,
+          "view": {
+            "panX": 0.0,
+            "panY": 0.0,
+            "rotX": 0.3,
+            "rotY": -0.4,
+            "rotZ": 0.0,
+            "zoom": 1.0
+          }
+        },
+        "module_id": "mandelbulb"
+      }
+    },
+    "source_sha256": "318a6c336b2f4310d4fef0d5b7ae09f8a2bff5597471eac742757b088c6b381e"
+  }
+}

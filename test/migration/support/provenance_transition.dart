@@ -483,13 +483,21 @@ Map validateBaselineCustody(Map clock, Map fixtureHashes, {List<Map>? stages}) {
       for (final entry in originalFixtureHashes.entries)
         'migration/baseline/original/${entry.key}.json': entry.value
   };
+  // A derived device-test asset, not part of the immutable M0 capture.
+  // smoke_inputs_test.dart validates its contents against the retained inputs.
+  const smokeInputs = 'migration/baseline/reference-renders/smoke-inputs.json';
   final expected = {
     ...original.keys,
     ...archives.keys,
-    if (bootstrap) bootstrapTransitionPath
+    if (bootstrap) bootstrapTransitionPath,
+    smokeInputs,
   };
   _require(_equal.equals(fixtureHashes.keys.toSet(), expected),
       'unknown/missing baseline file');
+  _require(
+      fixtureHashes[smokeInputs] ==
+          sha256.convert(File(smokeInputs).readAsBytesSync()).toString(),
+      'derived smoke input file hash');
   for (final entry in archives.entries) {
     _require(
         fixtureHashes[entry.key] == entry.value &&
