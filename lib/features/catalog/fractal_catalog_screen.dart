@@ -927,11 +927,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           // A persisted compatibility value is readable, never a new choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
-    return ConstrainedBox(
+    final filterName =
+        l10n.catalogDimensionFilterLabel(label(_dimensionFilter));
+    final menu = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: compactMenu ? 48 : 128),
       child: PopupMenuButton<CatalogDimensionFilter>(
         key: const Key('catalogDimensionMenu'),
-        tooltip: label(_dimensionFilter),
+        tooltip: filterName,
         initialValue: _dimensionFilter,
         onSelected: (filter) {
           _browseStateRevision++;
@@ -963,7 +965,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               BoxConstraints(minHeight: 48, minWidth: compactMenu ? 48 : 72),
           padding: EdgeInsets.symmetric(
               horizontal: compactMenu ? 12 : 8, vertical: 8),
-          child: ExcludeSemantics(
+          child: Semantics(
+            button: true,
+            label: filterName,
+            hint: l10n.catalogDimensionFilterHint,
+            excludeSemantics: true,
             child: compactMenu
                 ? const Center(
                     child: Icon(Icons.layers_outlined,
@@ -993,6 +999,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           ),
         ),
       ),
+    );
+    // The tooltip displays the same name without adding a second announcement.
+    return TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(excludeFromSemantics: true),
+      child: menu,
     );
   }
 

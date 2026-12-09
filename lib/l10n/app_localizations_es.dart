@@ -251,6 +251,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogAllDimensions => 'Todas las dimensiones';
 
   @override
+  String catalogDimensionFilterLabel(String value) {
+    return 'Filtro de dimensión: $value';
+  }
+
+  @override
+  String get catalogDimensionFilterHint => 'Abre un menú';
+
+  @override
   String get catalogSearchByNameFormulaOrFamily =>
       'Buscar por nombre, fórmula o familia';
 

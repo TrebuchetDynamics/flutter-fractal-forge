@@ -499,8 +499,11 @@ void main() {
     await pumpCatalog(tester);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('catalog_browse_dimension'), 3);
-    expect(find.byTooltip('Kaleidoscope'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
+    final menu = find.byKey(const Key('catalogDimensionMenu'));
+    final tooltip = find.descendant(of: menu, matching: find.byType(Tooltip));
+    expect(tester.widget<Tooltip>(tooltip).message,
+        'Dimension filter: Kaleidoscope');
+    await tester.tap(menu);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalogDimensionChip_kaleidoscope')),
         findsNothing);

@@ -335,6 +335,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final (locale, initialName, selectedName, hint) in const [
+      (
+        Locale('en'),
+        'Dimension filter: All dimensions',
+        'Dimension filter: 3D',
+        'Opens a menu'
+      ),
+      (
+        Locale('es'),
+        'Filtro de dimensión: Todas las dimensiones',
+        'Filtro de dimensión: 3D',
+        'Abre un menú'
+      ),
+    ]) {
+      testWidgets(
+          'dimension menu announces the filter (${locale.languageCode})',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          await _pumpCatalog(tester, locale: locale);
+          final menu = find.byKey(const Key('catalogDimensionMenu'));
+
+          void expectMenuName(String name) {
+            final data = tester.semantics.find(menu).getSemanticsData();
+            expect(data.label, name);
+            expect(data.hint, hint);
+            expect(data.tooltip, isEmpty,
+                reason: 'Do not announce the name twice');
+            expect(data.flagsCollection.isButton, isTrue);
+            expect(data.hasAction(SemanticsAction.tap), isTrue);
+            final tooltip =
+                find.descendant(of: menu, matching: find.byType(Tooltip));
+            expect(tester.widget<Tooltip>(tooltip).message, name);
+          }
+
+          expectMenuName(initialName);
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')));
+          await tester.pumpAndSettle();
+          expectMenuName(selectedName);
+        } finally {
+          handle.dispose();
+        }
+      });
+    }
+
     testWidgets('phone filter bar leaves room for the artwork', (tester) async {
       await _pumpCatalog(tester, size: const Size(360, 780));
       final header = tester.renderObject<RenderSliver>(
