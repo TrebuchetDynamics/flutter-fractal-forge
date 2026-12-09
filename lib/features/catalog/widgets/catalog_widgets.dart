@@ -165,8 +165,14 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
         (position.pixels + direction * position.viewportDimension * 0.7)
             .clamp(0.0, position.maxScrollExtent)
             .toDouble();
-    _controller.animateTo(target,
-        duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
+        context.read<AccessibilityService?>()?.reducedMotionEnabled == true;
+    if (reduceMotion) {
+      _controller.jumpTo(target);
+    } else {
+      _controller.animateTo(target,
+          duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    }
   }
 
   Widget _edgeButton({
