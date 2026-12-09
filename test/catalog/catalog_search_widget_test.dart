@@ -460,7 +460,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(hiddenChip);
       await tester.pumpAndSettle();
-      await chooseDimension(tester, '3d');
+
+      // The menu no longer allows choosing 3D in this category. Restore the
+      // combination through saved browsing state to exercise the empty chip.
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await prefs.setInt(
+          'catalog_browse_dimension', CatalogDimensionFilter.threeD.index);
+      await pumpCatalog(tester);
+      expectDimensionLabel(tester, '3D');
       expect(railChips(tester),
           before.where((chip) => after.contains(chip) || chip == hidden));
       expect(isSelected(tester, hidden), isTrue);
