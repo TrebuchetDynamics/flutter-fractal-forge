@@ -10,6 +10,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -267,14 +268,16 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     _browsingStateLoaded = true;
     if (mounted && changed) {
       await _persistBrowsingState();
-    } else if (dimensionIndex != dimension.index) {
-      // The catalog is already restored; a failed repair must not block it.
+    } else if (mounted && dimensionIndex != dimension.index) {
+      // A failed repair must not prevent the catalog from loading.
       try {
         if (!await prefs.setInt(_dimensionPrefKey, dimension.index)) {
-          debugPrint('Could not save the corrected catalog dimension.');
+          AppLogger.instance
+              .warn('catalog', 'Corrected dimension write was rejected');
         }
       } catch (error) {
-        debugPrint('Could not save the corrected catalog dimension: $error');
+        AppLogger.instance.warn('catalog', 'Could not save corrected dimension',
+            data: {'error': error.toString()});
       }
     }
   }
@@ -942,11 +945,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
-    return ConstrainedBox(
+    final filterName =
+        l10n.catalogDimensionFilterLabel(label(_dimensionFilter));
+    final menu = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: compactMenu ? 48 : 128),
       child: PopupMenuButton<CatalogDimensionFilter>(
         key: const Key('catalogDimensionMenu'),
-        tooltip: label(_dimensionFilter),
+        tooltip: filterName,
         initialValue: _dimensionFilter,
         onSelected: (filter) {
           _browseStateRevision++;
@@ -978,7 +983,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               BoxConstraints(minHeight: 48, minWidth: compactMenu ? 48 : 72),
           padding: EdgeInsets.symmetric(
               horizontal: compactMenu ? 12 : 8, vertical: 8),
-          child: ExcludeSemantics(
+          child: Semantics(
+            button: true,
+            label: filterName,
+            hint: l10n.catalogDimensionFilterHint,
+            excludeSemantics: true,
             child: compactMenu
                 ? const Center(
                     child: Icon(Icons.layers_outlined,
@@ -1008,6 +1017,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           ),
         ),
       ),
+    );
+    // The tooltip displays the same name without adding a second announcement.
+    return TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(excludeFromSemantics: true),
+      child: menu,
     );
   }
 

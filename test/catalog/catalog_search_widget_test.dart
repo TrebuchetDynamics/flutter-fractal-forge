@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/catalog/data/catalog_filter.dart';
+import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/features/catalog/fractal_catalog_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -90,6 +91,12 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('catalogSearchField')), findsOneWidget);
+  }
+
+  void expectDimensionLabel(WidgetTester tester, String label) {
+    final menu = find.byKey(const Key('catalogDimensionMenu'));
+    final tooltip = find.descendant(of: menu, matching: find.byType(Tooltip));
+    expect(tester.widget<Tooltip>(tooltip).message, 'Dimension filter: $label');
   }
 
   group('catalog search announcements', () {
@@ -505,11 +512,24 @@ void main() {
     await prefs.reload();
     expect(prefs.getInt('catalog_browse_dimension'),
         CatalogDimensionFilter.all.index);
-    expect(find.byTooltip('Kaleidoscope'), findsNothing);
-    expect(find.byTooltip('All dimensions'), findsOneWidget);
+    expectDimensionLabel(tester, 'All dimensions');
 
-    // The category rail counts what the dimension filter lets through; with
-    // All it equals the menu's All-dimensions count.
+    // Count the available cards without scrolling the lazy grids. Start Here
+    // repeats cards from the Explore sections and is not part of this count.
+    final startHere = find.descendant(
+      of: find.byKey(const Key('catalogSectionGrid_start_here')),
+      matching: find.byType(SliverGrid),
+    );
+    final featuredGrid = tester.widget<SliverGrid>(startHere);
+    final listedCount = tester
+        .widgetList<SliverGrid>(find.byType(SliverGrid, skipOffstage: false))
+        .where((grid) => grid != featuredGrid)
+        .fold(0, (count, grid) => count + grid.delegate.estimatedChildCount!);
+    final registry =
+        tester.element(find.byType(FractalCatalogScreen)).read<ModuleRegistry>();
+    expect(listedCount,
+        CatalogRepository.fromRegistry(registry).exploreEntries.length);
+
     await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
     await tester.pumpAndSettle();
     final allChoice = find.byKey(const Key('catalogDimensionChip_all'));
@@ -518,19 +538,14 @@ void main() {
           .checked,
       isTrue,
     );
-    final allItem = find.descendant(
-      of: allChoice,
-      matching: find.textContaining('All dimensions · '),
-    );
-    final allCount =
-        tester.widget<Text>(allItem).data!.split(' · ').last.trim();
     expect(find.byKey(const Key('catalogDimensionChip_kaleidoscope')),
         findsNothing);
-    await tester.binding.handlePopRoute();
+
+    await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')));
     await tester.pumpAndSettle();
-    final allCategories =
-        tester.getSemantics(find.byKey(const Key('catalogCategoryChip_all')));
-    expect(allCategories.label, contains(' $allCount fractals'));
+    await prefs.reload();
+    expect(prefs.getInt('catalog_browse_dimension'),
+        CatalogDimensionFilter.threeD.index);
   });
 
   testWidgets('a failed legacy dimension write does not block browse restore',
@@ -547,7 +562,7 @@ void main() {
     expect(store.writes, ['flutter.catalog_browse_dimension']);
     final searchField = find.byKey(const Key('catalogSearchField'));
     expect(tester.widget<TextField>(searchField).controller!.text, 'Mandelbrot');
-    expect(find.byTooltip('All dimensions'), findsOneWidget);
+    expectDimensionLabel(tester, 'All dimensions');
 
     store.dimensionWrite = null;
     dimensionWrite.completeError(PlatformException(code: 'write-failed'));
@@ -562,6 +577,19 @@ void main() {
         CatalogDimensionFilter.all.index);
   });
 
+  for (final index in [-1, CatalogDimensionFilter.values.length]) {
+    testWidgets('out-of-range saved dimension $index loads and saves as All',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': index});
+      await pumpCatalog(tester);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      expect(prefs.getInt('catalog_browse_dimension'),
+          CatalogDimensionFilter.all.index);
+      expectDimensionLabel(tester, 'All dimensions');
+    });
+  }
+
   for (final saved in [
     CatalogDimensionFilter.all,
     CatalogDimensionFilter.twoD,
@@ -573,15 +601,14 @@ void main() {
           {'catalog_browse_dimension': saved.index});
       await pumpCatalog(tester);
       final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
       expect(prefs.getInt('catalog_browse_dimension'), saved.index);
-      expect(
-        find.byTooltip(switch (saved) {
-          CatalogDimensionFilter.twoD => '2D',
-          CatalogDimensionFilter.threeD => '3D',
-          _ => 'All dimensions',
-        }),
-        findsOneWidget,
-      );
+      final label = switch (saved) {
+        CatalogDimensionFilter.twoD => '2D',
+        CatalogDimensionFilter.threeD => '3D',
+        _ => 'All dimensions',
+      };
+      expectDimensionLabel(tester, label);
     });
   }
 

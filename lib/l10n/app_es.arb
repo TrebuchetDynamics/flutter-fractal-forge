@@ -73,6 +73,8 @@
   "catalogStartHere": "Empieza aquí",
   "catalogRecent": "Recientes",
   "catalogAllDimensions": "Todas las dimensiones",
+  "catalogDimensionFilterLabel": "Filtro de dimensión: {value}",
+  "catalogDimensionFilterHint": "Abre un menú",
   "catalogSearchByNameFormulaOrFamily": "Buscar por nombre, fórmula o familia",
   "catalogNameFormulaOrFamily": "Nombre, fórmula o familia",
   "catalogSearchHint": "Buscar fractales",
