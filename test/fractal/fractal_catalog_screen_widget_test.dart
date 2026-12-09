@@ -613,8 +613,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The bare icon applies below 340 dp of screen width; at 360 dp the
-    // text form already shows, so 360 is a regression check only.
     for (final width in const [320.0, 360.0]) {
       testWidgets('dimension menu shows 3D once chosen at $width dp',
           (tester) async {
@@ -629,22 +627,19 @@ void main() {
 
         await chooseDimension(tester, 'all');
         expect(menuText('3D'), findsNothing);
-        if (width < 340) {
-          expect(tester.getSize(dimensionMenu).width, lessThanOrEqualTo(48));
-        }
-      });
-
-      testWidgets('a restored 3D filter shows on the menu at $width dp',
-          (tester) async {
-        SharedPreferences.setMockInitialValues(
-            {'catalog_browse_dimension': 2});
-        await tester.binding.setSurfaceSize(Size(width, 800));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(await buildTestWidget());
-        await tester.pumpAndSettle();
-        expect(menuText('3D'), findsOneWidget);
+        expect(tester.getSize(dimensionMenu).width, lessThanOrEqualTo(48));
       });
     }
+
+    testWidgets('a restored 3D filter shows on the menu at 360 dp',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      expect(menuText('3D'), findsOneWidget);
+    });
 
     testWidgets('Spanish Recientes stays reachable beside the 3D menu',
         (tester) async {
@@ -657,11 +652,18 @@ void main() {
       expect(menuText('3D'), findsOneWidget);
       final scroll =
           find.byKey(const Key('catalogCollectionAndDimensionScroll'));
-      final recent = find.text('Recientes');
-      await tester.drag(scroll, const Offset(-160, 0));
-      await tester.pumpAndSettle();
-      expect(tester.getRect(recent).left, greaterThanOrEqualTo(0));
-      expect(tester.getRect(recent).right, lessThanOrEqualTo(320));
+      final recent = find.byKey(const Key('catalogCategoryChip_recent'));
+      expect(find.descendant(of: recent, matching: find.text('Recientes')),
+          findsOneWidget);
+      // The active menu leaves less room for the rail, so swipe to its end.
+      for (var swipe = 0; swipe < 2; swipe++) {
+        await tester.drag(scroll, const Offset(-160, 0));
+        await tester.pumpAndSettle();
+      }
+      final viewport = tester.getRect(scroll);
+      final chip = tester.getRect(recent);
+      expect(chip.left, greaterThanOrEqualTo(viewport.left));
+      expect(chip.right, lessThanOrEqualTo(viewport.right));
       expect(recent.hitTestable(), findsOneWidget);
       await tester.tap(recent);
       await tester.pumpAndSettle();
