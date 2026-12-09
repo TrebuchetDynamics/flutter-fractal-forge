@@ -11,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../a11y/semantics/interactive_name_audit.dart';
 import '../a11y/accent_contrast_test.dart' show contrastRatio;
+import '../a11y/semantics/interactive_name_audit.dart';
 import '../helpers/overflow_guard.dart';
 
 Future<void> _pumpCatalog(
@@ -161,6 +161,9 @@ void main() {
       await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
       await tester.pumpAndSettle();
 
+      final item = tester.widget<PopupMenuItem<Object>>(
+          find.byKey(const Key('catalogDimensionChip_3d')));
+      expect(item.enabled, isFalse);
       final label = find.text('3D · 0');
       final text = tester.renderObject<RenderParagraph>(label);
       final color = text.text.style!.color!;
@@ -168,7 +171,8 @@ void main() {
           .widget<Material>(
               find.ancestor(of: label, matching: find.byType(Material)).first)
           .color!;
-      expect(contrastRatio(color, surface), greaterThanOrEqualTo(4.5),
+      expect(contrastRatio(Color.alphaBlend(color, surface), surface),
+          greaterThanOrEqualTo(4.5),
           reason: 'disabled item $color on menu $surface');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

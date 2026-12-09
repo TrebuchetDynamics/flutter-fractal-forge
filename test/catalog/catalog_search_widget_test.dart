@@ -561,17 +561,25 @@ void main() {
   });
 
   group('dimension menu choices with no matches', () {
-    PopupMenuItem<CatalogDimensionFilter> item(WidgetTester tester, String key) =>
-        tester.widget<PopupMenuItem<CatalogDimensionFilter>>(
+    CheckedPopupMenuItem<CatalogDimensionFilter> item(
+            WidgetTester tester, String key) =>
+        tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(
             find.byKey(Key('catalogDimensionChip_$key')));
 
-    testWidgets('a dimension with no matches is disabled', (tester) async {
+    Future<void> searchAndOpenMenu(WidgetTester tester) async {
       // 'barnsley' matches only 2D entries.
-      SharedPreferences.setMockInitialValues(
-          {'catalog_browse_query': 'barnsley'});
-      await pumpCatalog(tester);
+      await tester.enterText(
+        find.byKey(const Key('catalogSearchField')),
+        'barnsley',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
       await tester.pumpAndSettle();
+    }
+
+    testWidgets('a dimension with no matches is disabled', (tester) async {
+      await pumpCatalog(tester);
+      await searchAndOpenMenu(tester);
 
       expect(find.text('3D · 0'), findsOneWidget);
       expect(item(tester, '3d').enabled, isFalse);
@@ -581,28 +589,22 @@ void main() {
       await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')),
           warnIfMissed: false);
       await tester.pumpAndSettle();
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('catalog_browse_dimension') ?? 0, 0);
+      expect(item(tester, 'all').checked, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('catalogModuleCard_core.barnsley_fern')),
           findsOneWidget);
     });
 
     testWidgets('the current dimension stays enabled with no matches',
         (tester) async {
-      SharedPreferences.setMockInitialValues({
-        'catalog_browse_query': 'barnsley',
-        'catalog_browse_dimension': 2,
-      });
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
       await pumpCatalog(tester);
-      await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
-      await tester.pumpAndSettle();
+      await searchAndOpenMenu(tester);
 
       expect(find.text('3D · 0'), findsOneWidget);
-      final threeD =
-          tester.widget<CheckedPopupMenuItem<CatalogDimensionFilter>>(
-              find.byKey(const Key('catalogDimensionChip_3d')));
-      expect(threeD.enabled, isTrue);
-      expect(threeD.checked, isTrue);
+      expect(item(tester, '3d').enabled, isTrue);
+      expect(item(tester, '3d').checked, isTrue);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
     });
