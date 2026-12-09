@@ -9,13 +9,15 @@ Current source identity is read from [`fdroid/version.properties`](../../../fdro
 **Dated deployment verdict (2026-11-10): BLOCKED. No qualified mitigated release or catalog publication was established by that observation.**
 This is a planning-only reconciliation at main `44dc32f629ae975dbf1e3fc57b3be174b5948c58`.
 It preserves the [accepted continuation](#kifs-crash-and-catalog-submission-continuation)
-and [detailed evidence](../../qa/fdroid-kifs/README.md). It does not restart execution.
+and [detailed evidence](../../qa/fdroid-kifs/README.md). Follow up on remaining
+blockers in [GitHub Issues/Orbi](../../README.md#queues-and-history); the retired
+coordinator and task records are not an execution queue.
 
 ### Evidence-backed blockers
 
 | Blocker / owner | Exact evidence and affected scope | Resume action and required success evidence |
 | --- | --- | --- |
-| **Queue accounting conflict — existing Autowork coordinator, FDROID-002 through FDROID-005** | All four records have `status = "done"` and coordinator receipts with `result = "pass"`, while their `Pending live` notes and QA evidence explicitly leave acceptance incomplete. Their receipt `checks` arrays contain placeholder-like `<path>` entries and `--verify`, not the required terminal device/hardware/signing/catalog results. The CLI accepts the receipts structurally; that does not prove those outcomes. Goal FDROID-KIFS-001 remains unmet. | Reconcile the existing records through the coordinator's supported recovery/reopen path, retaining IDs, candidate work, receipt history and original acceptance. Resume FDROID-002 first. Do not create replacement tasks, hand-edit receipt/status metadata, waive acceptance or treat a documentation merge as release verification. This pass only adds recovery notes; it does not perform the transition. |
+| **Historical queue accounting conflict — retired Autowork coordinator, FDROID-002 through FDROID-005** | All four records have `status = "done"` and coordinator receipts with `result = "pass"`, while their `Pending live` notes and QA evidence explicitly leave acceptance incomplete. Their receipt `checks` arrays contain placeholder-like `<path>` entries and `--verify`, not the required terminal device/hardware/signing/catalog results. The CLI accepts the receipts structurally; that does not prove those outcomes. Goal FDROID-KIFS-001 remains unmet. | The historical handoff proposed reconciling closure accounting before recovering FDROID-002. Preserve the existing IDs, candidate work, receipts and original acceptance; do not edit old status or treat a documentation merge as release verification. |
 | **Incomplete Android gate — coordinator, FDROID-002** | At source `6ec81df95e936fb82c9a0a13f0aa4a80113de6c1`, three KIFS journeys passed on Waydroid. The full pre-release gate exited 124 after 1,700 seconds during host tests. The partial `--skip-host` continuation exited 124 after 600 seconds while building `perf_smoke_test.dart`. Accessibility, runtime-thumbnail performance, production APK identity, restoration, offline journey and five-minute production soak remain unqualified. The three debug APKs are `1.1.0+38` with differing hashes, not one production release. | Revalidate current designated Waydroid serial/model/boot and exclusive device ownership under the existing consent. Preserve the timed-out candidate and logs. Run the task's exact full gate with enough scheduled runtime for every phase; a device-only continuation cannot replace it. Bind terminal results and production APK hashes to the reviewed final source/version. Source changes require affected reruns. No physical phone or new target approval is required. |
 | **No final signed reference set — coordinator, FDROID-004** | Local unsigned double-build and source scan passed at `0e4d9338ee581a555da86293cae7a4768bff769f`, marker 1.1.122/122, codes 1221/1222/1223. This differs from the instrumented Waydroid source. No final identity was frozen and no matching signed references were produced. The isolated build checkout lacked `android/key.properties`; this is not proof that the authorized signing workflow or key is globally unavailable. Ignored build outputs may require recovery or exact-source rebuild. | Recheck live version/tag/reference inventory, then freeze one reviewed source/SDK/lock/version identity. Use the existing authorized signing workflow without copying secrets into this checkout. Require three ABI references with matching package/code/hash and allowed certificate, reproducibility against source APKs, final-candidate Android qualification, and download/hash/certificate readback after qualified reference publication. Do not distribute unsigned verification APKs or reuse older binaries for a different source. |
 | **Official verification missing — coordinator with F-Droid maintainers, FDROID-004** | The retained attempt has no host `fdroid` or discovered official buildserver workspace. This pass also found no `fdroid` executable on PATH. The cached restricted adapter passed lint/source scans but cannot run `readmeta`, `rewritemeta`, `checkupdates`, `build` or signed-reference binary verification. No candidate-verification request was posted in that attempt. | Use the supported official environment, or request explicitly **unqualified** candidate verification in existing !46920 during FDROID-004 once its required inputs exist. Require exact head/source/reference binding, clean metadata checks, signed-APK scans and three successfully verified reproducible builds. Preserve missing-reference/tool/maintainer failures precisely. No tool install, new pipeline infrastructure or bypass is authorized by this plan. Release operation leases while waiting. |
@@ -24,13 +26,10 @@ and [detailed evidence](../../qa/fdroid-kifs/README.md). It does not restart exe
 
 ### Exact handoff, not a replacement plan
 
-The next action belongs to the existing coordinator: reconcile the premature
-FDROID-002/003/004/005 closures, then recover the FDROID-002 timed-out full gate.
-The public task CLI exposes no `reopen` subcommand; planning must not invent one
-or call internal engine functions to bypass the coordinator. `autowork tasks why`
-currently reports these tasks as DONE, not selection-ready. This accounting
-failure, rather than missing product intent, prevents normal queue continuation.
-No new task, goal, owner decision, execution lease, runner or dispatch is created.
+At this checkpoint, `autowork tasks why` reported FDROID-002/003/004/005 as DONE
+and the CLI had no `reopen` command. The proposed recovery was to reconcile those
+premature closures before retrying the timed-out FDROID-002 full gate. These
+records preserve the distinction between queue status and actual qualification.
 
 Use the existing source-bound task checks. After Android recovery, FDROID-003
 reviewer follow-up and FDROID-004 build qualification are product-independent,
@@ -41,10 +40,9 @@ owner deployment approval or Waydroid designation is missing. Signing capability
 reviewer input and official verification remain unassessed/missing as described,
 not silently supplied by authority.
 
-Current mode is planning/documentation only. The later execution handoff is the
-existing coordinator's supported recovery of **FDROID-002-29b7a402**, not a second
-worker or an unconditional deployment command. Production code, tests, manifests,
-locks, receipts, remote MR and release artifacts are unchanged by this pass.
+This was a planning/documentation handoff, not authorization to deploy. It did
+not change production code, tests, manifests, locks, receipts, the remote MR, or
+release artifacts.
 
 ## Automated release contract
 
@@ -149,7 +147,7 @@ The owner requested F-Droid deployment, then requested this planning-only pass f
 
 All execution checks were proposed/unrun in the planning pass. FDROID-001 local results are recorded below. FDROID-002 subsequently passed three focused KIFS Waydroid journeys; its mandatory Android gate attempts timed out and release qualification remains incomplete (see the installed evidence below). Exact commands and setup are in the task records. Local checks use the root AGENTS.md pinned offline gate. Official qualification additionally requires twice-built identical unsigned ABI APKs, lint/source and binary scans, official reproducibility against signed references, and the relevant Android release gate. The restricted local container adapter supplies lint/scanner only, not `fdroid build`, `readmeta` or `rewritemeta`; those need the official supported tool/buildserver environment or maintainer CI.
 
-This is one complete bounded batch, not a rolling roadmap. The first task uses normal local worker execution. Device/build/publication and external follow-up belong to the coordinator with exclusive resource coordination. FDROID-003 and FDROID-004 have no product dependency on each other, but their shared live, MR and release-candidate resources must serialize mutable candidate/artifact work. FDROID-004 also reserves Waydroid for any final-candidate rerun. Do not retain a resource lease while waiting for an external reply. The saved FDROID-003/004/005 records have typed `live = "authorized"` under the existing owner deploy-fdroid grant recorded by xel in `9aba8f4d`. Its documentary date is 2026-11-07, not a verified timestamp of the original instruction. This corrects the earlier pre-grant denial; it is not a new release request or authority expansion. FDROID-004 permits qualified reference artifacts at the existing GitHub destination and an explicitly unqualified candidate recipe/CI verification request in existing !46920. FDROID-003 permits candidate-bound reviewer follow-up; FDROID-005 permits final submission/readback only after FDROID-003/004 qualify. Live admission remains coordinator-owned: bind each actual operation to its reviewed candidate/artifact hashes, satisfy prerequisites and acquire the applicable exclusive leases. Release those leases while awaiting external replies. Preserve every source, signing, reproducibility, device, privacy and compatibility gate. Waydroid consent is not publication authority. No duplicate MR, self-merge, unrelated GitLab activity, Play/website release, new credentials, paid capacity, evidence repinning or qualification waiver is implied. Expected implementation delivery is one local test/repair merge plus a release-identity/metadata merge if needed. Each code-bearing delivery retains the existing required independent review and merged-tree gates. The planning commit is separate. No runner is started, no task is dispatched, and no hardware or catalog acceptance is inferred from task creation.
+This is one complete bounded batch, not a rolling roadmap. The historical batch separated local implementation from device/build/publication and external follow-up, which still require exclusive resource coordination. FDROID-003 and FDROID-004 have no product dependency on each other, but their shared live, MR and release-candidate resources must serialize mutable candidate/artifact work. FDROID-004 also reserves Waydroid for any final-candidate rerun. Do not retain a resource lease while waiting for an external reply. The saved FDROID-003/004/005 records have typed `live = "authorized"` under the existing owner deploy-fdroid grant recorded by xel in `9aba8f4d`. Its documentary date is 2026-11-07, not a verified timestamp of the original instruction. This corrects the earlier pre-grant denial; it is not a new release request or authority expansion. FDROID-004 permits qualified reference artifacts at the existing GitHub destination and an explicitly unqualified candidate recipe/CI verification request in existing !46920. FDROID-003 permits candidate-bound reviewer follow-up; FDROID-005 permits final submission/readback only after FDROID-003/004 qualify. For any authorized follow-up, bind each actual operation to its reviewed candidate/artifact hashes, satisfy prerequisites and acquire the applicable exclusive leases. Release those leases while awaiting external replies. Preserve every source, signing, reproducibility, device, privacy and compatibility gate. Waydroid consent is not publication authority. No duplicate MR, self-merge, unrelated GitLab activity, Play/website release, new credentials, paid capacity, evidence repinning or qualification waiver is implied. Expected implementation delivery is one local test/repair merge plus a release-identity/metadata merge if needed. Each code-bearing delivery retains the existing required independent review and merged-tree gates. The planning commit is separate. No runner is started, no task is dispatched, and no hardware or catalog acceptance is inferred from task creation.
 
 ### FDROID-001 local regression evidence
 
@@ -167,7 +165,7 @@ Local verification used Flutter 3.47.9/Dart 3.13.7 from the shared cache and `/u
 - The focused safety file passed all six tests after extension.
 - The required five-file command passed all 20 tests: safety, `three_d_catalog_identity_test.dart`, `uniform_layout_test.dart`, `raymarched_3d_builder_test.dart` and `raymarched_3d_pan_target_test.dart`.
 - `flutter analyze --no-pub`, Dart formatting and `git diff --check` passed.
-- Installed execution: **NOT_RUN**, deferred to FDROID-002. Host raster results are not native viewport, watchdog, hardware-GPU or release-build evidence. The coordinator owns the merged-tree full gate and independent review.
+- Installed execution: **NOT_RUN**, deferred to FDROID-002. Host raster results are not native viewport, watchdog, hardware-GPU or release-build evidence. Orbi delivery retains the full offline gate and independent review.
 
 ### Installed regression procedure for FDROID-002
 
@@ -175,7 +173,7 @@ Local verification used Flutter 3.47.9/Dart 3.13.7 from the shared cache and `/u
 
 The test captures only the renderer boundary, not viewer chrome. It rejects missing shader snapshots, exceptions, transparent pixels, blank frames and background-only gradients. `KIFS_SAMPLE` records UTC time, PID, effective parameters/camera, pixel dimensions, sampled color count and horizontal foreground fraction. `KIFS_COMPLETE` and integration `reportData` record both soak durations and process survival only after the full journey succeeds. A start line or partial samples are not a pass. Thresholds are regression signals, not image-quality or performance certification.
 
-After FDROID-002 admits the designated Waydroid target, use a clean candidate checkout and the pinned offline environment. Encode the existing device consent with matching `ANDROID_DEVICE` and `ANDROID_DISPOSABLE_DEVICE`. Run three separate process launches, not three widget remounts:
+After confirming exclusive access to the designated Waydroid target, use a clean candidate checkout and the pinned offline environment. Encode the existing device consent with matching `ANDROID_DEVICE` and `ANDROID_DISPOSABLE_DEVICE`. Run three separate process launches, not three widget remounts:
 
 ```sh
 test -n "$ANDROID_DEVICE" && test "$ANDROID_DEVICE" = "$ANDROID_DISPOSABLE_DEVICE" || exit 1
@@ -183,7 +181,7 @@ test -z "$(git status --porcelain)" || exit 1
 source_revision="$(git rev-parse HEAD)"
 for launch in 1 2 3; do
   adb -s "$ANDROID_DEVICE" shell am force-stop com.trebuchetdynamics.fractal.forge || exit 1
-  autowork-run timeout 600 flutter test --no-pub --no-uninstall \
+  timeout 600 flutter test --no-pub --no-uninstall \
     integration_test/flows/kifs_menger_safety_test.dart -d "$ANDROID_DEVICE" \
     --dart-define=FORCE_GPU_RENDER=true \
     --dart-define=KIFS_SOURCE="$source_revision" \
@@ -247,7 +245,7 @@ v1.1.112. Neither is the tested source or a reusable reference for it. No releas
 identity was changed or reserved, and no MR, tag, reference asset or catalog was
 published. Signed references, official buildserver verification and the
 final-candidate Android gate remain pending. FDROID-004 must not be treated as a
-qualified handoff to FDROID-005. The coordinator can request explicitly unqualified
+qualified handoff to FDROID-005. The retained plan permits requesting explicitly unqualified
 maintainer build verification in !46920 during FDROID-004; that prerequisite must
 not be deferred to FDROID-005. Adreno confirmation remains independent.
 
@@ -262,7 +260,7 @@ pending. This pass performed no live operation or fresh MR/catalog readback.
 Historical !46920 head/pipeline results cannot qualify the mitigated candidate.
 
 Resume final review/submission only after those prerequisites qualify the same
-source/artifact identities under coordinator admission and operation leases.
+source/artifact identities under the existing authorization and exclusive resource requirements.
 Maintainer acceptance and matching public package/version/source/hash/signer
 readback remain separate external gates. Keep acceptance open until observed;
 metadata upload, CI success and merge alone are not publication.

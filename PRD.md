@@ -4,7 +4,7 @@
 
 Fractal Forge is a Flutter application for exploring mathematical systems, tuning views, and exporting images. The owner selected the current README/backlog as the active scope baseline on 2026-10-11. The accepted release contract below adds the shared Android/web/Linux journey. Older conflicting requirements remain historical or deferred until explicitly reaccepted.
 
-For execution, use the applicable [workflow queue](docs/README.md#queues-and-history): GitHub issues/Orbi delivery and scoped Autowork [task items](tasks/items/)/[goals](tasks/goals/) are separate systems. The [task archive](todo.archive.md) and [historical readiness snapshot](docs/planning/PRD.md) preserve dated evidence, not current eligibility. Older `TODO.md` / `goals.json` mentions below name former queue files, not instructions to recreate them.
+Use [GitHub Issues](https://github.com/TrebuchetDynamics/fractal-forge/issues) and Orbi as the sole [execution queue and delivery path](docs/README.md#queues-and-history). [Task items](tasks/items/), [goals](tasks/goals/), the [task archive](todo.archive.md), and the [historical readiness snapshot](docs/planning/PRD.md) preserve dated evidence, not current eligibility. Older `TODO.md` / `goals.json` mentions below name former queue files, not instructions to recreate them.
 
 ## Active release contract
 
@@ -56,8 +56,8 @@ This decision supersedes the separate post-preparation owner-approval requiremen
 
 | Requirement or historical claim | Current classification |
 |---|---|
-| Browse, customize, mathematical descriptions and PNG export | Active release outcome. Verify through `REL-JOURNEY-01-WEB`, `REL-JOURNEY-02-LINUX`, and `REL-JOURNEY-03-ANDROID` in the [Autowork task records](tasks/items/). |
-| Stable IDs, favorites and saved presets | Active compatibility constraint in those same tasks. |
+| Browse, customize, mathematical descriptions and PNG export | Active release outcome. Track verification in [GitHub Issues](https://github.com/TrebuchetDynamics/fractal-forge/issues) using the [verification plan](docs/engineering/test-plan.md#accepted-cross-platform-release-journey). The [historical task records](tasks/items/) retain `REL-JOURNEY-01-WEB`, `REL-JOURNEY-02-LINUX`, and `REL-JOURNEY-03-ANDROID`. |
+| Stable IDs, favorites and saved presets | Active compatibility constraint for the same release journey. |
 | Parameter locking, a premultiplied-alpha UI toggle, and at least five built-in presets for each required fractal | Historical requirements unless independently present in the current backlog. This decision adds no new implementation obligation. Existing controls and presets remain supported. |
 | Startup shader compilation below 200 ms and ten-minute animation memory stability | Historical numerical gates. Reliable controls and crash-free completion remain active, but this interview accepts no new latency or endurance threshold. |
 | Remote usage analytics/Firebase Crashlytics | Historical proposal, not approved. The current README privacy promise remains active. |
@@ -204,7 +204,7 @@ Acceptance: exact positive/negative primality fixtures pass; every accepted path
 
 Refined experience: separate candidate selection from the Step action; preserve pan/zoom gestures; use the existing mobile HUD/sheets and a responsive wide-screen control panel. Show computation-boundary and component states continuously. Apply finite work caps, cancellable chunks and serialized radius playback. Export one completed, paused graph snapshot. The [UI and performance contract](docs/engineering/spec.md#ui-layout-and-interaction-contract) remains the broader acceptance target, not a claim that every detail is implemented or device-qualified.
 
-Implementation defaults, bounded architecture, current integration limits and research sources are in [the feature specification](docs/engineering/spec.md#gaussian-moat-walking-visualization). The original ordered tasks are `GAUSS-MOAT-01-MAP`, `GAUSS-MOAT-02-WALK`, `GAUSS-MOAT-04-GROWTH`, and `GAUSS-MOAT-03-QUALIFY` in the [Autowork task records](tasks/items/). Existing focus, queue priorities, active workers and release gates remain unchanged.
+Implementation defaults, bounded architecture, current integration limits and research sources are in [the feature specification](docs/engineering/spec.md#gaussian-moat-walking-visualization). The original ordered tasks are `GAUSS-MOAT-01-MAP`, `GAUSS-MOAT-02-WALK`, `GAUSS-MOAT-04-GROWTH`, and `GAUSS-MOAT-03-QUALIFY` in the [historical task records](tasks/items/). Track new work in [GitHub Issues](https://github.com/TrebuchetDynamics/fractal-forge/issues); release gates remain unchanged.
 
 ## Prime-norm quaternion companion
 
@@ -478,7 +478,7 @@ Owner scope: research and plan a Number Walls category inspired by Mathologer’
 
 Planner calls: begin with one stable mathematical construction and six sequence choices; genuine exact modular computation with separate shader presentation; custom decimal primes validated exactly with visible resource limits/cancellation; manual rather than continuous randomization. The randomizer wording was dictated and is interpreted as optional manual control, not autoplay. Very large prime validation can remain unverified, never silently rounded or substituted. These implementation defaults are recommendations within the requested outcome, not claims of owner selection or existing capability.
 
-Success: find the category, open attractive honest defaults, change sequence/prime, inspect divisibility windows, colour/randomize/restore settings and export the same completed wall on Android, web and Linux. Preserve existing IDs/favorites/presets and viewer/pilot order. Do not promise all walls are fractals or all input sizes finish instantly. See [the decided plan](docs/engineering/spec.md#number-walls-and-modular-windows) and NUM-WALL-01 through NUM-WALL-05 in the [Autowork task records](tasks/items/).
+Success: find the category, open attractive honest defaults, change sequence/prime, inspect divisibility windows, colour/randomize/restore settings and export the same completed wall on Android, web and Linux. Preserve existing IDs/favorites/presets and viewer/pilot order. Do not promise all walls are fractals or all input sizes finish instantly. See [the decided plan](docs/engineering/spec.md#number-walls-and-modular-windows) and the historical NUM-WALL-01 through NUM-WALL-05 [task records](tasks/items/). Track remaining work in [GitHub Issues](https://github.com/TrebuchetDynamics/fractal-forge/issues).
 
 ## Academic research library
 
@@ -488,7 +488,7 @@ Owner request: improve academic research across all catalog fractals; plan a ded
 
 Planner recommendation: use `research/academic/` as the shared paper/evidence hub, ResearchForge as the primary retrieval/provenance workflow, and Feynman only as optional source-checked synthesis/review assistance. Preserve existing topic packages and the 200-definition library. Map sources and exact equations to effective formulas/builders/shaders/CPU paths and tests; distinguish discovery, accessible text, human-reviewed claims, numerical fidelity and visual quality. Account for every scoped stable identity without pretending that a filled coverage row certifies its mathematics. Reuse existing IDs, source groups and visual-quality evidence.
 
-See [the library plan](research/academic/README.md), [integration contract](docs/engineering/spec.md#academic-source-to-renderer-evidence) and ACAD-01 through ACAD-05 in the [Autowork task records](tasks/items/). Initial rollout is a representative pilot followed by bounded family batches, not an unbounded all-papers scrape. Existing viewer/pilot and Number Walls priorities remain intact. ResearchForge's human screening, legal acquisition and accepted-claim gates remain; no owner approval is invented.
+See [the library plan](research/academic/README.md), [integration contract](docs/engineering/spec.md#academic-source-to-renderer-evidence) and the historical ACAD-01 through ACAD-05 [task records](tasks/items/). Track new work in [GitHub Issues](https://github.com/TrebuchetDynamics/fractal-forge/issues). Initial rollout is a representative pilot followed by bounded family batches, not an unbounded all-papers scrape. Existing viewer/pilot and Number Walls priorities remain intact. ResearchForge's human screening, legal acquisition and accepted-claim gates remain; no owner approval is invented.
 
 ## MCP-assisted architecture and UI improvement
 

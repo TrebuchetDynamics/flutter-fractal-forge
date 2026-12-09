@@ -177,7 +177,7 @@ Improve existing quality before expanding the catalog. See [the owner decision](
 - **Not yet evidence.** Source integration and local checks are not release-inclusion, device or full platform qualification.
 - **Proposed only.** The OpenAI-math shortlist is **proposed, not implemented**.
 
-Work is tracked in [scoped Autowork tasks](tasks/items/), the [workflow queue owners](docs/README.md#queues-and-history) and the [verification plan](docs/engineering/test-plan.md).
+Track work in [GitHub Issues](https://github.com/TrebuchetDynamics/fractal-forge/issues) and deliver it through Orbi. The [work queue and history guide](docs/README.md#queues-and-history) distinguishes current work from [historical task records](tasks/items/); the [verification plan](docs/engineering/test-plan.md) describes the checks.
 
 ## Project references
 
@@ -187,13 +187,13 @@ Work is tracked in [scoped Autowork tasks](tasks/items/), the [workflow queue ow
 <br>
 
 - [Current product contract](PRD.md)
-- [Documentation index, workflow queues and history](docs/README.md#queues-and-history)
+- [Documentation index, work queue and history](docs/README.md#queues-and-history)
 - [GitHub issues / Orbi delivery](https://github.com/TrebuchetDynamics/fractal-forge/issues)
 - [Renderer backend matrix](docs/engineering/rendering/renderer_backend_matrix.md)
 - [Performance engineering docs](docs/engineering/performance/README.md)
 - [Shader optimization notes](docs/engineering/performance/SHADER_OPTIMIZATIONS.md)
 - [Formula coverage limitation](docs/engineering/rendering/formula_coverage_limitation.md)
-- [Scoped Autowork tasks and status](tasks/items/) and [goals](tasks/goals/)
+- Historical [task items](tasks/items/) and [goals](tasks/goals/)
 - [Historical task archive](todo.archive.md) — not current eligibility
 - [Historical readiness snapshot](docs/planning/PRD.md) and [pipeline state — 2026-04-12](docs/planning/PIPELINE_STATE.md)
 - [System specification](docs/engineering/spec.md)

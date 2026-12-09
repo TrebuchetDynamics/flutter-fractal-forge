@@ -237,8 +237,8 @@ scripts/ci/rust-bridge-codegen.sh
 
 Use an isolated `CARGO_HOME` and the pinned Rust toolchain, including `rustfmt`.
 Put both installed tools on `PATH`. Do not let codegen install a newer cargo-expand
-implicitly. For every Flutter check, including the coordinator's merged-tree gate,
-select the provisioned SDK and package cache before resolving dependencies.
+implicitly. For every Flutter check, including Orbi's offline gate, select the
+provisioned SDK and package cache before resolving dependencies.
 The executable [root Full check declaration](../../AGENTS.md#common-offline-integration-gate)
 embeds this setup and calls `scripts/ci/offline-gate.sh`. If `AUTOWORK_CACHE` is
 unset or empty, the declaration locates the existing shared cache under Git's
@@ -310,10 +310,10 @@ Compilation alone does not qualify that producer or the native bridge.
 Pending M1 live qualification must follow
 [the owned Linux runtime](runbook.md#owned-linux-runtime-with-reserved-ports) and
 [the designated Waydroid contract](testing/waydroid-headless.md#standing-owner-designation-use-this-waydroid-target).
-For Linux, with a task-private `TMPDIR`, actual `AUTOWORK_PORT_BASE` lease and pinned SDK, run:
+For Linux, use the runbook's port allocation, private `TMPDIR`, and pinned SDK setup, then run:
 
 ```sh
-autowork-run timeout --kill-after=10s 660 bash scripts/run-native-integration.sh integration_test/migration/rust_engine_smoke_test.dart --timeout 600 --dart-define=RUST_CORE=true --dart-define=FORCE_GPU_RENDER=true
+timeout --kill-after=10s 660 bash scripts/run-native-integration.sh integration_test/migration/rust_engine_smoke_test.dart --timeout 600 --dart-define=RUST_CORE=true --dart-define=FORCE_GPU_RENDER=true
 ```
 
 Both native execution commands require `RUST_CORE=true` and
@@ -536,7 +536,7 @@ Status: Accepted
 
 **Smallest complete delivery:** ICON-ZJ-01 prepares the app capture, staged launcher/store derivatives, provenance, proof sheet and a disposable Android preview build; VIS-003 reviews those staged assets and their installed preview rather than approving the old SVG logo by implication; ICON-ZJ-02 integrates the approved files and regenerates existing configured platform icons. Keep the original VIS-003 owner-controlled acceptance, ID, status and history. The earlier limitation against an unapproved redesign is prospectively replaced only for this explicitly requested Zig-Zag Julia branding work; it does not authorize publication or unrelated redesign. Preserve the current queue order and primary milestone.
 
-**Local execution authority:** the subsequent explicit `/autowork` invocation authorizes ICON-ZJ-01 capture, tooling/tests, isolated preview generation and a scoped local commit. This supersedes the earlier planning-only restriction for that slice, not owner artwork sign-off or ICON-ZJ-02/publication gates. The first palette-10 image was rejected; revised A is unapproved.
+**Historical local execution authority:** the owner's subsequent `/autowork` invocation authorized ICON-ZJ-01 capture, tooling/tests, isolated preview generation and a scoped local commit at the time. It superseded the earlier planning-only restriction for that slice, not owner artwork sign-off or ICON-ZJ-02/publication gates. The first palette-10 image was rejected; revised A is unapproved. Track any current follow-up in [GitHub Issues/Orbi](../README.md#queues-and-history).
 
 **Source/proof contract:** retain a repository-relative immutable raw PNG and saved app state under `assets/icon/zig_zag_julia/` when integration occurs. Update the existing `assets/fractal-forge-icon-source.json`, rather than add a second provenance authority: module ID, actual shader asset and source revision/hashes (including dirty source identities), complete view/parameters, palette values/ID, fixed time, backend/device, capture command or export procedure, raw image hash, exact crop/scale/mask/resize recipe and output hashes. Capture failure, placeholder pixels or an unavailable real GPU is not permission to synthesize a replacement; keep the capture task open with the exact missing environment. Software-GL smoke does not qualify final launch artwork under `scripts/capture-launch-media.sh`.
 
@@ -776,4 +776,4 @@ Preserve old IDs, user preset/history values, unrelated export behavior and artw
 
 ### Scope and authority
 
-FIB-PRIME-03 retains native/browser/installed-device qualification separately. Follow existing allowed host/listener policies; the Number Walls-only port exception does not transfer. Missing targets remain explicit; no app/store release, live credential access, publication, new timer, source-metadata approval or queue migration. Historical queue note for that planning occurrence: the user explicitly retained `TODO.md`/`goals.json`; the then-observed Autowork `tasks/` reader mismatch was not permission to overwrite the queue or manufacture runnable status. For current navigation use the applicable [workflow queue](../README.md#queues-and-history), without changing task acceptance, status or ownership.
+FIB-PRIME-03 retains native/browser/installed-device qualification separately. Follow existing allowed host/listener policies; the Number Walls-only port exception does not transfer. Missing targets remain explicit; no app/store release, live credential access, publication, new timer, source-metadata approval or queue migration. Historical queue note for that planning occurrence: the user explicitly retained `TODO.md`/`goals.json`; the then-observed Autowork `tasks/` reader mismatch was not permission to overwrite the queue or manufacture runnable status. Track current work in [GitHub Issues/Orbi](../README.md#queues-and-history) without rewriting the historical records.

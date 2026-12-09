@@ -8,7 +8,7 @@ Current scope follows the root [accepted release contract](../../PRD.md#active-r
 
 ## 1. Current State Audit (historical snapshot)
 
-This audit records evidence collected in February 2026; its counts and pass claims are not current verification. Current architecture and verification guidance is in [`../engineering/spec.md`](../engineering/spec.md) and [`../engineering/test-plan.md`](../engineering/test-plan.md). The former `TODO.md` backlog is a historical reference; current [GitHub/Orbi and scoped Autowork queue navigation](../README.md#queues-and-history) is separate from this snapshot.
+This audit records evidence collected in February 2026; its counts and pass claims are not current verification. Current architecture and verification guidance is in [`../engineering/spec.md`](../engineering/spec.md) and [`../engineering/test-plan.md`](../engineering/test-plan.md). The former `TODO.md` backlog is a historical reference; current [GitHub Issues/Orbi work queue](../README.md#queues-and-history) is separate from this snapshot.
 
 ### 1.1 Validation Runs
 

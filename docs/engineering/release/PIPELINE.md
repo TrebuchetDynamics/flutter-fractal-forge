@@ -104,7 +104,7 @@ Locations only; never commit or echo secret contents.
 | `PLAY_TRACK` / `PLAY_RELEASE_STATUS` | `production` / `completed` | upload defaults; override only for an explicitly requested nonproduction release |
 | `ANDROID_DEVICE` / `ANDROID_DISPOSABLE_DEVICE` | current serial, e.g. `192.168.240.112:5555` | device gate (both must match) |
 | `android/key.properties` + upload keystore | `storeFile` is resolved by the builder | AAB signing |
-| `AUTOWORK_PORT_BASE` | current 100-port allocation in `1024..65436` | native/browser lanes of the campaign (not Play) |
+| `AUTOWORK_PORT_BASE` | current 100-port block with a base in `1024..65436`; see the [runbook's port allocation](../runbook.md#owned-linux-runtime-with-reserved-ports) | native/browser lanes of the campaign (not Play) |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_PROPERTIES_FILE` | keystore and properties pair | campaign Android lane |
 | `FDROID_BIN` | `$PWD/scripts/ci/fdroid-container.sh` | F-Droid lane |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_PAGES_PROJECT` | `./.env` or CI secret store | web lane |
