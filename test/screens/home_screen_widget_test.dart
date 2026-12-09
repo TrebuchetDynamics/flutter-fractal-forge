@@ -1215,7 +1215,7 @@ void main() {
       expect(tester.widget<IconButton>(catalogStar).tooltip,
           'Remove from favorites');
       expect(tester.getSemantics(favoritesChip).label,
-          contains('Favorites filter, 1 fractals'));
+          matches(r'^Favorites filter, 1 fractal\b'));
 
       await tapAndSettle(tester, favoritesChip);
       await tapAndSettle(tester, mandelbrotCard);
@@ -1227,8 +1227,10 @@ void main() {
       expect(prefs.getStringList(prefKey), isEmpty);
 
       await tapAndSettle(tester, viewerBack);
-      expect(tester.getSemantics(favoritesChip).label,
-          contains('Favorites filter, selected, 0 fractals'));
+      final favorites = tester.getSemantics(favoritesChip);
+      expect(favorites.label, contains('Favorites filter, 0 fractals'));
+      expect(favorites.label, isNot(contains('selected')));
+      expect(favorites.flagsCollection.isSelected, Tristate.isTrue);
       expect(mandelbrotCard, findsNothing);
       await tapAndSettle(
           tester, find.byKey(const Key('catalogCollectionChip_explore')));
