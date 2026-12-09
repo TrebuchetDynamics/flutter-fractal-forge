@@ -374,6 +374,46 @@ void main() {
 
     final allCategories = find.byKey(const Key('catalogCategoryChip_all'));
 
+    for (final mode in CatalogViewMode.values) {
+      testWidgets(
+          'Start here copy is named for screen readers (${mode.name} view)',
+          (tester) async {
+        await tester.pumpWidget(
+            await buildTestWidget(viewModeLoader: () async => mode));
+        await tester.pumpAndSettle();
+
+        final startHere = startHereCard('mandelbrot');
+        expect(startHere, findsOneWidget);
+        expect(tester.getSemantics(startHere).label, contains('Start here'));
+
+        final familyCopy =
+            find.byKey(const Key('catalogModuleCard_core.mandelbrot'));
+        final controller = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        for (var i = 0;
+            i < 200 &&
+                familyCopy.evaluate().isEmpty &&
+                controller.offset < controller.position.maxScrollExtent;
+            i++) {
+          controller.jumpTo(controller.offset + 400);
+          await tester.pump();
+        }
+        expect(familyCopy, findsOneWidget);
+        final familyLabel = tester.getSemantics(familyCopy).label;
+        expect(familyLabel, contains('Mandelbrot'));
+        expect(familyLabel, isNot(contains('Start here')));
+      });
+    }
+
+    testWidgets('Start here copy is named in Spanish', (tester) async {
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(startHereCard('mandelbrot')).label,
+          contains('Empieza aquí'));
+    });
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();

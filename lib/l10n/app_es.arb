@@ -436,6 +436,7 @@
       "dimension": {}
     }
   },
+  "semanticFractalCardStartHere": "Fractal {name}, {dimension}, en Empieza aquí",
   "semanticSlider": "Control deslizante {label}. Valor actual: {value}. Mínimo: {min}, Máximo: {max}",
   "@semanticSlider": {
     "placeholders": {

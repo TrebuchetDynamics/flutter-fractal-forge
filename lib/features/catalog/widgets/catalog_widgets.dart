@@ -568,7 +568,10 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
             : CatalogThumbnailLayout.gridPortrait;
 
     return Semantics(
-      label: widget.l10n.semanticFractalCard(name, dimensionLabel),
+      // The Start here copy repeats a card from a family section; say which.
+      label: widget.startHere
+          ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+          : widget.l10n.semanticFractalCard(name, dimensionLabel),
       button: true,
       child: _FocusableTapRegion(
         regionKey:
@@ -959,7 +962,9 @@ class _ModuleCardState extends State<_ModuleCard>
     final name = widget.entry.module.displayName(widget.l10n);
     // See the sibling card: localized via the existing key rather than built
     // inline in English.
-    final semanticLabel = widget.l10n.semanticFractalCard(name, dimensionLabel);
+    final semanticLabel = widget.startHere
+        ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+        : widget.l10n.semanticFractalCard(name, dimensionLabel);
 
     final reduceMotion = _catalogReducesMotion(context);
     final content =
