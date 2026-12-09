@@ -1070,8 +1070,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               filled: true,
               fillColor: AppColors.surfaceVariant,
               hintText: l10n.catalogNameFormulaOrFamily,
-              hintStyle:
-                  AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+              hintStyle: AppTypography.bodyMedium
+                  .copyWith(color: AppColors.textSecondary),
               prefixIcon: Icon(
                 Icons.search_rounded,
                 color:
