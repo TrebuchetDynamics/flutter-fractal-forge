@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../a11y/semantics/interactive_name_audit.dart';
+import '../a11y/accent_contrast_test.dart' show contrastRatio;
 import '../helpers/overflow_guard.dart';
 
 Future<void> _pumpCatalog(
@@ -151,6 +152,26 @@ void main() {
       } finally {
         handle.dispose();
       }
+    });
+
+    testWidgets('a disabled dimension choice keeps 4.5:1 text contrast',
+        (tester) async {
+      // 'barnsley' matches only 2D entries, so the 3D item is disabled.
+      await _pumpCatalog(tester, query: 'barnsley');
+      await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
+      await tester.pumpAndSettle();
+
+      final label = find.text('3D · 0');
+      final text = tester.renderObject<RenderParagraph>(label);
+      final color = text.text.style!.color!;
+      final surface = tester
+          .widget<Material>(
+              find.ancestor(of: label, matching: find.byType(Material)).first)
+          .color!;
+      expect(contrastRatio(color, surface), greaterThanOrEqualTo(4.5),
+          reason: 'disabled item $color on menu $surface');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('search hint is shown in Spanish', (tester) async {
