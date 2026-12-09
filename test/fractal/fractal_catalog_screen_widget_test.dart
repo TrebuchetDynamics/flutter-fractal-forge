@@ -374,6 +374,68 @@ void main() {
 
     final allCategories = find.byKey(const Key('catalogCategoryChip_all'));
 
+    testWidgets(
+        'section header shows the catalog focus ring and toggles by key',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('catalogSectionHeader_start_here'));
+      expect(header, findsOneWidget);
+      bool headerHasFocus() {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused == null) return false;
+        final headerElement = tester.element(header);
+        var found = false;
+        focused.visitAncestorElements((ancestor) {
+          if (ancestor == headerElement) found = true;
+          return !found;
+        });
+        return found || focused == headerElement;
+      }
+
+      // Tab until keyboard focus reaches the Start here header.
+      for (var i = 0; i < 80 && !headerHasFocus(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(headerHasFocus(), isTrue, reason: 'Tab never reached the header');
+      await tester.pumpAndSettle();
+
+      final ring = find.descendant(
+        of: header,
+        matching: find.byWidgetPredicate((widget) {
+          if (widget is! AnimatedContainer) return false;
+          final decoration = widget.foregroundDecoration;
+          if (decoration is! BoxDecoration) return false;
+          final border = decoration.border;
+          return border is Border &&
+              border.top.color == AppColors.primary &&
+              border.top.width == 2;
+        }),
+      );
+      expect(ring, findsOneWidget);
+
+      bool expanded() =>
+          tester.getSemantics(header).flagsCollection.isExpanded ==
+          Tristate.isTrue;
+      expect(expanded(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(expanded(), isFalse);
+      expect(headerHasFocus(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(expanded(), isTrue);
+
+      // One focus stop per header: the next Tab leaves it.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(headerHasFocus(), isFalse);
+      semantics.dispose();
+    });
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();

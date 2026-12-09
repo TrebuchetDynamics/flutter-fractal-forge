@@ -20,77 +20,93 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final headerKey = Key('catalogSectionHeader_${slugify(title)}');
+    final toggle = onToggle;
+    final content = InkWell(
+      key: toggle == null ? headerKey : null,
+      // The focus region below is the header's one keyboard stop and draws
+      // the same focus ring as catalog cards and chips.
+      canRequestFocus: false,
+      borderRadius: BorderRadius.circular(8),
+      onTap: toggle,
+      child: _buildRow(),
+    );
     return Semantics(
       header: true,
-      button: onToggle != null,
-      expanded: onToggle == null ? null : !collapsed,
+      button: toggle != null,
+      expanded: toggle == null ? null : !collapsed,
       label: l10n.semanticSectionHeader(title, count),
-      child: InkWell(
-        key: Key('catalogSectionHeader_${slugify(title)}'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: onToggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.only(
-              top: AppSpacing.md,
-              bottom: AppSpacing.sm,
+      child: toggle == null
+          ? content
+          : _FocusableTapRegion(
+              regionKey: headerKey,
+              onActivate: toggle,
+              borderRadius: BorderRadius.circular(8),
+              child: content,
             ),
-            child: Row(
-              children: [
-                // Colored left accent border
-                ExcludeSemantics(
-                  child: Container(
-                    width: 3,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+    );
+  }
+
+  Widget _buildRow() {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.md,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            // Colored left accent border
+            ExcludeSemantics(
+              child: Container(
+                width: 3,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                ExcludeSemantics(
-                  child: Icon(
-                    collapsed
-                        ? Icons.keyboard_arrow_right_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                // Count badge (decorative; count is already in the Semantics label)
-                ExcludeSemantics(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            ExcludeSemantics(
+              child: Icon(
+                collapsed
+                    ? Icons.keyboard_arrow_right_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            // Count badge (decorative; count is already in the Semantics label)
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
