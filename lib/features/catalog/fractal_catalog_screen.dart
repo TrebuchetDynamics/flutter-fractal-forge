@@ -895,7 +895,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     CatalogFilterResult result,
   ) {
     return LayoutBuilder(builder: (context, constraints) {
-      final compactDimension = constraints.maxWidth < 340;
+      final rowWidth = constraints.maxWidth - 2 * AppSpacing.lg;
+      final compactDimension = rowWidth < 340;
       return Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, 0),
@@ -941,7 +942,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _buildDimensionMenu(l10n, result, compact: compactDimension),
+                _buildDimensionMenu(
+                  l10n,
+                  result,
+                  compact: compactDimension &&
+                      _dimensionFilter == CatalogDimensionFilter.all,
+                ),
               ],
             ),
           ],

@@ -915,6 +915,77 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // #486: on narrow phones the menu is a bare icon only for All.
+    final dimensionMenu = find.byKey(const Key('catalogDimensionMenu'));
+    Finder menuText(String text) =>
+        find.descendant(of: dimensionMenu, matching: find.text(text));
+
+    Future<void> chooseDimension(WidgetTester tester, String key) async {
+      await tester.tap(dimensionMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('catalogDimensionChip_$key')));
+      await tester.pumpAndSettle();
+    }
+
+    for (final width in const [320.0, 360.0]) {
+      testWidgets('dimension menu shows 3D once chosen at $width dp',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget());
+        await tester.pumpAndSettle();
+        expect(menuText('3D'), findsNothing);
+
+        await chooseDimension(tester, '3d');
+        expect(menuText('3D'), findsOneWidget);
+
+        await chooseDimension(tester, 'all');
+        expect(menuText('3D'), findsNothing);
+        expect(tester.getSize(dimensionMenu).width, lessThanOrEqualTo(48));
+      });
+    }
+
+    testWidgets('a restored 3D filter shows on the menu at 360 dp',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      expect(menuText('3D'), findsOneWidget);
+    });
+
+    testWidgets('Spanish Recientes stays reachable beside the 3D menu',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'catalog_browse_dimension': 2});
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
+      await tester.pumpAndSettle();
+      expect(menuText('3D'), findsOneWidget);
+      final scroll =
+          find.byKey(const Key('catalogCollectionAndDimensionScroll'));
+      final recent = find.byKey(const Key('catalogCategoryChip_recent'));
+      expect(find.descendant(of: recent, matching: find.text('Recientes')),
+          findsOneWidget);
+      // The active menu leaves less room for the rail, so swipe to its end.
+      for (var swipe = 0; swipe < 2; swipe++) {
+        await tester.drag(scroll, const Offset(-160, 0));
+        await tester.pumpAndSettle();
+      }
+      final viewport = tester.getRect(scroll);
+      final chip = tester.getRect(recent);
+      expect(chip.left, greaterThanOrEqualTo(viewport.left));
+      expect(chip.right, lessThanOrEqualTo(viewport.right));
+      expect(recent.hitTestable(), findsOneWidget);
+      await tester.tap(recent);
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('catalog_browse_collection'), '@recent');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('offers dimension filters independently of families',
         (tester) async {
       await tester.pumpWidget(await buildTestWidget());

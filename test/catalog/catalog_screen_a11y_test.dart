@@ -161,6 +161,30 @@ void main() {
       expect(find.text('Nombre, fórmula o familia'), findsOneWidget);
     });
 
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      for (final scale in const [1.0, 3.0]) {
+        testWidgets(
+            'phone dimension menu shows 2D at ${scale}x '
+            '(${locale.languageCode})', (tester) async {
+          final menu = find.byKey(const Key('catalogDimensionMenu'));
+          await expectNoOverflow(() async {
+            await _pumpCatalog(tester,
+                textScale: scale, size: const Size(320, 568), locale: locale);
+            await tester.tap(menu);
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const Key('catalogDimensionChip_2d')));
+            await tester.pumpAndSettle();
+          }, reason: '2D at ${scale}x (${locale.languageCode})');
+          expect(find.descendant(of: menu, matching: find.text('2D')),
+              findsOneWidget);
+          final rect = tester.getRect(menu);
+          expect(rect.height, greaterThanOrEqualTo(48));
+          expect(rect.width, greaterThanOrEqualTo(48));
+          expect(rect.right, lessThanOrEqualTo(304));
+        });
+      }
+    }
+
     // The repo's layout sweep in test/layout covers 375/428/768 at up to 2.0x.
     // The narrow widths and 3.0x below are where the sheets and the HUD broke,
     // so the catalogue is held to them too.
