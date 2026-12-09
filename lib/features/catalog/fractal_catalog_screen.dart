@@ -884,7 +884,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                           selected: _selectedCollection == null,
                           onTap: () => _setSelectedCollection(null),
                         ),
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(width: AppSpacing.sm),
                         _DimChip(
                           chipKey: const Key('catalogCategoryChip_favorites'),
                           label: _categoryDisplayLabel(_favoritesCategory),
@@ -893,7 +893,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                           onTap: () =>
                               _setSelectedCollection(_favoritesCategory),
                         ),
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(width: AppSpacing.sm),
                         _DimChip(
                           chipKey: const Key('catalogCategoryChip_recent'),
                           label: _categoryDisplayLabel(_recentCategory),

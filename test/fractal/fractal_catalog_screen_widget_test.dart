@@ -89,6 +89,57 @@ void main() {
     Finder startHereCard(String id) =>
         find.byKey(Key('catalogStartHereCard_core.$id'));
 
+    for (final (label, scrollKey, leadingChipKeys, pairCount) in [
+      (
+        'Category rail',
+        'catalogCategoryScroll',
+        ['catalogCategoryChip_all'],
+        4,
+      ),
+      (
+        'Collection rail',
+        'catalogCollectionAndDimensionScroll',
+        [
+          'catalogCollectionChip_explore',
+          'catalogCategoryChip_favorites',
+          'catalogCategoryChip_recent',
+        ],
+        2,
+      ),
+    ]) {
+      testWidgets('$label has 8 dp gaps between adjacent chips',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget());
+        await tester.pumpAndSettle();
+
+        // Use the keyed tap targets, not the labels inside their padding.
+        final chips = find.descendant(
+          of: find.byKey(Key(scrollKey)),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is FocusableActionDetector &&
+                widget.key is ValueKey<String>,
+          ),
+        );
+        expect(chips, findsAtLeastNWidgets(pairCount + 1));
+        expect(
+          chips
+              .evaluate()
+              .take(leadingChipKeys.length)
+              .map((e) => e.widget.key),
+          leadingChipKeys.map(Key.new),
+        );
+        final gaps = [
+          for (var i = 0; i < pairCount; i++)
+            tester.getRect(chips.at(i + 1)).left -
+                tester.getRect(chips.at(i)).right,
+        ];
+        expect(gaps, everyElement(closeTo(8, 0.5)));
+      });
+    }
+
     for (final (language, title) in [
       ('en', 'Start here'),
       ('es', 'Empieza aquí')
