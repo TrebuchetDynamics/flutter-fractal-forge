@@ -20,77 +20,125 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
+    final badgeLabel = '$count';
+    final badgeStyle = AppTypography.labelSmall.copyWith(
+      // primaryLight, not primary, for text on a surface (UI_GUIDELINES.md).
+      color: AppColors.primaryLight,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    );
+
+    // Let the larger badge grow into the trailing gutter instead of moving
+    // the chevron. At very large scales give the badge room within the row.
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final measuredStyle = inheritedStyle.merge(badgeStyle).copyWith(
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+        );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      text: TextSpan(
+        text: badgeLabel,
+        style: measuredStyle.copyWith(fontSize: 10),
+      ),
+    )..layout();
+    final previousWidth = painter.width;
+    painter.text = TextSpan(text: badgeLabel, style: measuredStyle);
+    painter.layout();
+    final badgeGrowth = painter.width - previousWidth;
+    painter.dispose();
+
+    final headerKey = Key('catalogSectionHeader_${slugify(title)}');
+    final toggle = onToggle;
+    final content = InkWell(
+      key: toggle == null ? headerKey : null,
+      // The focus region below is the header's one keyboard stop and draws
+      // the same focus ring as catalog cards and chips.
+      canRequestFocus: false,
+      borderRadius: BorderRadius.circular(8),
+      onTap: toggle,
+      child: _buildRow(badgeLabel, badgeStyle),
+    );
+    final header = Semantics(
       header: true,
-      button: onToggle != null,
-      expanded: onToggle == null ? null : !collapsed,
+      button: toggle != null,
+      expanded: toggle == null ? null : !collapsed,
       label: l10n.semanticSectionHeader(title, count),
-      child: InkWell(
-        key: Key('catalogSectionHeader_${slugify(title)}'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: onToggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.only(
-              top: AppSpacing.md,
-              bottom: AppSpacing.sm,
+      child: toggle == null
+          ? content
+          : _FocusableTapRegion(
+              regionKey: headerKey,
+              onActivate: toggle,
+              borderRadius: BorderRadius.circular(8),
+              child: content,
             ),
-            child: Row(
-              children: [
-                // Colored left accent border
-                ExcludeSemantics(
-                  child: Container(
-                    width: 3,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+    );
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.lg,
+        end: AppSpacing.lg - badgeGrowth.clamp(0.0, AppSpacing.lg),
+        top: AppSpacing.md,
+      ),
+      child: header,
+    );
+  }
+
+  Widget _buildRow(String badgeLabel, TextStyle badgeStyle) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.md,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            // Colored left accent border
+            ExcludeSemantics(
+              child: Container(
+                width: 3,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                ExcludeSemantics(
-                  child: Icon(
-                    collapsed
-                        ? Icons.keyboard_arrow_right_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                // Count badge (decorative; count is already in the Semantics label)
-                ExcludeSemantics(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            ExcludeSemantics(
+              child: Icon(
+                collapsed
+                    ? Icons.keyboard_arrow_right_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            // Count badge (decorative; count is already in the Semantics label)
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(badgeLabel, style: badgeStyle),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -568,7 +616,10 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
             : CatalogThumbnailLayout.gridPortrait;
 
     return Semantics(
-      label: widget.l10n.semanticFractalCard(name, dimensionLabel),
+      // The Start here copy repeats a card from a family section; say which.
+      label: widget.startHere
+          ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+          : widget.l10n.semanticFractalCard(name, dimensionLabel),
       button: true,
       child: _FocusableTapRegion(
         regionKey:
@@ -959,7 +1010,9 @@ class _ModuleCardState extends State<_ModuleCard>
     final name = widget.entry.module.displayName(widget.l10n);
     // See the sibling card: localized via the existing key rather than built
     // inline in English.
-    final semanticLabel = widget.l10n.semanticFractalCard(name, dimensionLabel);
+    final semanticLabel = widget.startHere
+        ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+        : widget.l10n.semanticFractalCard(name, dimensionLabel);
 
     final reduceMotion = _catalogReducesMotion(context);
     final content =

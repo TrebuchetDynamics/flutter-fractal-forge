@@ -251,6 +251,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogAllDimensions => 'Todas las dimensiones';
 
   @override
+  String catalogDimensionFilterLabel(String value) {
+    return 'Filtro de dimensión: $value';
+  }
+
+  @override
+  String get catalogDimensionFilterHint => 'Abre un menú';
+
+  @override
   String get catalogSearchByNameFormulaOrFamily =>
       'Buscar por nombre, fórmula o familia';
 
@@ -1337,6 +1345,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String semanticFractalCardStartHere(String name, String dimension) {
+    return 'Fractal $name, $dimension, en Empieza aquí';
+  }
+
+  @override
   String semanticSlider(Object label, Object value, Object min, Object max) {
     return 'Control deslizante $label. Valor actual: $value. Mínimo: $min, Máximo: $max';
   }
@@ -2204,8 +2217,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String semanticSectionHeader(Object name, Object count) {
-    return 'Sección $name, $count fractales';
+  String semanticSectionHeader(Object name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fractales',
+      one: '1 fractal',
+    );
+    return 'Sección $name, $_temp0';
   }
 
   @override

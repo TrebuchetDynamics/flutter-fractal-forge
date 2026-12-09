@@ -10,6 +10,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -227,9 +228,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             ? storedCategory
             : null);
     final category = _normalizeCategory(storedCategory);
-    final dimensionIndex = prefs.getInt(_dimensionPrefKey) ?? 0;
+    final dimensionIndex =
+        prefs.getInt(_dimensionPrefKey) ?? CatalogDimensionFilter.all.index;
+    // Kaleidoscope is no longer a menu choice: a value saved by an older
+    // version loads as All, like an unknown index.
     final dimension = dimensionIndex >= 0 &&
-            dimensionIndex < CatalogDimensionFilter.values.length
+            dimensionIndex < CatalogDimensionFilter.values.length &&
+            dimensionIndex != CatalogDimensionFilter.kaleidoscope.index
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
@@ -261,7 +266,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       });
     }
     _browsingStateLoaded = true;
-    if (mounted && changed) await _persistBrowsingState();
+    if (mounted && changed) {
+      await _persistBrowsingState();
+    } else if (mounted && dimensionIndex != dimension.index) {
+      // A failed repair must not prevent the catalog from loading.
+      try {
+        if (!await prefs.setInt(_dimensionPrefKey, dimension.index)) {
+          AppLogger.instance
+              .warn('catalog', 'Corrected dimension write was rejected');
+        }
+      } catch (error) {
+        AppLogger.instance.warn('catalog', 'Could not save corrected dimension',
+            data: {'error': error.toString()});
+      }
+    }
   }
 
   void _onCatalogScrolled() {
@@ -932,14 +950,16 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           CatalogDimensionFilter.all => l10n.catalogAllDimensions,
           CatalogDimensionFilter.twoD => l10n.dimension2d,
           CatalogDimensionFilter.threeD => l10n.dimension3d,
-          // A persisted compatibility value is readable, never a new choice.
+          // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
-    return ConstrainedBox(
+    final filterName =
+        l10n.catalogDimensionFilterLabel(label(_dimensionFilter));
+    final menu = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: compactMenu ? 48 : 128),
       child: PopupMenuButton<CatalogDimensionFilter>(
         key: const Key('catalogDimensionMenu'),
-        tooltip: label(_dimensionFilter),
+        tooltip: filterName,
         initialValue: _dimensionFilter,
         onSelected: (filter) {
           _browseStateRevision++;
@@ -971,7 +991,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               BoxConstraints(minHeight: 48, minWidth: compactMenu ? 48 : 72),
           padding: EdgeInsets.symmetric(
               horizontal: compactMenu ? 12 : 8, vertical: 8),
-          child: ExcludeSemantics(
+          child: Semantics(
+            button: true,
+            label: filterName,
+            hint: l10n.catalogDimensionFilterHint,
+            excludeSemantics: true,
             child: compactMenu
                 ? const Center(
                     child: Icon(Icons.layers_outlined,
@@ -1001,6 +1025,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           ),
         ),
       ),
+    );
+    // The tooltip displays the same name without adding a second announcement.
+    return TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(excludeFromSemantics: true),
+      child: menu,
     );
   }
 
@@ -1154,18 +1183,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         (context, index) {
           final item = flatItems[index];
           if (item.isHeader) {
-            return Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: item.title!,
-                count: item.count!,
-                collapsed: _collapsedCategories.contains(item.title!),
-                onToggle: () => _toggleCategorySection(item.title!),
-              ),
+            return _SectionHeader(
+              title: item.title!,
+              count: item.count!,
+              collapsed: _collapsedCategories.contains(item.title!),
+              onToggle: () => _toggleCategorySection(item.title!),
             );
           } else if (item.isSpacing) {
             final isLast = index == flatItems.length - 1;
@@ -1241,18 +1263,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             : '${slugify(section.key)}_${sectionIndex++}';
         children.add(
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: section.key,
-                count: section.value.length,
-                collapsed: _collapsedCategories.contains(section.key),
-                onToggle: () => _toggleCategorySection(section.key),
-              ),
+            child: _SectionHeader(
+              title: section.key,
+              count: section.value.length,
+              collapsed: _collapsedCategories.contains(section.key),
+              onToggle: () => _toggleCategorySection(section.key),
             ),
           ),
         );
