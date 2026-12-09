@@ -209,9 +209,8 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
                   selected: widget.selectedCategory == null,
                   onTap: () => widget.onSelect(null),
                 ),
-                const SizedBox(width: AppSpacing.xs),
                 for (final category in widget.categories) ...[
-                  const SizedBox(width: AppSpacing.xs),
+                  const SizedBox(width: AppSpacing.sm),
                   _DimChip(
                     chipKey: Key(
                       'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
