@@ -185,7 +185,61 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
   @override
   void didUpdateWidget(_CategoryFilterRail oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncEdges());
+    final selected = widget.selectedCategory;
+    final revealSelection = selected != oldWidget.selectedCategory &&
+        !(_tappedSelection.$1 && _tappedSelection.$2 == selected);
+    _tappedSelection = (false, null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncEdges();
+      if (revealSelection) _revealChip(selected);
+    });
+  }
+
+  // Set when a chip in this rail is tapped (or activated by keyboard): that
+  // chip is already in view, so the rail doesn't scroll for it.
+  (bool, String?) _tappedSelection = (false, null);
+  final Map<String?, GlobalKey> _chipKeys = {};
+
+  void _select(String? category) {
+    _tappedSelection = (true, category);
+    widget.onSelect(category);
+  }
+
+  /// Scrolls the rail so the chip for [category] (null: All) is fully
+  /// visible and clear of the 48-dp edge buttons. A chip too wide for both
+  /// margins gets equal, smaller ones and stays fully visible; one wider
+  /// than the rail is aligned to its start.
+  void _revealChip(String? category) {
+    if (!mounted || !_controller.hasClients) return;
+    final chip = _chipKeys[category]?.currentContext?.findRenderObject();
+    if (chip is! RenderBox || !chip.attached) return;
+    final viewport = RenderAbstractViewport.of(chip);
+    final position = _controller.position;
+    final edge = math.min(
+        48.0,
+        math.max(
+            0.0, (position.viewportDimension - chip.size.width) / 2));
+    final alignStart = viewport.getOffsetToReveal(chip, 0).offset - edge;
+    final alignEnd = viewport.getOffsetToReveal(chip, 1).offset + edge;
+    final current = position.pixels;
+    // A chip wider than the rail (a long family name) shows its start.
+    final target = (chip.size.width >= position.viewportDimension ||
+                current > alignStart
+            ? alignStart
+            : current < alignEnd
+                ? alignEnd
+                : current)
+        .clamp(0.0, position.maxScrollExtent)
+        .toDouble();
+    if ((target - current).abs() < 0.5) return;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
+        context.read<AccessibilityService?>()?.reducedMotionEnabled == true;
+    if (reduceMotion) {
+      _controller.jumpTo(target);
+    } else {
+      _controller.animateTo(target,
+          duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    }
   }
 
   @override
@@ -256,23 +310,29 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _DimChip(
-                  chipKey: const Key('catalogCategoryChip_all'),
-                  label: widget.allCategoriesLabel,
-                  count: widget.totalCategoryCount,
-                  selected: widget.selectedCategory == null,
-                  onTap: () => widget.onSelect(null),
+                KeyedSubtree(
+                  key: _chipKeys.putIfAbsent(null, GlobalKey.new),
+                  child: _DimChip(
+                    chipKey: const Key('catalogCategoryChip_all'),
+                    label: widget.allCategoriesLabel,
+                    count: widget.totalCategoryCount,
+                    selected: widget.selectedCategory == null,
+                    onTap: () => _select(null),
+                  ),
                 ),
                 for (final category in widget.categories) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  _DimChip(
-                    chipKey: Key(
-                      'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
+                  KeyedSubtree(
+                    key: _chipKeys.putIfAbsent(category, GlobalKey.new),
+                    child: _DimChip(
+                      chipKey: Key(
+                        'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
+                      ),
+                      label: mathematicalLabel(context, category),
+                      count: widget.categoryCounts[category] ?? 0,
+                      selected: widget.selectedCategory == category,
+                      onTap: () => _select(category),
                     ),
-                    label: mathematicalLabel(context, category),
-                    count: widget.categoryCounts[category] ?? 0,
-                    selected: widget.selectedCategory == category,
-                    onTap: () => widget.onSelect(category),
                   ),
                 ],
                 const SizedBox(width: AppSpacing.sm),

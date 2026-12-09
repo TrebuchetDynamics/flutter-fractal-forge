@@ -837,14 +837,23 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   List<String?> _categoryChoices(CatalogFilterResult filterResult) {
-    final counts = CatalogFilter.countCategories(_catalog!.exploreEntries);
-    final categories = counts.keys.toList()
-      ..sort((a, b) {
-        final countCompare = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-        if (countCompare != 0) return countCompare;
-        return a.compareTo(b);
-      });
-    return [null, ...categories];
+    // Same list and order as the category rail.
+    return [null, ..._visibleCategories(filterResult)];
+  }
+
+  /// The rail's categories: the fixed order of every Explore category,
+  /// keeping those with matches for the current search and 2D/3D filter,
+  /// plus the selected one at its own place even when it has none.
+  List<String> _visibleCategories(CatalogFilterResult filterResult) {
+    final counts = filterResult.categoryCounts;
+    return [
+      for (final category in CatalogFilter.sortCategories(
+        CatalogFilter.countCategories(_catalog!.exploreEntries),
+        selectedCategory: _selectedCategory,
+      ))
+        if ((counts[category] ?? 0) > 0 || category == _selectedCategory)
+          category,
+    ];
   }
 
   /// Reserve the search field, two filter rows and their actual padding.
@@ -1037,10 +1046,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     AppLocalizations l10n,
     CatalogFilterResult filterResult,
   ) {
-    final categories = CatalogFilter.sortCategories(
-      CatalogFilter.countCategories(_catalog!.exploreEntries),
-      selectedCategory: _selectedCategory,
-    );
+    final categories = _visibleCategories(filterResult);
     final categoryCounts = filterResult.categoryCounts;
     final totalCategoryCount = filterResult.categoryBaseEntries.length;
     final showLocalActions = widget.toolbarController == null;
