@@ -20,77 +20,125 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
+    final badgeLabel = '$count';
+    final badgeStyle = AppTypography.labelSmall.copyWith(
+      // primaryLight, not primary, for text on a surface (UI_GUIDELINES.md).
+      color: AppColors.primaryLight,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    );
+
+    // Let the larger badge grow into the trailing gutter instead of moving
+    // the chevron. At very large scales give the badge room within the row.
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final measuredStyle = inheritedStyle.merge(badgeStyle).copyWith(
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+        );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      text: TextSpan(
+        text: badgeLabel,
+        style: measuredStyle.copyWith(fontSize: 10),
+      ),
+    )..layout();
+    final previousWidth = painter.width;
+    painter.text = TextSpan(text: badgeLabel, style: measuredStyle);
+    painter.layout();
+    final badgeGrowth = painter.width - previousWidth;
+    painter.dispose();
+
+    final headerKey = Key('catalogSectionHeader_${slugify(title)}');
+    final toggle = onToggle;
+    final content = InkWell(
+      key: toggle == null ? headerKey : null,
+      // The focus region below is the header's one keyboard stop and draws
+      // the same focus ring as catalog cards and chips.
+      canRequestFocus: false,
+      borderRadius: BorderRadius.circular(8),
+      onTap: toggle,
+      child: _buildRow(badgeLabel, badgeStyle),
+    );
+    final header = Semantics(
       header: true,
-      button: onToggle != null,
-      expanded: onToggle == null ? null : !collapsed,
+      button: toggle != null,
+      expanded: toggle == null ? null : !collapsed,
       label: l10n.semanticSectionHeader(title, count),
-      child: InkWell(
-        key: Key('catalogSectionHeader_${slugify(title)}'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: onToggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.only(
-              top: AppSpacing.md,
-              bottom: AppSpacing.sm,
+      child: toggle == null
+          ? content
+          : _FocusableTapRegion(
+              regionKey: headerKey,
+              onActivate: toggle,
+              borderRadius: BorderRadius.circular(8),
+              child: content,
             ),
-            child: Row(
-              children: [
-                // Colored left accent border
-                ExcludeSemantics(
-                  child: Container(
-                    width: 3,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+    );
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.lg,
+        end: AppSpacing.lg - badgeGrowth.clamp(0.0, AppSpacing.lg),
+        top: AppSpacing.md,
+      ),
+      child: header,
+    );
+  }
+
+  Widget _buildRow(String badgeLabel, TextStyle badgeStyle) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.md,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            // Colored left accent border
+            ExcludeSemantics(
+              child: Container(
+                width: 3,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                ExcludeSemantics(
-                  child: Icon(
-                    collapsed
-                        ? Icons.keyboard_arrow_right_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                // Count badge (decorative; count is already in the Semantics label)
-                ExcludeSemantics(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            ExcludeSemantics(
+              child: Icon(
+                collapsed
+                    ? Icons.keyboard_arrow_right_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            // Count badge (decorative; count is already in the Semantics label)
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(badgeLabel, style: badgeStyle),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -137,7 +185,61 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
   @override
   void didUpdateWidget(_CategoryFilterRail oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncEdges());
+    final selected = widget.selectedCategory;
+    final revealSelection = selected != oldWidget.selectedCategory &&
+        !(_tappedSelection.$1 && _tappedSelection.$2 == selected);
+    _tappedSelection = (false, null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncEdges();
+      if (revealSelection) _revealChip(selected);
+    });
+  }
+
+  // Set when a chip in this rail is tapped (or activated by keyboard): that
+  // chip is already in view, so the rail doesn't scroll for it.
+  (bool, String?) _tappedSelection = (false, null);
+  final Map<String?, GlobalKey> _chipKeys = {};
+
+  void _select(String? category) {
+    _tappedSelection = (true, category);
+    widget.onSelect(category);
+  }
+
+  /// Scrolls the rail so the chip for [category] (null: All) is fully
+  /// visible and clear of the 48-dp edge buttons. A chip too wide for both
+  /// margins gets equal, smaller ones and stays fully visible; one wider
+  /// than the rail is aligned to its start.
+  void _revealChip(String? category) {
+    if (!mounted || !_controller.hasClients) return;
+    final chip = _chipKeys[category]?.currentContext?.findRenderObject();
+    if (chip is! RenderBox || !chip.attached) return;
+    final viewport = RenderAbstractViewport.of(chip);
+    final position = _controller.position;
+    final edge = math.min(
+        48.0,
+        math.max(
+            0.0, (position.viewportDimension - chip.size.width) / 2));
+    final alignStart = viewport.getOffsetToReveal(chip, 0).offset - edge;
+    final alignEnd = viewport.getOffsetToReveal(chip, 1).offset + edge;
+    final current = position.pixels;
+    // A chip wider than the rail (a long family name) shows its start.
+    final target = (chip.size.width >= position.viewportDimension ||
+                current > alignStart
+            ? alignStart
+            : current < alignEnd
+                ? alignEnd
+                : current)
+        .clamp(0.0, position.maxScrollExtent)
+        .toDouble();
+    if ((target - current).abs() < 0.5) return;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
+        context.read<AccessibilityService?>()?.reducedMotionEnabled == true;
+    if (reduceMotion) {
+      _controller.jumpTo(target);
+    } else {
+      _controller.animateTo(target,
+          duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    }
   }
 
   @override
@@ -165,8 +267,14 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
         (position.pixels + direction * position.viewportDimension * 0.7)
             .clamp(0.0, position.maxScrollExtent)
             .toDouble();
-    _controller.animateTo(target,
-        duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
+        context.read<AccessibilityService?>()?.reducedMotionEnabled == true;
+    if (reduceMotion) {
+      _controller.jumpTo(target);
+    } else {
+      _controller.animateTo(target,
+          duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    }
   }
 
   Widget _edgeButton({
@@ -202,24 +310,29 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _DimChip(
-                  chipKey: const Key('catalogCategoryChip_all'),
-                  label: widget.allCategoriesLabel,
-                  count: widget.totalCategoryCount,
-                  selected: widget.selectedCategory == null,
-                  onTap: () => widget.onSelect(null),
+                KeyedSubtree(
+                  key: _chipKeys.putIfAbsent(null, GlobalKey.new),
+                  child: _DimChip(
+                    chipKey: const Key('catalogCategoryChip_all'),
+                    label: widget.allCategoriesLabel,
+                    count: widget.totalCategoryCount,
+                    selected: widget.selectedCategory == null,
+                    onTap: () => _select(null),
+                  ),
                 ),
-                const SizedBox(width: AppSpacing.xs),
                 for (final category in widget.categories) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  _DimChip(
-                    chipKey: Key(
-                      'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
+                  const SizedBox(width: AppSpacing.sm),
+                  KeyedSubtree(
+                    key: _chipKeys.putIfAbsent(category, GlobalKey.new),
+                    child: _DimChip(
+                      chipKey: Key(
+                        'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
+                      ),
+                      label: mathematicalLabel(context, category),
+                      count: widget.categoryCounts[category] ?? 0,
+                      selected: widget.selectedCategory == category,
+                      onTap: () => _select(category),
                     ),
-                    label: mathematicalLabel(context, category),
-                    count: widget.categoryCounts[category] ?? 0,
-                    selected: widget.selectedCategory == category,
-                    onTap: () => widget.onSelect(category),
                   ),
                 ],
                 const SizedBox(width: AppSpacing.sm),
@@ -445,12 +558,14 @@ class _DimChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderWidth = selected ? 1.5 : 1.0;
     return Semantics(
       button: true,
       selected: selected,
-      label: selected
-          ? '$label filter, selected, $count fractals'
-          : '$label filter, $count fractals',
+      label: AppLocalizations.of(context)!.semanticCatalogFilterChip(
+        label,
+        count,
+      ),
       child: _FocusableTapRegion(
         regionKey: chipKey,
         onActivate: onTap,
@@ -460,17 +575,20 @@ class _DimChip extends StatelessWidget {
           builder: (isPressed) => AnimatedContainer(
             duration: AppAnimations.fast,
             constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            // The decoration adds its border to the padding. Keep the total
+            // inset unchanged so the thicker outline doesn't resize the chip.
+            padding: EdgeInsets.symmetric(
+              horizontal: 13 - borderWidth,
+              vertical: 9 - borderWidth,
+            ),
             decoration: BoxDecoration(
               color: selected
                   ? AppColors.primary.withValues(alpha: 0.16)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: selected
-                    ? AppColors.primary.withValues(alpha: 0.55)
-                    : Colors.transparent,
-                width: 1,
+                color: selected ? AppColors.primary : Colors.transparent,
+                width: borderWidth,
               ),
             ),
             child: Row(
@@ -510,6 +628,9 @@ Key _catalogEntryKey(String part, String catalogId, bool startHere) {
   return Key('catalog${familyPart}_$catalogId');
 }
 
+const _catalogGridControlSize = 48.0;
+const _catalogGridBorderWidth = 1.0;
+
 class _ModuleGridTile extends StatefulWidget {
   final CatalogEntry entry;
   final AppLocalizations l10n;
@@ -518,7 +639,7 @@ class _ModuleGridTile extends StatefulWidget {
   final bool isFavorite;
   final bool startHere;
   final bool miniatures;
-  final _GlobalShimmerController? shimmerController;
+  final AnimationController? shimmerController;
 
   const _ModuleGridTile({
     required this.entry,
@@ -555,7 +676,10 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
             : CatalogThumbnailLayout.gridPortrait;
 
     return Semantics(
-      label: widget.l10n.semanticFractalCard(name, dimensionLabel),
+      // The Start here copy repeats a card from a family section; say which.
+      label: widget.startHere
+          ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+          : widget.l10n.semanticFractalCard(name, dimensionLabel),
       button: true,
       child: _FocusableTapRegion(
         regionKey:
@@ -578,6 +702,7 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                     highlighted ? AppColors.surfaceElevated : AppColors.surface,
                 borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                 border: Border.all(
+                  width: _catalogGridBorderWidth,
                   color:
                       highlighted ? AppColors.primary : AppColors.borderLight,
                 ),
@@ -607,21 +732,28 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                             right: 0,
                             bottom: 0,
                             child: Container(
-                              padding: const EdgeInsets.fromLTRB(6, 16, 6, 6),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  colors: [Colors.transparent, Colors.black87],
+                                  colors: [Color(0xE0000000), Colors.black],
                                 ),
                               ),
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 10,
+                              child: Tooltip(
+                                message: name,
+                                excludeFromSemantics: true,
+                                child: Text(
+                                  name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: Colors.white,
+                                    // Leave room for the artwork just below
+                                    // the accessibility column breakpoint.
+                                    height: 1.15,
+                                  ),
                                 ),
                               ),
                             ),
@@ -635,16 +767,17 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
                               startHere: widget.startHere,
                             ),
                           ),
-                        PositionedDirectional(
-                          top: 0,
-                          end: 0,
-                          child: _CatalogFavoriteButton(
-                            catalogId: widget.entry.catalogId,
-                            startHere: widget.startHere,
-                            isFavorite: widget.isFavorite,
-                            onPressed: widget.onFavoriteToggle,
+                        if (!widget.miniatures)
+                          PositionedDirectional(
+                            top: 0,
+                            end: 0,
+                            child: _CatalogFavoriteButton(
+                              catalogId: widget.entry.catalogId,
+                              startHere: widget.startHere,
+                              isFavorite: widget.isFavorite,
+                              onPressed: widget.onFavoriteToggle,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -718,7 +851,8 @@ class _CatalogMathDetailsButton extends StatelessWidget {
     return IconButton(
       key: _catalogEntryKey('MathDetails', entry.catalogId, startHere),
       tooltip: l10n.catalogMathDetails,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      constraints: const BoxConstraints.tightFor(
+          width: _catalogGridControlSize, height: _catalogGridControlSize),
       padding: const EdgeInsets.all(8),
       icon: Container(
         width: 32,
@@ -775,16 +909,16 @@ class _CatalogFavoriteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final label = isFavorite
-        ? l10n.viewerRemoveFromFavorites
-        : l10n.viewerAddToFavorites;
+    final label =
+        isFavorite ? l10n.viewerRemoveFromFavorites : l10n.viewerAddToFavorites;
     return Semantics(
       toggled: isFavorite,
       child: IconButton(
         key: _catalogEntryKey('Favorite', catalogId, startHere),
         tooltip: label,
         onPressed: onPressed,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        constraints: const BoxConstraints.tightFor(
+            width: _catalogGridControlSize, height: _catalogGridControlSize),
         padding: const EdgeInsets.all(8),
         style: IconButton.styleFrom(
           backgroundColor: Colors.transparent,
@@ -857,6 +991,15 @@ class _EmptyState extends StatelessWidget {
                     .copyWith(color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
+              if (query.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.catalogSearchSuggestion,
+                  style: AppTypography.bodyLarge
+                      .copyWith(color: AppColors.textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               TextButton.icon(
                 key: const Key('catalogClearSearchButton'),
@@ -866,9 +1009,6 @@ class _EmptyState extends StatelessWidget {
                   query.isNotEmpty
                       ? l10n.actionClearSearch
                       : l10n.catalogClearFilters,
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
                 ),
               ),
             ],
@@ -890,7 +1030,7 @@ class _ModuleCard extends StatefulWidget {
   final bool isFavorite;
   final bool startHere;
   final AppLocalizations l10n;
-  final _GlobalShimmerController? shimmerController;
+  final AnimationController? shimmerController;
 
   const _ModuleCard({
     required this.entry,
@@ -910,6 +1050,7 @@ class _ModuleCardState extends State<_ModuleCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
+  bool _isHovered = false;
   bool _isPressed = false;
 
   @override
@@ -938,10 +1079,13 @@ class _ModuleCardState extends State<_ModuleCard>
     final name = widget.entry.module.displayName(widget.l10n);
     // See the sibling card: localized via the existing key rather than built
     // inline in English.
-    final semanticLabel = widget.l10n.semanticFractalCard(name, dimensionLabel);
+    final semanticLabel = widget.startHere
+        ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+        : widget.l10n.semanticFractalCard(name, dimensionLabel);
 
-    final reduceMotion = MediaQuery.of(context).disableAnimations ||
-        (context.read<AccessibilityService?>()?.reducedMotionEnabled ?? false);
+    final reduceMotion = _catalogReducesMotion(context);
+    final content =
+        _buildCardContent(name, dimensionLabel, reduceMotion: reduceMotion);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -953,50 +1097,86 @@ class _ModuleCardState extends State<_ModuleCard>
               'Card', widget.entry.catalogId, widget.startHere),
           onActivate: widget.onTap,
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          child: GestureDetector(
-            onTapDown: reduceMotion
-                ? null
-                : (_) {
-                    setState(() => _isPressed = true);
-                    _controller.forward();
-                  },
-            onTapUp: reduceMotion
-                ? null
-                : (_) {
-                    setState(() => _isPressed = false);
-                    _controller.reverse();
-                  },
-            onTapCancel: reduceMotion
-                ? null
-                : () {
-                    setState(() => _isPressed = false);
-                    _controller.reverse();
-                  },
-            onTap: widget.onTap,
-            child: reduceMotion
-                ? _buildCardContent(dimensionLabel)
-                : ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: _buildCardContent(dimensionLabel),
-                  ),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _isHovered = true),
+            onExit: (_) => setState(() => _isHovered = false),
+            child: GestureDetector(
+              onTapDown: (_) {
+                setState(() => _isPressed = true);
+                _controller.forward();
+              },
+              onTapUp: (_) {
+                setState(() => _isPressed = false);
+                _controller.reverse();
+              },
+              onTapCancel: () {
+                setState(() => _isPressed = false);
+                _controller.reverse();
+              },
+              onTap: widget.onTap,
+              child: reduceMotion
+                  ? content
+                  : ScaleTransition(scale: _scaleAnimation, child: content),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCardContent(String dimensionLabel) {
+  Widget _buildTitle(String name) {
+    const maxLines = 2;
+    final style = AppTypography.titleMedium.copyWith(
+      color: AppColors.textPrimary,
+      fontWeight: FontWeight.w700,
+    );
+    return LayoutBuilder(builder: (context, constraints) {
+      // Use the same platform text settings as Text when measuring line breaks.
+      final effectiveStyle =
+          DefaultTextStyle.of(context).style.merge(style).copyWith(
+            fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+            letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+            wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+          );
+      final painter = TextPainter(
+        text: TextSpan(text: name, style: effectiveStyle),
+        maxLines: maxLines,
+        ellipsis: '…',
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.localeOf(context),
+      )..layout(maxWidth: constraints.maxWidth);
+      final clipped = painter.didExceedMaxLines;
+      painter.dispose();
+
+      final title = Text(
+        name,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+      return clipped
+          ? Tooltip(message: name, excludeFromSemantics: true, child: title)
+          : title;
+    });
+  }
+
+  Widget _buildCardContent(String name, String dimensionLabel,
+      {required bool reduceMotion}) {
+    final highlighted = _isHovered || _isPressed;
+    final duration = reduceMotion ? Duration.zero : AppAnimations.fast;
     return AnimatedContainer(
-      duration: AppAnimations.fast,
+      duration: duration,
       decoration: BoxDecoration(
-        color: _isPressed ? AppColors.surfaceElevated : AppColors.surface,
+        color: highlighted ? AppColors.surfaceElevated : AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         border: Border.all(
-          color: _isPressed
+          color: highlighted
               ? AppColors.primary.withValues(alpha: 0.45)
               : AppColors.borderLight.withValues(alpha: 0.36),
         ),
-        boxShadow: _isPressed
+        boxShadow: highlighted
             ? [
                 BoxShadow(
                   color: AppColors.primary.withValues(alpha: 0.1),
@@ -1032,32 +1212,17 @@ class _ModuleCardState extends State<_ModuleCard>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        widget.entry.module.displayName(widget.l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleMedium.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      _buildTitle(name),
                       const SizedBox(height: 4),
                       Text(
                         '$dimensionLabel / ${mathematicalLabel(context, widget.entry.category)}',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textMuted,
-                        ),
+                        style: AppTypography.bodySmall,
                       ),
                       const SizedBox(height: 4),
                       FractalMathSummary(
                           module: widget.entry.module,
                           category: widget.entry.category,
                           compact: true),
-                      Text(
-                        widget.l10n.catalogApproximatePreview,
-                        style: AppTypography.labelSmall
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
                     ],
                   ),
                 ),
@@ -1068,10 +1233,10 @@ class _ModuleCardState extends State<_ModuleCard>
                   onPressed: widget.onFavoriteToggle,
                 ),
                 AnimatedContainer(
-                  duration: AppAnimations.fast,
+                  duration: duration,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: _isPressed
+                    color: highlighted
                         ? AppColors.primary.withValues(alpha: 0.2)
                         : AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
@@ -1079,7 +1244,8 @@ class _ModuleCardState extends State<_ModuleCard>
                   child: Icon(
                     Icons.arrow_forward_rounded,
                     size: 18,
-                    color: _isPressed ? AppColors.primary : AppColors.textMuted,
+                    color:
+                        highlighted ? AppColors.primary : AppColors.textMuted,
                   ),
                 ),
               ],
@@ -1130,6 +1296,42 @@ class _PreviewThumbnail extends StatefulWidget {
     'FORCE_RUNTIME_CATALOG_THUMBNAILS',
     defaultValue: false,
   );
+  static const _badgeInset = 4.0;
+  static const _badgePadding = EdgeInsets.symmetric(horizontal: 4, vertical: 2);
+  static final _gridBadgeStyle =
+      AppTypography.bodySmall.copyWith(color: AppColors.textPrimary);
+
+  // A positioned badge cannot grow the sliver cell during layout. Measure
+  // the same wrapped label once for the grid, so it clears the top controls.
+  static double gridBadgeHeight(
+    BuildContext context,
+    AppLocalizations l10n,
+    double tileWidth,
+  ) {
+    final frame = (_catalogGridBorderWidth + _badgeInset) * 2;
+    final defaultStyle = DefaultTextStyle.of(context);
+    final style = defaultStyle.style.merge(_gridBadgeStyle);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: l10n.catalogApproximatePreviewShort,
+        style: MediaQuery.boldTextOf(context)
+            ? style.copyWith(fontWeight: FontWeight.bold)
+            : style,
+      ),
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      locale: Localizations.localeOf(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textHeightBehavior: defaultStyle.textHeightBehavior ??
+          DefaultTextHeightBehavior.maybeOf(context),
+    )..layout(
+        maxWidth: math.max(0, tileWidth - frame - _badgePadding.horizontal));
+    final height =
+        painter.height.ceilToDouble() + frame + _badgePadding.vertical;
+    painter.dispose();
+    return height;
+  }
+
   static Set<String>? _cachedThumbnailAssetIds;
   static Future<Set<String>> _thumbnailAssetIds = _loadThumbnailAssetIds();
 
@@ -1151,7 +1353,7 @@ class _PreviewThumbnail extends StatefulWidget {
   final CatalogThumbnailLayout layout;
   final Size viewport;
   final bool showApproximateLabel;
-  final _GlobalShimmerController? shimmerController;
+  final AnimationController? shimmerController;
 
   const _PreviewThumbnail({
     required this.catalogId,
@@ -1176,7 +1378,8 @@ class _PreviewThumbnail extends StatefulWidget {
 
 class _PreviewThumbnailState extends State<_PreviewThumbnail>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _localShimmerController;
+  late final AnimationController _shimmerController;
+  late bool _reduceMotion;
   Timer? _fallbackTimer;
   bool _imageLoaded = false;
   bool _imageError = false;
@@ -1189,18 +1392,12 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   @override
   void initState() {
     super.initState();
-    // Use global controller if available, otherwise local fallback
-    if (widget.shimmerController != null) {
-      _localShimmerController = widget.shimmerController!.controller;
-    } else {
-      _localShimmerController = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1200),
-      );
-      if (!RuntimeModeService.isAutomatedTest) {
-        _localShimmerController.repeat();
-      }
-    }
+    // Use the catalog's shared controller if available, otherwise a local one.
+    _shimmerController = widget.shimmerController ??
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1200),
+        );
     // Force show image or fallback after timeout - prevents infinite gray in release.
     // Widget tests should settle deterministically instead of waiting on preview timeouts.
     if (!RuntimeModeService.isAutomatedTest) {
@@ -1218,11 +1415,19 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = _catalogReducesMotion(context);
+    if (widget.shimmerController == null) {
+      _syncShimmer(_shimmerController, reduceMotion: _reduceMotion);
+    }
+  }
+
+  @override
   void dispose() {
     _fallbackTimer?.cancel();
-    // Only dispose local controller, not the global one
     if (widget.shimmerController == null) {
-      _localShimmerController.dispose();
+      _shimmerController.dispose();
     }
     super.dispose();
   }
@@ -1370,74 +1575,78 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: AppLocalizations.of(context)!.catalogApproximatePreview,
-      child: FutureBuilder<Set<String>>(
-        future: _PreviewThumbnail._thumbnailAssetIds,
-        initialData: _PreviewThumbnail._cachedThumbnailAssetIds,
-        builder: (context, snapshot) {
-          final thumbnail = CatalogThumbnailAvailability.fromCatalogId(
-            catalogId: widget.catalogId,
-            availableThumbnailIds: snapshot.data,
-            manifestFailed: snapshot.hasError,
-            imageLoaded: _imageLoaded,
-            imageError: _imageError,
-          );
-          final isApproximate = thumbnail.isApproximatePreview;
+    final l10n = AppLocalizations.of(context)!;
+    // List thumbnails retain their existing badge; miniatures suppress it.
+    final gridBadge = widget.layout != CatalogThumbnailLayout.square;
+    return FutureBuilder<Set<String>>(
+      future: _PreviewThumbnail._thumbnailAssetIds,
+      initialData: _PreviewThumbnail._cachedThumbnailAssetIds,
+      builder: (context, snapshot) {
+        final thumbnail = CatalogThumbnailAvailability.fromCatalogId(
+          catalogId: widget.catalogId,
+          availableThumbnailIds: snapshot.data,
+          manifestFailed: snapshot.hasError,
+          imageLoaded: _imageLoaded,
+          imageError: _imageError,
+        );
+        final isApproximate = thumbnail.isApproximatePreview;
 
-          // Serve previously-rendered pixels (in-memory or on-disk) instead of
-          // re-rendering on the GPU: a tile that was already rendered stays
-          // instant across scroll-back, filters, and second+ launches.
-          final cachedBytes = _cachedPreviewBytes;
-          if (cachedBytes != null) {
-            final signature = _thumbnailSignature;
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                cachedBytes,
-                key: Key('catalogCachedThumbnail_${widget.catalogId}'),
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.high,
-                width: 256,
-                height: 256,
-                cacheWidth: CatalogThumbnailCache.targetWidth,
-                errorBuilder: (context, error, stackTrace) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _discardCachedPreview(signature);
-                  });
-                  return _GradientFallback(
-                    catalogId: widget.catalogId,
-                    category: widget.category,
-                  );
-                },
-              ),
-            );
-          }
-
-          if (_runtimePreviewEnabled && thumbnail.showsFallbackPreview) {
-            return _RuntimePreviewThumbnail(
-              // Keyed so a recycled tile never reuses another module's render
-              // state: the capture below stores under the signature the child
-              // was built with.
-              key: ValueKey('runtimePreview_$_thumbnailSignature'),
-              catalogId: widget.catalogId,
-              module: widget.module,
-              category: widget.category,
-              signature: _thumbnailSignature,
-              viewport: widget.viewport,
-              onRendered: _onRuntimePreviewRendered,
-            );
-          }
-
+        // Serve previously-rendered pixels (in-memory or on-disk) instead of
+        // re-rendering on the GPU: a tile that was already rendered stays
+        // instant across scroll-back, filters, and second+ launches.
+        final cachedBytes = _cachedPreviewBytes;
+        if (cachedBytes != null) {
+          final signature = _thumbnailSignature;
           return ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(
+              cachedBytes,
+              key: Key('catalogCachedThumbnail_${widget.catalogId}'),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.high,
+              width: 256,
+              height: 256,
+              cacheWidth: CatalogThumbnailCache.targetWidth,
+              errorBuilder: (context, error, stackTrace) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _discardCachedPreview(signature);
+                });
+                return _GradientFallback(
+                  catalogId: widget.catalogId,
+                  category: widget.category,
+                );
+              },
+            ),
+          );
+        }
+
+        final Widget preview;
+        if (_runtimePreviewEnabled && thumbnail.showsFallbackPreview) {
+          preview = _RuntimePreviewThumbnail(
+            // Keyed so a recycled tile never reuses another module's render
+            // state: the capture below stores under the signature the child
+            // was built with.
+            key: ValueKey('runtimePreview_$_thumbnailSignature'),
+            catalogId: widget.catalogId,
+            module: widget.module,
+            category: widget.category,
+            signature: _thumbnailSignature,
+            viewport: widget.viewport,
+            onRendered: _onRuntimePreviewRendered,
+          );
+        } else {
+          preview = ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Stack(
               fit: StackFit.expand,
               children: [
                 // Show shimmer while loading OR show gradient fallback on error.
                 if (thumbnail.showsLoadingPlaceholder)
-                  _ShimmerSkeleton(controller: _localShimmerController)
+                  _ShimmerSkeleton(
+                    controller: _shimmerController,
+                    reduceMotion: _reduceMotion,
+                  )
                 else if (thumbnail.showsFallbackPreview)
                   _GradientFallback(
                     catalogId: widget.catalogId,
@@ -1467,7 +1676,7 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                       }
                       return AnimatedOpacity(
                         opacity: imageReady ? 1.0 : 0.0,
-                        duration: imageReady
+                        duration: _reduceMotion || imageReady
                             ? Duration.zero
                             : const Duration(milliseconds: 250),
                         child: child,
@@ -1481,34 +1690,41 @@ class _PreviewThumbnailState extends State<_PreviewThumbnail>
                     },
                   ),
 
-                // "Preview approximate" label
                 if (isApproximate && widget.showApproximateLabel)
                   Positioned(
-                    bottom: 4,
-                    left: 4,
-                    right: 4,
+                    bottom: _PreviewThumbnail._badgeInset,
+                    left: _PreviewThumbnail._badgeInset,
+                    right: _PreviewThumbnail._badgeInset,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 2),
+                      padding: _PreviewThumbnail._badgePadding,
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: gridBadge
+                            ? AppColors.background
+                            : Colors.black.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        'Preview approximate',
+                        gridBadge
+                            ? l10n.catalogApproximatePreviewShort
+                            : 'Preview approximate',
                         textAlign: TextAlign.center,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: Colors.white70,
-                          fontSize: 9,
-                        ),
+                        style: gridBadge
+                            ? _PreviewThumbnail._gridBadgeStyle
+                            : AppTypography.labelSmall.copyWith(
+                                color: Colors.white70,
+                                fontSize: 9,
+                              ),
                       ),
                     ),
                   ),
               ],
             ),
           );
-        },
-      ),
+        }
+        return isApproximate
+            ? Tooltip(message: l10n.catalogApproximatePreview, child: preview)
+            : preview;
+      },
     );
   }
 }
@@ -1894,13 +2110,20 @@ class _RuntimePreviewThumbnailState extends State<_RuntimePreviewThumbnail> {
 
 class _ShimmerSkeleton extends StatelessWidget {
   final AnimationController controller;
-  const _ShimmerSkeleton({required this.controller});
+  final bool reduceMotion;
+
+  const _ShimmerSkeleton(
+      {required this.controller, required this.reduceMotion});
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: controller,
-      builder: (context, _) {
+      child: const DecoratedBox(
+        decoration: BoxDecoration(color: Color(0xFF2A2A3A)),
+      ),
+      builder: (context, child) {
+        if (reduceMotion) return child!;
         final shimmerPos = controller.value * 2 - 0.5;
         return ShaderMask(
           blendMode: BlendMode.srcATop,
@@ -1916,9 +2139,7 @@ class _ShimmerSkeleton extends StatelessWidget {
             ],
             stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
           ).createShader(bounds),
-          child: const DecoratedBox(
-            decoration: BoxDecoration(color: Color(0xFF2A2A3A)),
-          ),
+          child: child,
         );
       },
     );

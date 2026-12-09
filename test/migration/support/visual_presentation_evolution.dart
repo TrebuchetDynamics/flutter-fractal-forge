@@ -755,6 +755,73 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/shared/widgets/app_tool_button.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-450', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/navigation/viewer_interactions.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/features/viewer/navigation/mix_flat_default_ids.dart'
+    },
+  }),
+  MaintenanceStage('CATALOG-APPROXIMATE-LABEL-454', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('HOME-EXPLORE-SEMANTICS-469', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-SEARCH-RESULT-ANNOUNCEMENTS-472', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-FILTER-CHIP-SEMANTICS-478', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('PRESSABLE-SCALE-REDUCED-MOTION-483', [
+    'lib/core/widgets/animated_widgets.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-DIMENSION-FILTER-487', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-SECTION-HEADER-COUNT-493', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-START-HERE-SEMANTICS-503', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-SEARCH-SUGGESTION-475', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('CATALOG-UNUSED-FEATURED-STRING-504', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
@@ -796,6 +863,10 @@ const mandelboxFramingPaths = [
 // Only Mandelbox default zoom and X/Y rotation; no named presets.
 const _mandelboxFramingDeltaHash =
     'e5fd0f3e3a828bd895ee7f95fd2d35473049d55f7e47da13bc7ad32d759548c2';
+const mandelbulbFramingTask = 'MANDELBULB-FRAMING-417';
+// Only the registered Mandelbulb default zoom, not Classic or named presets.
+const _mandelbulbFramingDeltaHash =
+    'd70020ac74298ef126b2c37b5bf22c1e30eb55696d2238218a3045e890840700';
 const sierpinskiTriangleFramingTask = 'SIERPINSKI-TRIANGLE-FRAMING-337';
 const _sierpinskiTriangleShader =
     'shaders/ifs_and_geometric/sierpinski_triangle_gpu.frag';
@@ -1247,6 +1318,10 @@ void validateVisualStage(Map stage,
         focalZoomClampTask => focalZoomClampPaths,
         catalogDefaultFramingTask => catalogDefaultFramingPaths,
         mandelboxFramingTask => mandelboxFramingPaths,
+        mandelbulbFramingTask => const [
+            'lib/core/modules/fractals/mandelbulb_module.dart',
+            ..._maintenanceHelpers,
+          ],
         sierpinskiTriangleFramingTask => const [
             ...catalogDefaultFramingPaths,
             _sierpinskiTriangleShader,
@@ -1330,6 +1405,7 @@ void validateVisualStage(Map stage,
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
   final catalogDefaultFraming = stage['task'] == catalogDefaultFramingTask;
   final mandelboxFraming = stage['task'] == mandelboxFramingTask;
+  final mandelbulbFraming = stage['task'] == mandelbulbFramingTask;
   final sierpinskiTriangleFraming =
       stage['task'] == sierpinskiTriangleFramingTask;
   final reliefPaletteNames = stage['task'] == reliefPaletteNamesTask;
@@ -1414,6 +1490,7 @@ void validateVisualStage(Map stage,
         offsetDefaultViews ||
         catalogDefaultFraming ||
         mandelboxFraming ||
+        mandelbulbFraming ||
         sierpinskiTriangleFraming ||
         reliefPaletteNames ||
         antPlayback ||
@@ -1483,6 +1560,9 @@ void validateVisualStage(Map stage,
   } else if (mandelboxFraming) {
     visualRequire(visualHash(deltas) == _mandelboxFramingDeltaHash,
         'unapproved Mandelbox framing semantic deltas');
+  } else if (mandelbulbFraming) {
+    visualRequire(visualHash(deltas) == _mandelbulbFramingDeltaHash,
+        'unapproved Mandelbulb framing semantic deltas');
   } else if (sierpinskiTriangleFraming) {
     visualRequire(visualHash(deltas) == _sierpinskiTriangleFramingDeltaHash,
         'unapproved Sierpinski Triangle default framing semantic deltas');
@@ -2024,6 +2104,14 @@ bool _allowedDelta(String name, Map document, Map delta, String task) {
         path[3] == 'default' &&
         path[4] == 'view' &&
         ['zoom', 'rotX', 'rotY'].contains(path[5]);
+  }
+  if (task == mandelbulbFramingTask) {
+    return name == 'presets' &&
+        id == 'mandelbulb' &&
+        path.length == 6 &&
+        path[3] == 'default' &&
+        path[4] == 'view' &&
+        path[5] == 'zoom';
   }
   if (task == mandelbrotDf2Task) {
     if (name != 'capabilities' ||

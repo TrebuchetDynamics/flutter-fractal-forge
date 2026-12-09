@@ -323,9 +323,10 @@ final class CatalogFilter {
         return a.compareTo(b);
       });
 
-    if (selectedCategory != null) {
-      categories.remove(selectedCategory);
-      categories.insert(0, selectedCategory);
+    // Selecting a category never moves it. One with no matches (hidden by the
+    // dimension filter, say) stays listed at its count-0 place: last.
+    if (selectedCategory != null && !categories.contains(selectedCategory)) {
+      categories.add(selectedCategory);
     }
 
     return List<String>.unmodifiable(categories);

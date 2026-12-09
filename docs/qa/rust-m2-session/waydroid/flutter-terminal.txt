@@ -1,0 +1,21 @@
+modules: original=571fb9c2c6ae14572485574c4ca382de2a55eeb6a32e5958869a671d2fbd62d3 projected=8176789bab9eeb2459bf2be0f60cc70318f3b33a7e2edaed66083b5fee147b39 bytes=4850
+parameters: original=5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517 projected=6317622c1a5b517ea9acac7f0056aa3277e2942d34161bd03d9571276040c2b0 bytes=34764
+presets: original=318a6c336b2f4310d4fef0d5b7ae09f8a2bff5597471eac742757b088c6b381e projected=972583d9991f557edc0ac362e74da73368f8109651cce700fb308b4d466754a3 bytes=14783
+capabilities: original=5f6e0c69a46faf5ebfa627757a9fc29b7124624b038ada4ca21241fe240261aa projected=51b302655322d01383d378caf384977512eaff514bdc72fea3b22020f8490530 bytes=19405
+Flutter encoded aggregate: 14224/32768 bytes
+
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          307ms
+Error: ADB exited with exit code 1
+Performing Streamed Install
+
+adb: failed to install build/app/outputs/flutter-apk/app-debug.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 38 is older than current 1343]
+Uninstalling old version...
+Installing build/app/outputs/flutter-apk/app-debug.apk...          307ms
+00:00 +0: real whole Session transport, independent timelines and scheduled work
+Loaded Rust SO: <installed-app>/lib/x86_64/libfractal_bridge.so sha256=2c292f1accb586c9bab691ec9f8ba1101a32e36406057b6104c80621109a3576 rendering=false
+00:06 +1: (tearDownAll)
+00:06 +1: All tests passed!
+
+Flutter exit=0
+Supervisor exit=0

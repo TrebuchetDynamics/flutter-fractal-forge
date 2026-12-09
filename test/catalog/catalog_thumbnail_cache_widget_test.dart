@@ -96,7 +96,7 @@ Future<String> mandelbrotGridSignature(
   await pumpCatalog(tester, registry);
   final preview = find.descendant(
     of: find.byKey(const Key('catalogStartHereCard_core.mandelbrot')),
-    matching: find.byTooltip('Approximate preview; reduced quality'),
+    matching: find.byType(FutureBuilder<Set<String>>),
   );
   final viewport = tester.getSize(preview);
   await tester.pumpWidget(const SizedBox.shrink());
@@ -134,6 +134,13 @@ void main() {
       cachedTiles,
       findsWidgets,
       reason: 'a warm visible entry should be served from memory',
+    );
+    expect(
+      find.ancestor(
+        of: cachedTiles,
+        matching: find.byTooltip('Approximate preview; reduced quality'),
+      ),
+      findsNothing,
     );
   });
 

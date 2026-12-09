@@ -10,6 +10,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/shared/widgets/fractal_math_summary.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/runtime_mode_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
@@ -78,38 +79,30 @@ class CatalogToolbarController extends ChangeNotifier {
   void toggleViewMode() => _toggleViewMode?.call();
 }
 
-/// Global shimmer animation controller shared by all thumbnails.
-/// Single controller instead of one per thumbnail (350+ savings).
-class _GlobalShimmerController {
-  static _GlobalShimmerController? _instance;
-  late final AnimationController controller;
-  bool _isDisposed = false;
+bool _catalogReducesMotion(BuildContext context) {
+  final accessibility = context.watch<AccessibilityService?>();
+  return MediaQuery.disableAnimationsOf(context) ||
+      (accessibility?.reducedMotionEnabled ?? false);
+}
 
-  _GlobalShimmerController(TickerProvider vsync)
-      : controller = AnimationController(
-          vsync: vsync,
-          duration: const Duration(milliseconds: 1500),
-        ) {
-    if (!RuntimeModeService.isAutomatedTest) {
-      controller.repeat();
-    }
-  }
-
-  factory _GlobalShimmerController.of(TickerProvider vsync) {
-    _instance ??= _GlobalShimmerController(vsync);
-    return _instance!;
-  }
-
-  void dispose() {
-    if (!_isDisposed) {
-      _isDisposed = true;
-      controller.dispose();
-      _instance = null;
-    }
+void _syncShimmer(AnimationController controller,
+    {required bool reduceMotion}) {
+  final shouldAnimate = !reduceMotion &&
+      (!RuntimeModeService.isAutomatedTest ||
+          FractalCatalogScreen.debugAnimateShimmer);
+  if (shouldAnimate == controller.isAnimating) return;
+  if (shouldAnimate) {
+    controller.repeat();
+  } else {
+    controller.stop();
   }
 }
 
 class FractalCatalogScreen extends StatefulWidget {
+  /// Lets widget tests exercise the shimmer without enabling runtime previews.
+  @visibleForTesting
+  static bool debugAnimateShimmer = false;
+
   final CatalogToolbarController? toolbarController;
   final Future<CatalogViewMode> Function()? viewModeLoader;
 
@@ -177,14 +170,17 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     Map<String, List<CatalogEntry>> groups,
   })? _filteredCatalog;
 
-  // Global shimmer controller
-  late final _GlobalShimmerController _shimmerController;
+  // One shimmer controller shared by all thumbnails in this catalog.
+  late final AnimationController _shimmerController;
 
   @override
   void initState() {
     super.initState();
     _PreviewThumbnail.beginCatalogSession();
-    _shimmerController = _GlobalShimmerController.of(this);
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
     _searchController.addListener(_onSearchChanged);
     _focusNode.addListener(_onSearchFocusChanged);
     _scrollController.addListener(_onCatalogScrolled);
@@ -232,9 +228,13 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             ? storedCategory
             : null);
     final category = _normalizeCategory(storedCategory);
-    final dimensionIndex = prefs.getInt(_dimensionPrefKey) ?? 0;
+    final dimensionIndex =
+        prefs.getInt(_dimensionPrefKey) ?? CatalogDimensionFilter.all.index;
+    // Kaleidoscope is no longer a menu choice: a value saved by an older
+    // version loads as All, like an unknown index.
     final dimension = dimensionIndex >= 0 &&
-            dimensionIndex < CatalogDimensionFilter.values.length
+            dimensionIndex < CatalogDimensionFilter.values.length &&
+            dimensionIndex != CatalogDimensionFilter.kaleidoscope.index
         ? CatalogDimensionFilter.values[dimensionIndex]
         : CatalogDimensionFilter.all;
     final recent = prefs.getStringList(_recentPrefKey) ?? const <String>[];
@@ -266,7 +266,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       });
     }
     _browsingStateLoaded = true;
-    if (mounted && changed) await _persistBrowsingState();
+    if (mounted && changed) {
+      await _persistBrowsingState();
+    } else if (mounted && dimensionIndex != dimension.index) {
+      // A failed repair must not prevent the catalog from loading.
+      try {
+        if (!await prefs.setInt(_dimensionPrefKey, dimension.index)) {
+          AppLogger.instance
+              .warn('catalog', 'Corrected dimension write was rejected');
+        }
+      } catch (error) {
+        AppLogger.instance.warn('catalog', 'Could not save corrected dimension',
+            data: {'error': error.toString()});
+      }
+    }
   }
 
   void _onCatalogScrolled() {
@@ -310,15 +323,38 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     await prefs.setStringList(_recentPrefKey, recent);
   }
 
-  void _onSearchChanged() {
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      final nextQuery = _searchController.text;
-      if (nextQuery == _debouncedQuery) return;
-      _browseStateRevision++;
-      setState(() => _debouncedQuery = nextQuery);
-      if (_scrollController.hasClients) _scrollController.jumpTo(0);
-      unawaited(_persistBrowsingState());
+  void _onSearchChanged() => _searchDebouncer.schedule(_applySearchQuery);
+
+  // The keyboard's Search key applies the query without waiting for the
+  // debounce, then closes the keyboard.
+  void _onSearchSubmitted(String _) {
+    _searchDebouncer.cancel();
+    _applySearchQuery();
+    _focusNode.unfocus();
+  }
+
+  void _applySearchQuery() {
+    if (!mounted) return;
+    final nextQuery = _searchController.text;
+    if (nextQuery == _debouncedQuery) return;
+    final previousQuery = CatalogSearchQuery.fromText(_debouncedQuery);
+    _browseStateRevision++;
+    setState(() => _debouncedQuery = nextQuery);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    unawaited(_persistBrowsingState());
+
+    final query = CatalogSearchQuery.fromText(nextQuery);
+    if (query.isEmpty || query.value == previousQuery.value) return;
+    // Use the results of the filter pass that updates the visible catalog.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _debouncedQuery != nextQuery) return;
+      final count = _filteredCatalog!.result.filteredEntries.length;
+      final l10n = AppLocalizations.of(context)!;
+      AccessibilityService.announce(
+        count == 0
+            ? l10n.catalogSearchEmpty
+            : l10n.catalogResultsCount(count),
+      );
     });
   }
 
@@ -363,6 +399,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncShimmer(_shimmerController,
+        reduceMotion: _catalogReducesMotion(context));
     final registry = context.read<ModuleRegistry>();
     // Locale, text scale, and window changes can all revisit this hook. Avoid
     // reconstructing and regrouping all ~1000 entries unless the provider
@@ -799,14 +837,23 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }
 
   List<String?> _categoryChoices(CatalogFilterResult filterResult) {
-    final counts = CatalogFilter.countCategories(_catalog!.exploreEntries);
-    final categories = counts.keys.toList()
-      ..sort((a, b) {
-        final countCompare = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-        if (countCompare != 0) return countCompare;
-        return a.compareTo(b);
-      });
-    return [null, ...categories];
+    // Same list and order as the category rail.
+    return [null, ..._visibleCategories(filterResult)];
+  }
+
+  /// The rail's categories: the fixed order of every Explore category,
+  /// keeping those with matches for the current search and 2D/3D filter,
+  /// plus the selected one at its own place even when it has none.
+  List<String> _visibleCategories(CatalogFilterResult filterResult) {
+    final counts = filterResult.categoryCounts;
+    return [
+      for (final category in CatalogFilter.sortCategories(
+        CatalogFilter.countCategories(_catalog!.exploreEntries),
+        selectedCategory: _selectedCategory,
+      ))
+        if ((counts[category] ?? 0) > 0 || category == _selectedCategory)
+          category,
+    ];
   }
 
   /// Reserve the search field, two filter rows and their actual padding.
@@ -816,7 +863,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     final searchHeight = math.max(48.0, scaler.scale(14) * 1.5 + 22);
     final chipHeight = math.max(48.0, scaler.scale(12) * 1.4 + 18);
     // InputDecorator adds theme density on top of the search field metrics.
-    final density = math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
+    final density =
+        math.max(0.0, Theme.of(context).visualDensity.baseSizeAdjustment.dy);
     return searchHeight + density + chipHeight * 2 + 16;
   }
 
@@ -847,7 +895,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     CatalogFilterResult result,
   ) {
     return LayoutBuilder(builder: (context, constraints) {
-      final compactDimension = constraints.maxWidth < 340;
+      final rowWidth = constraints.maxWidth - 2 * AppSpacing.lg;
+      final compactDimension = rowWidth < 340;
       return Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, 0),
@@ -871,7 +920,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                           selected: _selectedCollection == null,
                           onTap: () => _setSelectedCollection(null),
                         ),
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(width: AppSpacing.sm),
                         _DimChip(
                           chipKey: const Key('catalogCategoryChip_favorites'),
                           label: _categoryDisplayLabel(_favoritesCategory),
@@ -880,7 +929,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                           onTap: () =>
                               _setSelectedCollection(_favoritesCategory),
                         ),
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(width: AppSpacing.sm),
                         _DimChip(
                           chipKey: const Key('catalogCategoryChip_recent'),
                           label: _categoryDisplayLabel(_recentCategory),
@@ -893,8 +942,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                _buildDimensionMenu(l10n, result,
-                    compact: compactDimension),
+                _buildDimensionMenu(
+                  l10n,
+                  result,
+                  compact: compactDimension &&
+                      _dimensionFilter == CatalogDimensionFilter.all,
+                ),
               ],
             ),
           ],
@@ -903,8 +956,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     });
   }
 
-  Widget _buildDimensionMenu(
-      AppLocalizations l10n, CatalogFilterResult result,
+  Widget _buildDimensionMenu(AppLocalizations l10n, CatalogFilterResult result,
       {required bool compact}) {
     // At phone widths the text menu crowds the three collection tabs. Keep the
     // same menu and tooltip, but present it as a single 48-pixel icon there.
@@ -913,14 +965,22 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
           CatalogDimensionFilter.all => l10n.catalogAllDimensions,
           CatalogDimensionFilter.twoD => l10n.dimension2d,
           CatalogDimensionFilter.threeD => l10n.dimension3d,
-          // A persisted compatibility value is readable, never a new choice.
+          // Retained for compatibility, but not a menu choice.
           CatalogDimensionFilter.kaleidoscope => l10n.dimensionKaleidoscope,
         };
-    return ConstrainedBox(
+    // A choice with no matches can't be picked, unless it is the current
+    // one; All always can (#488).
+    bool selectable(CatalogDimensionFilter filter) =>
+        filter == CatalogDimensionFilter.all ||
+        filter == _dimensionFilter ||
+        result.countForDimension(filter) > 0;
+    final filterName =
+        l10n.catalogDimensionFilterLabel(label(_dimensionFilter));
+    final menu = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: compactMenu ? 48 : 128),
       child: PopupMenuButton<CatalogDimensionFilter>(
         key: const Key('catalogDimensionMenu'),
-        tooltip: label(_dimensionFilter),
+        tooltip: filterName,
         initialValue: _dimensionFilter,
         onSelected: (filter) {
           _browseStateRevision++;
@@ -943,8 +1003,15 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               }}'),
               value: filter,
               checked: _dimensionFilter == filter,
+              enabled: selectable(filter),
               child: Text(
-                  '${label(filter)} · ${result.countForDimension(filter)}'),
+                '${label(filter)} · ${result.countForDimension(filter)}',
+                // The default disabled colour (38 % opacity) is below 4.5:1.
+                style: selectable(filter)
+                    ? null
+                    : TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
             ),
         ],
         child: Container(
@@ -952,7 +1019,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               BoxConstraints(minHeight: 48, minWidth: compactMenu ? 48 : 72),
           padding: EdgeInsets.symmetric(
               horizontal: compactMenu ? 12 : 8, vertical: 8),
-          child: ExcludeSemantics(
+          child: Semantics(
+            button: true,
+            label: filterName,
+            hint: l10n.catalogDimensionFilterHint,
+            excludeSemantics: true,
             child: compactMenu
                 ? const Center(
                     child: Icon(Icons.layers_outlined,
@@ -983,16 +1054,18 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         ),
       ),
     );
+    // The tooltip displays the same name without adding a second announcement.
+    return TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(excludeFromSemantics: true),
+      child: menu,
+    );
   }
 
   Widget _buildFilterAndSortBar(
     AppLocalizations l10n,
     CatalogFilterResult filterResult,
   ) {
-    final categories = CatalogFilter.sortCategories(
-      CatalogFilter.countCategories(_catalog!.exploreEntries),
-      selectedCategory: _selectedCategory,
-    );
+    final categories = _visibleCategories(filterResult);
     final categoryCounts = filterResult.categoryCounts;
     final totalCategoryCount = filterResult.categoryBaseEntries.length;
     final showLocalActions = widget.toolbarController == null;
@@ -1041,7 +1114,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   Widget _buildCompactSearchField(AppLocalizations l10n) {
     return Semantics(
       label: l10n.catalogSearchByNameFormulaOrFamily,
-      textField: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         // Only the field follows each keystroke, for its clear button. The
@@ -1052,6 +1124,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             key: const Key('catalogSearchField'),
             controller: _searchController,
             focusNode: _focusNode,
+            // Names and formulas such as z^3+c aren't dictionary words.
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            enableSuggestions: false,
+            onSubmitted: _onSearchSubmitted,
             style:
                 AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
             decoration: InputDecoration(
@@ -1059,8 +1136,8 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               filled: true,
               fillColor: AppColors.surfaceVariant,
               hintText: l10n.catalogNameFormulaOrFamily,
-              hintStyle:
-                  AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+              hintStyle: AppTypography.bodyMedium
+                  .copyWith(color: AppColors.textSecondary),
               prefixIcon: Icon(
                 Icons.search_rounded,
                 color:
@@ -1076,24 +1153,20 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: _clearSearchInput,
                     ),
+              // Keep the resting outline distinct from both the dark bar
+              // and the purple focus outline (>3:1 against each).
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.3),
-                ),
+                borderSide: const BorderSide(color: AppColors.textPrimary),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.3),
-                ),
+                borderSide: const BorderSide(color: AppColors.textPrimary),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-                borderSide: BorderSide(
-                  color: AppColors.primary.withValues(alpha: 0.6),
-                  width: 1.5,
-                ),
+                borderSide:
+                    const BorderSide(color: AppColors.primary, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -1126,29 +1199,24 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       }
       flatItems.add(_ListItem.spacing());
     }
-    // Bottom padding
+    // Leave room for the system navigation area only at the end of the list.
     flatItems.add(_ListItem.spacing());
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final item = flatItems[index];
           if (item.isHeader) {
-            return Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: item.title!,
-                count: item.count!,
-                collapsed: _collapsedCategories.contains(item.title!),
-                onToggle: () => _toggleCategorySection(item.title!),
-              ),
+            return _SectionHeader(
+              title: item.title!,
+              count: item.count!,
+              collapsed: _collapsedCategories.contains(item.title!),
+              onToggle: () => _toggleCategorySection(item.title!),
             );
           } else if (item.isSpacing) {
-            return const SizedBox(height: AppSpacing.lg);
+            final isLast = index == flatItems.length - 1;
+            return SizedBox(height: AppSpacing.lg + (isLast ? bottomInset : 0));
           } else {
             final entry = item.entry!;
             return Padding(
@@ -1184,8 +1252,12 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   }) {
     return SliverLayoutBuilder(builder: (context, constraints) {
       final width = constraints.crossAxisExtent;
+      final available = width - AppSpacing.lg * 2;
+      final spacing = miniatures ? AppSpacing.sm : AppSpacing.md;
+      const maxMiniatureWidth = 96.0;
       final crossAxisCount = miniatures
-          ? 4
+          ? math.max(
+              1, ((available + spacing) / (maxMiniatureWidth + spacing)).ceil())
           : width >= 1024
               ? 5
               : width >= 840
@@ -1196,15 +1268,16 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       final textScale = MediaQuery.textScalerOf(context).scale(13) / 13;
       final accessibleColumns =
           textScale >= 2 ? math.max(1, crossAxisCount ~/ 2) : crossAxisCount;
-      final tileWidth = (width -
-              AppSpacing.lg * 2 -
-              (accessibleColumns - 1) *
-                  (miniatures ? AppSpacing.xs : AppSpacing.md)) /
-          accessibleColumns;
+      final tileWidth =
+          (available - (accessibleColumns - 1) * spacing) / accessibleColumns;
       final tileHeight = miniatures
           ? tileWidth
-          : tileWidth * 0.9 + _catalogCaptionHeight(context);
-      final spacing = miniatures ? AppSpacing.xs : AppSpacing.md;
+          : math.max(
+                tileWidth * 0.9,
+                _catalogGridControlSize +
+                    _PreviewThumbnail.gridBadgeHeight(context, l10n, tileWidth),
+              ) +
+              _catalogCaptionHeight(context);
       final children = <Widget>[];
       var sectionIndex = 0;
 
@@ -1215,18 +1288,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             : '${slugify(section.key)}_${sectionIndex++}';
         children.add(
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: section.key,
-                count: section.value.length,
-                collapsed: _collapsedCategories.contains(section.key),
-                onToggle: () => _toggleCategorySection(section.key),
-              ),
+            child: _SectionHeader(
+              title: section.key,
+              count: section.value.length,
+              collapsed: _collapsedCategories.contains(section.key),
+              onToggle: () => _toggleCategorySection(section.key),
             ),
           ),
         );

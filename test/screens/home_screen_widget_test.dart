@@ -245,6 +245,59 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('last catalog list card clears the bottom system inset',
+        (tester) async {
+      const viewport = Size(390, 844);
+      const bottomInset = 48.0;
+      const recent = [
+        'core.mandelbrot',
+        'core.julia',
+        'core.burning_ship',
+        'core.mandelbulb',
+        'core.mandelbox',
+        'core.sierpinski_triangle',
+        'core.phoenix',
+        'core.newton_z3',
+      ];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('catalog_browse_collection', '@recent');
+      await prefs.setStringList('catalog_recent_ids', recent);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = viewport;
+      tester.view.padding = const FakeViewPadding(bottom: bottomInset);
+      tester.view.viewPadding = const FakeViewPadding(bottom: bottomInset);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      final viewToggle = find.byKey(const Key('catalogViewToggleButton'));
+      expect(
+          tester.widget<IconButton>(viewToggle).tooltip, 'Switch to list view');
+      await tester.tap(viewToggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<IconButton>(viewToggle).tooltip,
+          'Switch to miniatures');
+
+      final catalogScroll = find.descendant(
+        of: find.byType(FractalCatalogScreen),
+        matching: find.byType(CustomScrollView),
+      );
+      final position =
+          tester.widget<CustomScrollView>(catalogScroll).controller!.position;
+      await tester.drag(catalogScroll, const Offset(0, -2000));
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      expect(position.maxScrollExtent, greaterThan(0));
+      expect(position.pixels, position.maxScrollExtent);
+
+      final lastCard = find.byKey(Key('catalogModuleCard_${recent.last}'));
+      expect(lastCard.hitTestable(), findsOneWidget);
+      final cardBottom = tester.getRect(lastCard).bottom;
+      final insetLine = viewport.height - bottomInset;
+      expect(cardBottom, lessThanOrEqualTo(insetLine),
+          reason:
+              'Last card bottom: $cardBottom dp; inset line: $insetLine dp.');
+    });
+
     testWidgets('a platform link opens a renamed module by its legacy id',
         (tester) async {
       final links = await platformLinks();
@@ -1081,6 +1134,31 @@ void main() {
           find.byKey(const Key('catalogSearchToggleButton')), findsOneWidget);
     });
 
+    for (final (locale, label) in const [
+      (Locale('en'), 'Explore catalog'),
+      (Locale('es'), 'Explorar catálogo'),
+    ]) {
+      testWidgets('Explore catalog semantics are localized in $locale',
+          (tester) async {
+        await tester.pumpWidget(FlutterFractalsApp(
+          presetStore: harness.presetStore,
+          accessibilityService: harness.accessibilityService,
+          rendererSettingsService: harness.rendererSettingsService,
+          locale: locale,
+        ));
+        await tester.pumpAndSettle();
+
+        final catalogSemantics = find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.child is FractalCatalogScreen,
+        );
+        expect(tester.getSemantics(catalogSemantics).label, label);
+        if (locale.languageCode == 'es') {
+          expect(find.bySemanticsLabel('Explore catalog'), findsNothing);
+        }
+      });
+    }
+
     final mandelbrotCard =
         find.byKey(const Key('catalogModuleCard_core.mandelbrot'));
     final catalogStar =
@@ -1137,7 +1215,7 @@ void main() {
       expect(tester.widget<IconButton>(catalogStar).tooltip,
           'Remove from favorites');
       expect(tester.getSemantics(favoritesChip).label,
-          contains('Favorites filter, 1 fractals'));
+          matches(r'^Favorites filter, 1 fractal\b'));
 
       await tapAndSettle(tester, favoritesChip);
       await tapAndSettle(tester, mandelbrotCard);
@@ -1149,8 +1227,10 @@ void main() {
       expect(prefs.getStringList(prefKey), isEmpty);
 
       await tapAndSettle(tester, viewerBack);
-      expect(tester.getSemantics(favoritesChip).label,
-          contains('Favorites filter, selected, 0 fractals'));
+      final favorites = tester.getSemantics(favoritesChip);
+      expect(favorites.label, contains('Favorites filter, 0 fractals'));
+      expect(favorites.label, isNot(contains('selected')));
+      expect(favorites.flagsCollection.isSelected, Tristate.isTrue);
       expect(mandelbrotCard, findsNothing);
       await tapAndSettle(
           tester, find.byKey(const Key('catalogCollectionChip_explore')));

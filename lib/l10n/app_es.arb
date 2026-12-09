@@ -62,6 +62,7 @@
   "tabSettings": "Ajustes",
   "settingsTitle": "Ajustes",
   "catalogTitle": "Catálogo de fractales",
+  "semanticExploreCatalog": "Explorar catálogo",
   "viewerBackToCatalog": "Volver al catálogo",
   "viewerAddToFavorites": "Añadir a favoritos",
   "viewerRemoveFromFavorites": "Quitar de favoritos",
@@ -72,15 +73,19 @@
   "catalogStartHere": "Empieza aquí",
   "catalogRecent": "Recientes",
   "catalogAllDimensions": "Todas las dimensiones",
+  "catalogDimensionFilterLabel": "Filtro de dimensión: {value}",
+  "catalogDimensionFilterHint": "Abre un menú",
   "catalogSearchByNameFormulaOrFamily": "Buscar por nombre, fórmula o familia",
   "catalogNameFormulaOrFamily": "Nombre, fórmula o familia",
   "catalogSearchHint": "Buscar fractales",
   "catalogSearchEmpty": "No hay fractales que coincidan con tu búsqueda.",
+  "catalogSearchSuggestion": "Prueba con un nombre de familia, como Julia o Lyapunov.",
   "catalogApproximatePreview": "Vista previa aproximada; calidad reducida",
+  "catalogApproximatePreviewShort": "Vista previa aproximada",
   "catalogMathDetails": "Fórmula y límites",
   "actionClearSearch": "Borrar búsqueda",
   "catalogClearFilters": "Limpiar todo",
-  "catalogResultsCount": "{count} resultados",
+  "catalogResultsCount": "{count, plural, one{1 resultado} other{{count} resultados}}",
   "@catalogResultsCount": {
     "placeholders": {
       "count": { "type": "int" }
@@ -434,6 +439,7 @@
       "dimension": {}
     }
   },
+  "semanticFractalCardStartHere": "Fractal {name}, {dimension}, en Empieza aquí",
   "semanticSlider": "Control deslizante {label}. Valor actual: {value}. Mínimo: {min}, Máximo: {max}",
   "@semanticSlider": {
     "placeholders": {
@@ -876,14 +882,14 @@
     }
   },
 
-  "semanticSectionHeader": "Sección {name}, {count} fractales",
+  "semanticSectionHeader": "Sección {name}, {count, plural, =1{1 fractal} other{{count} fractales}}",
   "@semanticSectionHeader": {
     "placeholders": {
       "name": {},
-      "count": {}
+      "count": {"type": "int"}
     }
   },
-  "semanticFeaturedSection": "Carrusel de fractales destacados",
+  "semanticCatalogFilterChip": "Filtro: {label}, {count, plural, one{1 fractal} other{{count} fractales}}",
   "semanticControlsSectionHeader": "Sección de controles {title}",
 
   "tooltipReportFractal": "Informar sobre el fractal",

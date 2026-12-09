@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../a11y/accent_contrast_test.dart' show contrastRatio;
 import '../a11y/semantics/interactive_name_audit.dart';
 import '../helpers/overflow_guard.dart';
 
@@ -102,6 +103,87 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('catalog header exposes one named search text field',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await _pumpCatalog(tester);
+
+        void expectNamedSearchField() {
+          final viewport = tester.semantics.find(
+            find.byKey(const Key('catalogPinnedFilterBar')),
+          );
+          final fields = <SemanticsData>[];
+          void collectFields(SemanticsNode node) {
+            final data = node.getSemanticsData();
+            if (!node.isMergedIntoParent && data.flagsCollection.isTextField) {
+              fields.add(data);
+            }
+            node.visitChildren((child) {
+              collectFields(child);
+              return true;
+            });
+          }
+
+          // The pinned header contributes nodes outside the scrolling results.
+          viewport.visitChildren((child) {
+            if (child.isTagged(RenderViewport.excludeFromScrolling)) {
+              collectFields(child);
+            }
+            return true;
+          });
+          final descriptions = fields
+              .map((data) => 'label="${data.label}", hint="${data.hint}"')
+              .join('; ');
+          expect(fields, hasLength(1), reason: descriptions);
+          expect(
+            fields.single.label,
+            contains('Search by name, formula or family'),
+          );
+        }
+
+        expectNamedSearchField();
+        await tester.enterText(
+          find.byKey(const Key('catalogSearchField')),
+          'Mandelbrot',
+        );
+        await tester.pumpAndSettle();
+        expectNamedSearchField();
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    for (final (name, theme) in [
+      ('dark', AppTheme.dark),
+      ('OLED', AppTheme.oled),
+      ('high contrast', AppTheme.highContrast),
+    ]) {
+      testWidgets('a disabled dimension choice keeps 4.5:1 contrast in $name',
+          (tester) async {
+        // 'barnsley' matches only 2D entries, so the 3D item is disabled.
+        await _pumpCatalog(tester, query: 'barnsley', theme: theme);
+        await tester.tap(find.byKey(const Key('catalogDimensionMenu')));
+        await tester.pumpAndSettle();
+
+        final item = tester.widget<PopupMenuItem<Object>>(
+            find.byKey(const Key('catalogDimensionChip_3d')));
+        expect(item.enabled, isFalse);
+        final label = find.text('3D · 0');
+        final text = tester.renderObject<RenderParagraph>(label);
+        final color = text.text.style!.color!;
+        final surface = tester
+            .widget<Material>(
+                find.ancestor(of: label, matching: find.byType(Material)).first)
+            .color!;
+        expect(contrastRatio(Color.alphaBlend(color, surface), surface),
+            greaterThanOrEqualTo(4.5),
+            reason: 'disabled item $color on menu $surface');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      });
+    }
+
     testWidgets('search hint is shown in Spanish', (tester) async {
       await _pumpCatalog(tester, locale: const Locale('es'));
       await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));
@@ -109,6 +191,30 @@ void main() {
 
       expect(find.text('Nombre, fórmula o familia'), findsOneWidget);
     });
+
+    for (final locale in const [Locale('en'), Locale('es')]) {
+      for (final scale in const [1.0, 3.0]) {
+        testWidgets(
+            'phone dimension menu shows 2D at ${scale}x '
+            '(${locale.languageCode})', (tester) async {
+          final menu = find.byKey(const Key('catalogDimensionMenu'));
+          await expectNoOverflow(() async {
+            await _pumpCatalog(tester,
+                textScale: scale, size: const Size(320, 568), locale: locale);
+            await tester.tap(menu);
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const Key('catalogDimensionChip_2d')));
+            await tester.pumpAndSettle();
+          }, reason: '2D at ${scale}x (${locale.languageCode})');
+          expect(find.descendant(of: menu, matching: find.text('2D')),
+              findsOneWidget);
+          final rect = tester.getRect(menu);
+          expect(rect.height, greaterThanOrEqualTo(48));
+          expect(rect.width, greaterThanOrEqualTo(48));
+          expect(rect.right, lessThanOrEqualTo(304));
+        });
+      }
+    }
 
     // The repo's layout sweep in test/layout covers 375/428/768 at up to 2.0x.
     // The narrow widths and 3.0x below are where the sheets and the HUD broke,
@@ -283,6 +389,53 @@ void main() {
       expect(field.hitTestable(), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    for (final (locale, initialName, selectedName, hint) in const [
+      (
+        Locale('en'),
+        'Dimension filter: All dimensions',
+        'Dimension filter: 3D',
+        'Opens a menu'
+      ),
+      (
+        Locale('es'),
+        'Filtro de dimensión: Todas las dimensiones',
+        'Filtro de dimensión: 3D',
+        'Abre un menú'
+      ),
+    ]) {
+      testWidgets(
+          'dimension menu announces the filter (${locale.languageCode})',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          await _pumpCatalog(tester, locale: locale);
+          final menu = find.byKey(const Key('catalogDimensionMenu'));
+
+          void expectMenuName(String name) {
+            final data = tester.semantics.find(menu).getSemanticsData();
+            expect(data.label, name);
+            expect(data.hint, hint);
+            expect(data.tooltip, isEmpty,
+                reason: 'Do not announce the name twice');
+            expect(data.flagsCollection.isButton, isTrue);
+            expect(data.hasAction(SemanticsAction.tap), isTrue);
+            final tooltip =
+                find.descendant(of: menu, matching: find.byType(Tooltip));
+            expect(tester.widget<Tooltip>(tooltip).message, name);
+          }
+
+          expectMenuName(initialName);
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('catalogDimensionChip_3d')));
+          await tester.pumpAndSettle();
+          expectMenuName(selectedName);
+        } finally {
+          handle.dispose();
+        }
+      });
+    }
 
     testWidgets('phone filter bar leaves room for the artwork', (tester) async {
       await _pumpCatalog(tester, size: const Size(360, 780));
