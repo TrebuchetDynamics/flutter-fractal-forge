@@ -1,0 +1,187 @@
+{
+  "tested_commit": "f12f43b058c8042b0328738faaa7a3b1bb71493a",
+  "started_utc": "2026-12-09T14:52:59+00:00",
+  "ended_utc": "2026-12-09T14:54:30+00:00",
+  "command": "/usr/bin/python3 scripts/migration/run_state_session_smoke.py --session -- timeout --kill-after=10s 1200 flutter test --no-pub --no-uninstall integration_test/migration/rust_state_whole_session_smoke_test.dart -d 192.168.240.112:5555 --dart-define=RUST_CORE=true --reporter expanded --dds-port=29400",
+  "supervisor_timeout_seconds": 1260,
+  "test_bodies": 1,
+  "skips": 0,
+  "flutter_exit": 0,
+  "supervisor_exit": 0,
+  "source_paths": 1307,
+  "generated_build_inputs_sha256": {
+    "android/gradlew": "ec56c02543666d92d9ac5ae7fcc48f88ce4de0deb8b7f9b39928ca46f68c1b2b",
+    "android/gradle/wrapper/gradle-wrapper.jar": "16caeaf66d57a0d1d2087fef6a97efa62de8da69afa5b908f40db35afc4342da",
+    "android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java": "001103f9f7d3c51882debd847fffdccf58f05422e7656064e2c0547ca41bf54f"
+  },
+  "sources_sha256": "ad07bb366d788063a88fbd207f1d7ac8ab441a83a699740c1c6eabc45c780e51",
+  "tools": {
+    "flutter": "3.47.9",
+    "dart": "3.13.7",
+    "framework_revision": "c197ca5199e9ee5661e865596c9c07294dfab51c",
+    "engine_revision": "89c39edfdfae2949f6806e4a315c0c08522238b7",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "ndk": "28.2.13676358"
+  },
+  "device": {
+    "serial": "192.168.240.112:5555",
+    "ANDROID_DEVICE": "192.168.240.112:5555",
+    "ANDROID_DISPOSABLE_DEVICE": "192.168.240.112:5555",
+    "get_state": "device",
+    "ro.product.model": "WayDroid x86_64 Device",
+    "sys.boot_completed": "1",
+    "readiness_exit": 0,
+    "session": "RUNNING",
+    "container": "RUNNING",
+    "owner_service": "kit-waydroid.service",
+    "display": "wayland-kit"
+  },
+  "transport": {
+    "port_allocation": "Bound all 100 loopback ports together and released: 29400..29499",
+    "TMPDIR_mode": "0700",
+    "forwarding_helper_relative_to_git_common_dir": "autowork-execution/slot-data/RUST-M2-WAYDROID-TRAJECTORY-U64/attempt-2/evidence/adb-reserved-port.py",
+    "forwarding_helper_sha256": "3853c1d82cb067d8133925b44f3fe4136b0586c06bad85d6f6bc7c8bbbedcd58",
+    "forwarding_argv": [
+      "-s",
+      "192.168.240.112:5555",
+      "forward",
+      "tcp:29401",
+      "tcp:34201"
+    ],
+    "forwarding_exit": 0,
+    "sampled_listener": "127.0.0.1:29401 (adb)"
+  },
+  "defines": {
+    "launcher_encoded_bytes": 14224,
+    "gradle_encoded_bytes": 14649,
+    "limit_bytes": 32768,
+    "gradle_encoded_sha256": "10cb3001b975b6888f03fd7639bca95ab80112c03bdb838ad9bfaeadbca56afd",
+    "scalar_defines": {
+      "RUST_CORE": "true",
+      "FLUTTER_BUILD_NAME": "1.1.0",
+      "FLUTTER_BUILD_NUMBER": "38",
+      "FLUTTER_VERSION": "3.47.9",
+      "FLUTTER_CHANNEL": "[user-branch]",
+      "FLUTTER_GIT_URL": "https://github.com/flutter/flutter.git",
+      "FLUTTER_FRAMEWORK_REVISION": "c197ca5199",
+      "FLUTTER_ENGINE_REVISION": "89c39edfdf",
+      "FLUTTER_DART_VERSION": "3.13.7",
+      "INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE": "false"
+    },
+    "selected_module_ids": [
+      "mandelbrot",
+      "julia",
+      "cantor_set",
+      "recursive_sine_sphere",
+      "kaleidoscope_basic",
+      "kaleidoscope_fractal",
+      "number_wall",
+      "thomas_attractor",
+      "four_wing",
+      "lorenz_2d"
+    ],
+    "inputs": {
+      "STATE_SESSION_MODULES": {
+        "original_path": "migration/baseline/modules.json",
+        "original_sha256": "571fb9c2c6ae14572485574c4ca382de2a55eeb6a32e5958869a671d2fbd62d3",
+        "projected_sha256": "8176789bab9eeb2459bf2be0f60cc70318f3b33a7e2edaed66083b5fee147b39",
+        "projected_bytes": 4850
+      },
+      "STATE_SESSION_PARAMETERS": {
+        "original_path": "migration/baseline/parameters.json",
+        "original_sha256": "5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517",
+        "projected_sha256": "6317622c1a5b517ea9acac7f0056aa3277e2942d34161bd03d9571276040c2b0",
+        "projected_bytes": 34764
+      },
+      "STATE_SESSION_PRESETS": {
+        "original_path": "migration/baseline/presets.json",
+        "original_sha256": "318a6c336b2f4310d4fef0d5b7ae09f8a2bff5597471eac742757b088c6b381e",
+        "projected_sha256": "972583d9991f557edc0ac362e74da73368f8109651cce700fb308b4d466754a3",
+        "projected_bytes": 14783
+      },
+      "STATE_SESSION_CAPABILITIES": {
+        "original_path": "migration/baseline/capabilities.json",
+        "original_sha256": "5f6e0c69a46faf5ebfa627757a9fc29b7124624b038ada4ca21241fe240261aa",
+        "projected_sha256": "51b302655322d01383d378caf384977512eaff514bdc72fea3b22020f8490530",
+        "projected_bytes": 19405
+      }
+    }
+  },
+  "apk": {
+    "build_path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "bytes": 64565345,
+    "built_sha256": "ebcc4badb3c6a1f82a341c8af582de7a03851eb05506a81fb39c4c07c0ad09b9",
+    "installed_sha256": "ebcc4badb3c6a1f82a341c8af582de7a03851eb05506a81fb39c4c07c0ad09b9",
+    "previous_installed_sha256": "dae2c03f1ee2ccee12e14ced4b8699c030274a55b0c58d4b5b3c16c68cc80287"
+  },
+  "so": {
+    "packaged_path": "lib/x86_64/libfractal_bridge.so",
+    "packaged_bytes": 5973624,
+    "packaged_sha256": "2c292f1accb586c9bab691ec9f8ba1101a32e36406057b6104c80621109a3576",
+    "mapped_sha256": "2c292f1accb586c9bab691ec9f8ba1101a32e36406057b6104c80621109a3576",
+    "rendering": false
+  },
+  "backend_readback": [
+    "package=com.trebuchetdynamics.fractal.forge",
+    "ro.build.version.release=13",
+    "ro.product.cpu.abilist=x86_64,x86,arm64-v8a,armeabi-v7a,armeabi",
+    "ro.hardware.egl=mesa",
+    "ro.hardware.vulkan=radeon",
+    "GLES: AMD, AMD Radeon Graphics (radeonsi, navi21, ACO, DRM 3.64, 7.0.0-43-generic), OpenGL ES 3.2 Mesa 26.0.5"
+  ],
+  "cleanup": {
+    "app_force_stop_exit": 0,
+    "app_pidof_exit": 1,
+    "remaining_test_processes": [],
+    "remaining_reserved_listeners": [],
+    "adb_get_state": "device",
+    "cleanup_exit": 0,
+    "forwards": {
+      "before": [
+        "192.168.240.112:5555 tcp:32823 tcp:39383",
+        "192.168.240.112:5555 tcp:33195 tcp:39671",
+        "192.168.240.112:5555 tcp:35067 tcp:33343",
+        "192.168.240.112:5555 tcp:40999 tcp:40887",
+        "192.168.240.112:5555 tcp:41395 tcp:36559",
+        "192.168.240.112:5555 tcp:42355 tcp:43191",
+        "192.168.240.112:5555 tcp:43169 tcp:45161",
+        "192.168.240.112:5555 tcp:45875 tcp:46645"
+      ],
+      "before_cleanup": [
+        "192.168.240.112:5555 tcp:29401 tcp:34201",
+        "192.168.240.112:5555 tcp:32823 tcp:39383",
+        "192.168.240.112:5555 tcp:33195 tcp:39671",
+        "192.168.240.112:5555 tcp:35067 tcp:33343",
+        "192.168.240.112:5555 tcp:40999 tcp:40887",
+        "192.168.240.112:5555 tcp:41395 tcp:36559",
+        "192.168.240.112:5555 tcp:42355 tcp:43191",
+        "192.168.240.112:5555 tcp:43169 tcp:45161",
+        "192.168.240.112:5555 tcp:45875 tcp:46645"
+      ],
+      "after": [
+        "192.168.240.112:5555 tcp:32823 tcp:39383",
+        "192.168.240.112:5555 tcp:33195 tcp:39671",
+        "192.168.240.112:5555 tcp:35067 tcp:33343",
+        "192.168.240.112:5555 tcp:40999 tcp:40887",
+        "192.168.240.112:5555 tcp:41395 tcp:36559",
+        "192.168.240.112:5555 tcp:42355 tcp:43191",
+        "192.168.240.112:5555 tcp:43169 tcp:45161",
+        "192.168.240.112:5555 tcp:45875 tcp:46645"
+      ],
+      "owned": [
+        "192.168.240.112:5555 tcp:29401 tcp:34201"
+      ],
+      "removed": [
+        {
+          "entry": "192.168.240.112:5555 tcp:29401 tcp:34201",
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "preexisting_preserved": true,
+      "owned_absent": true
+    }
+  }
+}
