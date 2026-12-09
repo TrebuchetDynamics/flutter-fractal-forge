@@ -215,6 +215,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogTitle => 'Fractal Catalog';
 
   @override
+  String get semanticExploreCatalog => 'Explore catalog';
+
+  @override
   String get viewerBackToCatalog => 'Back to catalog';
 
   @override

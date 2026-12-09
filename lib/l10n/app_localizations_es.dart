@@ -217,6 +217,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogTitle => 'Catálogo de fractales';
 
   @override
+  String get semanticExploreCatalog => 'Explorar catálogo';
+
+  @override
   String get viewerBackToCatalog => 'Volver al catálogo';
 
   @override
