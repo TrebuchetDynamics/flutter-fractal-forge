@@ -323,30 +323,38 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
     await prefs.setStringList(_recentPrefKey, recent);
   }
 
-  void _onSearchChanged() {
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      final nextQuery = _searchController.text;
-      if (nextQuery == _debouncedQuery) return;
-      final previousQuery = CatalogSearchQuery.fromText(_debouncedQuery);
-      _browseStateRevision++;
-      setState(() => _debouncedQuery = nextQuery);
-      if (_scrollController.hasClients) _scrollController.jumpTo(0);
-      unawaited(_persistBrowsingState());
+  void _onSearchChanged() => _searchDebouncer.schedule(_applySearchQuery);
 
-      final query = CatalogSearchQuery.fromText(nextQuery);
-      if (query.isEmpty || query.value == previousQuery.value) return;
-      // Use the results of the filter pass that updates the visible catalog.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _debouncedQuery != nextQuery) return;
-        final count = _filteredCatalog!.result.filteredEntries.length;
-        final l10n = AppLocalizations.of(context)!;
-        AccessibilityService.announce(
-          count == 0
-              ? l10n.catalogSearchEmpty
-              : l10n.catalogResultsCount(count),
-        );
-      });
+  // The keyboard's Search key applies the query without waiting for the
+  // debounce, then closes the keyboard.
+  void _onSearchSubmitted(String _) {
+    _searchDebouncer.cancel();
+    _applySearchQuery();
+    _focusNode.unfocus();
+  }
+
+  void _applySearchQuery() {
+    if (!mounted) return;
+    final nextQuery = _searchController.text;
+    if (nextQuery == _debouncedQuery) return;
+    final previousQuery = CatalogSearchQuery.fromText(_debouncedQuery);
+    _browseStateRevision++;
+    setState(() => _debouncedQuery = nextQuery);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    unawaited(_persistBrowsingState());
+
+    final query = CatalogSearchQuery.fromText(nextQuery);
+    if (query.isEmpty || query.value == previousQuery.value) return;
+    // Use the results of the filter pass that updates the visible catalog.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _debouncedQuery != nextQuery) return;
+      final count = _filteredCatalog!.result.filteredEntries.length;
+      final l10n = AppLocalizations.of(context)!;
+      AccessibilityService.announce(
+        count == 0
+            ? l10n.catalogSearchEmpty
+            : l10n.catalogResultsCount(count),
+      );
     });
   }
 
@@ -1091,6 +1099,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             key: const Key('catalogSearchField'),
             controller: _searchController,
             focusNode: _focusNode,
+            // Names and formulas such as z^3+c aren't dictionary words.
+            textInputAction: TextInputAction.search,
+            autocorrect: false,
+            enableSuggestions: false,
+            onSubmitted: _onSearchSubmitted,
             style:
                 AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
             decoration: InputDecoration(
