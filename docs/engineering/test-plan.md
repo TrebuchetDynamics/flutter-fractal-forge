@@ -73,8 +73,10 @@ RUST-CORE-01 must execute this fixture through the reserved-port Linux wrapper a
 the designated Waydroid protocol, inspect reportData and cleanup, then retain
 source-bound receipts. Both commands must pass `--dart-define=RUST_CORE=true`
 and `--dart-define=FORCE_GPU_RENDER=true` so the integration binding cannot use
-its placeholder surface. This task does not execute those live journeys or release
-the later STOP / REVIEW hold. Use Orbi's full offline gate for delivery; focused
+its placeholder surface. The [RUST-CORE-01 inspection](../qa/rust-core-01/README.md)
+records the Linux and Waydroid protocol and cleanup passes, exact three-phase
+viewer equality on each target, and measured M0 deltas. It does not release
+the STOP / REVIEW hold. Use Orbi's full offline gate for delivery; focused
 checks are not a substitute.
 
 The retained bootstrap candidate `b351b97c6f3d0befe6cb4d11ea889facfe1a60d6`

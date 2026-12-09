@@ -1314,6 +1314,11 @@ are proposed/unrun in this planning pass.
 4. Stop for review. No camera ownership, catalog/CPU/wgpu work or automatic
    RUST-PLAN-09 continuation is authorized by this completion slice.
 
+Execution evidence: the [RUST-CORE-01 aggregate inspection](../qa/rust-core-01/README.md)
+binds the passing Linux and Waydroid smokes, retained M0 comparisons and offline
+checks to the same tested source. The [owner review hold](../../BLOCKERS.md#rust-core-01-closed--owner-review-required)
+remains active.
+
 Expected delivery remains two implementation changes and one aggregate evidence
 closeout, with independent review and required merged/full gates, separate from
 this planning commit. These three tasks have real sequential prerequisites and

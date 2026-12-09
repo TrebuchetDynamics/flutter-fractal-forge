@@ -1,0 +1,94 @@
+{
+  "run_id": "079f6085",
+  "revision": "c32849503fd126c9dd89627488b7d1456271299a",
+  "sha256": {
+    "integration_test/migration/rust_engine_smoke_test.dart": "99a0f9367ef8881036ec74a93a24b55b1cd07caf77a1bb1145c6760f22f6beff",
+    "test_driver/integration_test.dart": "51382a5b3b178c6454a9d04eeb0cbb3d207b3c43117ecfd6e38a6ef058029343",
+    "migration/baseline/reference-renders/smoke-inputs.json": "d4b531ac8651062a3867854b451d979536f00d812acb218e0c8a67d56719ae1e"
+  },
+  "started_utc": "2026-12-09T21:17:30+00:00",
+  "ended_utc": "2026-12-09T21:18:49+00:00",
+  "sdk": {
+    "frameworkVersion": "3.47.9",
+    "channel": "[user-branch]",
+    "repositoryUrl": "https://github.com/flutter/flutter.git",
+    "frameworkRevision": "c197ca5199e9ee5661e865596c9c07294dfab51c",
+    "frameworkCommitDate": "2026-10-29 10:10:20 -0400",
+    "engineRevision": "89c39edfdfae2949f6806e4a315c0c08522238b7",
+    "engineCommitDate": "2026-10-27 19:51:20.000Z",
+    "engineContentHash": "9e025265bef30b838c0c1b68cad19decf97048f2",
+    "engineBuildDate": "2026-10-27 14:22:45.983",
+    "dartSdkVersion": "3.13.7",
+    "devToolsVersion": "2.60.0",
+    "flutterVersion": "3.47.9",
+    "rust": "1.95.0",
+    "android_ndk": "28.2.13676358"
+  },
+  "target": {
+    "serial": "192.168.240.112:5555",
+    "model": "WayDroid x86_64 Device",
+    "adb_state": "device",
+    "boot_completed": "1",
+    "android_release": "13",
+    "abi": "x86_64,x86,arm64-v8a,armeabi-v7a,armeabi",
+    "activity_before": "Launcher",
+    "consent": "ANDROID_DEVICE=ANDROID_DISPOSABLE_DEVICE"
+  },
+  "command": [
+    "timeout",
+    "--kill-after=10s",
+    "1200",
+    "flutter",
+    "drive",
+    "--debug",
+    "--no-pub",
+    "--driver=test_driver/integration_test.dart",
+    "--target=integration_test/migration/rust_engine_smoke_test.dart",
+    "-d",
+    "192.168.240.112:5555",
+    "--no-dds",
+    "--no-devtools",
+    "--no-publish-port",
+    "--no-keep-app-running",
+    "--host-vmservice-port=35300",
+    "--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false",
+    "--dart-define=RUST_CORE=true",
+    "--dart-define=FORCE_GPU_RENDER=true"
+  ],
+  "port_range": [
+    35300,
+    35399
+  ],
+  "port_allocation": "Simultaneous bind to all 100 IPv4 loopback ports, then release",
+  "forwarding_helper": {
+    "path_relative_to_git_common_dir": "autowork-execution/slot-data/RUST-M2-WAYDROID-TRAJECTORY-U64/attempt-2/evidence/adb-reserved-port.py",
+    "sha256": "3853c1d82cb067d8133925b44f3fe4136b0586c06bad85d6f6bc7c8bbbedcd58"
+  },
+  "observed_forwards": [
+    "192.168.240.112:5555 tcp:35300 tcp:34513"
+  ],
+  "apk_sha256": "ddd0d352f5e1f07e1c2a93e70c4ee8fe126067706c798a77e84ba045c527ec64",
+  "process_group": 782236,
+  "exit_code": 0,
+  "protocol_success": true,
+  "collector": {
+    "exit_code": 1,
+    "reason": "Post-cleanup adb shell pm path returned 1 for the uninstalled app; no installed APK to hash",
+    "package_list_readback_exit_code": 0
+  },
+  "cleanup": {
+    "exit_code": 0,
+    "removed_forwards": [
+      "192.168.240.112:5555 tcp:35300 tcp:34513"
+    ],
+    "preexisting_forwards_preserved": true,
+    "preexisting_forward_count": 8,
+    "remaining_owned_forwards": [],
+    "remaining_pids": [],
+    "remaining_reserved_listeners": [],
+    "app_pidof_exit": 1,
+    "app_pids": [],
+    "package_present_after": false,
+    "adb_state_after": "device"
+  }
+}

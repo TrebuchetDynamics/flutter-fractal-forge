@@ -4,6 +4,16 @@ This file contains only hard blockers that require user action.
 
 ## Active
 
+### RUST-CORE-01 closed — owner review required
+
+The [aggregate inspection](docs/qa/rust-core-01/README.md) records passing
+[Linux](docs/qa/rust-core-01/linux/run.json) and
+[Waydroid](docs/qa/rust-core-01/waydroid/run.json) smokes and the offline checks.
+No successor stage starts before the owner's answer.
+
+**Owner question:** After reviewing the RUST-CORE-01 receipts, should the migration
+stay paused or continue under a separately approved successor scope?
+
 ### F-Droid external qualification inputs — 2026-11-10
 
 **These are external evidence requirements, not new owner-approval requests.**

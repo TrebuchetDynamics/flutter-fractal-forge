@@ -1,0 +1,637 @@
+{
+  "rust_core_viewer": {
+    "m0_manifest_sha256": "9e53d5bc7d2e3665be54f075ffa304b9e9b9a3134b2007d8bf0fbe1ee640431c",
+    "m0_backend": {
+      "flags": [
+        "--enable-software-rendering",
+        "--skia-deterministic-rendering"
+      ],
+      "flutter_tester_sha256": "02f9ded002b036000f98293726635786064a81b12b91adae47605bd0b88ecc7a",
+      "os": "linux",
+      "renderer": "Flutter tester / Skia software runtime effects and Canvas",
+      "software": true
+    },
+    "mandelbrot": {
+      "m0_input_sha256": "e37a715a456f9b8bbe520bc50ac42adb4de5cf34de03d590f09fb5fca4e73ebc",
+      "inputs": {
+        "module_id": "mandelbrot",
+        "shader_asset": "shaders/legacy/escape_time/mandel_step_smooth.frag",
+        "params": {
+          "iterations": 350.0,
+          "bailout": 4.0,
+          "colorScheme": 0
+        },
+        "view": {
+          "panX": -0.5,
+          "panY": 0.0,
+          "zoom": 0.35,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0
+        },
+        "width": 256,
+        "height": 256,
+        "time": 0,
+        "transparent_background": false,
+        "glow_enabled": false,
+        "kaleidoscope_enabled": false
+      },
+      "session_id": "4",
+      "revision": "0",
+      "before": {
+        "rgba_sha256": "0bbbd1c4a891d18abce92db5f5f897627200a8ebc9a53412c046d6478ec21f2f",
+        "state": {
+          "module": "mandelbrot",
+          "params": {
+            "iterations": 350,
+            "bailout": 4.0,
+            "colorScheme": 0
+          },
+          "view": {
+            "panX": -0.5,
+            "panY": 0.0,
+            "zoom": 0.35,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "iterations": 160,
+            "bailout": 4.0,
+            "colorScheme": 0.0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "during": {
+        "rgba_sha256": "0bbbd1c4a891d18abce92db5f5f897627200a8ebc9a53412c046d6478ec21f2f",
+        "state": {
+          "module": "mandelbrot",
+          "params": {
+            "iterations": 350,
+            "bailout": 4.0,
+            "colorScheme": 0
+          },
+          "view": {
+            "panX": -0.5,
+            "panY": 0.0,
+            "zoom": 0.35,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "iterations": 160,
+            "bailout": 4.0,
+            "colorScheme": 0.0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "after": {
+        "rgba_sha256": "0bbbd1c4a891d18abce92db5f5f897627200a8ebc9a53412c046d6478ec21f2f",
+        "state": {
+          "module": "mandelbrot",
+          "params": {
+            "iterations": 350,
+            "bailout": 4.0,
+            "colorScheme": 0
+          },
+          "view": {
+            "panX": -0.5,
+            "panY": 0.0,
+            "zoom": 0.35,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "iterations": 160,
+            "bailout": 4.0,
+            "colorScheme": 0.0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "same_backend_equal": true,
+      "cross_backend_m0_comparison": {
+        "variance": {
+          "equal": false,
+          "changed_pixels": 11523,
+          "max_channel_delta": 255,
+          "mean_absolute_channel_delta": 0.28925323486328125
+        },
+        "reference_backend": {
+          "flags": [
+            "--enable-software-rendering",
+            "--skia-deterministic-rendering"
+          ],
+          "flutter_tester_sha256": "02f9ded002b036000f98293726635786064a81b12b91adae47605bd0b88ecc7a",
+          "os": "linux",
+          "renderer": "Flutter tester / Skia software runtime effects and Canvas",
+          "software": true
+        },
+        "actual_backend": "gpu",
+        "qualification": "Measured only; cross-backend differences are not coerced to equality"
+      }
+    },
+    "mandelbrot-edited": {
+      "m0_input_sha256": "f2cbcfc0e1b094ff6d3001d3d6e0ffb316170a150e08b664e4cbe7de2b1d1e9c",
+      "inputs": {
+        "module_id": "mandelbrot",
+        "shader_asset": "shaders/legacy/escape_time/mandel_step_smooth.frag",
+        "params": {
+          "iterations": 350.0,
+          "bailout": 4.0,
+          "colorScheme": 0
+        },
+        "view": {
+          "panX": -0.55,
+          "panY": 0.12,
+          "zoom": 3.0,
+          "rotX": 0.0,
+          "rotY": 0.0,
+          "rotZ": 0.0
+        },
+        "width": 256,
+        "height": 256,
+        "time": 0,
+        "transparent_background": false,
+        "glow_enabled": false,
+        "kaleidoscope_enabled": false
+      },
+      "session_id": "5",
+      "revision": "0",
+      "before": {
+        "rgba_sha256": "05b4517e58adb6da3c65f721d90206303506802bc91d39434b1c604932cd9dc4",
+        "state": {
+          "module": "mandelbrot",
+          "params": {
+            "iterations": 350,
+            "bailout": 4.0,
+            "colorScheme": 0
+          },
+          "view": {
+            "panX": -0.55,
+            "panY": 0.12,
+            "zoom": 3.0,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "iterations": 160,
+            "bailout": 4.0,
+            "colorScheme": 0.0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "during": {
+        "rgba_sha256": "05b4517e58adb6da3c65f721d90206303506802bc91d39434b1c604932cd9dc4",
+        "state": {
+          "module": "mandelbrot",
+          "params": {
+            "iterations": 350,
+            "bailout": 4.0,
+            "colorScheme": 0
+          },
+          "view": {
+            "panX": -0.55,
+            "panY": 0.12,
+            "zoom": 3.0,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "iterations": 160,
+            "bailout": 4.0,
+            "colorScheme": 0.0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "after": {
+        "rgba_sha256": "05b4517e58adb6da3c65f721d90206303506802bc91d39434b1c604932cd9dc4",
+        "state": {
+          "module": "mandelbrot",
+          "params": {
+            "iterations": 350,
+            "bailout": 4.0,
+            "colorScheme": 0
+          },
+          "view": {
+            "panX": -0.55,
+            "panY": 0.12,
+            "zoom": 3.0,
+            "rotX": 0.0,
+            "rotY": 0.0,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "iterations": 160,
+            "bailout": 4.0,
+            "colorScheme": 0.0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "same_backend_equal": true,
+      "cross_backend_m0_comparison": {
+        "variance": {
+          "equal": false,
+          "changed_pixels": 154,
+          "max_channel_delta": 255,
+          "mean_absolute_channel_delta": 0.149688720703125
+        },
+        "reference_backend": {
+          "flags": [
+            "--enable-software-rendering",
+            "--skia-deterministic-rendering"
+          ],
+          "flutter_tester_sha256": "02f9ded002b036000f98293726635786064a81b12b91adae47605bd0b88ecc7a",
+          "os": "linux",
+          "renderer": "Flutter tester / Skia software runtime effects and Canvas",
+          "software": true
+        },
+        "actual_backend": "gpu",
+        "qualification": "Measured only; cross-backend differences are not coerced to equality"
+      }
+    },
+    "mandelbulb": {
+      "m0_input_sha256": "28b82a33bd1c7eb0df9aa3ae48d6174caa84d330e85dd34953c3d0fc604aa33b",
+      "inputs": {
+        "module_id": "mandelbulb",
+        "shader_asset": "shaders/legacy/raymarched_3d/mandelbulb.frag",
+        "params": {
+          "power": 8.0,
+          "iterations": 50.0,
+          "steps": 120.0,
+          "bailout": 2.0,
+          "colorScheme": 0,
+          "fractalType": 0
+        },
+        "view": {
+          "panX": 0.0,
+          "panY": 0.0,
+          "zoom": 1.0,
+          "rotX": 0.3,
+          "rotY": -0.4,
+          "rotZ": 0.0
+        },
+        "width": 256,
+        "height": 256,
+        "time": 0,
+        "transparent_background": false,
+        "glow_enabled": false,
+        "kaleidoscope_enabled": false
+      },
+      "session_id": "6",
+      "revision": "0",
+      "before": {
+        "rgba_sha256": "1b1cf6c0af48b2b7fa2033f02c306ba8e1464890b212ad69aae10ff410496a5a",
+        "state": {
+          "module": "mandelbulb",
+          "params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0
+          },
+          "view": {
+            "panX": 0.0,
+            "panY": 0.0,
+            "zoom": 1.0,
+            "rotX": 0.3,
+            "rotY": -0.4,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0.0,
+            "fractalType": 0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "during": {
+        "rgba_sha256": "1b1cf6c0af48b2b7fa2033f02c306ba8e1464890b212ad69aae10ff410496a5a",
+        "state": {
+          "module": "mandelbulb",
+          "params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0
+          },
+          "view": {
+            "panX": 0.0,
+            "panY": 0.0,
+            "zoom": 1.0,
+            "rotX": 0.3,
+            "rotY": -0.4,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0.0,
+            "fractalType": 0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "after": {
+        "rgba_sha256": "1b1cf6c0af48b2b7fa2033f02c306ba8e1464890b212ad69aae10ff410496a5a",
+        "state": {
+          "module": "mandelbulb",
+          "params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0
+          },
+          "view": {
+            "panX": 0.0,
+            "panY": 0.0,
+            "zoom": 1.0,
+            "rotX": 0.3,
+            "rotY": -0.4,
+            "rotZ": 0.0
+          },
+          "effective_params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0.0,
+            "fractalType": 0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "same_backend_equal": true,
+      "cross_backend_m0_comparison": {
+        "variance": {
+          "equal": false,
+          "changed_pixels": 7929,
+          "max_channel_delta": 156,
+          "mean_absolute_channel_delta": 0.17816925048828125
+        },
+        "reference_backend": {
+          "flags": [
+            "--enable-software-rendering",
+            "--skia-deterministic-rendering"
+          ],
+          "flutter_tester_sha256": "02f9ded002b036000f98293726635786064a81b12b91adae47605bd0b88ecc7a",
+          "os": "linux",
+          "renderer": "Flutter tester / Skia software runtime effects and Canvas",
+          "software": true
+        },
+        "actual_backend": "gpu",
+        "qualification": "Measured only; cross-backend differences are not coerced to equality"
+      }
+    },
+    "mandelbulb-edited": {
+      "m0_input_sha256": "403b521be9cd20a48bfe58f645267bedb03b071f2ce6745d295932ca9f39a06e",
+      "inputs": {
+        "module_id": "mandelbulb",
+        "shader_asset": "shaders/legacy/raymarched_3d/mandelbulb.frag",
+        "params": {
+          "power": 8.0,
+          "iterations": 50.0,
+          "steps": 120.0,
+          "bailout": 2.0,
+          "colorScheme": 0,
+          "fractalType": 0
+        },
+        "view": {
+          "panX": 0.1,
+          "panY": -0.08,
+          "zoom": 1.4,
+          "rotX": 0.25,
+          "rotY": 0.65,
+          "rotZ": 0.1
+        },
+        "width": 256,
+        "height": 256,
+        "time": 0,
+        "transparent_background": false,
+        "glow_enabled": false,
+        "kaleidoscope_enabled": false
+      },
+      "session_id": "7",
+      "revision": "0",
+      "before": {
+        "rgba_sha256": "bad82edf44568db19120605cce22176c9cdc6389d9cd3a137f35d59c27ea516a",
+        "state": {
+          "module": "mandelbulb",
+          "params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0
+          },
+          "view": {
+            "panX": 0.1,
+            "panY": -0.08,
+            "zoom": 1.4,
+            "rotX": 0.25,
+            "rotY": 0.65,
+            "rotZ": 0.1
+          },
+          "effective_params": {
+            "power": 8.0,
+            "iterations": 53,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0.0,
+            "fractalType": 0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "during": {
+        "rgba_sha256": "bad82edf44568db19120605cce22176c9cdc6389d9cd3a137f35d59c27ea516a",
+        "state": {
+          "module": "mandelbulb",
+          "params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0
+          },
+          "view": {
+            "panX": 0.1,
+            "panY": -0.08,
+            "zoom": 1.4,
+            "rotX": 0.25,
+            "rotY": 0.65,
+            "rotZ": 0.1
+          },
+          "effective_params": {
+            "power": 8.0,
+            "iterations": 53,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0.0,
+            "fractalType": 0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "after": {
+        "rgba_sha256": "bad82edf44568db19120605cce22176c9cdc6389d9cd3a137f35d59c27ea516a",
+        "state": {
+          "module": "mandelbulb",
+          "params": {
+            "power": 8.0,
+            "iterations": 50,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0,
+            "fractalType": 0
+          },
+          "view": {
+            "panX": 0.1,
+            "panY": -0.08,
+            "zoom": 1.4,
+            "rotX": 0.25,
+            "rotY": 0.65,
+            "rotZ": 0.1
+          },
+          "effective_params": {
+            "power": 8.0,
+            "iterations": 53,
+            "steps": 120,
+            "bailout": 2.0,
+            "colorScheme": 0.0,
+            "fractalType": 0
+          },
+          "time": 0.0,
+          "transparent": false,
+          "glow": false,
+          "kaleidoscope": false
+        },
+        "backend": "gpu",
+        "precision": "gpuFloat",
+        "width": 256,
+        "height": 256
+      },
+      "same_backend_equal": true,
+      "cross_backend_m0_comparison": {
+        "variance": {
+          "equal": false,
+          "changed_pixels": 19072,
+          "max_channel_delta": 193,
+          "mean_absolute_channel_delta": 0.7515487670898438
+        },
+        "reference_backend": {
+          "flags": [
+            "--enable-software-rendering",
+            "--skia-deterministic-rendering"
+          ],
+          "flutter_tester_sha256": "02f9ded002b036000f98293726635786064a81b12b91adae47605bd0b88ecc7a",
+          "os": "linux",
+          "renderer": "Flutter tester / Skia software runtime effects and Canvas",
+          "software": true
+        },
+        "actual_backend": "gpu",
+        "qualification": "Measured only; cross-backend differences are not coerced to equality"
+      }
+    }
+  }
+}

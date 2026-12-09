@@ -1,0 +1,63 @@
+{
+  "revision": "c32849503fd126c9dd89627488b7d1456271299a",
+  "sha256": {
+    "integration_test/migration/rust_engine_smoke_test.dart": "99a0f9367ef8881036ec74a93a24b55b1cd07caf77a1bb1145c6760f22f6beff",
+    "test_driver/integration_test.dart": "51382a5b3b178c6454a9d04eeb0cbb3d207b3c43117ecfd6e38a6ef058029343",
+    "scripts/run-native-integration.sh": "800063486a4fdbfb1b683837273479b70fcb9cd107e844dda7315618d6e66a54"
+  },
+  "sdk": {
+    "frameworkVersion": "3.47.9",
+    "channel": "[user-branch]",
+    "repositoryUrl": "https://github.com/flutter/flutter.git",
+    "frameworkRevision": "c197ca5199e9ee5661e865596c9c07294dfab51c",
+    "frameworkCommitDate": "2026-10-29 10:10:20 -0400",
+    "engineRevision": "89c39edfdfae2949f6806e4a315c0c08522238b7",
+    "engineCommitDate": "2026-10-27 19:51:20.000Z",
+    "engineContentHash": "9e025265bef30b838c0c1b68cad19decf97048f2",
+    "engineBuildDate": "2026-10-27 14:22:45.983",
+    "dartSdkVersion": "3.13.7",
+    "devToolsVersion": "2.60.0",
+    "flutterVersion": "3.47.9"
+  },
+  "command": [
+    "xvfb-run",
+    "-a",
+    "-s",
+    "-screen 0 1280x800x24 -nolisten tcp",
+    "/home/xel/flutter/bin/flutter",
+    "drive",
+    "-d",
+    "linux",
+    "--debug",
+    "--no-pub",
+    "--no-dds",
+    "--no-devtools",
+    "--no-publish-port",
+    "--no-keep-app-running",
+    "--device-vmservice-port=35100",
+    "--host-vmservice-port=35100",
+    "--driver=test_driver/integration_test.dart",
+    "--target=integration_test/migration/rust_engine_smoke_test.dart",
+    "--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false",
+    "--dart-define=RUST_CORE=true",
+    "--dart-define=FORCE_GPU_RENDER=true"
+  ],
+  "port_range": [
+    35100,
+    35199
+  ],
+  "listeners": [
+    [
+      "tcp",
+      "0100007F",
+      35100
+    ]
+  ],
+  "protocol_success": true,
+  "process_group": 765923,
+  "reason": "driver exited",
+  "cleanup": {
+    "remaining_pids": []
+  },
+  "exit_code": 0
+}
