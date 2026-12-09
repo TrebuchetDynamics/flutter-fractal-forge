@@ -524,6 +524,18 @@ abstract class AppLocalizations {
   /// **'All dimensions'**
   String get catalogAllDimensions;
 
+  /// Accessible name and tooltip of the catalog dimension filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimension filter: {value}'**
+  String catalogDimensionFilterLabel(String value);
+
+  /// No description provided for @catalogDimensionFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a menu'**
+  String get catalogDimensionFilterHint;
+
   /// No description provided for @catalogSearchByNameFormulaOrFamily.
   ///
   /// In en, this message translates to:

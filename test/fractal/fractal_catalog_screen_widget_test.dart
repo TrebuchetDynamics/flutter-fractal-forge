@@ -414,6 +414,114 @@ void main() {
           contains('Empieza aquí'));
     });
 
+    testWidgets('section header count badge is at least 12 px and 7:1',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('catalogSectionHeader_start_here'));
+      final badgeText = find.descendant(of: header, matching: find.text('6'));
+      expect(badgeText, findsOneWidget);
+      final style = tester.widget<Text>(badgeText).style!;
+      expect(style.fontSize, greaterThanOrEqualTo(12));
+
+      final badge = tester.widget<Container>(
+          find.ancestor(of: badgeText, matching: find.byType(Container)).first);
+      final tint = (badge.decoration! as BoxDecoration).color!;
+      final background = Color.alphaBlend(tint, AppColors.background);
+      expect(contrastRatio(style.color!, background), greaterThanOrEqualTo(7));
+    });
+
+    for (final mode in CatalogViewMode.values) {
+      testWidgets(
+          'section header badges fit at 2x text and 320 dp in ${mode.name}',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget(
+          viewModeLoader: () async => mode,
+          textScale: 2,
+        ));
+        await tester.pumpAndSettle();
+
+        final startHere = find
+            .byKey(const Key('catalogSectionHeader_start_here'))
+            .hitTestable();
+        expect(startHere, findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(startHere);
+        await tester.pumpAndSettle();
+        final category = find
+            .byKey(const Key('catalogSectionHeader_complex_dynamics'))
+            .hitTestable();
+        expect(
+          find.descendant(
+              of: category, matching: find.textContaining(RegExp(r'^\d{3,}$'))),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets(
+        'section header shows the catalog focus ring and toggles by key',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('catalogSectionHeader_start_here'));
+      expect(header, findsOneWidget);
+      bool hasFocusWithin(Finder target) {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused == null) return false;
+        final targetElement = tester.element(target);
+        var found = false;
+        focused.visitAncestorElements((ancestor) {
+          if (ancestor == targetElement) found = true;
+          return !found;
+        });
+        return found || focused == targetElement;
+      }
+
+      // Tab until keyboard focus reaches the Start here header.
+      for (var i = 0; i < 80 && !hasFocusWithin(header); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(hasFocusWithin(header), isTrue,
+          reason: 'Tab never reached the header');
+      await tester.pumpAndSettle();
+
+      final ring = find.descendant(
+        of: header,
+        matching: find.byWidgetPredicate((widget) {
+          if (widget is! AnimatedContainer) return false;
+          final decoration = widget.foregroundDecoration;
+          if (decoration is! BoxDecoration) return false;
+          return decoration.border ==
+              Border.all(color: AppColors.primary, width: 2);
+        }),
+      );
+      expect(ring, findsOneWidget);
+
+      Tristate expanded() =>
+          tester.getSemantics(header).flagsCollection.isExpanded;
+      expect(expanded(), Tristate.isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(expanded(), Tristate.isFalse);
+      expect(hasFocusWithin(header), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(expanded(), Tristate.isTrue);
+
+      // The next Tab reaches the first card, not an inner header widget.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(hasFocusWithin(startHereCard('mandelbrot')), isTrue);
+    });
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();

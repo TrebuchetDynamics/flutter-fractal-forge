@@ -80,6 +80,14 @@
   "catalogStartHere": "Start here",
   "catalogRecent": "Recent",
   "catalogAllDimensions": "All dimensions",
+  "catalogDimensionFilterLabel": "Dimension filter: {value}",
+  "@catalogDimensionFilterLabel": {
+    "description": "Accessible name and tooltip of the catalog dimension filter.",
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "catalogDimensionFilterHint": "Opens a menu",
   "catalogSearchByNameFormulaOrFamily": "Search by name, formula or family",
   "catalogNameFormulaOrFamily": "Name, formula or family",
   "catalogSearchHint": "Search fractals",
