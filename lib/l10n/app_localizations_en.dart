@@ -270,6 +270,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogSearchEmpty => 'No fractals match your search.';
 
   @override
+  String get catalogSearchSuggestion =>
+      'Try a family name such as Julia or Lyapunov.';
+
+  @override
   String get catalogApproximatePreview =>
       'Approximate preview; reduced quality';
 
@@ -1330,6 +1334,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String semanticFractalCardStartHere(String name, String dimension) {
+    return '$name fractal, $dimension, in Start here';
+  }
+
+  @override
   String semanticSlider(Object label, Object value, Object min, Object max) {
     return '$label slider. Current value: $value. Minimum: $min, Maximum: $max';
   }
@@ -2186,8 +2195,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String semanticSectionHeader(Object name, Object count) {
-    return '$name section, $count fractals';
+  String semanticSectionHeader(Object name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fractals',
+      one: '1 fractal',
+    );
+    return '$name section, $_temp0';
   }
 
   @override
