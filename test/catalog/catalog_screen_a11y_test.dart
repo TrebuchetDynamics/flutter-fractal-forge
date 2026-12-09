@@ -102,6 +102,57 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('catalog header exposes one named search text field',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await _pumpCatalog(tester);
+
+        void expectNamedSearchField() {
+          final viewport = tester.semantics.find(
+            find.byKey(const Key('catalogPinnedFilterBar')),
+          );
+          final fields = <SemanticsData>[];
+          void collectFields(SemanticsNode node) {
+            final data = node.getSemanticsData();
+            if (!node.isMergedIntoParent && data.flagsCollection.isTextField) {
+              fields.add(data);
+            }
+            node.visitChildren((child) {
+              collectFields(child);
+              return true;
+            });
+          }
+
+          // The pinned header contributes nodes outside the scrolling results.
+          viewport.visitChildren((child) {
+            if (child.isTagged(RenderViewport.excludeFromScrolling)) {
+              collectFields(child);
+            }
+            return true;
+          });
+          final descriptions = fields
+              .map((data) => 'label="${data.label}", hint="${data.hint}"')
+              .join('; ');
+          expect(fields, hasLength(1), reason: descriptions);
+          expect(
+            fields.single.label,
+            contains('Search by name, formula or family'),
+          );
+        }
+
+        expectNamedSearchField();
+        await tester.enterText(
+          find.byKey(const Key('catalogSearchField')),
+          'Mandelbrot',
+        );
+        await tester.pumpAndSettle();
+        expectNamedSearchField();
+      } finally {
+        handle.dispose();
+      }
+    });
+
     testWidgets('search hint is shown in Spanish', (tester) async {
       await _pumpCatalog(tester, locale: const Locale('es'));
       await tester.tap(find.byKey(const Key('catalogSearchToggleButton')));

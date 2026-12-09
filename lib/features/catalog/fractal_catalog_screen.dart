@@ -1052,7 +1052,6 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
   Widget _buildCompactSearchField(AppLocalizations l10n) {
     return Semantics(
       label: l10n.catalogSearchByNameFormulaOrFamily,
-      textField: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         // Only the field follows each keystroke, for its clear button. The
