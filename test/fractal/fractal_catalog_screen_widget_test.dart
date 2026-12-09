@@ -374,6 +374,56 @@ void main() {
 
     final allCategories = find.byKey(const Key('catalogCategoryChip_all'));
 
+    testWidgets('section header count badge is at least 12 px and 7:1',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('catalogSectionHeader_start_here'));
+      final badgeText = find.descendant(of: header, matching: find.text('6'));
+      expect(badgeText, findsOneWidget);
+      final style = tester.widget<Text>(badgeText).style!;
+      expect(style.fontSize, greaterThanOrEqualTo(12));
+
+      final badge = tester.widget<Container>(
+          find.ancestor(of: badgeText, matching: find.byType(Container)).first);
+      final tint = (badge.decoration! as BoxDecoration).color!;
+      final background = Color.alphaBlend(tint, AppColors.background);
+      expect(contrastRatio(style.color!, background), greaterThanOrEqualTo(7));
+    });
+
+    for (final mode in CatalogViewMode.values) {
+      testWidgets(
+          'section header badges fit at 2x text and 320 dp in ${mode.name}',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget(
+          viewModeLoader: () async => mode,
+          textScale: 2,
+        ));
+        await tester.pumpAndSettle();
+
+        final startHere = find
+            .byKey(const Key('catalogSectionHeader_start_here'))
+            .hitTestable();
+        expect(startHere, findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(startHere);
+        await tester.pumpAndSettle();
+        final category = find
+            .byKey(const Key('catalogSectionHeader_complex_dynamics'))
+            .hitTestable();
+        expect(
+          find.descendant(
+              of: category, matching: find.textContaining(RegExp(r'^\d{3,}$'))),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();

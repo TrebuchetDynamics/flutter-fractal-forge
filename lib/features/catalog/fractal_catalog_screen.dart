@@ -1170,18 +1170,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
         (context, index) {
           final item = flatItems[index];
           if (item.isHeader) {
-            return Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: item.title!,
-                count: item.count!,
-                collapsed: _collapsedCategories.contains(item.title!),
-                onToggle: () => _toggleCategorySection(item.title!),
-              ),
+            return _SectionHeader(
+              title: item.title!,
+              count: item.count!,
+              collapsed: _collapsedCategories.contains(item.title!),
+              onToggle: () => _toggleCategorySection(item.title!),
             );
           } else if (item.isSpacing) {
             final isLast = index == flatItems.length - 1;
@@ -1257,18 +1250,11 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             : '${slugify(section.key)}_${sectionIndex++}';
         children.add(
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-              ),
-              child: _SectionHeader(
-                title: section.key,
-                count: section.value.length,
-                collapsed: _collapsedCategories.contains(section.key),
-                onToggle: () => _toggleCategorySection(section.key),
-              ),
+            child: _SectionHeader(
+              title: section.key,
+              count: section.value.length,
+              collapsed: _collapsedCategories.contains(section.key),
+              onToggle: () => _toggleCategorySection(section.key),
             ),
           ),
         );
