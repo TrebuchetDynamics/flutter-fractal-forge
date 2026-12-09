@@ -374,6 +374,154 @@ void main() {
 
     final allCategories = find.byKey(const Key('catalogCategoryChip_all'));
 
+    for (final mode in CatalogViewMode.values) {
+      testWidgets(
+          'Start here copy is named for screen readers (${mode.name} view)',
+          (tester) async {
+        await tester.pumpWidget(
+            await buildTestWidget(viewModeLoader: () async => mode));
+        await tester.pumpAndSettle();
+
+        final startHere = startHereCard('mandelbrot');
+        expect(startHere, findsOneWidget);
+        expect(tester.getSemantics(startHere).label, contains('Start here'));
+
+        final familyCopy =
+            find.byKey(const Key('catalogModuleCard_core.mandelbrot'));
+        final controller = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        for (var i = 0;
+            i < 200 &&
+                familyCopy.evaluate().isEmpty &&
+                controller.offset < controller.position.maxScrollExtent;
+            i++) {
+          controller.jumpTo(controller.offset + 400);
+          await tester.pump();
+        }
+        expect(familyCopy, findsOneWidget);
+        final familyLabel = tester.getSemantics(familyCopy).label;
+        expect(familyLabel, contains('Mandelbrot'));
+        expect(familyLabel, isNot(contains('Start here')));
+      });
+    }
+
+    testWidgets('Start here copy is named in Spanish', (tester) async {
+      await tester
+          .pumpWidget(await buildTestWidget(locale: const Locale('es')));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(startHereCard('mandelbrot')).label,
+          contains('Empieza aquí'));
+    });
+
+    testWidgets('section header count badge is at least 12 px and 7:1',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('catalogSectionHeader_start_here'));
+      final badgeText = find.descendant(of: header, matching: find.text('6'));
+      expect(badgeText, findsOneWidget);
+      final style = tester.widget<Text>(badgeText).style!;
+      expect(style.fontSize, greaterThanOrEqualTo(12));
+
+      final badge = tester.widget<Container>(
+          find.ancestor(of: badgeText, matching: find.byType(Container)).first);
+      final tint = (badge.decoration! as BoxDecoration).color!;
+      final background = Color.alphaBlend(tint, AppColors.background);
+      expect(contrastRatio(style.color!, background), greaterThanOrEqualTo(7));
+    });
+
+    for (final mode in CatalogViewMode.values) {
+      testWidgets(
+          'section header badges fit at 2x text and 320 dp in ${mode.name}',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildTestWidget(
+          viewModeLoader: () async => mode,
+          textScale: 2,
+        ));
+        await tester.pumpAndSettle();
+
+        final startHere = find
+            .byKey(const Key('catalogSectionHeader_start_here'))
+            .hitTestable();
+        expect(startHere, findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(startHere);
+        await tester.pumpAndSettle();
+        final category = find
+            .byKey(const Key('catalogSectionHeader_complex_dynamics'))
+            .hitTestable();
+        expect(
+          find.descendant(
+              of: category, matching: find.textContaining(RegExp(r'^\d{3,}$'))),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets(
+        'section header shows the catalog focus ring and toggles by key',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('catalogSectionHeader_start_here'));
+      expect(header, findsOneWidget);
+      bool hasFocusWithin(Finder target) {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused == null) return false;
+        final targetElement = tester.element(target);
+        var found = false;
+        focused.visitAncestorElements((ancestor) {
+          if (ancestor == targetElement) found = true;
+          return !found;
+        });
+        return found || focused == targetElement;
+      }
+
+      // Tab until keyboard focus reaches the Start here header.
+      for (var i = 0; i < 80 && !hasFocusWithin(header); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(hasFocusWithin(header), isTrue,
+          reason: 'Tab never reached the header');
+      await tester.pumpAndSettle();
+
+      final ring = find.descendant(
+        of: header,
+        matching: find.byWidgetPredicate((widget) {
+          if (widget is! AnimatedContainer) return false;
+          final decoration = widget.foregroundDecoration;
+          if (decoration is! BoxDecoration) return false;
+          return decoration.border ==
+              Border.all(color: AppColors.primary, width: 2);
+        }),
+      );
+      expect(ring, findsOneWidget);
+
+      Tristate expanded() =>
+          tester.getSemantics(header).flagsCollection.isExpanded;
+      expect(expanded(), Tristate.isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(expanded(), Tristate.isFalse);
+      expect(hasFocusWithin(header), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(expanded(), Tristate.isTrue);
+
+      // The next Tab reaches the first card, not an inner header widget.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(hasFocusWithin(startHereCard('mandelbrot')), isTrue);
+    });
+
     testWidgets('defaults to all categories', (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
@@ -507,6 +655,172 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSemantics(allCategories).flagsCollection.isSelected,
           Tristate.isTrue);
+    });
+
+    // Category rail chips (not the Favorites and Recent collection chips),
+    // in on-screen order.
+    List<Key> railChipKeys(WidgetTester tester) {
+      final keys = <Key>[];
+      for (final element in find
+          .byWidgetPredicate((widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>)
+                  .value
+                  .startsWith('catalogCategoryChip_') &&
+              widget.key != const Key('catalogCategoryChip_favorites') &&
+              widget.key != const Key('catalogCategoryChip_recent'))
+          .evaluate()) {
+        keys.add(element.widget.key!);
+      }
+      keys.sort((a, b) => tester
+          .getRect(find.byKey(a))
+          .left
+          .compareTo(tester.getRect(find.byKey(b)).left));
+      return keys;
+    }
+
+    bool isSelected(WidgetTester tester, Key key) =>
+        tester.getSemantics(find.byKey(key)).flagsCollection.isSelected ==
+        Tristate.isTrue;
+
+    Future<void> swipeToNextCategory(WidgetTester tester) async {
+      await tester.fling(
+        find.byKey(const Key('catalogCategorySwipeArea')),
+        const Offset(-500, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tapping a category chip leaves every chip in place',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final chips = railChipKeys(tester);
+      // The third category chip, scrolled into view first: at 390 dp the
+      // rail shows about one chip.
+      const index = 3;
+      final tapped = find.byKey(chips[index]);
+      final next = find.byKey(chips[index + 1]);
+      await tester.ensureVisible(tapped);
+      await tester.pumpAndSettle();
+      final tappedBefore = tester.getRect(tapped);
+      final nextBefore = tester.getRect(next);
+      await tester.tap(tapped);
+      await tester.pumpAndSettle();
+
+      expect(isSelected(tester, chips[index]), isTrue);
+      expect(railChipKeys(tester), chips);
+      final tappedAfter = tester.getRect(tapped);
+      final nextAfter = tester.getRect(next);
+      expect((tappedAfter.left - tappedBefore.left).abs(), lessThan(0.5));
+      expect((tappedAfter.top - tappedBefore.top).abs(), lessThan(0.5));
+      expect((nextAfter.left - nextBefore.left).abs(), lessThan(0.5));
+    });
+
+    testWidgets('the category swipe follows the rail order', (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final chips = railChipKeys(tester);
+      expect(isSelected(tester, chips[0]), isTrue);
+
+      for (var step = 1; step <= 3; step++) {
+        await swipeToNextCategory(tester);
+        expect(isSelected(tester, chips[step]), isTrue,
+            reason: 'swipe $step should select rail chip $step');
+        expect(railChipKeys(tester), chips);
+      }
+    });
+
+    for (final size in const [Size(390, 844), Size(1024, 768)])
+    testWidgets(
+        'swiping to an off-screen category scrolls its chip into view '
+        '(${size.width.toInt()} dp)', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final chips = railChipKeys(tester);
+      final rail = tester.getRect(find.byKey(const Key('catalogCategoryScroll')));
+      // The first category chip that starts off the right edge.
+      final target = chips.indexWhere(
+          (key) => tester.getRect(find.byKey(key)).left > rail.right);
+      expect(target, greaterThan(0), reason: 'needs an off-screen chip');
+
+      for (var step = 1; step <= target; step++) {
+        await swipeToNextCategory(tester);
+        final chip = tester.getRect(find.byKey(chips[step]));
+        if (chip.width >= rail.width) {
+          // Wider than the rail: its start is shown.
+          expect((chip.left - rail.left).abs(), lessThan(0.5),
+              reason: 'chip $step should start at the rail edge');
+        } else {
+          expect(chip.left, greaterThanOrEqualTo(rail.left - 0.5),
+              reason: 'chip $step should be fully visible');
+          expect(chip.right, lessThanOrEqualTo(rail.right + 0.5),
+              reason: 'chip $step should be fully visible');
+        }
+      }
+      expect(isSelected(tester, chips[target]), isTrue);
+      final chip = tester.getRect(find.byKey(chips[target]));
+      if (size.width > 1000) {
+        expect(chip.width, lessThan(rail.width - 96),
+            reason: 'the wide layout should exercise the edge-button check');
+      }
+      if (chip.width >= rail.width) return;
+      expect(chip.left, greaterThanOrEqualTo(rail.left - 0.5));
+      expect(chip.right, lessThanOrEqualTo(rail.right + 0.5));
+      // Clear of the 48 dp edge buttons when the chip leaves room for them;
+      // a wider chip gets equal margins instead.
+      final room = rail.width - chip.width;
+      final margin = room / 2 < 48.0 ? room / 2 : 48.0;
+      expect(chip.left - rail.left, greaterThanOrEqualTo(margin - 0.5));
+      expect(rail.right - chip.right, greaterThanOrEqualTo(margin - 0.5));
+      if (room >= 96) {
+        for (final edge in const [
+          Key('catalogCategoryScrollForwardButton'),
+          Key('catalogCategoryScrollBackButton'),
+        ]) {
+          final button = find.byKey(edge);
+          if (button.evaluate().isEmpty) continue;
+          expect(tester.getRect(button).overlaps(chip), isFalse,
+              reason: '$edge covers the selected chip');
+        }
+      }
+    });
+
+    testWidgets('a chip keeps keyboard focus after Enter selects it',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget());
+      await tester.pumpAndSettle();
+      final chips = railChipKeys(tester);
+      final chip = find.byKey(chips[2]);
+
+      bool chipHasFocus() {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused == null) return false;
+        final chipElement = tester.element(chip);
+        if (focused == chipElement) return true;
+        var found = false;
+        focused.visitAncestorElements((ancestor) {
+          found = ancestor == chipElement;
+          return !found;
+        });
+        return found;
+      }
+
+      for (var i = 0; i < 80 && !chipHasFocus(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(chipHasFocus(), isTrue, reason: 'Tab never reached the chip');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, chips[2]), isTrue);
+      expect(chipHasFocus(), isTrue);
     });
 
     testWidgets('category rail uses circular edge controls when it clips',

@@ -20,77 +20,125 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
+    final badgeLabel = '$count';
+    final badgeStyle = AppTypography.labelSmall.copyWith(
+      // primaryLight, not primary, for text on a surface (UI_GUIDELINES.md).
+      color: AppColors.primaryLight,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    );
+
+    // Let the larger badge grow into the trailing gutter instead of moving
+    // the chevron. At very large scales give the badge room within the row.
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final measuredStyle = inheritedStyle.merge(badgeStyle).copyWith(
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+        );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      text: TextSpan(
+        text: badgeLabel,
+        style: measuredStyle.copyWith(fontSize: 10),
+      ),
+    )..layout();
+    final previousWidth = painter.width;
+    painter.text = TextSpan(text: badgeLabel, style: measuredStyle);
+    painter.layout();
+    final badgeGrowth = painter.width - previousWidth;
+    painter.dispose();
+
+    final headerKey = Key('catalogSectionHeader_${slugify(title)}');
+    final toggle = onToggle;
+    final content = InkWell(
+      key: toggle == null ? headerKey : null,
+      // The focus region below is the header's one keyboard stop and draws
+      // the same focus ring as catalog cards and chips.
+      canRequestFocus: false,
+      borderRadius: BorderRadius.circular(8),
+      onTap: toggle,
+      child: _buildRow(badgeLabel, badgeStyle),
+    );
+    final header = Semantics(
       header: true,
-      button: onToggle != null,
-      expanded: onToggle == null ? null : !collapsed,
+      button: toggle != null,
+      expanded: toggle == null ? null : !collapsed,
       label: l10n.semanticSectionHeader(title, count),
-      child: InkWell(
-        key: Key('catalogSectionHeader_${slugify(title)}'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: onToggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.only(
-              top: AppSpacing.md,
-              bottom: AppSpacing.sm,
+      child: toggle == null
+          ? content
+          : _FocusableTapRegion(
+              regionKey: headerKey,
+              onActivate: toggle,
+              borderRadius: BorderRadius.circular(8),
+              child: content,
             ),
-            child: Row(
-              children: [
-                // Colored left accent border
-                ExcludeSemantics(
-                  child: Container(
-                    width: 3,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+    );
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.lg,
+        end: AppSpacing.lg - badgeGrowth.clamp(0.0, AppSpacing.lg),
+        top: AppSpacing.md,
+      ),
+      child: header,
+    );
+  }
+
+  Widget _buildRow(String badgeLabel, TextStyle badgeStyle) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.md,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            // Colored left accent border
+            ExcludeSemantics(
+              child: Container(
+                width: 3,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                ExcludeSemantics(
-                  child: Icon(
-                    collapsed
-                        ? Icons.keyboard_arrow_right_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                // Count badge (decorative; count is already in the Semantics label)
-                ExcludeSemantics(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            ExcludeSemantics(
+              child: Icon(
+                collapsed
+                    ? Icons.keyboard_arrow_right_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            // Count badge (decorative; count is already in the Semantics label)
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(badgeLabel, style: badgeStyle),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -137,7 +185,61 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
   @override
   void didUpdateWidget(_CategoryFilterRail oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncEdges());
+    final selected = widget.selectedCategory;
+    final revealSelection = selected != oldWidget.selectedCategory &&
+        !(_tappedSelection.$1 && _tappedSelection.$2 == selected);
+    _tappedSelection = (false, null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncEdges();
+      if (revealSelection) _revealChip(selected);
+    });
+  }
+
+  // Set when a chip in this rail is tapped (or activated by keyboard): that
+  // chip is already in view, so the rail doesn't scroll for it.
+  (bool, String?) _tappedSelection = (false, null);
+  final Map<String?, GlobalKey> _chipKeys = {};
+
+  void _select(String? category) {
+    _tappedSelection = (true, category);
+    widget.onSelect(category);
+  }
+
+  /// Scrolls the rail so the chip for [category] (null: All) is fully
+  /// visible and clear of the 48-dp edge buttons. A chip too wide for both
+  /// margins gets equal, smaller ones and stays fully visible; one wider
+  /// than the rail is aligned to its start.
+  void _revealChip(String? category) {
+    if (!mounted || !_controller.hasClients) return;
+    final chip = _chipKeys[category]?.currentContext?.findRenderObject();
+    if (chip is! RenderBox || !chip.attached) return;
+    final viewport = RenderAbstractViewport.of(chip);
+    final position = _controller.position;
+    final edge = math.min(
+        48.0,
+        math.max(
+            0.0, (position.viewportDimension - chip.size.width) / 2));
+    final alignStart = viewport.getOffsetToReveal(chip, 0).offset - edge;
+    final alignEnd = viewport.getOffsetToReveal(chip, 1).offset + edge;
+    final current = position.pixels;
+    // A chip wider than the rail (a long family name) shows its start.
+    final target = (chip.size.width >= position.viewportDimension ||
+                current > alignStart
+            ? alignStart
+            : current < alignEnd
+                ? alignEnd
+                : current)
+        .clamp(0.0, position.maxScrollExtent)
+        .toDouble();
+    if ((target - current).abs() < 0.5) return;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
+        context.read<AccessibilityService?>()?.reducedMotionEnabled == true;
+    if (reduceMotion) {
+      _controller.jumpTo(target);
+    } else {
+      _controller.animateTo(target,
+          duration: AppAnimations.fast, curve: AppAnimations.defaultCurve);
+    }
   }
 
   @override
@@ -208,23 +310,29 @@ class _CategoryFilterRailState extends State<_CategoryFilterRail> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _DimChip(
-                  chipKey: const Key('catalogCategoryChip_all'),
-                  label: widget.allCategoriesLabel,
-                  count: widget.totalCategoryCount,
-                  selected: widget.selectedCategory == null,
-                  onTap: () => widget.onSelect(null),
+                KeyedSubtree(
+                  key: _chipKeys.putIfAbsent(null, GlobalKey.new),
+                  child: _DimChip(
+                    chipKey: const Key('catalogCategoryChip_all'),
+                    label: widget.allCategoriesLabel,
+                    count: widget.totalCategoryCount,
+                    selected: widget.selectedCategory == null,
+                    onTap: () => _select(null),
+                  ),
                 ),
                 for (final category in widget.categories) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  _DimChip(
-                    chipKey: Key(
-                      'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
+                  KeyedSubtree(
+                    key: _chipKeys.putIfAbsent(category, GlobalKey.new),
+                    child: _DimChip(
+                      chipKey: Key(
+                        'catalogCategoryChip_${slugify(category, emptyFallback: '')!}',
+                      ),
+                      label: mathematicalLabel(context, category),
+                      count: widget.categoryCounts[category] ?? 0,
+                      selected: widget.selectedCategory == category,
+                      onTap: () => _select(category),
                     ),
-                    label: mathematicalLabel(context, category),
-                    count: widget.categoryCounts[category] ?? 0,
-                    selected: widget.selectedCategory == category,
-                    onTap: () => widget.onSelect(category),
                   ),
                 ],
                 const SizedBox(width: AppSpacing.sm),
@@ -568,7 +676,10 @@ class _ModuleGridTileState extends State<_ModuleGridTile> {
             : CatalogThumbnailLayout.gridPortrait;
 
     return Semantics(
-      label: widget.l10n.semanticFractalCard(name, dimensionLabel),
+      // The Start here copy repeats a card from a family section; say which.
+      label: widget.startHere
+          ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+          : widget.l10n.semanticFractalCard(name, dimensionLabel),
       button: true,
       child: _FocusableTapRegion(
         regionKey:
@@ -880,6 +991,15 @@ class _EmptyState extends StatelessWidget {
                     .copyWith(color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
+              if (query.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.catalogSearchSuggestion,
+                  style: AppTypography.bodyLarge
+                      .copyWith(color: AppColors.textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               TextButton.icon(
                 key: const Key('catalogClearSearchButton'),
@@ -959,7 +1079,9 @@ class _ModuleCardState extends State<_ModuleCard>
     final name = widget.entry.module.displayName(widget.l10n);
     // See the sibling card: localized via the existing key rather than built
     // inline in English.
-    final semanticLabel = widget.l10n.semanticFractalCard(name, dimensionLabel);
+    final semanticLabel = widget.startHere
+        ? widget.l10n.semanticFractalCardStartHere(name, dimensionLabel)
+        : widget.l10n.semanticFractalCard(name, dimensionLabel);
 
     final reduceMotion = _catalogReducesMotion(context);
     final content =
