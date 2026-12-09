@@ -2212,8 +2212,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String semanticSectionHeader(Object name, Object count) {
-    return 'Sección $name, $count fractales';
+  String semanticSectionHeader(Object name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fractales',
+      one: '1 fractal',
+    );
+    return 'Sección $name, $_temp0';
   }
 
   @override

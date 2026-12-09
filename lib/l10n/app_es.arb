@@ -880,11 +880,11 @@
     }
   },
 
-  "semanticSectionHeader": "Sección {name}, {count} fractales",
+  "semanticSectionHeader": "Sección {name}, {count, plural, =1{1 fractal} other{{count} fractales}}",
   "@semanticSectionHeader": {
     "placeholders": {
       "name": {},
-      "count": {}
+      "count": {"type": "int"}
     }
   },
   "semanticCatalogFilterChip": "Filtro: {label}, {count, plural, one{1 fractal} other{{count} fractales}}",
