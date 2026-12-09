@@ -822,6 +822,13 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-519-SMOKE-INPUTS', [
+    'pubspec.yaml',
+    'test/migration/support/baseline_inventory.dart',
+    'test/migration/support/provenance_transition.dart',
+    'test/migration/support/reference_capture.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
@@ -1977,10 +1984,13 @@ void validateVisualSourceChain(
     }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
-    // Reverse the notices asset and the exact spiral and gallery additions
-    // for these historical prefix checks.
+    // Reverse later asset registrations and the exact spiral and gallery
+    // additions for these historical prefix checks.
+    const smokeInputsRegistration =
+        '    - migration/baseline/reference-renders/smoke-inputs.json\n';
     var pubspec = File('pubspec.yaml')
         .readAsStringSync()
+        .replaceFirst(smokeInputsRegistration, '')
         .replaceFirst(noticesRegistration, '');
     pubspec = pubspec
         .replaceFirst(art5Count, chaosCount)

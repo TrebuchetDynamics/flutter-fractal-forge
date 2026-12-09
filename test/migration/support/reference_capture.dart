@@ -49,8 +49,9 @@ Map<String, dynamic> readManifest(String directory) =>
     jsonDecode(File('$directory/manifest.json').readAsStringSync())
         as Map<String, dynamic>;
 
-FractalPreset referencePreset(FractalModule module, String stateId) {
-  final preset = retainedDefaultPreset(module.id);
+FractalPreset referencePreset(FractalModule module, String stateId,
+    {FractalPreset? defaultPreset}) {
+  final preset = defaultPreset ?? retainedDefaultPreset(module.id);
   return switch (stateId) {
     'mandelbrot-edited' => preset.copyWith(
         view: preset.view.copyWith(pan: Vector2(-0.55, 0.12), zoom: 3)),
