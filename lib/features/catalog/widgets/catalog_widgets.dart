@@ -81,8 +81,11 @@ class _SectionHeader extends StatelessWidget {
                     ),
                     child: Text(
                       '$count',
+                      // primaryLight, not primary, for text on a surface
+                      // (UI_GUIDELINES.md): 8.7:1 on this tint.
                       style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
+                        color: AppColors.primaryLight,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
