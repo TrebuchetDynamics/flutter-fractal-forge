@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @catalogResultsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} results'**
+  /// **'{count, plural, one{1 result} other{{count} results}}'**
   String catalogResultsCount(int count);
 
   /// No description provided for @viewerTitle.

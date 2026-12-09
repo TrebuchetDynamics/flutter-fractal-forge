@@ -310,10 +310,25 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
       if (!mounted) return;
       final nextQuery = _searchController.text;
       if (nextQuery == _debouncedQuery) return;
+      final previousQuery = CatalogSearchQuery.fromText(_debouncedQuery);
       _browseStateRevision++;
       setState(() => _debouncedQuery = nextQuery);
       if (_scrollController.hasClients) _scrollController.jumpTo(0);
       unawaited(_persistBrowsingState());
+
+      final query = CatalogSearchQuery.fromText(nextQuery);
+      if (query.isEmpty || query.value == previousQuery.value) return;
+      // Use the results of the filter pass that updates the visible catalog.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _debouncedQuery != nextQuery) return;
+        final count = _filteredCatalog!.result.filteredEntries.length;
+        final l10n = AppLocalizations.of(context)!;
+        AccessibilityService.announce(
+          count == 0
+              ? l10n.catalogSearchEmpty
+              : l10n.catalogResultsCount(count),
+        );
+      });
     });
   }
 

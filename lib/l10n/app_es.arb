@@ -82,7 +82,7 @@
   "catalogMathDetails": "Fórmula y límites",
   "actionClearSearch": "Borrar búsqueda",
   "catalogClearFilters": "Limpiar todo",
-  "catalogResultsCount": "{count} resultados",
+  "catalogResultsCount": "{count, plural, one{1 resultado} other{{count} resultados}}",
   "@catalogResultsCount": {
     "placeholders": {
       "count": { "type": "int" }
