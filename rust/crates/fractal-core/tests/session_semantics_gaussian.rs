@@ -206,17 +206,38 @@ fn assert_state(actual: &Snapshot, expected: &Value, label: &str) {
     }
 }
 
-#[test]
-fn gaussian_scenarios_at_public_session_seams() {
-    let catalog = Arc::new(
+fn session_oracle_catalog() -> Arc<CatalogBaseline> {
+    // _RetainedRegistry in module_semantics_oracle.dart uses the live
+    // Mandelbrot selection default (core_escape_time_family.dart:11-14).
+    // As in session_semantics_burning_ship.rs, mirror that caller's setup only
+    // here; the explicitly loaded retained presets and engine defaults are unchanged.
+    let mut presets: Value =
+        serde_json::from_str(include_str!("../../../../migration/baseline/presets.json")).unwrap();
+    let mandelbrot = presets["payload"]["records"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|record| record["module_id"] == "mandelbrot")
+        .unwrap();
+    mandelbrot["default"]["params"]["colorScheme"] = json!(1);
+    let view = &mut mandelbrot["default"]["view"];
+    view["panX"] = json!(-0.747);
+    view["panY"] = json!(0.1);
+    view["zoom"] = json!(8.0);
+    Arc::new(
         CatalogBaseline::from_jsons(
             include_str!("../../../../migration/baseline/modules.json"),
             include_str!("../../../../migration/baseline/parameters.json"),
-            include_str!("../../../../migration/baseline/presets.json"),
+            &presets.to_string(),
             include_str!("../../../../migration/baseline/capabilities.json"),
         )
         .unwrap(),
-    );
+    )
+}
+
+#[test]
+fn gaussian_scenarios_at_public_session_seams() {
+    let catalog = session_oracle_catalog();
     let oracle: Value = serde_json::from_str(include_str!(
         "../../../../migration/oracles/module-semantics.json"
     ))
@@ -229,22 +250,24 @@ fn gaussian_scenarios_at_public_session_seams() {
         }
         scenarios += 1;
         let mut session = Session::new(catalog.clone(), SESSION_ID, "mandelbrot").unwrap();
-        let steps = scenario["steps"].as_array().unwrap();
-        for step in steps {
+        for step in scenario["steps"].as_array().unwrap() {
             let label = format!("{id} step {} {}", step["seq"], step["op"]);
             let after = replay_step(&mut session, step, &label);
-            let mut expected = step["state"].clone();
-            if id == "gaussian_prime_lattice/session"
-                && step["op"] == "selectModule"
-                && step["input"]["moduleId"] == "mandelbrot"
-            {
-                // #386 keeps Rust's retained Mandelbrot default, while this
-                // selection in the oracle uses the live registry default.
-                // Step 0 explicitly loads the retained preset in the oracle.
-                expected["params"] = steps[0]["state"]["params"].clone();
-                expected["view"] = steps[0]["state"]["view"].clone();
+            assert_state(&after, &step["state"], &label);
+            if after.module_id() == "mandelbrot" {
+                let (scheme, pan, zoom) = match step["op"].as_str().unwrap() {
+                    "selectModule" => (1, [-0.747, 0.1], 8.0),
+                    "loadState" => (0, [-0.5, 0.0], 0.35),
+                    other => panic!("{label}: unexpected Mandelbrot operation {other}"),
+                };
+                assert_eq!(
+                    json!(after.params()["colorScheme"]),
+                    json!(scheme),
+                    "{label}"
+                );
+                assert_eq!(after.view().pan(), pan, "{label}");
+                assert_eq!(after.view().zoom(), zoom, "{label}");
             }
-            assert_state(&after, &expected, &label);
         }
     }
     assert_eq!(scenarios, 2);

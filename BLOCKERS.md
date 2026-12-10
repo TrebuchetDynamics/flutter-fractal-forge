@@ -4,19 +4,6 @@ This file contains only hard blockers that require user action.
 
 ## Active
 
-### #526 — Mandelbrot selection checkpoint in the Gaussian replay
-
-`gaussian_prime_lattice/session` step 2 selects Mandelbrot with no overrides.
-The retained Rust default is `colorScheme=0`, pan `(-0.5, 0.0)`, zoom `0.35`.
-The live Dart oracle reports `colorScheme=1`, pan `(-0.747, 0.1)`, zoom `8.0`.
-The Stage C decision on #386 preserves the retained Mandelbrot default, but
-#526 acceptance item 1 requires exact replay of the scenario. Neither oracle
-has been changed.
-
-**Owner question:** Should this one checkpoint explicitly verify the retained
-Mandelbrot default, or should this issue adopt the live Dart Mandelbrot
-selection default in Rust?
-
 ### RUST-CORE-01 closed — owner review required
 
 The [aggregate inspection](docs/qa/rust-core-01/README.md) records passing
