@@ -2,6 +2,13 @@
 use super::*;
 use crate::physical_events::{PhysicalContext, PhysicalEvent, PhysicalOutput, PhysicalUpdate};
 
+/// Shell-reported key routing for one physical transaction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhysicalRouting {
+    /// Enable ordinary viewer shortcuts (Explore); disable them in Walk mode.
+    pub viewer_keys_enabled: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct PhysicalTransaction {
     pub snapshot: Snapshot,
@@ -12,11 +19,32 @@ impl Session {
         self.physical.generation()
     }
 
+    /// Apply physical input with ordinary viewer shortcuts enabled.
     pub fn apply_physical(
         &mut self,
         session_id: u64,
         expected_revision: u64,
         viewport: Option<[f64; 2]>,
+        events: &[PhysicalEvent],
+    ) -> Result<PhysicalTransaction, SessionError> {
+        self.apply_physical_routed(
+            session_id,
+            expected_revision,
+            viewport,
+            PhysicalRouting {
+                viewer_keys_enabled: true,
+            },
+            events,
+        )
+    }
+
+    /// Apply physical input using the shell's current viewer-key routing.
+    pub fn apply_physical_routed(
+        &mut self,
+        session_id: u64,
+        expected_revision: u64,
+        viewport: Option<[f64; 2]>,
+        routing: PhysicalRouting,
         events: &[PhysicalEvent],
     ) -> Result<PhysicalTransaction, SessionError> {
         self.check_owner(session_id, expected_revision)?;
@@ -35,7 +63,7 @@ impl Session {
         for event in events {
             let data = module_data(&self.catalog, &candidate.module_id)?;
             let context = PhysicalContext {
-                viewer_keys_enabled: true,
+                viewer_keys_enabled: routing.viewer_keys_enabled,
                 dimension: &data.module.dimension,
                 // The only source override (+1) is the unsupported quaternion module.
                 horizontal_orbit_sign: -1.0,

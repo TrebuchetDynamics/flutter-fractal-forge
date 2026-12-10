@@ -2,7 +2,7 @@ use fractal_core::{
     catalog_baseline::{CatalogBaseline, Dimension, ParameterValue},
     normalization::{ViewInput, normalize_view},
     physical_events::*,
-    session::{CameraInput, Command, RawParams, Session, SessionError},
+    session::{CameraInput, Command, PhysicalRouting, RawParams, Session, SessionError},
 };
 use serde_json::Value;
 use std::sync::Arc;
@@ -126,7 +126,7 @@ fn instantaneous_oracle_at_public_seams() {
         let three = module == "mandelbulb" || module == "quaternion_julia_3d";
         let mut camera = view(&initial["view"]);
         let mut owner = PhysicalState::default();
-        let mut session = if three || module == "gaussian_prime_lattice" {
+        let mut session = if three {
             None
         } else {
             Some(Session::new(catalog.clone(), 7, module).unwrap())
@@ -160,13 +160,16 @@ fn instantaneous_oracle_at_public_seams() {
             )
             .unwrap();
         }
+        let routing = PhysicalRouting {
+            viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
+        };
         let mut callbacks = Vec::new();
         for raw in scenario["input"].as_array().unwrap() {
             if raw["op"] == "pump" {
                 break;
             }
             let context = PhysicalContext {
-                viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
+                viewer_keys_enabled: routing.viewer_keys_enabled,
                 dimension: if three {
                     &Dimension::ThreeD
                 } else {
@@ -186,7 +189,13 @@ fn instantaneous_oracle_at_public_seams() {
                 }
                 if let Some(s) = &mut session {
                     let result = s
-                        .apply_physical(7, s.snapshot().revision(), context.viewport, &[e])
+                        .apply_physical_routed(
+                            7,
+                            s.snapshot().revision(),
+                            context.viewport,
+                            routing,
+                            &[e],
+                        )
                         .unwrap();
                     camera = input(result.snapshot.view());
                     output = result.output;
@@ -252,6 +261,10 @@ fn instantaneous_oracle_at_public_seams() {
                         assert_eq!(number, v.as_f64().unwrap(), "{id}/{k}");
                     }
                 }
+                // Viewer-key checkpoints omit callbacks; Walk must not emit any.
+                if id == "viewer-keys/gaussian_prime_lattice" {
+                    assert!(callbacks.is_empty(), "{id}/{}", raw["seq"]);
+                }
                 if let Some(expected_callbacks) = expected["callbacks"].as_array() {
                     assert_eq!(
                         callbacks,
@@ -263,23 +276,96 @@ fn instantaneous_oracle_at_public_seams() {
                     );
                 }
                 if let Some(routed) = expected["routed"].as_str() {
-                    assert_eq!(
-                        output.keys,
-                        vec![if routed.ends_with("control-handled") {
-                            KeyDisposition::ControlHandled
-                        } else if routed.ends_with("/handled") {
-                            KeyDisposition::Handled
-                        } else {
-                            KeyDisposition::Ignored
-                        }],
-                        "{id}"
-                    );
+                    assert_eq!(output.keys, vec![disposition(routed)], "{id}");
                 }
                 checkpoints += 1;
             }
         }
     }
     assert_eq!(checkpoints, 191);
+}
+
+fn disposition(routed: &str) -> KeyDisposition {
+    match routed.rsplit('/').next().unwrap() {
+        "control-handled" => KeyDisposition::ControlHandled,
+        "handled" => KeyDisposition::Handled,
+        "ignored" => KeyDisposition::Ignored,
+        other => panic!("unexpected key disposition {other}"),
+    }
+}
+
+#[test]
+fn gaussian_explore_uses_ordinary_viewer_keys() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../../../migration/oracles/physical-events.json"
+    ))
+    .unwrap();
+    let scenarios = oracle["scenarios"].as_array().unwrap();
+    let walk = scenarios
+        .iter()
+        .find(|s| s["id"] == "viewer-keys/gaussian_prime_lattice")
+        .unwrap();
+    // The ordinary 2D viewer handler is module-independent; compare camera
+    // and key dispositions, not the other module's adaptive parameters.
+    let explore = scenarios
+        .iter()
+        .find(|s| s["id"] == "viewer-keys/mandelbrot")
+        .unwrap();
+    assert_eq!(walk["input"], explore["input"]);
+    assert_eq!(walk["initial"]["view"], explore["initial"]["view"]);
+    let mut session = Session::new(catalog(), 7, "gaussian_prime_lattice").unwrap();
+    session
+        .apply_batch(
+            7,
+            0,
+            &[Command::View {
+                camera: view(&walk["initial"]["view"]).into(),
+                adaptive: false,
+            }],
+        )
+        .unwrap();
+    let viewport = Some(pair(&walk["initial"]["viewport"]));
+    let routing = PhysicalRouting {
+        viewer_keys_enabled: true,
+    };
+    for raw in walk["input"].as_array().unwrap() {
+        let e = event(raw);
+        let before = session.snapshot();
+        if raw["seq"] == 1 {
+            assert_eq!(
+                session.apply_physical_routed(
+                    7,
+                    before.revision() - 1,
+                    viewport,
+                    routing,
+                    std::slice::from_ref(&e)
+                ),
+                Err(SessionError::StaleRevision),
+            );
+            assert_eq!(session.snapshot(), before);
+        }
+        let result = session
+            .apply_physical_routed(7, before.revision(), viewport, routing, &[e])
+            .unwrap();
+        if let Some(expected) = explore["expected"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["seq"] == raw["seq"])
+        {
+            let label = format!("Gaussian Explore key {}", raw["seq"]);
+            close(
+                input(result.snapshot.view()),
+                view(&expected["state"]["view"]),
+                &label,
+            );
+            assert_eq!(
+                result.output.keys,
+                vec![disposition(expected["routed"].as_str().unwrap())],
+                "{label}"
+            );
+        }
+    }
 }
 
 #[test]

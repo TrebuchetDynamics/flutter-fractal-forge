@@ -1,0 +1,251 @@
+use fractal_core::{
+    catalog_baseline::{CatalogBaseline, ParameterValue},
+    normalization::{RawScalar, ViewInput},
+    number_wall_prime::NumberWallPrimeStatus,
+    session::{Command, RawParams, RequestGuard, RequestProgress, Session, Snapshot},
+};
+use serde_json::{Value, json};
+use std::sync::Arc;
+
+const SESSION_ID: u64 = 7;
+
+fn scalar(value: &Value) -> RawScalar {
+    serde_json::from_value::<ParameterValue>(value.clone())
+        .unwrap()
+        .into()
+}
+
+fn params(values: &Value) -> RawParams {
+    values
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(id, value)| (id.clone(), scalar(value)))
+        .collect()
+}
+
+fn view(value: &Value) -> ViewInput {
+    let number = |key: &str| value[key].as_f64().unwrap();
+    ViewInput {
+        zoom: number("zoom"),
+        pan: [number("panX"), number("panY")],
+        rotation: [number("rotX"), number("rotY"), number("rotZ")],
+    }
+}
+
+fn replay_step(session: &mut Session, step: &Value, label: &str) -> Snapshot {
+    let before = session.snapshot();
+    let input = &step["input"];
+    let flag = |key: &str| input[key].as_bool().unwrap();
+    let text = |key: &str| input[key].as_str().unwrap().to_owned();
+    let op = step["op"].as_str().unwrap();
+    let mut animate = None;
+    let command = match op {
+        "loadState" => {
+            assert_eq!(step["result"], true, "{label}");
+            let module_id = input["moduleId"].as_str().or(input["module"].as_str());
+            animate = Some(flag("animateModule"));
+            Command::Load {
+                module_id: Some(module_id.unwrap().to_owned()),
+                params: params(&input["params"]),
+                camera: view(&input["view"]).into(),
+                transparent: flag("transparentBackground"),
+            }
+        }
+        "selectModule" => {
+            animate = Some(flag("animate"));
+            Command::SelectModule {
+                module_id: text("moduleId"),
+                reset_view: flag("resetView"),
+                initial_params: params(&input["initialParams"]),
+            }
+        }
+        "applyPreset" => Command::ApplyPreset {
+            module_id: text("moduleId"),
+            params: params(&input["params"]),
+            camera: view(&input["view"]).into(),
+        },
+        "updateParam" => Command::Param {
+            id: text("id"),
+            value: scalar(&input["value"]),
+        },
+        "updateZoom" => Command::Zoom(input["zoom"].as_f64().unwrap()),
+        "resetParams" => Command::ResetParams,
+        "resetView" => Command::ResetView,
+        "resetSession" => Command::ResetSession,
+        "setTransparentBackground" => Command::Transparent(flag("value")),
+        "setRotationLocked" => Command::RotationLocked(flag("value")),
+        "setGlowEnabled" => Command::GlowEnabled(flag("value")),
+        "setFluidModeEnabled" => Command::FluidModeEnabled(flag("value")),
+        "setKaleidoscopeEnabled" => Command::KaleidoscopeEnabled(flag("value")),
+        "randomizeParams" => {
+            assert!(!flag("animate"), "{label}");
+            return session
+                .randomize_params(
+                    SESSION_ID,
+                    before.revision(),
+                    input["seed"].as_i64().unwrap(),
+                )
+                .unwrap_or_else(|err| panic!("{label}: {err}"));
+        }
+        _ => panic!("{label}: unknown operation {op}"),
+    };
+    if matches!(&command, Command::Load { module_id: Some(id), .. } if id == "number_wall") {
+        let token = session
+            .begin_number_wall(
+                SESSION_ID,
+                before.revision(),
+                &command,
+                RequestGuard::new(true),
+                100_000,
+            )
+            .unwrap_or_else(|err| panic!("{label}: {err}"))
+            .expect("Number Wall load should stage a request");
+        for _ in 0..100 {
+            if let RequestProgress::Finished(status) = session
+                .advance_number_wall(SESSION_ID, session.snapshot().revision(), token, 1024)
+                .unwrap_or_else(|err| panic!("{label}: {err}"))
+            {
+                assert_eq!(status, NumberWallPrimeStatus::VerifiedPrime, "{label}");
+                return session.snapshot();
+            }
+        }
+        panic!("{label}: Number Wall load did not finish");
+    }
+
+    let mut after = match animate {
+        Some(animate) => session.apply_batch_with_module_animation(
+            SESSION_ID,
+            before.revision(),
+            &[command],
+            animate,
+        ),
+        None => session.apply_batch(SESSION_ID, before.revision(), &[command]),
+    }
+    .unwrap_or_else(|err| panic!("{label}: {err}"));
+    let starts_morph = animate == Some(true) && before.module_id() != after.module_id();
+    assert_eq!(after.is_morphing(), starts_morph, "{label}");
+    if starts_morph {
+        assert_eq!(
+            after.previous_module_id(),
+            Some(before.module_id()),
+            "{label}"
+        );
+        assert_eq!(after.morph_progress(), 0.0, "{label}");
+        let token = after.morph_timeline_token().unwrap();
+        // The Flutter test VM skips timers. Exercise the live transition above,
+        // then compare its settled state to the timer-disabled oracle.
+        for _ in 0..36 {
+            after = session
+                .tick_morph_timeline(SESSION_ID, after.revision(), token)
+                .unwrap_or_else(|err| panic!("{label}: {err}"));
+        }
+    }
+    after
+}
+
+fn assert_state(actual: &Snapshot, expected: &Value, label: &str) {
+    assert_eq!(
+        actual.module_id(),
+        expected["module"].as_str().unwrap(),
+        "{label}"
+    );
+    assert_eq!(json!(actual.params()), expected["params"], "{label}/params");
+
+    let expected_view = view(&expected["view"]);
+    let actual_view = actual.view();
+    for (a, b) in [actual_view.zoom()]
+        .into_iter()
+        .chain(actual_view.pan())
+        .chain(actual_view.rotation())
+        .zip(
+            [expected_view.zoom]
+                .into_iter()
+                .chain(expected_view.pan)
+                .chain(expected_view.rotation),
+        )
+    {
+        assert!(
+            (a - b).abs() < 1e-8,
+            "{label}: {actual_view:?} != {expected_view:?}"
+        );
+    }
+
+    let fields = json!({
+        "transparentBackground": actual.transparent_background(),
+        "rotationLocked": actual.rotation_locked(),
+        "effects": {
+            "glowEnabled": actual.glow_enabled(),
+            "glowSigma": actual.glow_sigma(),
+            "glowIntensity": actual.glow_intensity(),
+            "fluidModeEnabled": actual.fluid_mode_enabled(),
+            "fluidStrength": actual.fluid_strength(),
+        },
+        "kaleidoscope": {
+            "enabled": actual.kaleidoscope_enabled(),
+            "sectors": actual.kaleidoscope_sectors(),
+            "mirror": actual.kaleidoscope_mirror(),
+            "mirrorMode": actual.kaleidoscope_mirror_mode(),
+            "rotation": actual.kaleidoscope_rotation(),
+        },
+        "morph": {
+            "previousModuleId": actual.previous_module_id(),
+            "isMorphing": actual.is_morphing(),
+            "progress": actual.morph_progress(),
+        },
+        "numberWall": {
+            "pending": actual.number_wall_pending().is_some(),
+            "status": actual.number_wall_status().map(|status| match status {
+                NumberWallPrimeStatus::VerifiedPrime => "verifiedPrime",
+                other => panic!("{label}: unexpected Number Wall status {other:?}"),
+            }),
+        },
+    });
+    for (key, actual) in fields.as_object().unwrap() {
+        assert_eq!(*actual, expected[key], "{label}/{key}");
+    }
+}
+
+#[test]
+fn gaussian_scenarios_at_public_session_seams() {
+    let catalog = Arc::new(
+        CatalogBaseline::from_jsons(
+            include_str!("../../../../migration/baseline/modules.json"),
+            include_str!("../../../../migration/baseline/parameters.json"),
+            include_str!("../../../../migration/baseline/presets.json"),
+            include_str!("../../../../migration/baseline/capabilities.json"),
+        )
+        .unwrap(),
+    );
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../../../migration/oracles/module-semantics.json"
+    ))
+    .unwrap();
+    let mut scenarios = 0;
+    for scenario in oracle["scenarios"].as_array().unwrap() {
+        let id = scenario["id"].as_str().unwrap();
+        if !id.starts_with("gaussian_prime_lattice/") {
+            continue;
+        }
+        scenarios += 1;
+        let mut session = Session::new(catalog.clone(), SESSION_ID, "mandelbrot").unwrap();
+        let steps = scenario["steps"].as_array().unwrap();
+        for step in steps {
+            let label = format!("{id} step {} {}", step["seq"], step["op"]);
+            let after = replay_step(&mut session, step, &label);
+            let mut expected = step["state"].clone();
+            if id == "gaussian_prime_lattice/session"
+                && step["op"] == "selectModule"
+                && step["input"]["moduleId"] == "mandelbrot"
+            {
+                // #386 keeps Rust's retained Mandelbrot default, while this
+                // selection in the oracle uses the live registry default.
+                // Step 0 explicitly loads the retained preset in the oracle.
+                expected["params"] = steps[0]["state"]["params"].clone();
+                expected["view"] = steps[0]["state"]["view"].clone();
+            }
+            assert_state(&after, &expected, &label);
+        }
+    }
+    assert_eq!(scenarios, 2);
+}
