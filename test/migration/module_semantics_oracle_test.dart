@@ -80,6 +80,31 @@ void main() {
       }
     }
 
+    for (final id in [
+      'mandelbulb',
+      'quaternion_julia_3d',
+      'gaussian_prime_lattice',
+      'burning_ship',
+    ]) {
+      final steps = scenarios['$id/session']!;
+      final index = steps.indexWhere((step) => step['op'] == 'applyPreset');
+      final beforePreset = steps[index - 1]['state'] as Map;
+      final full = steps[index];
+      final partial = steps[index + 1];
+      expect(full['state']['view'], isNot(beforePreset['view']), reason: id);
+      expect(full['state']['params']['iterations'],
+          isNot(beforePreset['params']['iterations']),
+          reason: id);
+      expect(full['state']['view'], full['input']['view'], reason: id);
+      expect(full['state']['params'], full['input']['params'], reason: id);
+      expect(partial['state']['params']['colorScheme'],
+          retainedDefaultPreset(id).params['colorScheme'],
+          reason: id);
+      expect(partial['state']['params']['colorScheme'],
+          isNot(full['state']['params']['colorScheme']),
+          reason: id);
+    }
+
     final live = ModuleRegistry();
     for (final id in ['mandelbulb', 'burning_ship']) {
       final retained = retainedBaselineRecord('presets', id)['default'] as Map;

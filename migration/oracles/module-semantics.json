@@ -247,7 +247,7 @@
             "module": "mandelbulb",
             "params": {
               "bailout": 2.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 31,
               "power": 8.0,
@@ -294,7 +294,7 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 31,
               "power": 8.0,
@@ -352,7 +352,7 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 31,
               "power": 8.0,
@@ -408,7 +408,7 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 31,
               "power": 8.0,
@@ -497,7 +497,7 @@
             "moduleId": "mandelbulb",
             "params": {
               "bailout": 2.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 31,
               "power": 8.0,
@@ -544,7 +544,7 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 31,
               "power": 8.0,
@@ -567,9 +567,9 @@
             "moduleId": "mandelbulb",
             "params": {
               "bailout": 2.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "fractalType": 0,
-              "iterations": 31,
+              "iterations": 33,
               "power": 8.0,
               "steps": 120.0
             },
@@ -579,7 +579,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           },
           "op": "applyPreset",
@@ -613,9 +613,9 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 0,
-              "iterations": 31,
+              "iterations": 33,
               "power": 8.0,
               "steps": 120
             },
@@ -627,7 +627,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           }
         },
@@ -1173,7 +1173,7 @@
         {
           "input": {
             "id": "colorScheme",
-            "value": 19
+            "value": 3
           },
           "op": "updateParam",
           "result": null,
@@ -1206,7 +1206,7 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 0,
               "iterations": 50,
               "power": 8.0,
@@ -1260,7 +1260,7 @@
             },
             "params": {
               "bailout": 2.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 50,
               "power": 8.0,
@@ -1314,7 +1314,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 33,
               "power": 10.3,
@@ -1368,7 +1368,7 @@
             },
             "params": {
               "bailout": 7.4,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 100,
               "power": 7.8,
@@ -1422,7 +1422,7 @@
             },
             "params": {
               "bailout": 5.6,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 41,
               "power": 3.5,
@@ -1475,7 +1475,7 @@
             },
             "params": {
               "bailout": 5.6,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 41,
               "power": 3.5,
@@ -1528,7 +1528,7 @@
             },
             "params": {
               "bailout": 5.6,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 41,
               "power": 3.5,
@@ -1581,7 +1581,7 @@
             },
             "params": {
               "bailout": 5.6,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 41,
               "power": 3.5,
@@ -1634,7 +1634,7 @@
             },
             "params": {
               "bailout": 5.6,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 41,
               "power": 3.5,
@@ -1687,7 +1687,7 @@
             },
             "params": {
               "bailout": 5.6,
-              "colorScheme": 0.0,
+              "colorScheme": 3,
               "fractalType": 1,
               "iterations": 41,
               "power": 3.5,
@@ -2363,7 +2363,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 9,
               "power": 2.0,
               "steps": 120,
@@ -2414,7 +2414,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 9,
               "power": 2.0,
               "steps": 120,
@@ -2476,7 +2476,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 9,
               "power": 2.0,
               "steps": 120,
@@ -2536,7 +2536,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 9,
               "power": 2.0,
               "steps": 120,
@@ -2629,7 +2629,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 9,
               "power": 2.0,
               "steps": 120,
@@ -2680,7 +2680,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 9,
               "power": 2.0,
               "steps": 120,
@@ -2707,8 +2707,8 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 19,
-              "iterations": 9,
+              "colorScheme": 3,
+              "iterations": 11,
               "power": 2.0,
               "steps": 120,
               "variant": 0
@@ -2719,7 +2719,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           },
           "op": "applyPreset",
@@ -2757,8 +2757,8 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 0,
-              "iterations": 9,
+              "colorScheme": 3,
+              "iterations": 11,
               "power": 2.0,
               "steps": 120,
               "variant": 0
@@ -2771,7 +2771,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           }
         },
@@ -3357,7 +3357,7 @@
         {
           "input": {
             "id": "colorScheme",
-            "value": 19
+            "value": 3
           },
           "op": "updateParam",
           "result": null,
@@ -3394,7 +3394,7 @@
               "c1": 0.8,
               "c2": 0.0,
               "c3": 0.0,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 14,
               "power": 2.0,
               "steps": 120,
@@ -3452,7 +3452,7 @@
               "c1": -0.04,
               "c2": -0.94,
               "c3": -0.27,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 4,
               "power": 3.3,
               "steps": 151,
@@ -3510,7 +3510,7 @@
               "c1": -0.44,
               "c2": 0.51,
               "c3": -0.39,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 14,
               "power": 2.4,
               "steps": 173,
@@ -3568,7 +3568,7 @@
               "c1": 0.0,
               "c2": -0.89,
               "c3": -0.33,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 17,
               "power": 0.8,
               "steps": 100,
@@ -3625,7 +3625,7 @@
               "c1": 0.0,
               "c2": -0.89,
               "c3": -0.33,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 17,
               "power": 0.8,
               "steps": 100,
@@ -3682,7 +3682,7 @@
               "c1": 0.0,
               "c2": -0.89,
               "c3": -0.33,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 17,
               "power": 0.8,
               "steps": 100,
@@ -3739,7 +3739,7 @@
               "c1": 0.0,
               "c2": -0.89,
               "c3": -0.33,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 17,
               "power": 0.8,
               "steps": 100,
@@ -3796,7 +3796,7 @@
               "c1": 0.0,
               "c2": -0.89,
               "c3": -0.33,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 17,
               "power": 0.8,
               "steps": 100,
@@ -3853,7 +3853,7 @@
               "c1": 0.0,
               "c2": -0.89,
               "c3": -0.33,
-              "colorScheme": 0,
+              "colorScheme": 3,
               "iterations": 17,
               "power": 0.8,
               "steps": 100,
@@ -4527,7 +4527,7 @@
             "module": "gaussian_prime_lattice",
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "mode": 0.0,
               "scale": 30.0
@@ -4573,7 +4573,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "mode": 0.0,
               "scale": 30.0
@@ -4630,7 +4630,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "mode": 0.0,
               "scale": 30.0
@@ -4685,7 +4685,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "mode": 0.0,
               "scale": 30.0
@@ -4773,7 +4773,7 @@
             "moduleId": "gaussian_prime_lattice",
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "mode": 0.0,
               "scale": 30.0
@@ -4819,7 +4819,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "mode": 0.0,
               "scale": 30.0
@@ -4841,8 +4841,8 @@
             "moduleId": "gaussian_prime_lattice",
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
-              "iterations": 31,
+              "colorScheme": 3,
+              "iterations": 33,
               "mode": 0.0,
               "scale": 30.0
             },
@@ -4852,7 +4852,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           },
           "op": "applyPreset",
@@ -4886,8 +4886,8 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
-              "iterations": 31,
+              "colorScheme": 3,
+              "iterations": 33,
               "mode": 0.0,
               "scale": 30.0
             },
@@ -4899,7 +4899,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           }
         },
@@ -5435,7 +5435,7 @@
         {
           "input": {
             "id": "colorScheme",
-            "value": 19
+            "value": 3
           },
           "op": "updateParam",
           "result": null,
@@ -5468,7 +5468,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 88,
               "mode": 0.0,
               "scale": 30.0
@@ -5521,7 +5521,7 @@
             },
             "params": {
               "bailout": 3.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 22,
               "mode": 1.0,
               "scale": 13.0
@@ -5574,7 +5574,7 @@
             },
             "params": {
               "bailout": 3.9,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 22,
               "mode": 0.0,
               "scale": 29.0
@@ -5627,7 +5627,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 75,
               "mode": 1.0,
               "scale": 26.0
@@ -5679,7 +5679,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 75,
               "mode": 1.0,
               "scale": 26.0
@@ -5731,7 +5731,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 75,
               "mode": 1.0,
               "scale": 26.0
@@ -5783,7 +5783,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 75,
               "mode": 1.0,
               "scale": 26.0
@@ -5835,7 +5835,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 75,
               "mode": 1.0,
               "scale": 26.0
@@ -5887,7 +5887,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 75,
               "mode": 1.0,
               "scale": 26.0
@@ -6543,7 +6543,7 @@
             "module": "burning_ship",
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "power": 2.0
             },
@@ -6588,7 +6588,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "power": 2.0
             },
@@ -6644,7 +6644,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "power": 2.0
             },
@@ -6698,7 +6698,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "power": 2.0
             },
@@ -6785,7 +6785,7 @@
             "moduleId": "burning_ship",
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "power": 2.0
             },
@@ -6830,7 +6830,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 31,
               "power": 2.0
             },
@@ -6851,8 +6851,8 @@
             "moduleId": "burning_ship",
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
-              "iterations": 31,
+              "colorScheme": 3,
+              "iterations": 33,
               "power": 2.0
             },
             "view": {
@@ -6861,7 +6861,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           },
           "op": "applyPreset",
@@ -6895,8 +6895,8 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
-              "iterations": 31,
+              "colorScheme": 3,
+              "iterations": 33,
               "power": 2.0
             },
             "rotationLocked": false,
@@ -6907,7 +6907,7 @@
               "rotX": 0.1,
               "rotY": -0.2,
               "rotZ": 0.3,
-              "zoom": 3.0
+              "zoom": 4.0
             }
           }
         },
@@ -7433,7 +7433,7 @@
         {
           "input": {
             "id": "colorScheme",
-            "value": 19
+            "value": 3
           },
           "op": "updateParam",
           "result": null,
@@ -7466,7 +7466,7 @@
             },
             "params": {
               "bailout": 4.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 348,
               "power": 2.0
             },
@@ -7518,7 +7518,7 @@
             },
             "params": {
               "bailout": 3.0,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 71,
               "power": 1.9
             },
@@ -7570,7 +7570,7 @@
             },
             "params": {
               "bailout": 3.9,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 438,
               "power": 5.5
             },
@@ -7622,7 +7622,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 93,
               "power": 4.7
             },
@@ -7673,7 +7673,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 93,
               "power": 4.7
             },
@@ -7724,7 +7724,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 93,
               "power": 4.7
             },
@@ -7775,7 +7775,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 93,
               "power": 4.7
             },
@@ -7826,7 +7826,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 93,
               "power": 4.7
             },
@@ -7877,7 +7877,7 @@
             },
             "params": {
               "bailout": 6.8,
-              "colorScheme": 19,
+              "colorScheme": 3,
               "iterations": 93,
               "power": 4.7
             },
@@ -12596,8 +12596,8 @@
     "migration/baseline/parameters.json": "5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517",
     "migration/baseline/presets.json": "318a6c336b2f4310d4fef0d5b7ae09f8a2bff5597471eac742757b088c6b381e",
     "pubspec.lock": "992e815d559121e411050c05a34dbfcb1eb9a29ba86a70c2088fe14261103306",
-    "test/migration/module_semantics_oracle_test.dart": "7577c4b500eae407d79bb6730bbb876d60279a8cbd3be8013ea794f491046b61",
+    "test/migration/module_semantics_oracle_test.dart": "771b7a9a801cd57879c87141cd8e213d3ac25863a9ee844cb441a3d9f2532bab",
     "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
-    "test/migration/support/module_semantics_oracle.dart": "4df8c4fb136f5060bc2283afade42f694ed2ac571aa306fb188db98a430aab53"
+    "test/migration/support/module_semantics_oracle.dart": "7d2fd44eca7271babe6fa21d7bc21c5d22412ee18e47bc8b760cef0f99ebb936"
   }
 }

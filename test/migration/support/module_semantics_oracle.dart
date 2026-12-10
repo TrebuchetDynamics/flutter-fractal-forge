@@ -236,8 +236,13 @@ Future<void> _exerciseSession(
   final c = s.controller;
   final retained = s.registry.byId(id).defaultPreset;
   final iterations = id == 'quaternion_julia_3d' ? 9 : 31;
+  const palette = 3; // Valid and non-default in all four retained schemas.
   final edited = retained.copyWith(
-    params: {...retained.params, 'iterations': iterations, 'colorScheme': 19},
+    params: {
+      ...retained.params,
+      'iterations': iterations,
+      'colorScheme': palette
+    },
     view: _editedView,
   );
   s.select(id, animate: false, resetView: false);
@@ -251,7 +256,11 @@ Future<void> _exerciseSession(
   s.select(id, animate: false, resetView: true);
   await s.load(mandelbrot, byId: true);
   await s.load(edited, byId: true, animateModule: true);
-  await s.preset(edited);
+  // Distinguish applying the full preset from leaving the loaded state alone.
+  await s.preset(edited.copyWith(
+    params: {...edited.params, 'iterations': iterations + 2},
+    view: edited.view.copyWith(zoom: 4.0),
+  ));
   await s.preset(edited.copyWith(params: {'iterations': iterations}));
   s.update('iterations', iterations + 1);
   s.update('iterations', 1000);
@@ -261,7 +270,7 @@ Future<void> _exerciseSession(
     s.action('updateZoom', () => c.updateZoom(zoom), {'zoom': zoom});
   }
   // Preserve non-default palette and Mandelbulb variant on seed replay.
-  s.update('colorScheme', 19);
+  s.update('colorScheme', palette);
   if (id == 'mandelbulb') s.update('fractalType', 1);
   for (final seed in [0, 1, 42]) {
     s.action(
