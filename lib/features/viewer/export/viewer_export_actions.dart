@@ -143,16 +143,30 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     return VideoExportService.loopFrameDifference(start, deep);
   }
 
-  Future<void> _exportLooperGif(BuildContext context) async {
+  Future<void> _exportLooperGif(BuildContext context,
+      {required VoidCallback onAccepted}) async {
     final looper = _looperController;
     final plan = looper?.plan;
     if (looper == null ||
         plan == null ||
-        _exporting ||
+        looper.isExporting ||
+        _exportFlowActive ||
         _exportService.coordinator.isBusy) return;
-    looper.stop();
     looper.setExporting(true);
     try {
+      if (plan.kind == LooperKind.seamlessZoom) {
+        final confirmed = await showAppBottomSheet<bool>(
+          context: context,
+          builder: (_) => VideoExportSheet.loopGif(duration: plan.duration),
+        );
+        if (!context.mounted ||
+            confirmed != true ||
+            _looperController != looper ||
+            looper.controller.module != plan.module ||
+            _exportService.coordinator.isBusy) return;
+      }
+      looper.stop();
+      onAccepted();
       await _exportLooperPlan(context, plan);
     } finally {
       looper.setExporting(false);
@@ -256,7 +270,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             (
               frames: pngFrames,
               fps: LooperPlan.exportFps,
-              exactDuration: seamless
+              seamlessDuration: seamless ? plan.duration : null
             ),
             token: token,
           );

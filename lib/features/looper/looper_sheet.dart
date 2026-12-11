@@ -13,6 +13,7 @@ class LooperSheet extends StatelessWidget {
 
   /// Measures the two unblended endpoint rasters without moving the viewer.
   final Future<double> Function(LooperPlan)? measureSimilarity;
+  final VoidCallback? onSuggestMiniCopy;
 
   /// Keeps looper feedback on the app messenger when embedded in the viewer.
   final ScaffoldMessengerState? feedbackMessenger;
@@ -25,6 +26,7 @@ class LooperSheet extends StatelessWidget {
     required this.onExportGif,
     this.feedbackMessenger,
     this.measureSimilarity,
+    this.onSuggestMiniCopy,
   });
 
   void _randomize(BuildContext context, int index, {bool append = false}) {
@@ -262,6 +264,14 @@ class LooperSheet extends StatelessWidget {
                   ),
                 ),
               if (seamless) ...[
+                if (onSuggestMiniCopy != null &&
+                    controller.a != null &&
+                    controller.supportsSeamlessZoom)
+                  OutlinedButton(
+                    key: const ValueKey('looperSuggestMiniCopyButton'),
+                    onPressed: isExporting ? null : onSuggestMiniCopy,
+                    child: Text(l10n.looperSuggestMiniCopy),
+                  ),
                 ExcludeSemantics(
                     child: Text('${l10n.looperCrossfade} · $crossfadeLabel')),
                 MergeSemantics(

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart' as rust;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -41,6 +42,7 @@ import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/renderer/policy/render_plan.dart';
 import 'package:flutter_fractals/features/renderer/policy/precision_ladder_policy.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
+import 'package:flutter_fractals/features/auto_explore/auto_explore_zoom_planner.dart';
 import 'package:flutter_fractals/features/debug/shader_lab_screen.dart';
 import 'package:flutter_fractals/features/export/batch_export_dialog.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
@@ -539,12 +541,18 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         frameSampler: widget.autoExploreFrameSampler ?? _sampleAutoExploreFrame,
         onDiveComplete: _onAutoExploreDiveComplete,
         onDiscovery: _onAutoExploreDiscovery,
+        miniCopyCandidates: _hasMiniCopyBridge ? _loadMiniCopyCandidates : null,
+        miniCopyEnabled: () =>
+            context.read<RendererSettingsService?>()?.autoExploreMiniCopy ==
+            true,
+        onMiniCopyUnavailable: _onMiniCopyUnavailable,
       )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
       _looperWasPlaying = false;
+      _looperPreviewStart = null;
       _looperController = LooperController(
         controller: controller,
         exportIsBusy: () => _exporting || _exportService.coordinator.isBusy,
@@ -662,6 +670,60 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     // Observe even keys consumed by a focused toolbar button or shortcut.
     if (_keyboardFocusNode.hasFocus) _revealChrome();
     return KeyEventResult.ignored;
+  }
+
+  // The existing Rust plugin bundles a native library only on these targets,
+  // and only for RUST_CORE builds. Don't offer an unusable switch elsewhere.
+  bool get _hasMiniCopyBridge =>
+      const bool.fromEnvironment('RUST_CORE') &&
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.android);
+
+  Future<List<rust.MandelbrotCopy>> _loadMiniCopyCandidates() async {
+    await rust.initializeRustEngineBridge();
+    return rust.mandelbrotDiveCandidates();
+  }
+
+  Future<void> _suggestLooperMiniCopy(LooperController looper) async {
+    final points = looper.points;
+    if (points.isEmpty) return;
+    final start = points.first;
+    final end = points.elementAtOrNull(1);
+    ({double x, double y, double zoom})? target;
+    try {
+      target = const AutoExploreZoomPlanner(config: AutoExploreConfig())
+          .planMiniCopy(await _loadMiniCopyCandidates(),
+              currentZoom: start.view.zoom);
+    } catch (error) {
+      _log.warn('looper', 'Mini copy candidates unavailable',
+          data: {'error': '$error'});
+    }
+    // Don't replace keyframes edited while the finder was running.
+    if (!mounted ||
+        !_showLooperEditor ||
+        isNavigationBlocked ||
+        looper != _looperController ||
+        looper.kind != LooperKind.seamlessZoom ||
+        looper.points.firstOrNull != start ||
+        looper.points.elementAtOrNull(1) != end) return;
+    if (target case (:final x, :final y, :final zoom)) {
+      looper.setBFromMiniCopy(x: x, y: y, zoom: zoom);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(appFeedbackSnackBar(
+        message: AppLocalizations.of(context)!.looperMiniCopyUnavailable,
+        success: false,
+      ));
+    }
+  }
+
+  void _onMiniCopyUnavailable() {
+    if (!mounted) return;
+    final message =
+        AppLocalizations.of(context)!.autoExploreMiniCopyUnavailable;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(appFeedbackSnackBar(message: message, success: false));
   }
 
   void _onAutoExploreDiscovery() {
@@ -3353,20 +3415,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             onClose: _closeLooper,
                             measureSimilarity: (plan) =>
                                 _measureLooperSimilarity(context, looper, plan),
-                            onExportGif: () async {
-                              if (looper.kind == LooperKind.seamlessZoom) {
-                                final confirmed =
-                                    await showAppBottomSheet<bool>(
-                                  context: context,
-                                  builder: (_) => VideoExportSheet.loopGif(
-                                      duration: looper.duration),
-                                );
-                                if (!context.mounted || confirmed != true)
-                                  return;
-                              }
-                              _closeLooper();
-                              _exportLooperGif(context);
-                            },
+                            onSuggestMiniCopy:
+                                _autoExploreService?.supportsMiniCopy == true
+                                    ? () => _suggestLooperMiniCopy(looper)
+                                    : null,
+                            onExportGif: () => _exportLooperGif(context,
+                                onAccepted: _closeLooper),
                           ),
                         ),
                       ),

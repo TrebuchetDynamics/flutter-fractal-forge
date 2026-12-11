@@ -3051,6 +3051,18 @@ abstract class AppLocalizations {
   /// **'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.'**
   String get autoExploreZoomOnlyDescription;
 
+  /// No description provided for @autoExploreMiniCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dive to a mini copy'**
+  String get autoExploreMiniCopyTitle;
+
+  /// No description provided for @autoExploreMiniCopyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.'**
+  String get autoExploreMiniCopyUnavailable;
+
   /// No description provided for @autoExploreContinueTitle.
   ///
   /// In en, this message translates to:
@@ -3524,6 +3536,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Seamless zoom'**
   String get looperSeamlessZoom;
+
+  /// No description provided for @looperSuggestMiniCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a mini copy for B'**
+  String get looperSuggestMiniCopy;
+
+  /// No description provided for @looperMiniCopyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No deeper mini copy found. Set B manually or try a wider view for A.'**
+  String get looperMiniCopyUnavailable;
 
   /// No description provided for @looperSeamlessDeeperB.
   ///

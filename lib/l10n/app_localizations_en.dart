@@ -1633,6 +1633,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
+  String get autoExploreMiniCopyTitle => 'Dive to a mini copy';
+
+  @override
+  String get autoExploreMiniCopyUnavailable =>
+      'Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.';
+
+  @override
   String get autoExploreContinueTitle => 'Continue to next fractal';
 
   @override
@@ -1883,6 +1890,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get looperSeamlessZoom => 'Seamless zoom';
+
+  @override
+  String get looperSuggestMiniCopy => 'Use a mini copy for B';
+
+  @override
+  String get looperMiniCopyUnavailable =>
+      'No deeper mini copy found. Set B manually or try a wider view for A.';
 
   @override
   String get looperSeamlessDeeperB => 'Zoom in farther, then set B again.';

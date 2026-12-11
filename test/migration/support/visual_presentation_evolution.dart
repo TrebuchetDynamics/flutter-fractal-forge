@@ -839,6 +839,17 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/features/viewer/navigation/viewer_interactions.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('MANDELBROT-MINI-COPY-542', [
+    'lib/core/services/storage/renderer_settings_service.dart',
+    'lib/features/auto_explore/auto_explore_controls.dart',
+    'lib/features/auto_explore/auto_explore_service.dart',
+    'lib/features/auto_explore/auto_explore_zoom_planner.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('ISSUE-543-SEAMLESS-ZOOM', [
     'lib/features/looper/looper_controller.dart',
     'lib/features/looper/looper_sheet.dart',

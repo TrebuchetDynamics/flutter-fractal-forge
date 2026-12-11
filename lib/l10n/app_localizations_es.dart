@@ -1657,6 +1657,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.';
 
   @override
+  String get autoExploreMiniCopyTitle => 'Sumergirse en una copia en miniatura';
+
+  @override
+  String get autoExploreMiniCopyUnavailable =>
+      'No se pudo planificar la inmersión en una copia en miniatura. Aleja la vista y vuelve a intentarlo o desactiva esta opción.';
+
+  @override
   String get autoExploreContinueTitle => 'Continuar al siguiente fractal';
 
   @override
@@ -1907,6 +1914,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get looperSeamlessZoom => 'Zoom continuo';
+
+  @override
+  String get looperSuggestMiniCopy => 'Usar una copia en miniatura para B';
+
+  @override
+  String get looperMiniCopyUnavailable =>
+      'No se encontró una copia en miniatura más profunda. Ajusta B manualmente o elige una vista más amplia para A.';
 
   @override
   String get looperSeamlessDeeperB => 'Acerca más la vista y vuelve a fijar B.';

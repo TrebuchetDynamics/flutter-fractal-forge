@@ -421,20 +421,17 @@ class LooperController extends ChangeNotifier {
 
     // Commit once. Rejected/no-change samples never stop an active preview.
     _stopPreviewForEdit();
-    final point = LooperPoint(view: sampled, params: anchor.params);
-    if (index == _points.length) {
-      _points.add(point);
-    } else {
-      _points[index] = point;
-    }
-    notifyListeners();
+    _savePoint(index, LooperPoint(view: sampled, params: anchor.params));
     return true;
   }
 
   void setPointFromCurrent(int index) {
     if (index < 0 || index > _points.length) return;
     _stopPreviewForEdit();
-    final point = LooperPoint.fromController(controller);
+    _savePoint(index, LooperPoint.fromController(controller));
+  }
+
+  void _savePoint(int index, LooperPoint point) {
     if (index == _points.length) {
       _points.add(point);
     } else {
@@ -453,6 +450,21 @@ class LooperController extends ChangeNotifier {
   void setAFromCurrent() => setPointFromCurrent(0);
 
   void setBFromCurrent() => setPointFromCurrent(1);
+
+  /// Uses the finder’s framing for B, keeping the fractal parameters of A.
+  void setBFromMiniCopy(
+      {required double x, required double y, required double zoom}) {
+    if (_kind != LooperKind.seamlessZoom || _points.isEmpty) return;
+    final start = _points.first;
+    if (zoom <= start.view.zoom) return;
+    _stopPreviewForEdit();
+    _savePoint(
+        1,
+        LooperPoint(
+          view: start.view.copyWith(pan: Vector2(x, y), zoom: zoom),
+          params: start.params,
+        ));
+  }
 
   /// Replaces the loop for the current module without starting playback.
   void loadPlan(List<LooperPoint> points, Duration duration) {

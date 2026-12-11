@@ -7,8 +7,26 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `advance_number_wall_impl`, `allocate_session_id`, `begin_number_wall_impl`, `cancel_number_wall_impl`, `cancel_scheduled`, `core_params`, `into_core`, `shutdown_impl`, `snapshot_impl`, `trajectory_status`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `default`, `default`, `with_submitter`
+
+/// Solves for the nucleus of the specified period, if Newton converges.
+Future<MandelbrotCopy?> mandelbrotNucleus(
+        {required double x, required double y, required int period}) =>
+    RustLib.instance.api.crateApiMandelbrotNucleus(x: x, y: y, period: period);
+
+/// Guesses the period from the first critical orbit return into the disk.
+Future<int?> mandelbrotPeriod(
+        {required double x,
+        required double y,
+        required double radius,
+        required int cap}) =>
+    RustLib.instance.api
+        .crateApiMandelbrotPeriod(x: x, y: y, radius: radius, cap: cap);
+
+/// Computes the candidate copies for a Mandelbrot auto-explore dive.
+Future<List<MandelbrotCopy>> mandelbrotDiveCandidates() =>
+    RustLib.instance.api.crateApiMandelbrotDiveCandidates();
 
 EngineHandle createEngine() => RustLib.instance.api.crateApiCreateEngine();
 
@@ -696,6 +714,34 @@ class EngineSnapshot {
           sessionId == other.sessionId &&
           revision == other.revision &&
           view == other.view;
+}
+
+/// Detached nucleus and estimated real-axis width of its central component.
+class MandelbrotCopy {
+  final double x;
+  final double y;
+  final int period;
+  final double size;
+
+  const MandelbrotCopy({
+    required this.x,
+    required this.y,
+    required this.period,
+    required this.size,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ period.hashCode ^ size.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MandelbrotCopy &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          period == other.period &&
+          size == other.size;
 }
 
 enum StateAttractorSystem {

@@ -37,6 +37,8 @@ void main() {
               isExporting: false,
               onClose: () {},
               onExportGif: () => requestedExport = true,
+              onSuggestMiniCopy: () =>
+                  looper.setBFromMiniCopy(x: -1.7549, y: 0, zoom: 36),
               measureSimilarity: (plan) async {
                 requests++;
                 return 20;
@@ -47,6 +49,8 @@ void main() {
         await tester.pumpAndSettle();
         final export = find.byKey(const ValueKey('looperExportGifButton'));
         final slider = find.byKey(const ValueKey('looperCrossfadeSlider'));
+        final suggestion =
+            find.byKey(const ValueKey('looperSuggestMiniCopyButton'));
         bool exportEnabled() =>
             tester.widget<OutlinedButton>(export).onPressed != null;
         final l10n = AppLocalizations.of(tester.element(export))!;
@@ -54,6 +58,7 @@ void main() {
         await tester.tap(find.text(kind));
         await tester.pumpAndSettle();
         expect(find.text(l10n.looperSetStartHint), findsOneWidget);
+        expect(suggestion, findsNothing);
         expect(exportEnabled(), isFalse);
         expect(tester.widget<Slider>(slider).onChanged, isNull);
         await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
@@ -65,10 +70,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(l10n.looperSeamlessDeeperB), findsOneWidget);
         expect(exportEnabled(), isFalse);
-        fractal.updateZoom(fractal.view.zoom * 8);
+        expect(
+            find.bySemanticsLabel(l10n.looperSuggestMiniCopy), findsOneWidget);
+        final beforeSuggestion = fractal.view;
+        await tester.tap(suggestion);
         await tester.pumpAndSettle();
-        await tester.tap(setB);
-        await tester.pumpAndSettle();
+        expect(looper.b!.x, -1.7549);
+        expect(looper.b!.z, 36);
+        expect(looper.points[1].params, looper.points[0].params);
+        expect(fractal.view.pan, beforeSuggestion.pan);
+        expect(fractal.view.zoom, beforeSuggestion.zoom);
+        expect(fractal.view.rotation, beforeSuggestion.rotation);
         expect(exportEnabled(), isTrue);
         expect(find.bySemanticsLabel(label), findsOneWidget);
         expect(tester.getSemantics(find.bySemanticsLabel(label)).value,

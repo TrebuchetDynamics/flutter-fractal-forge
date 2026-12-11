@@ -42,7 +42,7 @@ void main() {
         LooperPoint(
             view: FractalViewState.initial().copyWith(zoom: 8), params: {}),
       ],
-      duration: const Duration(seconds: 2),
+      duration: const Duration(milliseconds: 2030),
       kind: LooperKind.seamlessZoom,
     );
     final frames = <(Uint8List, double)>[
@@ -55,7 +55,7 @@ void main() {
     final bytes = VideoExportService.encodeLoopGif((
       frames: frames,
       fps: LooperPlan.exportFps,
-      exactDuration: true,
+      seamlessDuration: plan.duration,
     ));
     // The NETSCAPE2.0 extension is present and explicitly specifies infinite
     // looping, not merely a decoder default for an absent extension.
@@ -66,6 +66,10 @@ void main() {
     expect(gif.numFrames, plan.frameCount);
     expect(gif.frames.fold(0, (sum, frame) => sum + frame.frameDuration),
         plan.duration.inMilliseconds);
+    final stepMs = plan.duration.inMilliseconds / (gif.numFrames - 1);
+    expect(gif.frames.first.frameDuration + gif.frames.last.frameDuration,
+        closeTo(stepMs, 10),
+        reason: 'identical endpoints must not pause at the wrap');
     final seam = VideoExportService.loopFrameDifference(
         gif.frames.first, gif.frames.last);
     expect(seam, 0);
