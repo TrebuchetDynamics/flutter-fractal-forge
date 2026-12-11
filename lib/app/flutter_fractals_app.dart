@@ -5,6 +5,7 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/shaders/shader_memory_pressure_observer.dart';
 import 'package:flutter_fractals/core/services/diagnostics/performance_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/platform/ambient_sound_service.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_service.dart';
 import 'package:flutter_fractals/core/services/storage/history_store.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
@@ -112,6 +113,10 @@ class FlutterFractalsApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<RendererSettingsService>.value(
           value: rendererSettingsService,
+        ),
+        Provider<AmbientSoundService>(
+          create: (_) => AmbientSoundService(),
+          dispose: (_, sound) => sound.dispose(),
         ),
         if (deepLinkService != null)
           Provider<DeepLinkService>.value(value: deepLinkService!),

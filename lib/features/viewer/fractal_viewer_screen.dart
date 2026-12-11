@@ -25,6 +25,7 @@ import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
+import 'package:flutter_fractals/core/services/platform/ambient_sound_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
@@ -312,6 +313,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   String? _lastBackendDecisionLogged;
   @override
   bool _appVisible = true;
+  AmbientSoundService? _ambientSound;
+  bool _leavingViewer = false;
   ModalRoute<dynamic>? _explorationRoute;
   Duration? _reminderInterval;
   // Flutter's sampling clock keeps the stopwatch in sync with widget-test timers.
@@ -412,6 +415,62 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       });
     }
   }
+
+  void _syncAmbientSound(FractalController controller) {
+    final settings = context.read<RendererSettingsService?>();
+    if (widget.captureMode ||
+        _leavingViewer ||
+        !_appVisible ||
+        isNavigationBlocked ||
+        settings?.ambientSoundEnabled != true) {
+      _ambientSound?.stop(this,
+          immediately: !_appVisible || isNavigationBlocked);
+      return;
+    }
+    final sound = _ambientSound ??= context.read<AmbientSoundService?>();
+    if (sound == null) return;
+    final module = controller.module;
+    final hasZoom = module.dimension == FractalDimension.twoD &&
+        module.id != 'langton_ant' &&
+        module.id != 'number_wall' &&
+        !_gaussianWalk;
+    // Use the same whole-shape framing as catalog entry when it overrides
+    // the preset; otherwise initial zoom steps could all sound the same.
+    final bounds = FractalController.wholeShapeBoundsFor(module.id);
+    final tone = ambientTone(
+      zoom: hasZoom ? controller.view.zoom : null,
+      openingZoom: bounds == null
+          ? module.defaultPreset.view.zoom
+          : fitPlaneBounds(bounds, MediaQuery.sizeOf(context)).zoom,
+    );
+    sound.play(
+      this,
+      tone,
+      settings!.ambientSoundVolume * (context.isScreenReaderActive ? 0.5 : 1),
+      onUnavailable: () {
+        if (!mounted || _leavingViewer || !settings.ambientSoundEnabled) return;
+        unawaited(settings.setAmbientSoundEnabled(false));
+        final l10n = AppLocalizations.of(context)!;
+        // A snackbar on the viewer would be obscured by the Tools sheet.
+        unawaited(showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            content: Text(l10n.ambientSoundUnavailable),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.actionClose),
+              ),
+            ],
+          ),
+        ));
+      },
+    );
+  }
+
+  @override
+  void _silenceAmbientForExport() =>
+      _ambientSound?.stop(this, immediately: true);
 
   void _syncExplorationReminder() {
     final interval = _reminderInterval;
@@ -1141,6 +1200,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   @override
   void dispose() {
+    _ambientSound?.stop(this);
     FocusManager.instance.removeEarlyKeyEventHandler(_onChromeKeyEvent);
     _chromeIdleTimer?.cancel();
     _chromeIdleTimer = null;
@@ -1557,6 +1617,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   void _handleViewerBack(bool didPop) {
     if (didPop) {
+      _leavingViewer = true;
+      _ambientSound?.stop(this);
       _browserUrlSync?.dispose();
       return;
     }
@@ -1580,7 +1642,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   Future<void> _saveQuaternionExport(
       BuildContext context, Uint8List bytes) async {
+    if (isNavigationBlocked) return;
     final l10n = AppLocalizations.of(context)!;
+    setState(() => _exportSession = _exportSession.startExport());
     try {
       final decoded = img.decodePng(bytes);
       if (decoded == null) throw const FormatException('Invalid PNG data');
@@ -1609,6 +1673,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         message: l10n.exportFailed(error.toString()),
         success: false,
       ));
+    } finally {
+      if (mounted) setState(_finishExportFlow);
     }
   }
 
@@ -2392,6 +2458,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     _browserUrlSync?.schedule();
     final controller = context.watch<FractalController>();
     final l10n = AppLocalizations.of(context)!;
+    _syncAmbientSound(controller);
 
     final decision = _backendDecision.toLogLine(moduleId: controller.module.id);
     if (_lastBackendDecisionLogged != decision) {

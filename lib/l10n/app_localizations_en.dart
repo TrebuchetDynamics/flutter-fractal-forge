@@ -713,8 +713,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'GPU display unavailable; choose Auto or CPU.';
 
   @override
-  String numberWallCell(Object row, Object column, Object prime, Object residue,
-      Object divisibility) {
+  String numberWallCell(
+    Object row,
+    Object column,
+    Object prime,
+    Object residue,
+    Object divisibility,
+  ) {
     return 'Cell m=$row, n=$column, p=$prime, residue=$residue. $divisibility';
   }
 
@@ -2359,7 +2364,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String controlsDragSensitivityValue(double factor) {
     final intl.NumberFormat factorNumberFormat =
         intl.NumberFormat.decimalPatternDigits(
-            locale: localeName, decimalDigits: 1);
+          locale: localeName,
+          decimalDigits: 1,
+        );
     final String factorString = factorNumberFormat.format(factor);
 
     return '$factorString×';
@@ -2397,6 +2404,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Show the Report fractal button in the viewer';
+
+  @override
+  String get ambientSound => 'Ambient sound';
+
+  @override
+  String get ambientSoundVolume => 'Ambient sound volume';
+
+  @override
+  String ambientSoundVolumePercent(int percent) {
+    return 'Ambient sound volume: $percent%';
+  }
+
+  @override
+  String get ambientSoundUnavailable =>
+      'Ambient sound unavailable. Turn it on again to retry.';
 
   @override
   String get settingsExplorationReminder => 'Exploration time reminder';

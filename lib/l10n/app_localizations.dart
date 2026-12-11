@@ -63,7 +63,7 @@ import 'app_localizations_es.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('es')
+    Locale('es'),
   ];
 
   /// No description provided for @moduleMilnorBrieskorn.
@@ -1356,8 +1356,13 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Cell m={row}, n={column}, p={prime}, residue={residue}. {divisibility}'**
-  String numberWallCell(Object row, Object column, Object prime, Object residue,
-      Object divisibility);
+  String numberWallCell(
+    Object row,
+    Object column,
+    Object prime,
+    Object residue,
+    Object divisibility,
+  );
 
   /// No description provided for @numberWallDivisible.
   ///
@@ -4377,6 +4382,30 @@ abstract class AppLocalizations {
   /// **'Show the Report fractal button in the viewer'**
   String get settingsDebugModeSubtitle;
 
+  /// No description provided for @ambientSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient sound'**
+  String get ambientSound;
+
+  /// No description provided for @ambientSoundVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient sound volume'**
+  String get ambientSoundVolume;
+
+  /// No description provided for @ambientSoundVolumePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient sound volume: {percent}%'**
+  String ambientSoundVolumePercent(int percent);
+
+  /// No description provided for @ambientSoundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient sound unavailable. Turn it on again to retry.'**
+  String get ambientSoundUnavailable;
+
   /// No description provided for @settingsExplorationReminder.
   ///
   /// In en, this message translates to:
@@ -5317,8 +5346,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }
