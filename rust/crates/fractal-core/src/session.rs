@@ -10,7 +10,7 @@ mod param_timeline;
 pub use param_timeline::ParamTimelineToken;
 #[path = "session_physical_events.rs"]
 mod physical_events;
-pub use physical_events::PhysicalTransaction;
+pub use physical_events::{PhysicalRouting, PhysicalTransaction};
 #[path = "session_morph_timeline.rs"]
 mod morph_timeline;
 pub use morph_timeline::MorphTimelineToken;
@@ -331,6 +331,7 @@ fn supported(module_id: &str) -> Result<(), SessionError> {
         | "kaleidoscope_basic"
         | "kaleidoscope_fractal"
         | "number_wall"
+        | "gaussian_prime_lattice"
         | "thomas_attractor"
         | "four_wing"
         | "lorenz_2d" => Ok(()),

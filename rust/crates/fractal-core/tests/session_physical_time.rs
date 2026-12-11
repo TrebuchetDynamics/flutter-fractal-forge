@@ -1,8 +1,8 @@
 use fractal_core::{
-    catalog_baseline::{CatalogBaseline, Dimension, ParameterValue},
-    normalization::{ViewInput, normalize_view},
+    catalog_baseline::{CatalogBaseline, ParameterValue},
+    normalization::ViewInput,
     physical_events::*,
-    session::{CameraInput, Command, RawParams, Session},
+    session::{CameraInput, Command, PhysicalRouting, RawParams, Session},
 };
 use serde_json::Value;
 use std::sync::Arc;
@@ -105,34 +105,28 @@ fn all_raw_timed_oracle_checkpoints() {
     for scenario in oracle["scenarios"].as_array().unwrap() {
         let id = scenario["id"].as_str().unwrap();
         let initial = &scenario["initial"];
-        let mut module = initial["module"].as_str().unwrap();
-        let mut camera = view(&initial["view"]);
-        let mut owner = PhysicalState::default();
-        let mut session = if module == "gaussian_prime_lattice" {
-            None
-        } else {
-            Some(Session::new(catalog.clone(), 7, module).unwrap())
-        };
-        if let Some(s) = &mut session {
-            let params: RawParams = initial["params"]
-                .as_object()
-                .unwrap()
-                .iter()
-                .map(|(k, v)| {
-                    (
-                        k.clone(),
-                        fractal_core::normalization::RawScalar::Float(v.as_f64().unwrap()),
-                    )
-                })
-                .collect();
-            s.apply_batch(
+        let module = initial["module"].as_str().unwrap();
+        let mut session = Session::new(catalog.clone(), 7, module).unwrap();
+        let params: RawParams = initial["params"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.clone(),
+                    fractal_core::normalization::RawScalar::Float(v.as_f64().unwrap()),
+                )
+            })
+            .collect();
+        session
+            .apply_batch(
                 7,
                 0,
                 &[
                     Command::Load {
                         module_id: None,
                         params,
-                        camera: CameraInput::from(camera),
+                        camera: CameraInput::from(view(&initial["view"])),
                         transparent: false,
                     },
                     Command::RotationLocked(
@@ -141,79 +135,39 @@ fn all_raw_timed_oracle_checkpoints() {
                 ],
             )
             .unwrap();
-        }
+        let routing = PhysicalRouting {
+            viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
+        };
         let mut callbacks = Vec::new();
         let mut keys = Vec::new();
         for raw in scenario["input"].as_array().unwrap() {
             if raw["op"] == "module" {
-                module = raw["id"].as_str().unwrap();
-                let s = session.as_mut().unwrap();
-                s.apply_batch(
-                    7,
-                    s.snapshot().revision(),
-                    &[Command::SelectModule {
-                        module_id: module.into(),
-                        reset_view: true,
-                        initial_params: RawParams::new(),
-                    }],
-                )
-                .unwrap();
-                let v = s.snapshot().view();
-                camera = ViewInput {
-                    zoom: v.zoom(),
-                    pan: v.pan(),
-                    rotation: v.rotation(),
-                };
+                session
+                    .apply_batch(
+                        7,
+                        session.snapshot().revision(),
+                        &[Command::SelectModule {
+                            module_id: raw["id"].as_str().unwrap().into(),
+                            reset_view: true,
+                            initial_params: RawParams::new(),
+                        }],
+                    )
+                    .unwrap();
             } else if raw["op"] != "checkpoint" {
-                let generation = session
-                    .as_ref()
-                    .map_or_else(|| owner.generation(), |s| s.physical_generation());
-                let mut e = event(raw, generation);
+                let mut e = event(raw, session.physical_generation());
                 if id == "nested-controls" && matches!(e.input, PhysicalInput::Pointer { .. }) {
                     e.consumed = true;
                 }
-                let output = if let Some(s) = &mut session {
-                    let result = s
-                        .apply_physical(
-                            7,
-                            s.snapshot().revision(),
-                            Some(pair(&initial["viewport"])),
-                            &[e],
-                        )
-                        .unwrap();
-                    let v = result.snapshot.view();
-                    camera = ViewInput {
-                        zoom: v.zoom(),
-                        pan: v.pan(),
-                        rotation: v.rotation(),
-                    };
-                    result.output
-                } else {
-                    let output = owner
-                        .reduce(
-                            &PhysicalContext {
-                                viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
-                                dimension: &Dimension::TwoD,
-                                horizontal_orbit_sign: 1.0,
-                                rotation_locked: initial["effects"]["rotationLocked"]
-                                    .as_bool()
-                                    .unwrap(),
-                                viewport: Some(pair(&initial["viewport"])),
-                                view: camera,
-                            },
-                            &e,
-                        )
-                        .unwrap();
-                    for u in &output.updates {
-                        let v = normalize_view(u.view(camera), camera, module);
-                        camera = ViewInput {
-                            zoom: v.zoom(),
-                            pan: v.pan(),
-                            rotation: v.rotation(),
-                        };
-                    }
-                    output
-                };
+                let output = session
+                    .apply_physical_routed(
+                        7,
+                        session.snapshot().revision(),
+                        Some(pair(&initial["viewport"])),
+                        routing,
+                        &[e],
+                    )
+                    .unwrap()
+                    .output;
                 callbacks.extend(output.interactions.iter().map(|i| match i {
                     Interaction::Start => "start",
                     Interaction::End => "end",
@@ -228,7 +182,17 @@ fn all_raw_timed_oracle_checkpoints() {
                 .find(|e| e["seq"] == raw["seq"])
             {
                 let label = format!("{id}/{}", expected["label"]);
-                close(camera, view(&expected["state"]["view"]), &label);
+                let snap = session.snapshot();
+                let actual = snap.view();
+                close(
+                    ViewInput {
+                        zoom: actual.zoom(),
+                        pan: actual.pan(),
+                        rotation: actual.rotation(),
+                    },
+                    view(&expected["state"]["view"]),
+                    &label,
+                );
                 if let Some(expected_callbacks) = expected["callbacks"].as_array() {
                     assert_eq!(
                         callbacks,
@@ -239,35 +203,32 @@ fn all_raw_timed_oracle_checkpoints() {
                         "{label}"
                     );
                 }
-                if let Some(s) = &session {
-                    let snap = s.snapshot();
-                    assert_eq!(
-                        snap.module_id(),
-                        expected["state"]["module"].as_str().unwrap()
-                    );
-                    for (k, v) in expected["state"]["params"].as_object().unwrap() {
-                        let ParameterValue::Number(n) = snap.params().get(k).unwrap() else {
-                            panic!("{k}")
-                        };
-                        assert_eq!(n.as_f64().unwrap(), v.as_f64().unwrap(), "{label}/{k}");
-                    }
-                    assert_eq!(
-                        snap.rotation_locked(),
-                        expected["state"]["effects"]["rotationLocked"]
-                            .as_bool()
-                            .unwrap()
-                    );
-                    assert_eq!(
-                        snap.fluid_mode_enabled(),
-                        expected["state"]["effects"]["fluidMode"].as_bool().unwrap()
-                    );
-                    assert_eq!(
-                        snap.transparent_background(),
-                        expected["state"]["effects"]["transparentBackground"]
-                            .as_bool()
-                            .unwrap()
-                    );
+                assert_eq!(
+                    snap.module_id(),
+                    expected["state"]["module"].as_str().unwrap()
+                );
+                for (k, v) in expected["state"]["params"].as_object().unwrap() {
+                    let ParameterValue::Number(n) = snap.params().get(k).unwrap() else {
+                        panic!("{k}")
+                    };
+                    assert_eq!(n.as_f64().unwrap(), v.as_f64().unwrap(), "{label}/{k}");
                 }
+                assert_eq!(
+                    snap.rotation_locked(),
+                    expected["state"]["effects"]["rotationLocked"]
+                        .as_bool()
+                        .unwrap()
+                );
+                assert_eq!(
+                    snap.fluid_mode_enabled(),
+                    expected["state"]["effects"]["fluidMode"].as_bool().unwrap()
+                );
+                assert_eq!(
+                    snap.transparent_background(),
+                    expected["state"]["effects"]["transparentBackground"]
+                        .as_bool()
+                        .unwrap()
+                );
                 if let Some(routed) = expected["routed"].as_str() {
                     assert_eq!(
                         *keys.last().unwrap(),
