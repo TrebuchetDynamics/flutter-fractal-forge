@@ -1,26 +1,5 @@
 part of '../fractal_viewer_screen.dart';
 
-Uint8List _encodeLooperGifFrames((List<Uint8List>, int) input) {
-  final (pngFrames, frameDurationMs) = input;
-  final encoder = img.GifEncoder(samplingFactor: 12);
-  for (final pngBytes in pngFrames) {
-    var frame = img.decodePng(pngBytes);
-    if (frame == null) throw StateError('Failed to decode loop frame');
-    if (frame.width > 480 || frame.height > 480) {
-      frame = img.copyResize(
-        frame,
-        width: frame.width >= frame.height ? 480 : null,
-        height: frame.height > frame.width ? 480 : null,
-        interpolation: img.Interpolation.average,
-      );
-    }
-    encoder.addFrame(frame, duration: frameDurationMs ~/ 10);
-  }
-  final bytes = encoder.finish();
-  if (bytes == null) throw StateError('No loop frames captured');
-  return Uint8List.fromList(bytes);
-}
-
 /// Mixin that owns export/wallpaper action state and orchestration.
 ///
 /// Apply to `State<FractalViewerScreen>`.
@@ -97,6 +76,73 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     _numberWallExportCapture = null;
   }
 
+  // Frame A and all diving frames share the captured viewport aspect ratio.
+  // This aligns the user-framed copy with A without stretching either view.
+  Future<Uint8List> Function(LooperPoint) _seamlessRasterizer(
+      BuildContext context,
+      FractalController controller,
+      FractalModule module) {
+    final boundary = _activeBoundaryKey().currentContext?.findRenderObject();
+    if (boundary is! RenderBox || !boundary.hasSize || boundary.size.isEmpty) {
+      throw StateError('No looper viewport to capture');
+    }
+    final size = boundary.size;
+    final scale = math.min(1.0, 480 / size.longestSide);
+    final width = math.max(1, (size.width * scale).round());
+    final height = math.max(1, (size.height * scale).round());
+    final l10n = AppLocalizations.of(context)!;
+    final renderer = FourierOffscreenRenderer();
+    final resolver = RendererPlanModuleResolver();
+    return (point) async {
+      final precision = const PrecisionLadderPolicy().decide(
+        moduleId: module.id,
+        dimension: module.dimension,
+        zoom: point.view.zoom,
+        power: (point.params['power'] as num?)?.toDouble() ?? 2,
+      );
+      if (precision.usesCpuRenderer) {
+        throw StateError(l10n.looperSeamlessCpuPrecision);
+      }
+      final image = await renderer.render(
+        width: width,
+        height: height,
+        snapshot: FractalRenderSnapshot(
+          module: resolver.resolve(
+              plan: RendererPlan.gpu(precision), module: module),
+          state: FractalRenderState(
+            params: point.params,
+            view: point.view,
+            transparentBackground: controller.transparentBackground,
+          ),
+          time: 0,
+          glowEnabled: controller.glowEnabled,
+          glowSigma: controller.glowSigma,
+          glowIntensity: controller.glowIntensity,
+          kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
+          kaleidoscopeSectors: controller.kaleidoscopeSectors,
+          kaleidoscopeMirror: controller.kaleidoscopeMirror,
+          kaleidoscopeRotation: controller.kaleidoscopeRotation,
+          kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
+        ),
+      );
+      try {
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) throw StateError('Could not encode loop frame');
+        return Uint8List.sublistView(data);
+      } finally {
+        image.dispose();
+      }
+    };
+  }
+
+  Future<double> _measureLooperSimilarity(
+      BuildContext context, LooperController looper, LooperPlan plan) async {
+    final render = _seamlessRasterizer(context, looper.controller, plan.module);
+    final start = img.decodePng(await render(plan.points[0]))!;
+    final deep = img.decodePng(await render(plan.points[1]))!;
+    return VideoExportService.loopFrameDifference(start, deep);
+  }
+
   Future<void> _exportLooperGif(BuildContext context) async {
     final looper = _looperController;
     final plan = looper?.plan;
@@ -107,14 +153,14 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     looper.stop();
     looper.setExporting(true);
     try {
-      await _exportLooperPlan(context, looper, plan);
+      await _exportLooperPlan(context, plan);
     } finally {
       looper.setExporting(false);
     }
   }
 
-  Future<void> _exportLooperPlan(
-      BuildContext context, LooperController looper, LooperPlan plan) async {
+  Future<void> _exportLooperPlan(BuildContext context, LooperPlan plan) async {
+    final seamless = plan.kind == LooperKind.seamlessZoom;
     _log.info('action', 'Export looper GIF');
     final controller = _activeController(context);
     final boundaryKey = _activeBoundaryKey();
@@ -154,35 +200,48 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     });
 
     try {
+      final render = seamless
+          ? _seamlessRasterizer(context, controller, plan.module)
+          : null;
       final first = plan.points.first;
-      final link = buildViewerShareUri(
-        moduleId: plan.module.id,
-        params: first.params,
-        view: first.view,
-        loop: plan,
-        controller: controller,
-        transparentBackground: originalTransparency,
-      );
+      final link = seamless
+          ? null
+          : buildViewerShareUri(
+              moduleId: plan.module.id,
+              params: first.params,
+              view: first.view,
+              loop: plan,
+              controller: controller,
+              transparentBackground: originalTransparency,
+            );
       final (galleryCopyFailed, shareFailed) =
           await _exportService.coordinator.run<(bool, bool)>(
         ExportKind.looper,
         (token) async {
-          final pngFrames = <Uint8List>[];
+          final pngFrames = <(Uint8List, double)>[];
           for (var i = 0; i < plan.frameCount; i++) {
             token.throwIfCancelled();
-            final point = plan.stateAtFrame(i);
-            controller.loadState(
-              params: point.params,
-              view: point.view,
-              transparentBackground: originalTransparency,
-              onCommitted: restoreKaleidoscopeControls,
-            );
-            await WidgetsBinding.instance.endOfFrame;
-            token.throwIfCancelled();
-            pngFrames.add(await _exportService.capturePng(
-              boundaryKey,
-              pixelRatio: 1.0,
-            ));
+            final phase = plan.phaseAtFrame(i);
+            final opacity = plan.startOpacityAtPhase(phase);
+            final point = plan.stateAtPhase(phase);
+            final Uint8List png;
+            if (opacity >= 1) {
+              png = pngFrames.first.$1;
+            } else if (render != null) {
+              png = await render(point);
+            } else {
+              controller.loadState(
+                params: point.params,
+                view: point.view,
+                transparentBackground: originalTransparency,
+                onCommitted: restoreKaleidoscopeControls,
+              );
+              await WidgetsBinding.instance.endOfFrame;
+              token.throwIfCancelled();
+              png =
+                  await _exportService.capturePng(boundaryKey, pixelRatio: 1.0);
+            }
+            pngFrames.add((png, opacity));
             if (mounted) {
               setState(() {
                 _exportSession = _exportSession.updateProgress(
@@ -192,19 +251,29 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
             }
           }
 
-          final frameMs = (1000 / LooperPlan.exportFps).round();
-          final bytes = await _exportService.worker
-              .runWithInput<(List<Uint8List>, int), Uint8List>(
-            _encodeLooperGifFrames,
-            (pngFrames, frameMs),
+          final bytes = await _exportService.worker.runWithInput(
+            VideoExportService.encodeLoopGif,
+            (
+              frames: pngFrames,
+              fps: LooperPlan.exportFps,
+              exactDuration: seamless
+            ),
             token: token,
           );
           token.throwIfCancelled();
+          final filename =
+              'looper_${plan.module.id}_${DateTime.now().millisecondsSinceEpoch}.gif';
+          if (kIsWeb && seamless) {
+            downloadExportBytes(bytes,
+                filename: filename, mimeType: 'image/gif');
+            return (false, false);
+          }
           final saved = await _exportService.saveBytesWithGalleryStatus(
             bytes,
-            filename:
-                'looper_${controller.module.id}_${DateTime.now().millisecondsSinceEpoch}.gif',
+            filename: filename,
+            cancellationToken: token,
           );
+          if (link == null) return (saved.galleryCopyFailed, false);
           token.throwIfCancelled();
 
           try {
@@ -256,12 +325,14 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
         );
       }
     } finally {
-      controller.loadState(
-        params: originalParams,
-        view: originalView,
-        transparentBackground: originalTransparency,
-        onCommitted: restoreKaleidoscopeControls,
-      );
+      if (!seamless) {
+        controller.loadState(
+          params: originalParams,
+          view: originalView,
+          transparentBackground: originalTransparency,
+          onCommitted: restoreKaleidoscopeControls,
+        );
+      }
       if (mounted) {
         setState(() {
           _finishExportFlow();
@@ -393,8 +464,10 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
           .startExport();
     });
     try {
-      await _exportService.coordinator.run<void>(ExportKind.image, (token) async {
-        final png = await _exportService.capturePng(boundary, pixelRatio: ratio);
+      await _exportService.coordinator.run<void>(ExportKind.image,
+          (token) async {
+        final png =
+            await _exportService.capturePng(boundary, pixelRatio: ratio);
         token.throwIfCancelled();
         if (!await _exportService.chooseLinuxExportDirectory()) return;
         token.throwIfCancelled();

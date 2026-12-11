@@ -1903,6 +1903,61 @@ class AppLocalizationsEs extends AppLocalizations {
   String get looperTitle => 'Bucle de cámara';
 
   @override
+  String get looperKeyframeLoop => 'Bucle A/B';
+
+  @override
+  String get looperSeamlessZoom => 'Zoom continuo';
+
+  @override
+  String get looperSeamlessDeeperB => 'Acerca más la vista y vuelve a fijar B.';
+
+  @override
+  String get looperSeamlessUnsupported =>
+      'El zoom continuo necesita una vista 2D con sombreador. Usa el bucle A/B para esta vista.';
+
+  @override
+  String get looperCrossfade => 'Fundido de la unión';
+
+  @override
+  String get looperCloseMatch => 'Coincidencia alta';
+
+  @override
+  String get looperPartialMatch => 'Coincidencia parcial';
+
+  @override
+  String get looperPoorMatch => 'Coincidencia baja';
+
+  @override
+  String looperSimilaritySemantics(String match, double difference) {
+    final intl.NumberFormat differenceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String differenceString = differenceNumberFormat.format(difference);
+
+    return '$match. Diferencia media en escala de grises: $differenceString de 255.';
+  }
+
+  @override
+  String get looperSimilarityPending => 'Comprobando la coincidencia…';
+
+  @override
+  String get looperSimilarityUnavailable =>
+      'Estimación de coincidencia no disponible.';
+
+  @override
+  String looperGifSummary(String duration) {
+    return 'GIF · $duration · Se repite indefinidamente';
+  }
+
+  @override
+  String get looperSeamlessCpuPrecision =>
+      'Este zoom necesita un renderizador por CPU. Prueba con un fotograma B menos profundo.';
+
+  @override
+  String looperCrossfadeValue(int percent) {
+    return '$percent %';
+  }
+
+  @override
   String get looperSubtitle =>
       'Guarda fotogramas clave de cámara y parámetros, luego previsualiza o exporta un GIF en bucle. Máx. 15 s.';
 

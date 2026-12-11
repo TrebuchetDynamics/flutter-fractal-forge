@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/features/looper/looper_controller.dart';
+import 'package:flutter_fractals/features/looper/looper_sheet.dart';
+import 'package:flutter_fractals/l10n/app_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final (locale, kind, label, match) in [
+    ('en', 'Seamless zoom', 'Seam crossfade', 'Partial match'),
+    ('es', 'Zoom continuo', 'Fundido de la unión', 'Coincidencia parcial'),
+  ]) {
+    testWidgets('seamless zoom sheet gates export and names controls ($locale)',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.binding.setSurfaceSize(const Size(900, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final registry = ModuleRegistry();
+        final fractal = FractalController(registry)
+          ..selectModule(registry.byId('mandelbrot'), animate: false);
+        final looper = LooperController(controller: fractal);
+        addTearDown(() {
+          looper.dispose();
+          fractal.dispose();
+        });
+        var requestedExport = false;
+        var requests = 0;
+        await tester.pumpWidget(MaterialApp(
+          locale: Locale(locale),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: LooperSheet(
+              controller: looper,
+              isExporting: false,
+              onClose: () {},
+              onExportGif: () => requestedExport = true,
+              measureSimilarity: (plan) async {
+                requests++;
+                return 20;
+              },
+            ),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final export = find.byKey(const ValueKey('looperExportGifButton'));
+        final slider = find.byKey(const ValueKey('looperCrossfadeSlider'));
+        bool exportEnabled() =>
+            tester.widget<OutlinedButton>(export).onPressed != null;
+        final l10n = AppLocalizations.of(tester.element(export))!;
+        expect(find.bySemanticsLabel(kind), findsOneWidget);
+        await tester.tap(find.text(kind));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.looperSetStartHint), findsOneWidget);
+        expect(exportEnabled(), isFalse);
+        expect(tester.widget<Slider>(slider).onChanged, isNull);
+        await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.looperSetEndHint), findsOneWidget);
+        expect(exportEnabled(), isFalse);
+        final setB = find.byKey(const ValueKey('looperSetBButton'));
+        await tester.tap(setB);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.looperSeamlessDeeperB), findsOneWidget);
+        expect(exportEnabled(), isFalse);
+        fractal.updateZoom(fractal.view.zoom * 8);
+        await tester.pumpAndSettle();
+        await tester.tap(setB);
+        await tester.pumpAndSettle();
+        expect(exportEnabled(), isTrue);
+        expect(find.bySemanticsLabel(label), findsOneWidget);
+        expect(tester.getSemantics(find.bySemanticsLabel(label)).value,
+            l10n.looperCrossfadeValue(15));
+        expect(find.text(match), findsOneWidget);
+        expect(find.bySemanticsLabel(l10n.looperSimilaritySemantics(match, 20)),
+            findsOneWidget);
+        expect(requests, 1);
+        tester.widget<Slider>(slider).onChanged!(0);
+        await tester.pumpAndSettle();
+        expect(looper.plan!.crossfadePercent, 0);
+        expect(requests, 1, reason: 'changing the fade does not change A or B');
+        await tester.ensureVisible(export);
+        await tester.tap(export);
+        expect(requestedExport, isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+}

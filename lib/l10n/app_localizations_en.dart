@@ -1879,6 +1879,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get looperTitle => 'Camera looper';
 
   @override
+  String get looperKeyframeLoop => 'A/B loop';
+
+  @override
+  String get looperSeamlessZoom => 'Seamless zoom';
+
+  @override
+  String get looperSeamlessDeeperB => 'Zoom in farther, then set B again.';
+
+  @override
+  String get looperSeamlessUnsupported =>
+      'Seamless zoom needs a shader-based 2D view. Use the A/B loop for this view.';
+
+  @override
+  String get looperCrossfade => 'Seam crossfade';
+
+  @override
+  String get looperCloseMatch => 'Close match';
+
+  @override
+  String get looperPartialMatch => 'Partial match';
+
+  @override
+  String get looperPoorMatch => 'Poor match';
+
+  @override
+  String looperSimilaritySemantics(String match, double difference) {
+    final intl.NumberFormat differenceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String differenceString = differenceNumberFormat.format(difference);
+
+    return '$match. Mean greyscale difference: $differenceString out of 255.';
+  }
+
+  @override
+  String get looperSimilarityPending => 'Checking the match…';
+
+  @override
+  String get looperSimilarityUnavailable => 'Match estimate unavailable.';
+
+  @override
+  String looperGifSummary(String duration) {
+    return 'GIF · $duration · Repeats forever';
+  }
+
+  @override
+  String get looperSeamlessCpuPrecision =>
+      'This zoom needs a CPU renderer. Try a shallower keyframe B.';
+
+  @override
+  String looperCrossfadeValue(int percent) {
+    return '$percent%';
+  }
+
+  @override
   String get looperSubtitle =>
       'Save camera + parameter keyframes, then preview or export a looping GIF. Max 15s.';
 

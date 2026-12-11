@@ -65,6 +65,68 @@ void main() {
     expect((math.log(b.z) - math.log(beforeB.z)).abs(), lessThan(0.001));
   });
 
+  group('seamless zoom', () {
+    LooperPlan seamless(Vector2 startPan, Vector2 endPan,
+        {int crossfadePercent = 15}) {
+      return LooperPlan(
+        module: ModuleRegistry().byId('mandelbrot'),
+        points: [
+          LooperPoint(
+              view: FractalViewState(
+                  pan: startPan, zoom: 1, rotation: Vector3.zero()),
+              params: {}),
+          LooperPoint(
+              view: FractalViewState(
+                  pan: endPan, zoom: 1e6, rotation: Vector3.zero()),
+              params: {}),
+        ],
+        duration: const Duration(seconds: 10),
+        kind: LooperKind.seamlessZoom,
+        crossfadePercent: crossfadePercent,
+      );
+    }
+
+    test('geometric dive lasts the full timeline and never zooms out', () {
+      final plan = seamless(Vector2.zero(), Vector2.zero());
+      expect(plan.stateAtPhase(0.5).view.zoom / 1e3, closeTo(1, 1e-9));
+      var previousZoom = 0.0;
+      for (var sample = 0; sample <= 100; sample++) {
+        final zoom = plan.stateAtPhase(sample / 100).view.zoom;
+        expect(zoom, greaterThanOrEqualTo(previousZoom));
+        previousZoom = zoom;
+      }
+      expect(previousZoom, 1e6);
+      expect(plan.phaseAtFrame(plan.frameCount - 1), 1);
+    });
+
+    test('the dive keeps its zoom anchor fixed at 1080 px', () {
+      final start = Vector2(-0.6, -0.25);
+      const end = -1.7549;
+      for (final endPan in [start, Vector2(end, 0.03125)]) {
+        final plan = seamless(start, endPan);
+        final anchor = endPan + (endPan - start) / (plan.b.z / plan.a.z - 1);
+        final startProjection = (anchor - start) * (1080 * plan.a.z);
+        for (var sample = 0; sample <= 100; sample++) {
+          final view = plan.stateAtPhase(sample / 100).view;
+          final projected = (anchor - view.pan) * (1080 * view.zoom);
+          expect((projected - startProjection).length, lessThan(0.5));
+        }
+        expect(plan.stateAtPhase(1).view.pan, endPan);
+      }
+    });
+
+    test('default blend is constrained to the last 15%; zero keeps B', () {
+      final plan = seamless(Vector2.zero(), Vector2.zero());
+      expect(plan.startOpacityAtPhase(0.85), 0);
+      expect(plan.startOpacityAtPhase(0.925), closeTo(0.5, 1e-12));
+      expect(plan.startOpacityAtPhase(1), 1);
+      final exact =
+          seamless(Vector2.zero(), Vector2.zero(), crossfadePercent: 0);
+      expect(exact.startOpacityAtPhase(1), 0);
+      expect(exact.stateAtFrame(exact.frameCount - 1).view.zoom, 1e6);
+    });
+  });
+
   test('resets saved poses and preview when fractal changes', () {
     final registry = ModuleRegistry();
     final fractal = FractalController(registry);
@@ -110,11 +172,14 @@ void main() {
     for (final (name, edit) in <(String, void Function(LooperController))>[
       ('Set A', (l) => l.setAFromCurrent()),
       ('Set B', (l) => l.setBFromCurrent()),
-      ('Update C', (l) {
-        l.addPointFromCurrent();
-        l.play();
-        l.setPointFromCurrent(2);
-      }),
+      (
+        'Update C',
+        (l) {
+          l.addPointFromCurrent();
+          l.play();
+          l.setPointFromCurrent(2);
+        }
+      ),
       ('Add', (l) => l.addPointFromCurrent()),
     ]) {
       test(name, () {

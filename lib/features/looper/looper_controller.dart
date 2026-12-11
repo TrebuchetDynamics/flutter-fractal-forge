@@ -153,20 +153,32 @@ class LooperPoint {
   }
 }
 
+/// The camera path and seam used to play a loop.
+enum LooperKind { keyframes, seamlessZoom }
+
 class LooperPlan {
   static const Duration maxDuration = Duration(seconds: 15);
   static const Duration minDuration = Duration(seconds: 1);
   static const int exportFps = 8;
 
+  /// The default and maximum lengths of the seam, as a percent of the period.
+  static const int defaultCrossfadePercent = 15;
+  static const int maxCrossfadePercent = 30;
+
   final FractalModule module;
   final List<LooperPoint> points;
   final Duration duration;
+  final LooperKind kind;
+  final int crossfadePercent;
 
   LooperPlan({
     required this.module,
     required List<LooperPoint> points,
     required Duration duration,
-  })  : points = List.unmodifiable(points),
+    this.kind = LooperKind.keyframes,
+    int crossfadePercent = defaultCrossfadePercent,
+  })  : crossfadePercent = crossfadePercent.clamp(0, maxCrossfadePercent),
+        points = List.unmodifiable(points),
         duration = cappedDuration(duration);
 
   LooperPose get a => points.first.pose;
@@ -177,18 +189,52 @@ class LooperPlan {
 
   LooperPose poseAtFrame(int frameIndex) => stateAtFrame(frameIndex).pose;
 
-  LooperPoint stateAtFrame(int frameIndex) {
+  LooperPoint stateAtFrame(int frameIndex) =>
+      stateAtPhase(phaseAtFrame(frameIndex));
+
+  /// Seamless zoom includes the composited endpoint; classic loops omit the
+  /// duplicate start frame and let playback supply the wrap as before.
+  double phaseAtFrame(int frameIndex) {
     final count = frameCount;
-    if (count <= 1) return points.first;
-    // Sample one complete period on [0, 1). Playback supplies the wrap from the
-    // last sample back to A; storing A again as the final sample creates a
-    // duplicate-frame pause and skips the true final motion sample.
-    final clampedIndex = frameIndex.clamp(0, count - 1);
-    return stateAtPhase(clampedIndex / count);
+    return frameIndex.clamp(0, count - 1) /
+        (kind == LooperKind.seamlessZoom ? count - 1 : count);
+  }
+
+  /// Start-raster opacity in the last part of the seamless dive. Zero percent
+  /// preserves the raw B endpoint for exact self-similar views.
+  double startOpacityAtPhase(double phase) {
+    if (kind != LooperKind.seamlessZoom || crossfadePercent == 0) return 0;
+    final length = crossfadePercent / 100;
+    if (phase >= 1) return 1;
+    final t = ((phase - (1 - length)) / length).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
   }
 
   LooperPoint stateAtPhase(double phase) {
     if (points.length < 2) return points.first;
+    if (kind == LooperKind.seamlessZoom) {
+      if (phase <= 0) return points.first;
+      if (phase >= 1) return points[1];
+      final start = points[0];
+      final end = points[1];
+      final ratio = start.view.zoom / end.view.zoom;
+      final zoom = math.exp(math.log(start.view.zoom) * (1 - phase) +
+          math.log(end.view.zoom) * phase);
+      // Solve camera pan in inverse zoom, not time: the same world anchor
+      // projects to the same pixel at every sample. For concentric keys this
+      // is B's center. For offset keys a nearby anchor is necessary to keep
+      // the exact saved A and B compositions (B itself ends at screen center).
+      final amount =
+          ratio == 1 ? phase : (1 - start.view.zoom / zoom) / (1 - ratio);
+      final interpolated = LooperPoint.lerp(module, start, end, phase);
+      return LooperPoint(
+        view: interpolated.view.copyWith(
+          zoom: zoom,
+          pan: start.view.pan + (end.view.pan - start.view.pan) * amount,
+        ),
+        params: interpolated.params,
+      );
+    }
     final wrapped = phase % 1.0;
     final scaled = wrapped * points.length;
     final index = scaled.floor().clamp(0, points.length - 1);
@@ -213,6 +259,9 @@ class LooperController extends ChangeNotifier {
   final VoidCallback? onWillPlay;
   final List<LooperPoint> _points = [];
   Duration _duration = const Duration(seconds: 6);
+  LooperKind _kind = LooperKind.keyframes;
+  int _crossfadePercent = LooperPlan.defaultCrossfadePercent;
+  double _previewStartOpacity = 0;
   Timer? _timer;
   late String _moduleId;
 
@@ -230,7 +279,44 @@ class LooperController extends ChangeNotifier {
   LooperPose? get b => _points.length < 2 ? null : _points[1].pose;
   Duration get duration => _duration;
   bool get isPlaying => _timer != null;
-  bool get canLoop => _points.length >= 2;
+
+  /// The selected camera path. Extra keyframes are retained for classic loops.
+  LooperKind get kind => _kind;
+
+  /// Percent of the period spent blending back to A.
+  int get crossfadePercent => _crossfadePercent;
+
+  /// Blend weight of the pinned start raster in the current preview frame.
+  double get previewStartOpacity => _previewStartOpacity;
+
+  /// The seamless path is a camera move in a shader-backed plane.
+  bool get supportsSeamlessZoom =>
+      controller.module.dimension == FractalDimension.twoD &&
+      controller.module.shaderAsset.isNotEmpty &&
+      _points.take(2).every((point) => point.view.trajectory == null);
+
+  bool get canLoop =>
+      _points.length >= 2 &&
+      (_kind == LooperKind.keyframes ||
+          (supportsSeamlessZoom &&
+              _points[1].view.zoom > _points[0].view.zoom));
+
+  /// Selects a path without replacing the captured points.
+  void setKind(LooperKind value) {
+    if (_kind == value) return;
+    _stopPreviewForEdit();
+    _kind = value;
+    notifyListeners();
+  }
+
+  /// Sets the length of the fade, or zero to leave the seam untouched.
+  void setCrossfadePercent(int value) {
+    final clamped = value.clamp(0, LooperPlan.maxCrossfadePercent);
+    if (_crossfadePercent == clamped) return;
+    _stopPreviewForEdit();
+    _crossfadePercent = clamped;
+    notifyListeners();
+  }
 
   /// Whether all saved keyframes have the same camera and parameters.
   bool get hasIdenticalKeyframes {
@@ -264,8 +350,11 @@ class LooperController extends ChangeNotifier {
     if (!canLoop) return null;
     return LooperPlan(
       module: controller.module,
-      points: _points,
+      points:
+          _kind == LooperKind.seamlessZoom ? _points.sublist(0, 2) : _points,
       duration: _duration,
+      kind: _kind,
+      crossfadePercent: _crossfadePercent,
     );
   }
 
@@ -386,6 +475,7 @@ class LooperController extends ChangeNotifier {
             },
           )));
     _duration = LooperPlan.cappedDuration(duration);
+    _kind = LooperKind.keyframes;
     notifyListeners();
   }
 
@@ -409,11 +499,11 @@ class LooperController extends ChangeNotifier {
   void _stopPreviewForEdit() {
     _timer?.cancel();
     _timer = null;
+    _previewStartOpacity = 0;
   }
 
   void stop() {
-    _timer?.cancel();
-    _timer = null;
+    _stopPreviewForEdit();
     notifyListeners();
   }
 
@@ -422,8 +512,8 @@ class LooperController extends ChangeNotifier {
     if (_moduleId == moduleId) return;
     _moduleId = moduleId;
     _points.clear();
-    _timer?.cancel();
-    _timer = null;
+    _kind = LooperKind.keyframes;
+    _stopPreviewForEdit();
     notifyListeners();
   }
 
@@ -435,7 +525,9 @@ class LooperController extends ChangeNotifier {
     // adjustable wall clock. Preview and export sample the same stored plan.
     final elapsed = timer.tick * 33;
     final durationMs = plan.duration.inMilliseconds;
-    final point = plan.stateAtPhase((elapsed % durationMs) / durationMs);
+    final phase = (elapsed % durationMs) / durationMs;
+    _previewStartOpacity = plan.startOpacityAtPhase(phase);
+    final point = plan.stateAtPhase(phase);
     controller.loadState(
       params: point.params,
       view: point.view,

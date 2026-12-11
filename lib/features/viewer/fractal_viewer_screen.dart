@@ -28,6 +28,8 @@ import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.
 import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
+import 'package:flutter_fractals/core/services/export/download/export_download.dart';
+import 'package:flutter_fractals/core/services/export/video_export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
 import 'package:flutter_fractals/core/services/export/export_worker.dart';
 import 'package:flutter_fractals/core/services/export/wallpaper_service.dart';
@@ -37,11 +39,13 @@ import 'package:flutter_fractals/core/services/platform/haptic_service.dart';
 import 'package:flutter_fractals/core/services/storage/exploration_stats_service.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/renderer/policy/render_plan.dart';
+import 'package:flutter_fractals/features/renderer/policy/precision_ladder_policy.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
 import 'package:flutter_fractals/features/debug/shader_lab_screen.dart';
 import 'package:flutter_fractals/features/export/batch_export_dialog.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
+import 'package:flutter_fractals/features/export/video_export_sheet.dart';
 import 'package:flutter_fractals/features/wallpaper/wallpaper_options_sheet.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/looper/looper_controller.dart';
@@ -720,10 +724,35 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return _jumpToRandomFractal(context, canContinue: canContinue);
   }
 
+  Future<Uint8List?>? _looperPreviewStart;
+
+  Future<Uint8List?> _captureLooperPreviewStart(
+      LooperController looper, LooperPlan plan) async {
+    try {
+      return await _seamlessRasterizer(context, looper.controller, plan.module)(
+          plan.points.first);
+    } catch (error) {
+      _log.warn('looper', 'Could not render the preview seam',
+          data: {'error': '$error'});
+      return null;
+    }
+  }
+
   void _onLooperChanged() {
     if (!mounted) return;
     final wasPlaying = _looperWasPlaying;
-    _looperWasPlaying = _looperController?.isPlaying ?? false;
+    final looper = _looperController;
+    _looperWasPlaying = looper?.isPlaying ?? false;
+    if (!_looperWasPlaying) {
+      _looperPreviewStart = null;
+    } else if (!wasPlaying && !_compareMode && looper != null) {
+      final plan = looper.plan;
+      if (plan != null &&
+          plan.kind == LooperKind.seamlessZoom &&
+          plan.crossfadePercent > 0) {
+        _looperPreviewStart = _captureLooperPreviewStart(looper, plan);
+      }
+    }
     if (_looperWasPlaying) {
       _resetHintGestureStart = null;
       _clearResetHint();
@@ -2927,6 +2956,35 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               )),
                   ),
 
+                  if (_looperPreviewStart != null &&
+                      !_compareMode &&
+                      looper != null)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      right: canvasRight,
+                      bottom: canvasBottom,
+                      child: IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: FutureBuilder<Uint8List?>(
+                            future: _looperPreviewStart,
+                            builder: (context, snapshot) {
+                              final bytes = snapshot.data;
+                              if (bytes == null) return const SizedBox.shrink();
+                              return AnimatedBuilder(
+                                animation: looper.controller,
+                                child: Image.memory(bytes, fit: BoxFit.fill),
+                                builder: (_, child) => Opacity(
+                                  opacity: looper.previewStartOpacity,
+                                  child: child,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+
                   if (_fourierEnabled)
                     Positioned(
                       left: 12,
@@ -3293,7 +3351,19 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             controller: looper,
                             isExporting: _exporting,
                             onClose: _closeLooper,
-                            onExportGif: () {
+                            measureSimilarity: (plan) =>
+                                _measureLooperSimilarity(context, looper, plan),
+                            onExportGif: () async {
+                              if (looper.kind == LooperKind.seamlessZoom) {
+                                final confirmed =
+                                    await showAppBottomSheet<bool>(
+                                  context: context,
+                                  builder: (_) => VideoExportSheet.loopGif(
+                                      duration: looper.duration),
+                                );
+                                if (!context.mounted || confirmed != true)
+                                  return;
+                              }
                               _closeLooper();
                               _exportLooperGif(context);
                             },

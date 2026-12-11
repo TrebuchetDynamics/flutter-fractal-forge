@@ -11,6 +11,9 @@ class LooperSheet extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onExportGif;
 
+  /// Measures the two unblended endpoint rasters without moving the viewer.
+  final Future<double> Function(LooperPlan)? measureSimilarity;
+
   /// Keeps looper feedback on the app messenger when embedded in the viewer.
   final ScaffoldMessengerState? feedbackMessenger;
 
@@ -21,6 +24,7 @@ class LooperSheet extends StatelessWidget {
     required this.onClose,
     required this.onExportGif,
     this.feedbackMessenger,
+    this.measureSimilarity,
   });
 
   void _randomize(BuildContext context, int index, {bool append = false}) {
@@ -45,17 +49,28 @@ class LooperSheet extends StatelessWidget {
       builder: (context, _) {
         final seconds = controller.duration.inSeconds;
         final secondsLabel = l10n.looperSeconds(seconds);
+        final seamless = controller.kind == LooperKind.seamlessZoom;
+        final crossfadeLabel =
+            l10n.looperCrossfadeValue(controller.crossfadePercent);
         final identicalKeyframes = controller.hasIdenticalKeyframes;
         final loopReady = controller.canLoop && !identicalKeyframes;
         final (statusText, statusIcon) = switch (controller.points.length) {
           0 => (l10n.looperSetStartHint, Icons.looks_one_outlined),
           1 => (l10n.looperSetEndHint, Icons.looks_two_outlined),
+          _ when seamless && !controller.supportsSeamlessZoom => (
+              l10n.looperSeamlessUnsupported,
+              Icons.info_outline
+            ),
+          _ when seamless && !controller.canLoop => (
+              l10n.looperSeamlessDeeperB,
+              Icons.info_outline
+            ),
           _ when identicalKeyframes => (
               l10n.looperIdenticalKeyframes,
               Icons.info_outline
             ),
           final count => (
-              l10n.looperReadyStatus(count),
+              l10n.looperReadyStatus(seamless ? 2 : count),
               Icons.check_circle_rounded
             ),
         };
@@ -70,6 +85,30 @@ class LooperSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  ChoiceChip(
+                    label: Text(l10n.looperKeyframeLoop),
+                    labelStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface),
+                    selected: !seamless,
+                    onSelected: isExporting
+                        ? null
+                        : (_) => controller.setKind(LooperKind.keyframes),
+                  ),
+                  ChoiceChip(
+                    label: Text(l10n.looperSeamlessZoom),
+                    labelStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface),
+                    selected: seamless,
+                    onSelected: isExporting
+                        ? null
+                        : (_) => controller.setKind(LooperKind.seamlessZoom),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Semantics(
                 key: const ValueKey('looperWorkflowStatus'),
                 container: true,
@@ -165,47 +204,48 @@ class LooperSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (var i = 2; i < controller.points.length; i++)
-                    InputChip(
-                      label: Text(l10n.looperUpdatePoint(
-                          LooperController.labelForIndex(i))),
-                      // Without this every delete affordance announces
-                      // itself as the bare word "Delete", so a screen
-                      // reader hears the same name once per keyframe with
-                      // nothing to tell them apart.
-                      deleteButtonTooltipMessage: l10n
-                          .looperRemovePoint(LooperController.labelForIndex(i)),
-                      onPressed: () => controller.setPointFromCurrent(i),
-                      onDeleted: () => controller.removePoint(i),
-                    ),
-                  for (var i = 2; i < controller.points.length; i++)
-                    IconButton(
-                      key: ValueKey('looperRandomizePoint$i'),
-                      tooltip: l10n.looperRandomizePoint(
-                          LooperController.labelForIndex(i)),
-                      constraints:
-                          const BoxConstraints(minWidth: 48, minHeight: 48),
-                      onPressed: isExporting || !controller.canRandomizePoints
-                          ? null
-                          : () => _randomize(context, i),
-                      icon: const Icon(Icons.casino_outlined),
-                    ),
-                  if (controller.points.length >= 2)
-                    ActionChip(
-                      key: const ValueKey('looperAddPointButton'),
-                      avatar: const Icon(Icons.add_rounded),
-                      label: Text(l10n.looperAddPoint(
-                          LooperController.labelForIndex(
-                              controller.points.length))),
-                      onPressed: controller.addPointFromCurrent,
-                    ),
-                ],
-              ),
-              if (controller.canLoop)
+              if (!seamless)
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (var i = 2; i < controller.points.length; i++)
+                      InputChip(
+                        label: Text(l10n.looperUpdatePoint(
+                            LooperController.labelForIndex(i))),
+                        // Without this every delete affordance announces
+                        // itself as the bare word "Delete", so a screen
+                        // reader hears the same name once per keyframe with
+                        // nothing to tell them apart.
+                        deleteButtonTooltipMessage: l10n.looperRemovePoint(
+                            LooperController.labelForIndex(i)),
+                        onPressed: () => controller.setPointFromCurrent(i),
+                        onDeleted: () => controller.removePoint(i),
+                      ),
+                    for (var i = 2; i < controller.points.length; i++)
+                      IconButton(
+                        key: ValueKey('looperRandomizePoint$i'),
+                        tooltip: l10n.looperRandomizePoint(
+                            LooperController.labelForIndex(i)),
+                        constraints:
+                            const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: isExporting || !controller.canRandomizePoints
+                            ? null
+                            : () => _randomize(context, i),
+                        icon: const Icon(Icons.casino_outlined),
+                      ),
+                    if (controller.points.length >= 2)
+                      ActionChip(
+                        key: const ValueKey('looperAddPointButton'),
+                        avatar: const Icon(Icons.add_rounded),
+                        label: Text(l10n.looperAddPoint(
+                            LooperController.labelForIndex(
+                                controller.points.length))),
+                        onPressed: controller.addPointFromCurrent,
+                      ),
+                  ],
+                ),
+              if (!seamless && controller.canLoop)
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -221,6 +261,36 @@ class LooperSheet extends StatelessWidget {
                             append: true),
                   ),
                 ),
+              if (seamless) ...[
+                ExcludeSemantics(
+                    child: Text('${l10n.looperCrossfade} · $crossfadeLabel')),
+                MergeSemantics(
+                  child: Semantics(
+                    label: l10n.looperCrossfade,
+                    value: crossfadeLabel,
+                    slider: true,
+                    child: Slider(
+                      key: const ValueKey('looperCrossfadeSlider'),
+                      max: LooperPlan.maxCrossfadePercent.toDouble(),
+                      divisions: LooperPlan.maxCrossfadePercent,
+                      value: controller.crossfadePercent.toDouble(),
+                      label: crossfadeLabel,
+                      semanticFormatterCallback: (value) =>
+                          l10n.looperCrossfadeValue(value.round()),
+                      onChanged: !loopReady || isExporting
+                          ? null
+                          : (value) =>
+                              controller.setCrossfadePercent(value.round()),
+                    ),
+                  ),
+                ),
+                if (controller.plan case final plan?
+                    when measureSimilarity != null && !isExporting)
+                  _SimilarityHint(
+                    key: ValueKey((plan.points[0], plan.points[1])),
+                    measure: () => measureSimilarity!(plan),
+                  ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               // Both sides bounded. Unbounded, this row overflowed to the
               // right from a 1.3x text scale upward — 31px at 1.3x on a
@@ -297,6 +367,51 @@ class LooperSheet extends StatelessWidget {
             ],
           ),
         );
+      },
+    );
+  }
+}
+
+class _SimilarityHint extends StatefulWidget {
+  const _SimilarityHint({required super.key, required this.measure});
+
+  final Future<double> Function() measure;
+
+  @override
+  State<_SimilarityHint> createState() => _SimilarityHintState();
+}
+
+class _SimilarityHintState extends State<_SimilarityHint> {
+  // Bucket boundaries in 8-bit grey levels (0–255 mean absolute difference).
+  static const closeMatchMax = 12.0;
+  static const partialMatchMax = 32.0;
+
+  late final Future<double> _difference = widget.measure();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final style =
+        AppTypography.bodySmall.copyWith(color: AppColors.textSecondary);
+    return FutureBuilder<double>(
+      future: _difference,
+      builder: (context, snapshot) {
+        final difference = snapshot.data;
+        if (difference == null) {
+          return Text(
+              snapshot.hasError
+                  ? l10n.looperSimilarityUnavailable
+                  : l10n.looperSimilarityPending,
+              style: style);
+        }
+        final match = switch (difference) {
+          <= closeMatchMax => l10n.looperCloseMatch,
+          <= partialMatchMax => l10n.looperPartialMatch,
+          _ => l10n.looperPoorMatch,
+        };
+        return Text(match,
+            style: style,
+            semanticsLabel: l10n.looperSimilaritySemantics(match, difference));
       },
     );
   }
