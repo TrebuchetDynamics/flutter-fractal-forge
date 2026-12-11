@@ -829,6 +829,12 @@ const maintenanceStages = <MaintenanceStage>[
     'test/migration/support/reference_capture.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CATALOG-COLLECTION-EMPTY-553', [
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('MIX-UNDO-555', [
     'lib/features/viewer/navigation/viewer_interactions.dart',
     'test/migration/support/visual_presentation_evolution.dart',

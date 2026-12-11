@@ -75,7 +75,7 @@ def test_session_stage_c_projection_and_oracle():
         assert set(ids) == modules | aliases
     oracle = smoke.ROOT / "migration/oracles/module-semantics.json"
     assert hashlib.sha256(oracle.read_bytes()).hexdigest() == (
-        "0b9351a92325eb605d727667ef01de9c7680fe0a2e0d83ad789cca7feed796d5"
+        "b0af0a5a50194ffa74b0b4ed545756dbc4ee1d1a9f0d8eeb63d2c2b1fd7efa16"
     )
 
 

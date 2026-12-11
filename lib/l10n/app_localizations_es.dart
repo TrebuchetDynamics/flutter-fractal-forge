@@ -269,6 +269,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
+  String get catalogFavoritesEmpty =>
+      'Aún no hay favoritos. Toca la estrella de un fractal para guardarlo aquí.';
+
+  @override
+  String get catalogRecentEmpty =>
+      'Aún no has abierto ningún fractal. Los fractales que abras aparecerán aquí.';
+
+  @override
+  String get catalogGoToExplore => 'Ir a Explorar';
+
+  @override
   String get catalogSearchEmpty =>
       'No hay fractales que coincidan con tu búsqueda.';
 
