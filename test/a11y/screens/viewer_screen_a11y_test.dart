@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -101,8 +102,12 @@ void main() {
         expect(operableControlNames(root).where((name) => name == entry.value),
             hasLength(1));
       }
-      expect(operableControlNames(root), hasLength(visible.length + 1),
-          reason: 'visible toolbar tools and the canvas, '
+      expect(
+          operableControlNames(root)
+              .where((name) => name == 'Mandelbrot. Show formula and limits.'),
+          hasLength(1));
+      expect(operableControlNames(root), hasLength(visible.length + 2),
+          reason: 'visible toolbar tools, the title button and the canvas, '
               'not hidden More rows');
       expect(findUnnamedControls(root).map((c) => '$c').toList(), isEmpty);
       expect(findStackedStops(root), isEmpty);
@@ -111,6 +116,27 @@ void main() {
       handle.dispose();
       await disposeAccessibilityTestWidget(tester);
     });
+
+    for (final (locale, label) in [
+      (const Locale('en'), 'Mandelbrot. Show formula and limits.'),
+      (const Locale('es'), 'Mandelbrot. Mostrar fórmula y límites.'),
+    ]) {
+      testWidgets('viewer title is an accessible formula button in $locale',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 568));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(await buildApp(locale: locale));
+        await pumpAccessibilityTestFrames(tester);
+
+        final node = tester.getSemantics(find.bySemanticsLabel(label));
+        expect(node.label, label);
+        expect(node.flagsCollection.isButton, isTrue);
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        expect(node.rect.width, greaterThanOrEqualTo(48));
+        expect(node.rect.height, greaterThanOrEqualTo(48));
+        await disposeAccessibilityTestWidget(tester);
+      });
+    }
 
     testWidgets('Save has exactly one localized operable node in Spanish',
         (tester) async {

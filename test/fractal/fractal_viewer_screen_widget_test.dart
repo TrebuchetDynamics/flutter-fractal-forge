@@ -1081,6 +1081,65 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('viewer title opens Mandelbrot math and dismisses in place',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
+      tester.state<NavigatorState>(find.byType(Navigator)).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  const FractalViewerScreen(restoreViewerSession: false),
+            ),
+          );
+      await tester.pumpAndSettle();
+      controller.updateZoom(2);
+      controller.updatePan(Vector2(0.2, -0.1));
+      controller.updateParam('iterations', 123);
+      await tester.pumpAndSettle();
+      final view = _cameraBytes(controller.view);
+      final params = Map.of(controller.params);
+      final module = controller.module;
+      final formula = find.byKey(const Key('currentMathematicalFormula'));
+      final titleChip = find.byKey(const Key('viewerTitleChip'));
+
+      for (final dismiss in ['Back', 'close button', 'outside tap']) {
+        await tester.tap(titleChip);
+        await tester.pumpAndSettle();
+        expect(find.text('Formula and limits'), findsOneWidget);
+        expect(formula, findsOneWidget);
+        expect(
+            tester.widget<Text>(formula).data, contains('z(n+1) = z(n)^2 + c'));
+        switch (dismiss) {
+          case 'Back':
+            await tester.binding.handlePopRoute();
+          case 'close button':
+            await tester.tap(find.byTooltip('Close'));
+          case 'outside tap':
+            await tester.tapAt(const Offset(2, 2));
+        }
+        await tester.pumpAndSettle();
+        expect(formula, findsNothing, reason: dismiss);
+        expect(titleChip.hitTestable(), findsOneWidget, reason: dismiss);
+        expect(find.text('Catalog route'), findsNothing);
+        expect(controller.module, same(module));
+        expect(controller.params, params);
+        expect(_cameraBytes(controller.view), view);
+      }
+    });
+
+    testWidgets('viewer title displays the edited Julia constant',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
+      controller.updateParam('juliaCReal', 0.375);
+      controller.updateParam('juliaCImag', -0.25);
+      await tester
+          .pumpWidget(await buildTestWidget(restoreViewerSession: false));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('viewerTitleChip')));
+      await tester.pumpAndSettle();
+      final formula = find.byKey(const Key('currentMathematicalFormula'));
+      expect(tester.widget<Text>(formula).data, contains('c = (0.375, -0.25)'));
+    });
+
     testWidgets('viewer title has an opaque surface and readable two-line copy',
         (tester) async {
       await tester.pumpWidget(await buildTestWidget(theme: AppTheme.dark));
@@ -3015,6 +3074,12 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final title = find.byKey(const Key('viewerTitleChipText'));
+      expect(Focus.of(tester.element(title)).hasFocus, isTrue,
+          reason: 'the title button precedes the main viewer tools');
 
       const orderedKeys = [
         'viewerPreviousFractalButton',

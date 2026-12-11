@@ -1152,6 +1152,11 @@
   "recursiveSineSphereRaySteps": "Ray step budget",
   "recursiveSineSphereAnimate": "Animate phase",
   "viewerFormulaDetails": "Formula details",
+  "viewerShowFormulaAndLimits": "{name}. Show formula and limits.",
+  "@viewerShowFormulaAndLimits": {
+    "description": "Accessible label for the viewer title button that opens the formula and limits sheet.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "viewerUndo": "Undo",
   "viewerRedo": "Redo",
   "viewerPlayCompact": "Play",
