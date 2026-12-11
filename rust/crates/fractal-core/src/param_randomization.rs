@@ -43,10 +43,23 @@ pub fn general_targets(
     current: &BTreeMap<String, ParameterValue>,
     random: &mut SeededRandom,
 ) -> Result<BTreeMap<String, ParameterValue>, RandomizationError> {
+    general_targets_for_module(None, schema, current, random)
+}
+
+pub(crate) fn general_targets_for_module(
+    module_id: Option<&str>,
+    schema: &[Parameter],
+    current: &BTreeMap<String, ParameterValue>,
+    random: &mut SeededRandom,
+) -> Result<BTreeMap<String, ParameterValue>, RandomizationError> {
     schema
         .iter()
         .map(|param| {
-            let value = if param.id == "colorScheme" || param.id == "colorCycleSpeed" {
+            // fractal_controller.dart:640-644,708-711,763 reads a policy flag
+            // not retained in the catalog; catalog_impl.dart:963 sets it for Mandelbulb.
+            let preserve = matches!(param.id.as_str(), "colorScheme" | "colorCycleSpeed")
+                || (module_id, param.id.as_str()) == (Some("mandelbulb"), "fractalType");
+            let value = if preserve {
                 current.get(&param.id).unwrap_or(&param.default).clone()
             } else {
                 random_value(param, random)?
