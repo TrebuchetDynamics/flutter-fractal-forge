@@ -76,8 +76,8 @@ pub enum Command {
     KaleidoscopeMirror(bool),
     KaleidoscopeRotation(f64),
     KaleidoscopeMirrorMode(i64),
-    /// Ordinary presets normalize against the current module. Number Walls
-    /// presets instead stage a complete, certified module load, as in Dart.
+    /// Ordinary presets normalize against the current module. Legacy Burning
+    /// Ship degrees switch to Burning Ship; Number Walls stage a certified load.
     ApplyPreset {
         module_id: String,
         params: RawParams,
@@ -322,6 +322,7 @@ struct ModuleData<'a> {
 fn supported(module_id: &str) -> Result<(), SessionError> {
     match module_id {
         "mandelbrot"
+        | "burning_ship"
         | "julia"
         | "cantor_set"
         | "recursive_sine_sphere"
@@ -336,8 +337,40 @@ fn supported(module_id: &str) -> Result<(), SessionError> {
     }
 }
 
+// lib/core/modules/burning_ship_degrees.dart:5-19 (degrees), 22-32 (pan Y).
+// These are ingress IDs, not supported Session identities.
+const BURNING_SHIP_ALIASES: [(&str, f64, bool); 13] = [
+    ("burning_ship_cubic", 3.0, false),
+    ("burning_ship_power4", 4.0, true),
+    ("burning_ship_power5", 5.0, true),
+    ("burning_ship_power6", 6.0, true),
+    ("burning_ship_power7", 7.0, true),
+    ("f0113_burning_ship_d_7", 7.0, false),
+    ("f0114_burning_ship_d_8", 8.0, false),
+    ("f0115_burning_ship_d_9", 9.0, false),
+    ("f0116_burning_ship_d_10", 10.0, false),
+    ("f0117_burning_ship_d_11", 11.0, false),
+    ("f0118_burning_ship_d_12", 12.0, false),
+    ("f0140_burning_ship_z_2_5", 2.5, false),
+    ("f0141_burning_ship_z_1_5", 1.5, false),
+];
+
+fn burning_ship_alias(id: &str) -> Option<(f64, bool)> {
+    BURNING_SHIP_ALIASES
+        .iter()
+        .find(|(alias, _, _)| *alias == id)
+        .map(|&(_, power, flip_y)| (power, flip_y))
+}
+
 fn module_data<'a>(catalog: &'a CatalogBaseline, id: &str) -> Result<ModuleData<'a>, SessionError> {
     supported(id)?;
+    catalog_module_data(catalog, id)
+}
+
+fn catalog_module_data<'a>(
+    catalog: &'a CatalogBaseline,
+    id: &str,
+) -> Result<ModuleData<'a>, SessionError> {
     let missing = || SessionError::InvalidCatalog(id.into());
     Ok(ModuleData {
         module: catalog
@@ -382,18 +415,44 @@ fn normalized_params(
         .collect()
 }
 
+fn raw_preset_params(preset: &Preset) -> RawParams {
+    preset
+        .params
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone().into()))
+        .collect()
+}
+
 fn default_params(
     data: &ModuleData<'_>,
     overrides: &RawParams,
 ) -> BTreeMap<String, ParameterValue> {
-    let mut values: RawParams = data
-        .default
-        .params
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone().into()))
-        .collect();
+    let mut values = raw_preset_params(data.default);
     values.extend(overrides.clone());
     normalized_params(data.parameters, &values)
+}
+
+fn apply_burning_ship_alias(
+    catalog: &CatalogBaseline,
+    state: &mut Snapshot,
+    (power, flip_y): (f64, bool),
+    mut params: RawParams,
+    overrides: &RawParams,
+    mut camera: CameraInput,
+) -> Result<(), SessionError> {
+    let id = "burning_ship";
+    let data = module_data(catalog, id)?;
+    params.insert("power".into(), RawScalar::Float(power));
+    params.extend(overrides.clone());
+    if flip_y {
+        let [x, y] = camera.view.pan;
+        camera.view.pan = [x, -y];
+    }
+    state.module_id = id.into();
+    state.params = normalized_params(data.parameters, &params);
+    set_view(state, camera, false)?;
+    state.effects.apply_module_policy(id);
+    Ok(())
 }
 
 fn set_view(state: &mut Snapshot, camera: CameraInput, adaptive: bool) -> Result<(), SessionError> {
@@ -487,6 +546,18 @@ fn apply_command(
             reset_view: reset,
             initial_params,
         } => {
+            if let Some(alias) = burning_ship_alias(module_id) {
+                let preset = catalog_module_data(catalog, module_id)?.default;
+                state.number_wall_randomize_undo = None;
+                return apply_burning_ship_alias(
+                    catalog,
+                    state,
+                    alias,
+                    raw_preset_params(preset),
+                    initial_params,
+                    default_camera(preset)?,
+                );
+            }
             let data = module_data(catalog, module_id)?;
             if module_id != "number_wall" {
                 state.number_wall_randomize_undo = None;
@@ -538,6 +609,16 @@ fn apply_command(
             params,
             camera,
         } => {
+            if let Some(alias) = burning_ship_alias(module_id) {
+                return apply_burning_ship_alias(
+                    catalog,
+                    state,
+                    alias,
+                    RawParams::new(),
+                    params,
+                    *camera,
+                );
+            }
             supported(module_id)?;
             let data = module_data(catalog, &state.module_id)?;
             state.params = normalized_params(data.parameters, params);
@@ -550,6 +631,18 @@ fn apply_command(
             transparent,
         } => {
             let id = module_id.as_deref().unwrap_or(&state.module_id);
+            if let Some(alias) = burning_ship_alias(id) {
+                state.number_wall_randomize_undo = None;
+                state.transparent_background = *transparent;
+                return apply_burning_ship_alias(
+                    catalog,
+                    state,
+                    alias,
+                    RawParams::new(),
+                    params,
+                    *camera,
+                );
+            }
             let data = module_data(catalog, id)?;
             state.module_id = id.into();
             if state.module_id != "number_wall" {
@@ -566,9 +659,14 @@ fn apply_command(
         }
         Command::ResetView => reset_view(state),
         Command::ResetSession => {
-            state.params =
-                default_params(&module_data(catalog, &state.module_id)?, &RawParams::new());
-            reset_view(state);
+            let data = module_data(catalog, &state.module_id)?;
+            state.params = default_params(&data, &RawParams::new());
+            // Stage C retains the curated reset only for Burning Ship.
+            if state.module_id == "burning_ship" {
+                set_view(state, default_camera(data.default)?, false)?;
+            } else {
+                reset_view(state);
+            }
             state.transparent_background = false;
             state.effects.rotation_locked = false;
         }
