@@ -554,6 +554,24 @@ abstract class AppLocalizations {
   /// **'Search fractals'**
   String get catalogSearchHint;
 
+  /// No description provided for @catalogFavoritesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Tap the star on a fractal to keep it here.'**
+  String get catalogFavoritesEmpty;
+
+  /// No description provided for @catalogRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing opened yet. Fractals you open appear here.'**
+  String get catalogRecentEmpty;
+
+  /// No description provided for @catalogGoToExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Explore'**
+  String get catalogGoToExplore;
+
   /// No description provided for @catalogSearchEmpty.
   ///
   /// In en, this message translates to:

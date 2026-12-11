@@ -953,14 +953,16 @@ class _CatalogFavoriteButton extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _EmptyState extends StatelessWidget {
-  final String query;
-  final AppLocalizations l10n;
-  final VoidCallback onClear;
+  final IconData icon;
+  final String message;
+  final String? suggestion;
+  final Widget action;
 
   const _EmptyState({
-    required this.query,
-    required this.l10n,
-    required this.onClear,
+    required this.icon,
+    required this.message,
+    this.suggestion,
+    required this.action,
   });
 
   @override
@@ -979,38 +981,29 @@ class _EmptyState extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.search_off_rounded,
+                  icon,
                   size: 36,
                   color: AppColors.textMuted,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
-                l10n.catalogSearchEmpty,
+                message,
                 style: AppTypography.bodyLarge
                     .copyWith(color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
-              if (query.isNotEmpty) ...[
+              if (suggestion case final text?) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  l10n.catalogSearchSuggestion,
+                  text,
                   style: AppTypography.bodyLarge
                       .copyWith(color: AppColors.textSecondary),
                   textAlign: TextAlign.center,
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
-              TextButton.icon(
-                key: const Key('catalogClearSearchButton'),
-                onPressed: onClear,
-                icon: const Icon(Icons.close_rounded, size: 18),
-                label: Text(
-                  query.isNotEmpty
-                      ? l10n.actionClearSearch
-                      : l10n.catalogClearFilters,
-                ),
-              ),
+              action,
             ],
           ),
         ),
