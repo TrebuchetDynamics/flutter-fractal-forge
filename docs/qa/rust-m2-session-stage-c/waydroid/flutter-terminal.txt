@@ -1,0 +1,32 @@
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          286ms
+00:00 +0: real whole Session transport, independent timelines and scheduled work
+Loaded Rust SO: <installed-app>/lib/x86_64/libfractal_bridge.so sha256=f11102b97130b06f57328bf537834df067e43c39bc174d2c1e6fc2eb2aae1fbc rendering=false
+Stage C mandelbulb/session selectModule accepted: module=mandelbulb zoom=1.0 pan=(0.0, 0.0) rotation=(0.3, -0.4, 0.0) params={bailout: 2.0, colorScheme: 0, fractalType: 0, power: 8.0, steps: 120, iterations: 50}
+Stage C mandelbulb/session drag accepted: module=mandelbulb zoom=10.0 pan=(0.0, 0.0) rotation=(-0.6544984694978736, -1.413716694115407, 0.0) params={colorScheme: 0, fractalType: 0, iterations: 50, power: 8.0, bailout: 2.0, steps: 120}
+Stage C mandelbulb/session wheel accepted: module=mandelbulb zoom=12.214027581601698 pan=(0.003776442644208712, -0.0022658655865252265) rotation=(-0.6544984694978736, -1.413716694115407, 0.0) params={bailout: 2.0, fractalType: 0, power: 8.0, colorScheme: 0, steps: 120, iterations: 50}
+Stage C mandelbulb/session randomize seed=1 accepted: module=mandelbulb zoom=2.0 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={bailout: 7.4, fractalType: 1, power: 7.8, steps: 173, iterations: 100, colorScheme: 3}
+Stage C mandelbulb/session resetSession accepted: module=mandelbulb zoom=1.0 pan=(0.0, 0.0) rotation=(0.3, -0.4, 0.0) params={power: 8.0, fractalType: 0, steps: 120, colorScheme: 0, iterations: 50, bailout: 2.0}
+Stage C quaternion_julia_3d/session selectModule accepted: module=quaternion_julia_3d zoom=1.0 pan=(0.0, 0.0) rotation=(0.3, -0.4, 0.0) params={c2: 0.0, c1: 0.8, variant: 0, iterations: 14, steps: 120, c0: -0.2, bailout: 4.0, colorScheme: 0, power: 2.0, c3: 0.0}
+Stage C quaternion_julia_3d/session drag accepted: module=quaternion_julia_3d zoom=10.0 pan=(0.0, 0.0) rotation=(-0.6544984694978736, 1.413716694115407, 0.0) params={c2: 0.0, colorScheme: 0, variant: 0, c0: -0.2, c1: 0.8, iterations: 14, c3: 0.0, power: 2.0, bailout: 4.0, steps: 120}
+Stage C quaternion_julia_3d/session wheel accepted: module=quaternion_julia_3d zoom=12.214027581601698 pan=(0.003776442644208712, -0.0022658655865252265) rotation=(-0.6544984694978736, 1.413716694115407, 0.0) params={colorScheme: 0, c3: 0.0, iterations: 14, c2: 0.0, c0: -0.2, power: 2.0, steps: 120, c1: 0.8, variant: 0, bailout: 4.0}
+Stage C quaternion_julia_3d/session randomize seed=1 accepted: module=quaternion_julia_3d zoom=2.0 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={bailout: 7.4, c1: -0.44, c0: 0.12, c3: -0.39, steps: 173, variant: 2, power: 2.4, colorScheme: 3, c2: 0.51, iterations: 14}
+Stage C quaternion_julia_3d/session resetSession accepted: module=quaternion_julia_3d zoom=1.0 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={c2: 0.0, iterations: 14, colorScheme: 0, steps: 120, c0: -0.2, power: 2.0, bailout: 4.0, variant: 0, c3: 0.0, c1: 0.8}
+Stage C gaussian_prime_lattice/session selectModule accepted: module=gaussian_prime_lattice zoom=1.4511764705882353 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={mode: 0.0, colorScheme: 2, iterations: 64, bailout: 4.0, scale: 30.0}
+Stage C gaussian_prime_lattice/session drag accepted: module=gaussian_prime_lattice zoom=10.0 pan=(-0.056249999999999994, -0.020833333333333332) rotation=(0.0, 0.0, 0.0) params={mode: 0.0, iterations: 64, colorScheme: 2, scale: 30.0, bailout: 4.0}
+Stage C gaussian_prime_lattice/session wheel accepted: module=gaussian_prime_lattice zoom=12.214027581601698 pan=(-0.05247355735579128, -0.02309919891985856) rotation=(0.0, 0.0, 0.0) params={iterations: 80, mode: 0.0, scale: 30.0, bailout: 4.0, colorScheme: 2}
+Stage C gaussian_prime_lattice/session Explore left (handled) accepted: module=gaussian_prime_lattice zoom=10.0 pan=(-4.898587196589413e-18, 0.08) rotation=(0.0, 0.0, 1.5707963267948966) params={mode: 0.0, scale: 30.0, colorScheme: 2, bailout: 4.0, iterations: 80}
+Stage C gaussian_prime_lattice/session randomize seed=1 accepted: module=gaussian_prime_lattice zoom=2.0 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={scale: 29.0, iterations: 22, colorScheme: 3, mode: 0.0, bailout: 3.9}
+Stage C gaussian_prime_lattice/session resetSession accepted: module=gaussian_prime_lattice zoom=1.0 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={colorScheme: 2, mode: 0.0, bailout: 4.0, iterations: 64, scale: 30.0}
+Stage C burning_ship/session selectModule accepted: module=burning_ship zoom=0.35 pan=(-0.5, 0.0) rotation=(0.0, 0.0, 0.0) params={power: 2.0, bailout: 4.0, colorScheme: 0, iterations: 300}
+Stage C burning_ship/session drag accepted: module=burning_ship zoom=10.0 pan=(-0.056249999999999994, -0.020833333333333332) rotation=(0.0, 0.0, 0.0) params={colorScheme: 0, iterations: 300, power: 2.0, bailout: 4.0}
+Stage C burning_ship/session wheel accepted: module=burning_ship zoom=12.214027581601698 pan=(-0.05247355735579128, -0.02309919891985856) rotation=(0.0, 0.0, 0.0) params={bailout: 4.0, iterations: 332, colorScheme: 0, power: 2.0}
+Stage C burning_ship/session randomize seed=1 accepted: module=burning_ship zoom=2.0 pan=(0.0, 0.0) rotation=(0.0, 0.0, 0.0) params={power: 5.5, iterations: 438, colorScheme: 3, bailout: 3.9}
+Stage C burning_ship/session resetSession accepted: module=burning_ship zoom=0.35 pan=(-0.5, 0.0) rotation=(0.0, 0.0, 0.0) params={power: 2.0, colorScheme: 0, bailout: 4.0, iterations: 300}
+Stage C burning_ship/alias/burning_ship_power4 selectModule accepted: module=burning_ship zoom=0.8335294117647059 pan=(-0.4882352941176471, -0.06666666666666665) rotation=(0.0, 0.0, 0.0) params={colorScheme: 0, iterations: 200, power: 4.0, bailout: 4.0}
+Stage C burning_ship/alias/burning_ship_power4 loadState accepted: module=burning_ship zoom=3.0 pan=(0.25, -0.375) rotation=(0.1, -0.2, 0.3) params={power: 4.0, colorScheme: 19, iterations: 200, bailout: 4.0}
+00:05 +1: (tearDownAll)
+00:06 +1: All tests passed!
+
+Flutter exit=0
+Supervisor exit=0
