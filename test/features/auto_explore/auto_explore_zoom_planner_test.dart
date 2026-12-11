@@ -1,9 +1,33 @@
 import 'dart:math' as math;
 
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
+    show MandelbrotCopy;
 import 'package:flutter_fractals/features/auto_explore/auto_explore_zoom_planner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('mini copy framing uses the shorter side and rejects unsafe zooms', () {
+    const planner = AutoExploreZoomPlanner(config: AutoExploreConfig());
+    const copy = MandelbrotCopy(x: -1.75, y: 0, period: 3, size: 0.02);
+    final target = planner.planMiniCopy([copy], currentZoom: 8)!;
+    expect(target.x, copy.x);
+    expect(target.y, copy.y);
+    for (final shortSide in [360, 720]) {
+      final worldWidth = 1 / target.zoom;
+      final pixelWidth = shortSide * copy.size / worldWidth;
+      expect(pixelWidth, inInclusiveRange(shortSide * 0.6, shortSide * 0.8));
+    }
+    expect(planner.planMiniCopy([copy], currentZoom: 100), isNull);
+    const beyondHeadroom =
+        MandelbrotCopy(x: -1.75, y: 0, period: 3, size: 6.3e-13);
+    const beyondViewBounds =
+        MandelbrotCopy(x: -1.75, y: 0, period: 3, size: 1e-13);
+    expect(planner.planMiniCopy([beyondHeadroom], currentZoom: 8), isNull);
+    expect(planner.planMiniCopy([beyondViewBounds], currentZoom: 8), isNull);
+    expect(
+        planner.planMiniCopy([beyondHeadroom, copy], currentZoom: 8), target);
+  });
+
   group('AutoExploreFrameSample', () {
     test('chooses a target inside an off-centre patch of detail', () {
       final sample = AutoExploreFrameSample(

@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
+    show MandelbrotCopy;
+
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart';
 import 'package:flutter_fractals/features/viewer/export/viewer_export_session.dart';
@@ -39,6 +42,73 @@ void main() {
     height: 32,
     brightness: List.filled(32 * 32, 0.5),
   );
+
+  group('mini-copy dives', () {
+    const copy =
+        MandelbrotCopy(x: -1.7548776662466927, y: 0, period: 3, size: 0.019);
+
+    testWidgets('stops on the nucleus and reports exactly one continuous dive',
+        (tester) async {
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry)
+        ..selectModule(registry.byId('mandelbrot'), animate: false);
+      var dives = 0;
+      var currentAtCompletion = false;
+      final service = AutoExploreService(
+        controller: controller,
+        config:
+            const AutoExploreConfig(travelDuration: Duration(milliseconds: 1)),
+        miniCopyCandidates: () async => [copy],
+        miniCopyEnabled: () => true,
+        frameSampler: () =>
+            fail('Mini-copy dives must not sample for discovery'),
+        onDiveComplete: (isCurrent) {
+          currentAtCompletion = isCurrent();
+          dives++;
+        },
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      await tester.pump(const Duration(milliseconds: 1));
+      // Playback measures wall time, not the widget test's fake timer.
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 10),
+          ));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(service.isExploring, isFalse);
+      expect(controller.view.pan, Vector2(copy.x, copy.y));
+      final finalZoom = controller.view.zoom;
+      await tester.pump(const Duration(minutes: 4));
+      expect(controller.view.zoom, finalZoom);
+      expect(dives, 1);
+      expect(currentAtCompletion, isTrue);
+    });
+
+    testWidgets('pausing discards an in-flight nucleus search', (tester) async {
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry)
+        ..selectModule(registry.byId('mandelbrot'), animate: false);
+      final pending = Completer<List<MandelbrotCopy>>();
+      final service = AutoExploreService(
+        controller: controller,
+        miniCopyCandidates: () => pending.future,
+        miniCopyEnabled: () => true,
+        onDiveComplete: (_) => fail('A cancelled search is not a dive'),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      final initial = controller.view;
+      service.start();
+      await tester.pump();
+      service.pause();
+      pending.complete([copy]);
+      await tester.pump(const Duration(seconds: 1));
+      expect(service.isPaused, isTrue);
+      expect(controller.view.pan, initial.pan);
+      expect(controller.view.zoom, initial.zoom);
+    });
+  });
 
   group('AutoExploreService detail seeking', () {
     testWidgets('zooms and moves toward the sampled world point',

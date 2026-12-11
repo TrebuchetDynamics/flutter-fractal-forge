@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart' as rust;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -535,6 +536,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         frameSampler: widget.autoExploreFrameSampler ?? _sampleAutoExploreFrame,
         onDiveComplete: _onAutoExploreDiveComplete,
         onDiscovery: _onAutoExploreDiscovery,
+        miniCopyCandidates: _hasMiniCopyBridge ? _loadMiniCopyCandidates : null,
+        miniCopyEnabled: () =>
+            context.read<RendererSettingsService?>()?.autoExploreMiniCopy ==
+            true,
+        onMiniCopyUnavailable: _onMiniCopyUnavailable,
       )
         ..setAppVisible(_appVisible)
         ..addListener(_onAutoExploreChanged);
@@ -658,6 +664,28 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     // Observe even keys consumed by a focused toolbar button or shortcut.
     if (_keyboardFocusNode.hasFocus) _revealChrome();
     return KeyEventResult.ignored;
+  }
+
+  // The existing Rust plugin bundles a native library only on these targets,
+  // and only for RUST_CORE builds. Don't offer an unusable switch elsewhere.
+  bool get _hasMiniCopyBridge =>
+      const bool.fromEnvironment('RUST_CORE') &&
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.android);
+
+  Future<List<rust.MandelbrotCopy>> _loadMiniCopyCandidates() async {
+    await rust.initializeRustEngineBridge();
+    return rust.mandelbrotDiveCandidates();
+  }
+
+  void _onMiniCopyUnavailable() {
+    if (!mounted) return;
+    final message =
+        AppLocalizations.of(context)!.autoExploreMiniCopyUnavailable;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(appFeedbackSnackBar(message: message, success: false));
   }
 
   void _onAutoExploreDiscovery() {

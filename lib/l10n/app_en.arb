@@ -664,6 +664,8 @@
   "autoExploreSubtitle": "Automatically discover interesting areas",
   "autoExplorePausedUserCorrection": "Auto-pilot paused while you adjust the view.",
   "autoExploreZoomOnlyDescription": "Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.",
+  "autoExploreMiniCopyTitle": "Dive to a mini copy",
+  "autoExploreMiniCopyUnavailable": "Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.",
   "autoExploreContinueTitle": "Continue to next fractal",
   "autoExploreContinueSubtitle": "Explore a random fractal after each dive.",
   "autoExploreTourLength": "Tour length",

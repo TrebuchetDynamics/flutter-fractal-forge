@@ -25,6 +25,44 @@ use fractal_core::trajectory::{
     AttractorSystem, OrbitProjection, OrbitTrajectorySettings, TrajectoryError,
 };
 
+/// Detached nucleus and estimated real-axis width of its central component.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MandelbrotCopy {
+    pub x: f64,
+    pub y: f64,
+    pub period: u32,
+    pub size: f64,
+}
+
+impl From<fractal_core::mandelbrot_copy::MandelbrotCopy> for MandelbrotCopy {
+    fn from(copy: fractal_core::mandelbrot_copy::MandelbrotCopy) -> Self {
+        Self {
+            x: copy.x,
+            y: copy.y,
+            period: copy.period,
+            size: copy.size,
+        }
+    }
+}
+
+/// Solves for the nucleus of the specified period, if Newton converges.
+pub fn mandelbrot_nucleus(x: f64, y: f64, period: u32) -> Option<MandelbrotCopy> {
+    fractal_core::mandelbrot_copy::find_nucleus(x, y, period).map(Into::into)
+}
+
+/// Guesses the period from the first critical orbit return into the disk.
+pub fn mandelbrot_period(x: f64, y: f64, radius: f64, cap: u32) -> Option<u32> {
+    fractal_core::mandelbrot_copy::find_period(x, y, radius, cap)
+}
+
+/// Computes the candidate copies for a Mandelbrot auto-explore dive.
+pub fn mandelbrot_dive_candidates() -> Vec<MandelbrotCopy> {
+    fractal_core::mandelbrot_copy::dive_candidates()
+        .into_iter()
+        .map(Into::into)
+        .collect()
+}
+
 /// Opaque persistent bootstrap ownership. Generated disposal releases the state.
 #[frb(opaque)]
 pub struct EngineHandle {

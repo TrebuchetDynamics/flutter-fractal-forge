@@ -3051,6 +3051,18 @@ abstract class AppLocalizations {
   /// **'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.'**
   String get autoExploreZoomOnlyDescription;
 
+  /// No description provided for @autoExploreMiniCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dive to a mini copy'**
+  String get autoExploreMiniCopyTitle;
+
+  /// No description provided for @autoExploreMiniCopyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.'**
+  String get autoExploreMiniCopyUnavailable;
+
   /// No description provided for @autoExploreContinueTitle.
   ///
   /// In en, this message translates to:
