@@ -85,6 +85,55 @@ void main() {
       expect(currentAtCompletion, isTrue);
     });
 
+    testWidgets('a declined tour handoff leaves the finished copy framed',
+        (tester) async {
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry)
+        ..selectModule(registry.byId('mandelbrot'), animate: false);
+      final handoff = Completer<void>();
+      var plans = 0;
+      var dives = 0;
+      final service = AutoExploreService(
+        controller: controller,
+        config:
+            const AutoExploreConfig(travelDuration: Duration(milliseconds: 1)),
+        miniCopyCandidates: () async {
+          plans++;
+          return [
+            copy,
+            const MandelbrotCopy(x: -1.9408, y: 0, period: 4, size: 0.001),
+          ];
+        },
+        miniCopyEnabled: () => true,
+        onDiveComplete: (_) {
+          dives++;
+          return handoff.future;
+        },
+      );
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      service.start();
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(() => Future<void>.delayed(
+            const Duration(milliseconds: 10),
+          ));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(dives, 1);
+      expect(service.isExploring, isTrue);
+      final finished = controller.view;
+      expect(finished.pan, Vector2(copy.x, copy.y));
+
+      // For example, navigation became blocked while the tour was fading.
+      handoff.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(service.isExploring, isFalse);
+      expect(plans, 1);
+      expect(dives, 1);
+      expect(controller.view.pan, finished.pan);
+      expect(controller.view.zoom, finished.zoom);
+    });
+
     testWidgets('pausing discards an in-flight nucleus search', (tester) async {
       final registry = ModuleRegistry();
       final controller = FractalController(registry)

@@ -441,7 +441,7 @@ class AutoExploreService extends ChangeNotifier {
   }
 
   /// Returns true if the consumer is holding the current module's motion.
-  bool _reportDiveComplete() {
+  bool _reportDiveComplete({bool stopIfUnchanged = false}) {
     _finishedInwardLeg = false;
     _resetDiscovery();
     final generation = ++_diveGeneration;
@@ -457,7 +457,12 @@ class AutoExploreService extends ChangeNotifier {
     }
     _cancelScheduledMotion(interruptDive: false);
     unawaited(handoff.whenComplete(() {
-      if (isCurrent()) _scheduleNext();
+      if (!isCurrent()) return;
+      if (stopIfUnchanged) {
+        stop();
+      } else {
+        _scheduleNext();
+      }
     }));
     return true;
   }
@@ -571,7 +576,7 @@ class AutoExploreService extends ChangeNotifier {
     if (!ownsMotion() || !reached) return;
     // One inward leg is the entire mini-copy dive. Leave its framing intact
     // unless the existing tour handoff takes over.
-    if (!_reportDiveComplete() && ownsMotion()) stop();
+    if (!_reportDiveComplete(stopIfUnchanged: true) && ownsMotion()) stop();
   }
 
   Future<bool> _animateZoomTo(

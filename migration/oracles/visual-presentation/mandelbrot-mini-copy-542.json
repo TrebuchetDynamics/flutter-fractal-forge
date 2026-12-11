@@ -1,5 +1,5 @@
 {
-  "base_revision": "59db6359d5160d9b9455c8fb855e3431e54c04a0",
+  "base_revision": "49e4ecece058afe55bf7108bceae024b461ccad8",
   "binding_maps": {
     "capabilities": {
       "after": {
@@ -4697,7 +4697,7 @@
         "lib/features/auto_explore/auto_explore_control_status.dart": "37fc4be51a318a03dfb73362c1236fa89a39c7bffdcfe39022f3e3bfd067e6b4",
         "lib/features/auto_explore/auto_explore_controls.dart": "99cebfca435bcb3ed06e7b9c8da1c1c589605e7c3e50d3fcf9010dbc860cec21",
         "lib/features/auto_explore/auto_explore_runtime_state.dart": "7651c886b8bdc1d31d4199b7d1f25ebb16deb723dce676337c15c01330b164cb",
-        "lib/features/auto_explore/auto_explore_service.dart": "441b9263f7c0d813b1c1884f26c973f1a4257a11acaeb73ba2998006eaf68517",
+        "lib/features/auto_explore/auto_explore_service.dart": "44d38a62d374af06362ea4493554e4b96a74908c42d416a94ccfedc3b097bbe9",
         "lib/features/auto_explore/auto_explore_zoom_planner.dart": "b8f362d2f2e987aff241845315002bbee8303c7927ee2395c2c822420abad642",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
         "lib/features/catalog/data/catalog_family.dart": "a3d30511e33a2e91a5e2e3c92fb370a20c37221e527d09c028106266e3937fff",
@@ -10394,7 +10394,7 @@
       }
     }
   },
-  "candidate_identity": "448c1f0399b669eca298de5fb79628b103baf510bf4a1ab2125915a74c538149",
+  "candidate_identity": "fdb97d4449a94e09a6146c55a47ed704229d811562b2d79003d7ba4bd2a8ede1",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},
