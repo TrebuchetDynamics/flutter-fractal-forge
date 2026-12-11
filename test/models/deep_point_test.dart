@@ -1,0 +1,140 @@
+import 'package:flutter_fractals/core/models/deep_point.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const x = '-0.7436438870371587047265723402';
+  const y = '0.1318259042053924938249253';
+
+  test('prints the shortest round trip without losing the input decimals', () {
+    final point = DeepPoint.parse(x, y, bits: 200);
+    final (cx, cy) = point.toDecimalStrings();
+    expect(cx, '-7436438870371587047265723402e-28');
+    expect(cy, '1318259042053924938249253e-25');
+    final parsed = DeepPoint.parse(cx, cy, bits: 200);
+    expect(parsed, point);
+    expect(parsed.hashCode, point.hashCode);
+  });
+
+  test('canonical decimal is shortest, not the full dyadic expansion', () {
+    final point = DeepPoint.fromDouble(0.25, -1.25, 3);
+    expect(point.toDecimalStrings(), ('2e-1', '-12e-1'));
+    final (cx, cy) = point.toDecimalStrings();
+    expect(DeepPoint.parse(cx, cy, bits: 3), point);
+    expect(DeepPoint.parse('1000.00', '-0', bits: 64).toDecimalStrings(),
+        ('1e3', '0e0'));
+    expect(DeepPoint.parse('-1.25e-3', '+.5', bits: 64).toDouble(),
+        (-0.00125, 0.5));
+  });
+
+  test('adds the binary64 offsets exactly, without passing through double', () {
+    final point = DeepPoint.parse(x, y, bits: 200);
+    final moved = point.translate(1e-30, -2e-31);
+    // Independently computed by scaling the rounded decimal fractions and
+    // adding the exact binary64 fractions at the same scale.
+    expect(moved.bits, 200);
+    expect(
+        moved.mx,
+        BigInt.parse(
+            '-1194989653460645299499741176315036098152480196585213674297394'));
+    expect(
+        moved.my,
+        BigInt.parse(
+            '211836060686486415533030441354365199885613626708595982770039'));
+    expect(moved.toDouble(), point.toDouble());
+    expect(moved, isNot(point));
+  });
+
+  test('imports binary64 exactly, widening when the requested grid cannot fit',
+      () {
+    final point = DeepPoint.fromDouble(0.1, -0.5, 4);
+    expect(point.bits, 55);
+    expect(point.mx, BigInt.parse('3602879701896397'));
+    expect(point.my, -(BigInt.one << 54));
+    expect(point.toDouble(), (0.1, -0.5));
+
+    final shifted = DeepPoint.fromDouble(1, -1, 64)
+        .translate(double.minPositive, -double.minPositive);
+    expect(shifted.bits, 1074);
+    expect(shifted.mx, (BigInt.one << 1074) + BigInt.one);
+    expect(shifted.my, -shifted.mx);
+    expect(shifted.toDouble(), (1.0, -1.0));
+    final (cx, cy) = shifted.toDecimalStrings();
+    expect(DeepPoint.parse(cx, cy, bits: shifted.bits), shifted);
+  });
+
+  test('parsing and narrowing round signed ties to even', () {
+    final point = DeepPoint.parse('0.375', '-0.625', bits: 3);
+    expect(point.mx, BigInt.from(3));
+    expect(point.my, BigInt.from(-5));
+    final widened = point.withBits(200);
+    expect(widened.mx, BigInt.from(3) << 197);
+    expect(widened.my, BigInt.from(-5) << 197);
+    expect(widened.withBits(3), point);
+
+    final narrowed = widened.withBits(2);
+    expect(narrowed.mx, BigInt.two);
+    expect(narrowed.my, -BigInt.two);
+    expect(DeepPoint.parse('0.375', '-0.625', bits: 2), narrowed);
+    expect(
+        DeepPoint.parse('0.8749', '-0.8751', bits: 2).toDouble(), (0.75, -1.0));
+  });
+
+  test('rounds to nearest binary64 across normal and subnormal boundaries', () {
+    const tie = '1.00000000000000011102230246251565404236316680908203125';
+    expect(DeepPoint.parse(tie, '-${tie}1', bits: 200).toDouble(),
+        (1.0, -1.0000000000000002));
+    final (tiny, negativeZero) =
+        DeepPoint.parse('3e-324', '-2e-324', bits: 1150).toDouble();
+    expect(tiny, double.minPositive);
+    expect(negativeZero, 0.0);
+    expect(negativeZero.isNegative, isTrue);
+    expect(
+        DeepPoint.fromDouble(double.maxFinite, double.minPositive, 1200)
+            .toDouble(),
+        (double.maxFinite, double.minPositive));
+    expect(DeepPoint.parse('2e308', '-2e308', bits: 0).toDouble(),
+        (double.infinity, double.negativeInfinity));
+  });
+
+  test('rejects invalid decimals and accepts up to 400 significant digits', () {
+    for (final invalid in [
+      '',
+      'NaN',
+      'Infinity',
+      '-Infinity',
+      '.',
+      '1e',
+      '1.0.0',
+      '1,25',
+      ' 1',
+      '1\n',
+      '1_000',
+      '0.${'7' * 401}',
+    ]) {
+      expect(
+          () => DeepPoint.parse(invalid, '1', bits: 200), throwsFormatException,
+          reason: invalid);
+      expect(
+          () => DeepPoint.parse('1', invalid, bits: 200), throwsFormatException,
+          reason: invalid);
+    }
+    final significant = '7' * 400;
+    final point = DeepPoint.parse(
+        '0.${significant}00', '1e-999999999999999999999',
+        bits: 1400);
+    expect(point.toDecimalStrings(), ('${significant}e-400', '0e0'));
+    expect(() => DeepPoint.fromDouble(double.nan, 0, 64), throwsArgumentError);
+    expect(() => point.translate(0, double.infinity), throwsArgumentError);
+  });
+
+  test('zoom precision keeps 64 guard bits above the exact binary exponent',
+      () {
+    expect(DeepPoint.bitsForZoom(0.125), 64);
+    expect(DeepPoint.bitsForZoom(1), 64);
+    expect(DeepPoint.bitsForZoom(2), 65);
+    expect(DeepPoint.bitsForZoom(3), 66);
+    expect(DeepPoint.bitsForZoom(4503599627370496.0), 116);
+    expect(DeepPoint.bitsForZoom(4503599627370497.0), 117);
+    expect(DeepPoint.bitsForZoom(double.maxFinite), 1088);
+  });
+}

@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:vector_math/vector_math_64.dart';
+
 import 'attractor_trajectory_settings.dart';
+import 'deep_point.dart';
 
 /// Fits non-empty plane [bounds] in a non-empty [viewport] with 10% padding.
 /// The 2D shader maps the viewport's shorter side to `1 / zoom` plane units.
@@ -37,16 +39,15 @@ FractalViewState fitPlaneBounds(Rect bounds, Size viewport) {
 /// );
 /// ```
 class FractalViewState {
-  /// The 2D pan offset from the fractal center.
-  ///
-  /// For 2D fractals, this determines which part of the complex plane
-  /// is visible. Positive X moves right, positive Y moves down.
-  ///
-  /// Typical range: -3.0 to 3.0 for each axis.
   final Vector2 _pan;
 
+  /// The 2D centre in the complex plane, or a local offset from [deepAnchor]
+  /// when one is set. Positive X moves right, positive Y moves down.
   /// Returns a defensive copy because [Vector2] is mutable.
   Vector2 get pan => Vector2.copy(_pan);
+
+  /// An optional exact 2D anchor; the effective centre is this anchor plus [pan].
+  final DeepPoint? deepAnchor;
 
   /// The current zoom/magnification level.
   ///
@@ -54,8 +55,8 @@ class FractalViewState {
   /// - Values < 1.0 zoom out (shrink)
   /// - Value of 1.0 is the default view
   ///
-  /// In controller updates, this is typically clamped to [1e-9, 1e12]
-  /// to allow deep-zoom workflows.
+  /// Controller updates currently clamp this to `1e-9` through `1e12`.
+  /// An exact [deepAnchor] changes the centre's precision, not the zoom limit.
   final double zoom;
 
   /// Explicit finite trajectory representation, or null for the legacy portrait.
@@ -76,13 +77,14 @@ class FractalViewState {
 
   /// Creates a [FractalViewState] with specific view parameters.
   ///
-  /// All parameters are required to define a complete view state. The supplied
-  /// vector instances are copied because [Vector2] and [Vector3] are mutable.
+  /// The supplied vector instances are copied because [Vector2] and [Vector3]
+  /// are mutable.
   FractalViewState({
     required Vector2 pan,
     required this.zoom,
     required Vector3 rotation,
     this.trajectory,
+    this.deepAnchor,
   })  : _pan = Vector2.copy(pan),
         _rotation = Vector3.copy(rotation);
 
@@ -94,7 +96,18 @@ class FractalViewState {
       : _pan = Vector2.zero(),
         zoom = 1.0,
         trajectory = null,
+        deepAnchor = null,
         _rotation = Vector3.zero();
+
+  /// Returns the exact 2D centre with at least [bits] fractional bits.
+  DeepPoint effectiveCenter(int bits) {
+    RangeError.checkNotNegative(bits, 'bits');
+    final anchor = deepAnchor;
+    if (anchor == null) return DeepPoint.fromDouble(_pan.x, _pan.y, bits);
+    return anchor
+        .withBits(math.max(bits, anchor.bits))
+        .translate(_pan.x, _pan.y);
+  }
 
   /// Compensates for the narrower horizontal field of a height-scaled 3D
   /// shader in portrait, without changing the recorded camera orientation.
@@ -109,7 +122,8 @@ class FractalViewState {
 
   /// Creates a copy of this view state with the given fields replaced.
   ///
-  /// Unspecified fields retain their original values.
+  /// Unspecified fields retain their original values. Set [clearDeepAnchor]
+  /// to remove the anchor, even if a replacement [deepAnchor] is supplied.
   ///
   /// Example:
   /// ```dart
@@ -121,12 +135,33 @@ class FractalViewState {
     Vector3? rotation,
     OrbitTrajectorySettings? trajectory,
     bool clearTrajectory = false,
+    DeepPoint? deepAnchor,
+    bool clearDeepAnchor = false,
   }) {
     return FractalViewState(
       pan: pan ?? _pan,
       zoom: zoom ?? this.zoom,
       rotation: rotation ?? _rotation,
       trajectory: clearTrajectory ? null : trajectory ?? this.trajectory,
+      deepAnchor: clearDeepAnchor ? null : deepAnchor ?? this.deepAnchor,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FractalViewState &&
+          _pan == other._pan &&
+          zoom == other.zoom &&
+          _rotation == other._rotation &&
+          trajectory == other.trajectory &&
+          deepAnchor == other.deepAnchor;
+
+  @override
+  int get hashCode =>
+      Object.hash(_pan, zoom, _rotation, trajectory, deepAnchor);
+
+  @override
+  String toString() => 'FractalViewState(pan: $_pan, zoom: $zoom, '
+      'rotation: $_rotation, trajectory: $trajectory, deepAnchor: $deepAnchor)';
 }
