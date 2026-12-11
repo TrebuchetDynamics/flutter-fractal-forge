@@ -719,6 +719,17 @@ Future<void> pumpAutoExploreMotion(
   await tester.pump(const Duration(milliseconds: 32));
 }
 
+Color? _railSurface(WidgetTester tester, String key) {
+  final cell = find
+      .ancestor(of: find.byKey(ValueKey(key)), matching: find.byType(Stack))
+      .first;
+  final paint =
+      find.descendant(of: cell, matching: find.byType(IgnorePointer)).first;
+  final surface =
+      find.descendant(of: paint, matching: find.byType(Container)).first;
+  return (tester.widget<Container>(surface).decoration! as BoxDecoration).color;
+}
+
 void main() {
   group('FractalViewerScreen', () {
     late ModuleRegistry registry;
@@ -2319,7 +2330,7 @@ void main() {
     const explorePill = Key('viewerAutoExplorePill');
     const exploreStop = Key('viewerAutoExploreStopButton');
 
-    for (final action in ['expire', 'outside tap', 'save']) {
+    for (final action in ['expire', 'outside tap', 'pause', 'save']) {
       testWidgets('Save this view: $action', (tester) async {
         tester.binding
             .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -2334,6 +2345,13 @@ void main() {
           accessibility: accessibility,
           autoExploreFrameSampler: () => sample.future,
         ));
+        const playKey = 'viewerPlayButton';
+        const saveKey = 'viewerSaveShareButton';
+        final colors =
+            Theme.of(tester.element(find.byKey(const ValueKey(playKey))))
+                .colorScheme;
+        expect(_railSurface(tester, playKey), colors.primary);
+        expect(_railSurface(tester, saveKey), Colors.transparent);
         final label = save ? 'Guardar esta vista' : 'Save this view';
         final chip = find.text(label);
         final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
@@ -2363,6 +2381,8 @@ void main() {
         await tester
             .pump(); // Paint at the same fake time, with no entrance fade.
         expect(chip.hitTestable(), findsOneWidget);
+        expect(_railSurface(tester, playKey), colors.secondaryContainer);
+        expect(_railSurface(tester, saveKey), colors.primary);
         final button = tester.getSemantics(chip).getSemanticsData();
         expect(button.label, label);
         expect(button.hasAction(SemanticsAction.tap), isTrue);
@@ -2398,6 +2418,9 @@ void main() {
           // Finish the canvas's normal double-tap recognition window.
           await tester.pump(kDoubleTapTimeout);
           expect(historyProvider.favorites, isEmpty);
+        } else if (action == 'pause') {
+          service.pause();
+          await tester.pump();
         } else {
           await tester.pump(const Duration(milliseconds: 5999));
           expect(chip, findsOneWidget);
@@ -2405,6 +2428,9 @@ void main() {
           expect(historyProvider.favorites, isEmpty);
         }
         expect(chip, findsNothing);
+        expect(_railSurface(tester, playKey),
+            service.isPaused ? colors.primary : colors.secondaryContainer);
+        expect(_railSurface(tester, saveKey), Colors.transparent);
         service.stop();
         await tester.pumpWidget(const SizedBox.shrink());
         historyProvider.cancelPendingRecord();
@@ -5083,6 +5109,8 @@ void main() {
       expect(service.isPaused, isFalse);
       expect(tester.widget<FloatingActionButtonWidget>(play).tooltip,
           'Play camera loop');
+      expect(_railSurface(tester, 'viewerPlayButton'), Colors.transparent,
+          reason: 'Auto-explore is moving even though Play targets the loop');
 
       final before = controller.view.zoom;
       await tester.tap(play);
@@ -5091,6 +5119,11 @@ void main() {
       final active = tester.widget<FloatingActionButtonWidget>(play);
       expect(active.icon, Icons.pause_rounded);
       expect(active.tooltip, 'Pause camera loop');
+      expect(active.selected, isTrue);
+      final colors = Theme.of(tester.element(play)).colorScheme;
+      expect(
+          _railSurface(tester, 'viewerPlayButton'), colors.secondaryContainer);
+      expect(_railSurface(tester, 'viewerSaveShareButton'), Colors.transparent);
       await tester.pump(const Duration(seconds: 1));
       expect(controller.module.id, module);
       expect(controller.view.zoom, isNot(closeTo(before, 1e-6)));

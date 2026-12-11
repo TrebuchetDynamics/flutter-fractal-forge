@@ -170,6 +170,7 @@ class ViewerToolPresentation {
     this.hint,
     this.selected,
     this.enabled = true,
+    this.primary = false,
     this.onPressed,
     this.onLongPress,
   });
@@ -191,6 +192,9 @@ class ViewerToolPresentation {
   final String? hint;
   final bool? selected;
   final bool enabled;
+
+  /// Whether the rail paints this tool with the primary fill.
+  final bool primary;
   final VoidCallback? onPressed;
   final VoidCallback? onLongPress;
 }
@@ -206,6 +210,7 @@ class ViewerToolContext {
     required this.onShowKaleidoscope,
     required this.wallpaperAvailable,
     required this.isExporting,
+    required this.saveOffered,
     required this.tiny,
     required this.short,
     required this.canGoPreviousFractal,
@@ -231,6 +236,9 @@ class ViewerToolContext {
   final VoidCallback onShowKaleidoscope;
   final bool wallpaperAvailable;
   final bool isExporting;
+
+  /// Whether the viewer is showing the discovery save chip.
+  final bool saveOffered;
   final bool tiny;
   final bool short;
   final bool canGoPreviousFractal;
@@ -286,6 +294,7 @@ ViewerToolPresentation resolveViewerTool(
   final l10n = context.l10n;
   final commands = context.commands;
   final exporting = context.isExporting;
+  final onRail = context.surface == ViewerToolSurface.rail;
   final tiny = context.tiny;
   final short = context.short;
   VoidCallback? gated(VoidCallback? action) => exporting ? null : action;
@@ -309,8 +318,9 @@ ViewerToolPresentation resolveViewerTool(
       );
     case ViewerTool.play:
       final status = context.autoExploreStatus;
-      final playing = context.looperPlaying ||
-          (!context.looperHasLoop && status?.isMotionActive == true);
+      final exploring = status?.isMotionActive == true;
+      final playing =
+          context.looperPlaying || (!context.looperHasLoop && exploring);
       final label = switch ((context.looperPlaying, context.looperHasLoop)) {
         (true, _) => l10n.tooltipPauseLooper,
         (false, true) => l10n.tooltipPlayLooper,
@@ -327,6 +337,12 @@ ViewerToolPresentation resolveViewerTool(
         caption: playing ? l10n.actionPause : l10n.viewerPlayCompact,
         selected: playing,
         enabled: context.looperAvailable,
+        primary: onRail &&
+            !context.saveOffered &&
+            context.looperAvailable &&
+            !exporting &&
+            !context.looperPlaying &&
+            !exploring,
         onPressed: gated(commands.motion.toggleLooper),
         onLongPress: gated(commands.motion.openLooper),
       );
@@ -366,6 +382,7 @@ ViewerToolPresentation resolveViewerTool(
             ? l10n.viewerActionSectionSaveShare
             : l10n.tooltipQuickSaveWithOptions,
         caption: l10n.viewerSaveCompact,
+        primary: onRail && context.saveOffered,
         onPressed: gated(quickSave ?? context.onShowSaveShare),
         onLongPress: quickSave == null ? null : gated(context.onShowSaveShare),
       );

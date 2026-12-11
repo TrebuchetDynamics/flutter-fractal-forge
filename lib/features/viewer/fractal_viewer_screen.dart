@@ -2595,8 +2595,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     onPressed: onPressed,
                     child: Text(label),
                   );
+              final saveOffered =
+                  !isNavigationBlocked && _discoveryChipTimer != null;
               Widget? statusChip;
-              if (!isNavigationBlocked && _discoveryChipTimer != null) {
+              if (saveOffered) {
                 statusChip = TapRegion(
                   onTapOutside: (_) => _dismissDiscoveryChip(),
                   child: statusButton(l10n.autoExploreSaveView,
@@ -2779,6 +2781,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                         supportsAuxiliaryTools:
                             !activeController.module.hidesEffectControls,
                         isExporting: _exportFlowActive,
+                        saveOffered: saveOffered,
                         kaleidoscopeEnabled:
                             activeController.kaleidoscopeEnabled,
                         kaleidoscopeSectors:

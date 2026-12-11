@@ -984,6 +984,39 @@ void main() {
     }
   });
 
+  for (final theme in [AppTheme.dark, AppTheme.highContrast]) {
+    final highContrast = theme == AppTheme.highContrast;
+    testWidgets('filled Play contrast (high contrast: $highContrast)',
+        (tester) async {
+      await _pumpControls(tester,
+          theme: theme, isExporting: false, onOpenWallpaper: () {});
+      final cell = find
+          .ancestor(of: _key('viewerPlayButton'), matching: find.byType(Stack))
+          .first;
+      final paint =
+          find.descendant(of: cell, matching: find.byType(IgnorePointer)).first;
+      final surface =
+          find.descendant(of: paint, matching: find.byType(Container)).first;
+      final fill =
+          (tester.widget<Container>(surface).decoration! as BoxDecoration)
+              .color!;
+      final caption = tester.widget<Text>(
+          find.descendant(of: paint, matching: find.text('Play')));
+      final icon = tester.widget<Icon>(find.descendant(
+          of: paint, matching: find.byIcon(Icons.play_arrow_rounded)));
+      final colors = theme.colorScheme;
+      expect(fill, colors.primary);
+      expect(icon.color, colors.onPrimary);
+      expect(caption.style!.color, colors.onPrimary);
+      final luminances = [
+        fill.computeLuminance(),
+        caption.style!.color!.computeLuminance()
+      ]..sort();
+      expect((luminances.last + 0.05) / (luminances.first + 0.05),
+          greaterThanOrEqualTo(4.5));
+    });
+  }
+
   testWidgets('toggle rows and Play expose state and a changed neutral surface',
       (tester) async {
     final handle = tester.ensureSemantics();
