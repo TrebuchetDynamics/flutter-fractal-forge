@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
+    show MandelbrotCopy;
+import 'package:flutter_fractals/core/controllers/input/fractal_view_input_bounds.dart';
 import 'package:flutter_fractals/features/renderer/policy/precision_ladder_policy.dart';
 
 /// A row-major frame sample with one brightness value in [0, 1] per cell.
@@ -828,13 +831,35 @@ class AutoExploreZoomPlanner {
 
   double clampZoom(double zoom) => _bounds.clamp(zoom);
 
-  double hardMaxZoomFor(String moduleId) {
-    final headroom = AutoExplorePrecisionHeadroom.normalize(
-      config.precisionHeadroom,
+  double _precisionLimit(String moduleId) =>
+      precisionPolicy.gpuRenderableCeilingZoom(moduleId) *
+      AutoExplorePrecisionHeadroom.normalize(config.precisionHeadroom);
+
+  double hardMaxZoomFor(String moduleId) =>
+      _bounds.clamp(_precisionLimit(moduleId));
+
+  /// Picks the first copy that can be reached by zooming in without exceeding
+  /// the Mandelbrot renderer's precision headroom or the camera's zoom bounds.
+  ({double x, double y, double zoom})? planMiniCopy(
+    Iterable<MandelbrotCopy> candidates, {
+    required double currentZoom,
+  }) {
+    final bounds = _bounds;
+    final hardMax = min(
+      min(bounds.maxZoom, FractalViewInputBounds.maxZoom),
+      _precisionLimit('mandelbrot'),
     );
-    final safeThreshold =
-        precisionPolicy.gpuRenderableCeilingZoom(moduleId) * headroom;
-    return _bounds.clamp(safeThreshold);
+    for (final copy in candidates) {
+      // One shorter viewport side covers 1 / zoom in the Mandelbrot shaders.
+      final zoom = 0.60 / copy.size;
+      if (zoom.isFinite &&
+          zoom > currentZoom &&
+          zoom >= bounds.minZoom &&
+          zoom <= hardMax) {
+        return (x: copy.x, y: copy.y, zoom: zoom);
+      }
+    }
+    return null;
   }
 
   AutoExplorePeakZoomCandidates peakZoomCandidates({

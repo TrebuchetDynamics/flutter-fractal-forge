@@ -14,6 +14,43 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('AutoExploreSettingsSheet', () {
+    testWidgets('mini copy option is off, persists, and is Mandelbrot only',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry)
+        ..selectModule(registry.byId('mandelbrot'), animate: false);
+      final service = AutoExploreService(
+        controller: controller,
+        miniCopyCandidates: () async => [],
+      );
+      final settings = await RendererSettingsService.create();
+      addTearDown(controller.dispose);
+      addTearDown(service.dispose);
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: service),
+        ],
+        child:
+            const MaterialApp(home: Scaffold(body: AutoExploreSettingsSheet())),
+      ));
+      final toggle = find.widgetWithText(SwitchListTile, 'Dive to a mini copy');
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      final restored = await RendererSettingsService.create();
+      addTearDown(restored.dispose);
+      expect(restored.autoExploreMiniCopy, isTrue);
+
+      controller.selectModule(registry.byId('julia'), animate: false);
+      await tester.pumpAndSettle();
+      expect(toggle, findsNothing);
+    });
+
     testWidgets('defaults off and restores its persisted choice in Spanish',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -39,17 +76,18 @@ void main() {
         ));
       }
 
-      final toggle = find.byType(SwitchListTile);
+      Finder toggle(String label) => find.widgetWithText(SwitchListTile, label);
+      var continuous = toggle('Continue to next fractal');
       await openSheet(const Locale('en'));
       expect(find.text('Continue to next fractal'), findsOneWidget);
       expect(find.text('Explore a random fractal after each dive.'),
           findsOneWidget);
-      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(tester.widget<SwitchListTile>(continuous).value, isFalse);
       expect(find.text('Tour length'), findsNothing);
-      await tester.ensureVisible(toggle);
-      await tester.tap(toggle);
+      await tester.ensureVisible(continuous);
+      await tester.tap(continuous);
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(tester.widget<SwitchListTile>(continuous).value, isTrue);
       expect(find.text('Tour length'), findsOneWidget);
       expect(find.text('10'), findsOneWidget);
       await tester.ensureVisible(find.text('10'));
@@ -63,20 +101,21 @@ void main() {
 
       await tester.pumpWidget(const SizedBox.shrink());
       await (await SharedPreferences.getInstance()).reload();
+      continuous = toggle('Continuar al siguiente fractal');
       await openSheet(const Locale('es'));
       expect(find.text('Continuar al siguiente fractal'), findsOneWidget);
       expect(
           find.text('Explora un fractal aleatorio después de cada inmersión.'),
           findsOneWidget);
-      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(tester.widget<SwitchListTile>(continuous).value, isTrue);
       expect(find.text('Duración del recorrido'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
 
-      await tester.ensureVisible(toggle);
-      await tester.tap(toggle);
+      await tester.ensureVisible(continuous);
+      await tester.tap(continuous);
       await tester.pumpAndSettle();
       expect(find.text('Duración del recorrido'), findsNothing);
-      await tester.tap(toggle);
+      await tester.tap(continuous);
       await tester.pumpAndSettle();
       expect(find.text('5'), findsOneWidget);
     });

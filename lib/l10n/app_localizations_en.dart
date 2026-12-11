@@ -1633,6 +1633,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
+  String get autoExploreMiniCopyTitle => 'Dive to a mini copy';
+
+  @override
+  String get autoExploreMiniCopyUnavailable =>
+      'Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.';
+
+  @override
   String get autoExploreContinueTitle => 'Continue to next fractal';
 
   @override

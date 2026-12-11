@@ -609,6 +609,8 @@
   "autoExploreSubtitle": "Descubre automáticamente áreas interesantes",
   "autoExplorePausedUserCorrection": "El piloto automático está en pausa mientras ajustas la vista.",
   "autoExploreZoomOnlyDescription": "Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.",
+  "autoExploreMiniCopyTitle": "Sumergirse en una copia en miniatura",
+  "autoExploreMiniCopyUnavailable": "No se pudo planificar la inmersión en una copia en miniatura. Aleja la vista y vuelve a intentarlo o desactiva esta opción.",
   "autoExploreContinueTitle": "Continuar al siguiente fractal",
   "autoExploreContinueSubtitle": "Explora un fractal aleatorio después de cada inmersión.",
   "autoExploreTourLength": "Duración del recorrido",

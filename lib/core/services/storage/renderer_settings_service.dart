@@ -48,6 +48,7 @@ class RendererSettingsService extends ChangeNotifier {
   static const _keyDragSensitivity = 'drag_sensitivity';
   static const _keyDoubleTapZoom = 'double_tap_zoom_enabled';
   static const _keyViewerToolOrder = 'viewer_tool_order';
+  static const _keyAutoExploreMiniCopy = 'auto_explore_mini_copy';
   static const _keyAutoExploreContinue = 'auto_explore_continue_to_next';
   static const _keyAutoExploreTourLength = 'auto_explore_tour_length';
 
@@ -79,6 +80,7 @@ class RendererSettingsService extends ChangeNotifier {
   int _explorationReminderMinutes;
   double _dragSensitivity;
   bool _doubleTapZoomEnabled;
+  bool _autoExploreMiniCopy;
   bool _autoExploreContinueToNext;
   int _autoExploreTourLength;
   List<ViewerTool> _viewerToolOrder;
@@ -100,6 +102,7 @@ class RendererSettingsService extends ChangeNotifier {
             ? _prefs.get(_keyDragSensitivity) as double
             : defaultDragSensitivity,
         _doubleTapZoomEnabled = _prefs.get(_keyDoubleTapZoom) != false,
+        _autoExploreMiniCopy = _prefs.get(_keyAutoExploreMiniCopy) == true,
         _autoExploreContinueToNext =
             _prefs.get(_keyAutoExploreContinue) == true,
         _autoExploreTourLength =
@@ -175,6 +178,17 @@ class RendererSettingsService extends ChangeNotifier {
     if (_doubleTapZoomEnabled == enabled) return;
     _doubleTapZoomEnabled = enabled;
     await _prefs.setBool(_keyDoubleTapZoom, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Whether supported Mandelbrot dives should target a mini copy.
+  bool get autoExploreMiniCopy => _autoExploreMiniCopy;
+
+  /// Saves the user's opt-in to mini-copy dives.
+  Future<void> setAutoExploreMiniCopy(bool enabled) async {
+    if (_autoExploreMiniCopy == enabled) return;
+    _autoExploreMiniCopy = enabled;
+    await _prefs.setBool(_keyAutoExploreMiniCopy, enabled);
     _notifyIfAlive();
   }
 
