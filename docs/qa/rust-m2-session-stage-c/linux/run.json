@@ -1,0 +1,67 @@
+{
+  "revision": "a2625e167d423b594412442de014a5868d903671",
+  "sha256": {
+    "integration_test/migration/rust_state_whole_session_smoke_test.dart": "42ddedaa636f92170b37a6e2ac2b54bb3e5c5330024ff196642469db245513fb",
+    "test_driver/integration_test.dart": "51382a5b3b178c6454a9d04eeb0cbb3d207b3c43117ecfd6e38a6ef058029343",
+    "scripts/run-native-integration.sh": "800063486a4fdbfb1b683837273479b70fcb9cd107e844dda7315618d6e66a54"
+  },
+  "sdk": {
+    "frameworkVersion": "3.47.9",
+    "channel": "[user-branch]",
+    "repositoryUrl": "https://github.com/flutter/flutter.git",
+    "frameworkRevision": "c197ca5199e9ee5661e865596c9c07294dfab51c",
+    "frameworkCommitDate": "2026-10-29 10:10:20 -0400",
+    "engineRevision": "89c39edfdfae2949f6806e4a315c0c08522238b7",
+    "engineCommitDate": "2026-10-27 19:51:20.000Z",
+    "engineContentHash": "9e025265bef30b838c0c1b68cad19decf97048f2",
+    "engineBuildDate": "2026-10-27 14:22:45.983",
+    "dartSdkVersion": "3.13.7",
+    "devToolsVersion": "2.60.0",
+    "flutterVersion": "3.47.9"
+  },
+  "command": [
+    "xvfb-run",
+    "-a",
+    "-s",
+    "-screen 0 1280x800x24 -nolisten tcp",
+    "$FLUTTER_ROOT/bin/flutter",
+    "drive",
+    "-d",
+    "linux",
+    "--debug",
+    "--no-pub",
+    "--no-dds",
+    "--no-devtools",
+    "--no-publish-port",
+    "--no-keep-app-running",
+    "--device-vmservice-port=42000",
+    "--host-vmservice-port=42000",
+    "--driver=test_driver/integration_test.dart",
+    "--target=integration_test/migration/rust_state_whole_session_smoke_test.dart",
+    "--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false",
+    "--dart-define=RUST_CORE=true",
+    "--dart-define=STATE_SESSION_MODULES=<see defines.json>",
+    "--dart-define=STATE_SESSION_PARAMETERS=<see defines.json>",
+    "--dart-define=STATE_SESSION_PRESETS=<see defines.json>",
+    "--dart-define=STATE_SESSION_CAPABILITIES=<see defines.json>"
+  ],
+  "port_range": [
+    42000,
+    42099
+  ],
+  "listeners": [
+    [
+      "tcp",
+      "0100007F",
+      42000
+    ]
+  ],
+  "protocol_success": true,
+  "process_group": 796598,
+  "reason": "driver exited",
+  "cleanup": {
+    "remaining_pids": []
+  },
+  "exit_code": 0,
+  "tmpdir_mode": "0700"
+}
