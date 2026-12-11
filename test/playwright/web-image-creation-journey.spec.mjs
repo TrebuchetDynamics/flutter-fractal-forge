@@ -126,16 +126,19 @@ async function openCatalogExample(page, example) {
   await expect(search).toBeVisible();
   await search.click();
   await expect(search).toBeFocused();
-  // DOM focus precedes Flutter's text-input activation. The engine creates
-  // this proxy with autocorrect=off, then applies the TextField's on setting
-  // when its input listener is attached; typing earlier drops the first key.
-  await expect(search).toHaveAttribute('autocorrect', 'on');
+  // DOM focus can precede text-input activation. Flutter starts canceling
+  // mousedown on the proxy when it attaches the input listener, and stops on blur.
+  await expect.poll(
+    () => search.evaluate((node) =>
+      !node.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }))),
+    { message: 'Flutter text editing should be active before typing' },
+  ).toBe(true);
   if (await search.inputValue()) await page.keyboard.press('Control+A');
   // Narrow by name before requesting 3D previews, and insert in one input
   // event instead of making the production build render each partial query.
   await page.keyboard.insertText(example.name);
   await expect(search).toHaveValue(example.name);
-  await page.getByRole('button', { name: /^all dimensions$|^2D$|^3D$/i }).click();
+  await page.getByRole('button', { name: /^Dimension filter: (All dimensions|2D|3D)$/i }).click();
   await page.getByRole('menuitemcheckbox', { name: new RegExp(`^${example.dimension} ·`) }).click();
   // Match the whole card identity, not another name such as Bicomplex Mandelbrot.
   const escapedName = example.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
