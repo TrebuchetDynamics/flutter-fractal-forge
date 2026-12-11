@@ -138,7 +138,7 @@ async function openCatalogExample(page, example) {
   // event instead of making the production build render each partial query.
   await page.keyboard.insertText(example.name);
   await expect(search).toHaveValue(example.name);
-  await page.getByRole('button', { name: /^all dimensions$|^2D$|^3D$/i }).click();
+  await page.getByRole('button', { name: /^Dimension filter: (All dimensions|2D|3D)$/i }).click();
   await page.getByRole('menuitemcheckbox', { name: new RegExp(`^${example.dimension} ·`) }).click();
   // Match the whole card identity, not another name such as Bicomplex Mandelbrot.
   const escapedName = example.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
