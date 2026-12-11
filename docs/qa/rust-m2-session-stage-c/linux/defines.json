@@ -1,0 +1,78 @@
+{
+  "launcher_encoded_bytes": 21404,
+  "cmake_encoded_bytes": 21829,
+  "encoded_limit_bytes": 32768,
+  "scalar_defines": {
+    "INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE": "false",
+    "RUST_CORE": "true",
+    "FLUTTER_BUILD_NAME": "1.1.0",
+    "FLUTTER_BUILD_NUMBER": "38",
+    "FLUTTER_VERSION": "3.47.9",
+    "FLUTTER_CHANNEL": "[user-branch]",
+    "FLUTTER_GIT_URL": "https://github.com/flutter/flutter.git",
+    "FLUTTER_FRAMEWORK_REVISION": "c197ca5199",
+    "FLUTTER_ENGINE_REVISION": "89c39edfdf",
+    "FLUTTER_DART_VERSION": "3.13.7"
+  },
+  "session_module_ids": [
+    "mandelbrot",
+    "julia",
+    "cantor_set",
+    "recursive_sine_sphere",
+    "kaleidoscope_basic",
+    "kaleidoscope_fractal",
+    "number_wall",
+    "thomas_attractor",
+    "four_wing",
+    "lorenz_2d",
+    "mandelbulb",
+    "quaternion_julia_3d",
+    "gaussian_prime_lattice",
+    "burning_ship"
+  ],
+  "alias_ids": [
+    "burning_ship_cubic",
+    "burning_ship_power4",
+    "burning_ship_power5",
+    "burning_ship_power6",
+    "burning_ship_power7",
+    "f0113_burning_ship_d_7",
+    "f0114_burning_ship_d_8",
+    "f0115_burning_ship_d_9",
+    "f0116_burning_ship_d_10",
+    "f0117_burning_ship_d_11",
+    "f0118_burning_ship_d_12",
+    "f0140_burning_ship_z_2_5",
+    "f0141_burning_ship_z_1_5"
+  ],
+  "projections": {
+    "STATE_SESSION_MODULES": {
+      "original_path": "migration/baseline/modules.json",
+      "original_sha256": "571fb9c2c6ae14572485574c4ca382de2a55eeb6a32e5958869a671d2fbd62d3",
+      "projected_sha256": "3d99b11df39cdc3e2b3f9346070c2e0085bfd94c093b7c82c05becf1928ef718",
+      "projected_bytes": 12927,
+      "records": 27
+    },
+    "STATE_SESSION_PARAMETERS": {
+      "original_path": "migration/baseline/parameters.json",
+      "original_sha256": "5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517",
+      "projected_sha256": "8b70a4573020cd546a40c348883cec0227b4df3c2fd6f2af51c15b90e72b573e",
+      "projected_bytes": 90524,
+      "records": 27
+    },
+    "STATE_SESSION_PRESETS": {
+      "original_path": "migration/baseline/presets.json",
+      "original_sha256": "318a6c336b2f4310d4fef0d5b7ae09f8a2bff5597471eac742757b088c6b381e",
+      "projected_sha256": "9681fb15074f41b7db79981240da8b6bd233f581315e62ede3224c1be49a2066",
+      "projected_bytes": 34429,
+      "records": 27
+    },
+    "STATE_SESSION_CAPABILITIES": {
+      "original_path": "migration/baseline/capabilities.json",
+      "original_sha256": "5f6e0c69a46faf5ebfa627757a9fc29b7124624b038ada4ca21241fe240261aa",
+      "projected_sha256": "6b0c7a398744451ed1e94e3b8f4dcca42869dd91db5023f86df3c6dc91b87061",
+      "projected_bytes": 52100,
+      "records": 27
+    }
+  }
+}
