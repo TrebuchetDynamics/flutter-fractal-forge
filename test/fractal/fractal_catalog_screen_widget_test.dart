@@ -265,7 +265,7 @@ void main() {
         if (!fromStartHere) {
           await showSearch(tester);
           await tester.enterText(
-              find.byKey(const Key('catalogSearchField')), 'core.mandelbrot');
+              find.byKey(const Key('catalogSearchField')), 'Mandelbrot');
           await tester.pump(const Duration(milliseconds: 350));
           await tester.pumpAndSettle();
         }
@@ -282,9 +282,9 @@ void main() {
           const Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
           viewport,
         );
-        expect(controller.view.zoom, closeTo(expected.zoom, 1e-9));
-        expect(controller.view.pan.x, closeTo(expected.pan.x, 1e-9));
-        expect(controller.view.pan.y, closeTo(expected.pan.y, 1e-9));
+        expect(controller.view.zoom, expected.zoom);
+        expect(controller.view.pan.x, expected.pan.x);
+        expect(controller.view.pan.y, expected.pan.y);
         final preset = registry.byId('mandelbrot').defaultPreset;
         expect(controller.params['colorScheme'], preset.params['colorScheme']);
         expect(preset.view.zoom, 8.0);

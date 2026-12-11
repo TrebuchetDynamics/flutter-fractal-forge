@@ -557,10 +557,17 @@ void main() {
             listen: false,
           );
           expect(controller.module.id, launch.moduleId);
-          final defaultView = controller.module.defaultPreset.view;
-          expect(controller.view.pan.x, defaultView.pan.x);
-          expect(controller.view.pan.y, defaultView.pan.y);
-          expect(controller.view.zoom, defaultView.zoom);
+          // Catalog launches fit the whole Mandelbrot set rather than using
+          // the curated module preset's zoomed-in view.
+          final expectedView = launch.moduleId == 'mandelbrot'
+              ? fitPlaneBounds(
+                  const Rect.fromLTRB(-2.5, -1.25, 1, 1.25),
+                  MediaQuery.sizeOf(tester.element(renderer)),
+                )
+              : controller.module.defaultPreset.view;
+          expect(controller.view.pan.x, expectedView.pan.x);
+          expect(controller.view.pan.y, expectedView.pan.y);
+          expect(controller.view.zoom, expectedView.zoom);
           drainKnownShaderExceptions(tester);
         },
         // Runtime pan.y (0.5) disagrees with the module's declared 0.2 default;
