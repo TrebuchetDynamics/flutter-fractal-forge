@@ -147,19 +147,22 @@ class FractalViewState {
     );
   }
 
+  /// Unanchored views keep identity equality, as before deep anchors.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FractalViewState &&
+      deepAnchor != null &&
+          other is FractalViewState &&
+          deepAnchor == other.deepAnchor &&
           _pan == other._pan &&
           zoom == other.zoom &&
           _rotation == other._rotation &&
-          trajectory == other.trajectory &&
-          deepAnchor == other.deepAnchor;
+          trajectory == other.trajectory;
 
   @override
-  int get hashCode =>
-      Object.hash(_pan, zoom, _rotation, trajectory, deepAnchor);
+  int get hashCode => deepAnchor == null
+      ? identityHashCode(this)
+      : Object.hash(_pan, zoom, _rotation, trajectory, deepAnchor);
 
   @override
   String toString() => 'FractalViewState(pan: $_pan, zoom: $zoom, '

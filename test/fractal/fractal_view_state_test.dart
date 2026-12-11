@@ -3,9 +3,9 @@ import 'dart:ui';
 
 import 'package:flutter_fractals/core/models/attractor_trajectory_settings.dart';
 import 'package:flutter_fractals/core/models/deep_point.dart';
+import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
-import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 
 void main() {
   const bounds = Rect.fromLTRB(-2.5, -1.25, 1, 1.25);
@@ -33,16 +33,11 @@ void main() {
       expect(center.bits, 64);
       expect(center.mx, BigInt.parse('3602879701896397') << 9);
       expect(center.my, -(BigInt.one << 63));
-      expect(view.copyWith(), view);
-      expect(view.copyWith().hashCode, view.hashCode);
-      expect(view.copyWith(zoom: 2), isNot(view));
-      expect(view.copyWith(pan: Vector2.zero()), isNot(view));
-      expect(view.copyWith(rotation: Vector3(0, 0, 1)), isNot(view));
-      expect(
-          view.copyWith(
-              trajectory:
-                  OrbitTrajectorySettings.defaultsFor('thomas_attractor')),
-          isNot(view));
+      final copy = view.copyWith();
+      expect(copy.deepAnchor, isNull);
+      expect(copy.effectiveCenter(64), center);
+      expect(copy, isNot(view));
+      expect(view.hashCode, identityHashCode(view));
     });
 
     test('anchored views add pan without rounding either operand first', () {
@@ -55,7 +50,17 @@ void main() {
       expect(center.bits, 1074);
       expect(center.mx, (anchor.mx - (BigInt.one << 200)) << 874);
       expect(center.my, (anchor.my << 874) + BigInt.one);
+      expect(view.copyWith(), view);
+      expect(view.copyWith().hashCode, view.hashCode);
       expect(view.copyWith(zoom: 2).deepAnchor, anchor);
+      expect(view.copyWith(zoom: 2), isNot(view));
+      expect(view.copyWith(pan: Vector2.zero()), isNot(view));
+      expect(view.copyWith(rotation: Vector3(0, 0, 1)), isNot(view));
+      expect(
+          view.copyWith(
+              trajectory:
+                  OrbitTrajectorySettings.defaultsFor('thomas_attractor')),
+          isNot(view));
       expect(view.copyWith(deepAnchor: anchor.withBits(201)), isNot(view));
       expect(view.toString(), contains('deepAnchor: $anchor'));
 

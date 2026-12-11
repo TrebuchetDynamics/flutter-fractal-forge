@@ -12458,7 +12458,7 @@
     "lib/core/models/fractal_palette.dart": "942b3aac6cb7bdc4ba81faf4a1376e610cefc456f8c000b757ce1358eb53a3d7",
     "lib/core/models/fractal_parameter.dart": "92186efad6ba7a517f04afb3aa4535612bf184db785cfc6ac936537fdeaa4b78",
     "lib/core/models/fractal_preset.dart": "8395b6866560d7dfc6a9b979738da2294347d09a0a9e7c0d26f4389f6da0ce26",
-    "lib/core/models/fractal_view_state.dart": "4fc269bcde77cb18ed72b87b2b6d1ff7a0ed7c11092f12c34a2d33afc9ff9fef",
+    "lib/core/models/fractal_view_state.dart": "97ee16c2af5c8195de9890e7bf764b2fb11826a9394bc6c72c1f09ee4c2faab7",
     "lib/core/models/number_wall_model.dart": "5c72e8309a96d07283baebf48d301a27dece7655c1c292ae5bde85923c2f40c1",
     "lib/core/models/palette/built_in_palette_names.dart": "34781b5b3112d60c69797e4d2293bc915b822e955302d33faf69969ead8feb73",
     "lib/core/models/palette/fractal_palette.dart": "62d57f0b8364d24946e93889100b3686be60426f87709105f34a26e0fcac9577",
