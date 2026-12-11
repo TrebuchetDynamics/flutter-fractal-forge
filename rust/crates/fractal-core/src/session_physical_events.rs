@@ -37,8 +37,12 @@ impl Session {
             let context = PhysicalContext {
                 viewer_keys_enabled: true,
                 dimension: &data.module.dimension,
-                // The only source override (+1) is the unsupported quaternion module.
-                horizontal_orbit_sign: -1.0,
+                horizontal_orbit_sign: data
+                    .module
+                    .horizontal_orbit_sign
+                    .as_f64()
+                    .filter(|sign| sign.is_finite())
+                    .ok_or_else(|| SessionError::InvalidCatalog(candidate.module_id.clone()))?,
                 rotation_locked: candidate.effects.rotation_locked,
                 viewport,
                 view: ViewInput {

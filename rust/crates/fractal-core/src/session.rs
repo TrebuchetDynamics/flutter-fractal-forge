@@ -323,6 +323,8 @@ fn supported(module_id: &str) -> Result<(), SessionError> {
     match module_id {
         "mandelbrot"
         | "burning_ship"
+        | "mandelbulb"
+        | "quaternion_julia_3d"
         | "julia"
         | "cantor_set"
         | "recursive_sine_sphere"
@@ -660,8 +662,9 @@ fn apply_command(
         Command::ResetSession => {
             let data = module_data(catalog, &state.module_id)?;
             state.params = default_params(&data, &RawParams::new());
-            // Stage C retains the curated reset only for Burning Ship.
-            if state.module_id == "burning_ship" {
+            // fractal_controller.dart:615-622 keeps Mandelbulb's preset framing.
+            // Burning Ship already uses this reset; Mandelbrot stays neutral.
+            if matches!(state.module_id.as_str(), "burning_ship" | "mandelbulb") {
                 set_view(state, default_camera(data.default)?, false)?;
             } else {
                 reset_view(state);

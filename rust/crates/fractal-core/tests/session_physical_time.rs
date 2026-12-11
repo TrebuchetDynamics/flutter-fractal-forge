@@ -106,10 +106,9 @@ fn all_raw_timed_oracle_checkpoints() {
         let id = scenario["id"].as_str().unwrap();
         let initial = &scenario["initial"];
         let mut module = initial["module"].as_str().unwrap();
-        let three = matches!(module, "mandelbulb" | "quaternion_julia_3d");
         let mut camera = view(&initial["view"]);
         let mut owner = PhysicalState::default();
-        let mut session = if three || module == "gaussian_prime_lattice" {
+        let mut session = if module == "gaussian_prime_lattice" {
             None
         } else {
             Some(Session::new(catalog.clone(), 7, module).unwrap())
@@ -194,16 +193,8 @@ fn all_raw_timed_oracle_checkpoints() {
                         .reduce(
                             &PhysicalContext {
                                 viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
-                                dimension: if three {
-                                    &Dimension::ThreeD
-                                } else {
-                                    &Dimension::TwoD
-                                },
-                                horizontal_orbit_sign: if module == "mandelbulb" {
-                                    -1.0
-                                } else {
-                                    1.0
-                                },
+                                dimension: &Dimension::TwoD,
+                                horizontal_orbit_sign: 1.0,
                                 rotation_locked: initial["effects"]["rotationLocked"]
                                     .as_bool()
                                     .unwrap(),

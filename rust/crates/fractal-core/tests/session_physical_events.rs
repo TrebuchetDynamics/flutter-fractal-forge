@@ -7,10 +7,16 @@ use fractal_core::{
 use serde_json::Value;
 use std::sync::Arc;
 
+const BASELINE_MODULES: &str = include_str!("../../../../migration/baseline/modules.json");
+
 fn catalog() -> Arc<CatalogBaseline> {
+    catalog_with_modules(BASELINE_MODULES)
+}
+
+fn catalog_with_modules(modules: &str) -> Arc<CatalogBaseline> {
     Arc::new(
         CatalogBaseline::from_jsons(
-            include_str!("../../../../migration/baseline/modules.json"),
+            modules,
             include_str!("../../../../migration/baseline/parameters.json"),
             include_str!("../../../../migration/baseline/presets.json"),
             include_str!("../../../../migration/baseline/capabilities.json"),
@@ -123,10 +129,9 @@ fn instantaneous_oracle_at_public_seams() {
         }
         let initial = &scenario["initial"];
         let module = initial["module"].as_str().unwrap();
-        let three = module == "mandelbulb" || module == "quaternion_julia_3d";
         let mut camera = view(&initial["view"]);
         let mut owner = PhysicalState::default();
-        let mut session = if three || module == "gaussian_prime_lattice" {
+        let mut session = if module == "gaussian_prime_lattice" {
             None
         } else {
             Some(Session::new(catalog.clone(), 7, module).unwrap())
@@ -167,12 +172,8 @@ fn instantaneous_oracle_at_public_seams() {
             }
             let context = PhysicalContext {
                 viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
-                dimension: if three {
-                    &Dimension::ThreeD
-                } else {
-                    &Dimension::TwoD
-                },
-                horizontal_orbit_sign: if module == "mandelbulb" { -1.0 } else { 1.0 },
+                dimension: &Dimension::TwoD,
+                horizontal_orbit_sign: 1.0,
                 rotation_locked: initial["effects"]["rotationLocked"].as_bool().unwrap(),
                 viewport: Some(pair(&initial["viewport"])),
                 view: camera,
@@ -396,6 +397,35 @@ fn finger_lift_starts_gesture_and_keeps_session_usable() {
         },
         "move after lift-start",
     );
+}
+
+#[test]
+fn unrepresentable_catalog_orbit_sign_is_rejected_without_publication() {
+    let id = "quaternion_julia_3d";
+    let mut modules: Value = serde_json::from_str(BASELINE_MODULES).unwrap();
+    let module = modules["payload"]["records"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|record| record["id"] == id)
+        .unwrap();
+    // Valid JSON number, but outside the finite f64 range for an orbit sign.
+    module["horizontal_orbit_sign"] = serde_json::from_str("1e500").unwrap();
+    let mut session = Session::new(catalog_with_modules(&modules.to_string()), 1, id).unwrap();
+    let before = session.snapshot();
+    let focus = PhysicalEvent {
+        sequence: 0,
+        source_us: None,
+        consumed: false,
+        input: PhysicalInput::Focus(Focus::Canvas),
+    };
+    assert_eq!(
+        session
+            .apply_physical(1, before.revision(), None, &[focus])
+            .unwrap_err(),
+        SessionError::InvalidCatalog(id.into())
+    );
+    assert_eq!(session.snapshot(), before);
 }
 
 #[test]

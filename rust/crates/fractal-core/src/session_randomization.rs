@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::{
-    param_randomization::{general_targets, number_wall_targets},
+    param_randomization::{general_targets_for_module, number_wall_targets},
     seeded_random::SeededRandom,
 };
 
@@ -26,7 +26,8 @@ impl Session {
             return Err(SessionError::DeferredOperation);
         }
         let data = module_data(&self.catalog, &self.state.module_id)?;
-        let target = general_targets(
+        let target = general_targets_for_module(
+            Some(&self.state.module_id),
             data.parameters,
             &self.state.params,
             &mut SeededRandom::new(seed),
@@ -48,7 +49,8 @@ impl Session {
             return Err(SessionError::DeferredOperation);
         }
         let data = module_data(&self.catalog, &self.state.module_id)?;
-        let params = general_targets(
+        let params = general_targets_for_module(
+            Some(&self.state.module_id),
             data.parameters,
             &self.state.params,
             &mut SeededRandom::new(seed),
