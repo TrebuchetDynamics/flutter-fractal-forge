@@ -3258,6 +3258,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           child: IgnorePointer(
                             ignoring: _chromeHidden,
                             child: chrome(SingleChildScrollView(
+                              // Keep the canvas interactive outside the tools
+                              // when the comparison makes the header taller.
+                              hitTestBehavior: HitTestBehavior.deferToChild,
                               child: Column(children: [
                                 Padding(
                                   padding: EdgeInsets.only(

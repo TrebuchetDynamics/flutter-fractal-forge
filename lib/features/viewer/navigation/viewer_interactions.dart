@@ -275,33 +275,44 @@ Future<void>? _viewerJumpToRandomFractal(
   // flash that is especially unsafe for photosensitive users.
   final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
       (context.read<AccessibilityService?>()?.reducedMotionEnabled ?? false);
-  if (canContinue == null) {
-    controller.selectModule(pick,
-        animate: !reduceMotion, resetView: true, initialParams: initialParams);
-    return null;
+  final manualMix = canContinue == null;
+  void onCommitted() {
+    if (manualMix) {
+      state._recordHistory(context, immediate: true);
+    } else {
+      state._tourFractalsVisited++;
+    }
   }
 
   Future<void> select() async {
-    if (!canContinue()) return;
+    if (canContinue?.call() == false) return;
+    // A quick Mix can replace the opening view (or a recent edit) before the
+    // history debounce fires. Keep both views without waiting for a frame.
+    if (manualMix) state._recordHistory(context, immediate: true);
     if (pick.id == 'number_wall') {
       // Number Wall generates an exact grid before publishing the new view.
-      // Wait in the dark (if fading) and let a user interruption cancel it.
+      // Wait in the dark when a Tour is fading, and record only on commit.
       await controller.loadState(
         module: pick,
         params: {...pick.defaultPreset.params, ...initialParams},
         view: pick.defaultPreset.view,
         transparentBackground: controller.transparentBackground,
-        shouldCommit: canContinue,
-        onCommitted: () => state._tourFractalsVisited++,
+        shouldCommit:
+            canContinue ?? () => state.mounted && !state.isNavigationBlocked,
+        onCommitted: onCommitted,
       );
     } else {
       controller.selectModule(pick,
-          animate: false, resetView: true, initialParams: initialParams);
-      state._tourFractalsVisited++;
+          animate: manualMix && !reduceMotion,
+          resetView: true,
+          initialParams: initialParams);
+      onCommitted();
     }
   }
 
-  return reduceMotion ? select() : _viewerFadeToNextFractal(state, select);
+  return manualMix || reduceMotion
+      ? select()
+      : _viewerFadeToNextFractal(state, select);
 }
 
 Future<void> _viewerFadeToNextFractal(

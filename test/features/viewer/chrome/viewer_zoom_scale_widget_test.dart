@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
-import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
+import 'package:flutter_fractals/features/viewer/chrome/zoom_scale_readout.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,13 +57,14 @@ void main() {
         'Zoom about 10 to the power of 9. $molecule');
   });
 
-  testWidgets('keeps the live region stable until a canvas gesture settles',
+  testWidgets('keeps the live region stable until a pinch settles',
       (tester) async {
+    controller.updateZoom(8);
     await open(tester);
-    final renderer =
-        tester.widget<FractalRenderer>(find.byType(FractalRenderer));
-    renderer.onUserInteractionStart!();
-    controller.updateZoom(10);
+    final left = await tester.startGesture(const Offset(360, 260));
+    final right = await tester.startGesture(const Offset(440, 260));
+    await left.moveTo(const Offset(325, 260));
+    await right.moveTo(const Offset(475, 260));
     await tester.pump();
     final held = tester.getSemantics(readout);
     expect(held.label, 'Zoom about 10 to the power of 0.');
@@ -74,16 +75,44 @@ void main() {
             matching: find.byWidgetPredicate(
                 (widget) => widget is Opacity && widget.opacity == 0)),
         findsOneWidget);
-    controller.updateZoom(1000);
+    await left.moveTo(const Offset(240, 260));
+    await right.moveTo(const Offset(560, 260));
     await tester.pump();
+    expect(controller.view.zoom, greaterThan(10));
     expect(
         tester.getSemantics(readout).label, 'Zoom about 10 to the power of 0.');
 
-    renderer.onUserInteractionEnd!();
-    await tester.pump();
+    await left.up();
+    await right.up();
+    await tester.pumpAndSettle();
+    final exponent = zoomScaleReadout(controller.view.zoom)!.exponent;
+    expect(exponent, greaterThan(0));
+    final settled = tester.getSemantics(readout);
+    expect(settled.id, held.id);
+    expect(settled.label, 'Zoom about 10 to the power of $exponent.');
+  });
+
+  testWidgets('comparison leaves the short landscape canvas pannable',
+      (tester) async {
+    tester.view.physicalSize = const Size(640, 210);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await accessibility.setZoomButtons(true);
+    await accessibility.setZoomSizeComparison(true);
+    controller.updateZoom(1e6);
+    await open(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('width of a bacterium'), findsOneWidget);
     expect(
-        tester.getSemantics(readout).label, 'Zoom about 10 to the power of 3.');
-    expect(find.text('10³×'), findsOneWidget);
+        find.ancestor(
+            of: readout, matching: find.byType(SingleChildScrollView)),
+        findsOneWidget);
+    final before = controller.view.pan.clone();
+    await tester.dragFrom(const Offset(420, 105), const Offset(70, 10));
+    await tester.pumpAndSettle();
+    expect(controller.view.pan, isNot(before));
   });
 
   testWidgets('does not show a readout in 3D', (tester) async {

@@ -28,6 +28,7 @@ import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
+import 'package:flutter_fractals/features/home/home_screen.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/features/viewer/export/viewer_export_overlay.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
@@ -5252,6 +5253,79 @@ void main() {
         expect(tester.takeException(), isNull);
         historyProvider.cancelPendingRecord();
         await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    for (final destination in ['julia', 'number_wall']) {
+      testWidgets(
+          'quick Mix from the catalog to $destination supports Undo and Redo',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(1280, 900);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(await viewerTestApp(
+          home: const HomeScreen(),
+          registry: _TwoModuleExploreRegistry([
+            registry.byId('mandelbrot'),
+            registry.byId(destination),
+          ]),
+          rendererSettings: rendererSettings,
+          extraProviders: [
+            Provider.value(value: presetStore),
+            ChangeNotifierProvider.value(value: historyProvider),
+          ],
+        ));
+        await tester.pumpAndSettle();
+        final card =
+            find.byKey(const Key('catalogStartHereCard_core.mandelbrot'));
+        await tester.ensureVisible(card);
+        await tester.tap(card.hitTestable());
+        await tester.pumpAndSettle();
+
+        final viewer = find.byType(FractalViewerScreen);
+        final active = tester.element(viewer).read<FractalController>();
+        final undo = find.byKey(const ValueKey('viewerPreviousFractalButton'));
+        expect(active.module.id, 'mandelbrot');
+        expect(
+            tester.widget<FloatingActionButtonWidget>(undo).onPressed, isNull);
+        active.updateView(active.view.copyWith(
+          pan: Vector2(-0.7, 0.11),
+          zoom: 3.5,
+          rotation: Vector3(0, 0, 0.23),
+        ));
+        final before = _cameraBytes(active.view);
+
+        Future<void> pumpMixCommit() async {
+          await tester.pump();
+          // Number Wall prepares its grid asynchronously. Keep the whole wait
+          // below the history debounce, then assert the committed module id.
+          for (var i = 0; i < 30 && active.numberWallPending; i++) {
+            await tester.pump(const Duration(milliseconds: 10));
+          }
+        }
+
+        // Show the result before a normal debounced history record could fire.
+        await tester.tap(find.byKey(const ValueKey('viewerRandomFractalFab')));
+        await pumpMixCommit();
+        expect(active.module.id, destination);
+        final mixed = _cameraBytes(active.view);
+        expect(tester.widget<FloatingActionButtonWidget>(undo).onPressed,
+            isNotNull);
+
+        await tester.tap(undo);
+        await tester.pumpAndSettle();
+        expect(active.module.id, 'mandelbrot');
+        expect(_cameraBytes(active.view), before);
+
+        final redo = await revealMoreAction(tester, 'viewerRedoButton');
+        expect(tester.widget<FloatingActionButtonWidget>(redo).onPressed,
+            isNotNull);
+        await tester.tap(redo);
+        await pumpMixCommit();
+        await tester.pumpAndSettle();
+        expect(active.module.id, destination);
+        expect(_cameraBytes(active.view), mixed);
       });
     }
 
