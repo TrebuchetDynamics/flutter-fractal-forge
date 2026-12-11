@@ -54,6 +54,31 @@ def test_projection_preserves_complete_source_records_and_provenance(mode):
         assert hashlib.sha256(projected).hexdigest() in dart
 
 
+def test_session_stage_c_projection_and_oracle():
+    modules = {
+        "mandelbrot", "julia", "cantor_set", "recursive_sine_sphere",
+        "kaleidoscope_basic", "kaleidoscope_fractal", "number_wall",
+        "thomas_attractor", "four_wing", "lorenz_2d", "mandelbulb",
+        "quaternion_julia_3d", "gaussian_prime_lattice", "burning_ship",
+    }
+    aliases = {
+        "burning_ship_cubic", "burning_ship_power4", "burning_ship_power5",
+        "burning_ship_power6", "burning_ship_power7", "f0113_burning_ship_d_7",
+        "f0114_burning_ship_d_8", "f0115_burning_ship_d_9", "f0116_burning_ship_d_10",
+        "f0117_burning_ship_d_11", "f0118_burning_ship_d_12", "f0140_burning_ship_z_2_5",
+        "f0141_burning_ship_z_1_5",
+    }
+    for kind, projected in smoke.fixture_inputs(session=True).items():
+        key = "id" if kind == "modules" else "module_id"
+        ids = [record[key] for record in json.loads(projected)["payload"]["records"]]
+        assert len(ids) == 27
+        assert set(ids) == modules | aliases
+    oracle = smoke.ROOT / "migration/oracles/module-semantics.json"
+    assert hashlib.sha256(oracle.read_bytes()).hexdigest() == (
+        "0b9351a92325eb605d727667ef01de9c7680fe0a2e0d83ad789cca7feed796d5"
+    )
+
+
 def test_session_launch_and_refusals(tmp_path, monkeypatch):
     output = tmp_path / "session.json"
     result = subprocess.run([sys.executable, str(SCRIPT), "--session", "--",
@@ -64,8 +89,9 @@ def test_session_launch_and_refusals(tmp_path, monkeypatch):
     defines = [arg.split("=", 1)[1] for arg in json.loads(output.read_text())]
     assert len(defines) == 5
     actual = smoke.flutter_encoded(defines)
+    assert actual == b",".join(base64.b64encode(d.encode()) for d in defines)
     assert len(actual) <= 32768
-    assert f"aggregate: {len(actual)}/32768".encode() in result.stdout
+    assert f"aggregate: {len(actual)}/32768 bytes".encode() in result.stdout
     for define, raw in zip(defines[1:], smoke.fixture_inputs(session=True).values()):
         assert zlib.decompress(base64.b64decode(define.split("=", 1)[1])) == raw
     for mode in ("extended", "trajectory"):

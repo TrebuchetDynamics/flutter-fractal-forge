@@ -14,7 +14,15 @@ ROOT = Path(__file__).resolve().parents[2]
 MODULE_IDS = ("mandelbrot", "julia", "cantor_set", "recursive_sine_sphere")
 EXTENDED_MODULE_IDS = MODULE_IDS + ("kaleidoscope_basic", "kaleidoscope_fractal", "number_wall")
 TRAJECTORY_MODULE_IDS = ("thomas_attractor", "four_wing", "lorenz_2d")
-SESSION_MODULE_IDS = EXTENDED_MODULE_IDS + TRAJECTORY_MODULE_IDS
+SESSION_MODULE_IDS = EXTENDED_MODULE_IDS + TRAJECTORY_MODULE_IDS + (
+    "mandelbulb", "quaternion_julia_3d", "gaussian_prime_lattice", "burning_ship",
+    # Alias resolution needs the full records for burningShipDegrees.
+    "burning_ship_cubic", "burning_ship_power4", "burning_ship_power5",
+    "burning_ship_power6", "burning_ship_power7", "f0113_burning_ship_d_7",
+    "f0114_burning_ship_d_8", "f0115_burning_ship_d_9", "f0116_burning_ship_d_10",
+    "f0117_burning_ship_d_11", "f0118_burning_ship_d_12", "f0140_burning_ship_z_2_5",
+    "f0141_burning_ship_z_1_5",
+)
 ORIGINAL_SHA256 = {
     "modules": "571fb9c2c6ae14572485574c4ca382de2a55eeb6a32e5958869a671d2fbd62d3",
     "parameters": "5c8dff3eef955aed9d46f203136dea42b0b070d9bda2966fa4938fac1a6d9517",
