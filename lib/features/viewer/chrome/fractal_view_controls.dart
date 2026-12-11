@@ -32,6 +32,9 @@ class FractalViewControls extends StatelessWidget {
   final bool supportsAuxiliaryTools;
   final ViewerCommands commands;
 
+  /// Whether the viewer is showing the discovery save chip.
+  final bool saveOffered;
+
   /// An optional row below the toolbar that shares its entrance transition.
   final Widget? bottomRow;
 
@@ -56,6 +59,7 @@ class FractalViewControls extends StatelessWidget {
     this.compactViewport = false,
     this.supportsAuxiliaryTools = true,
     required this.commands,
+    this.saveOffered = false,
     this.bottomRow,
   });
 
@@ -122,6 +126,7 @@ class FractalViewControls extends StatelessWidget {
                   l10n,
                   tiny: false,
                   short: false,
+                  surface: ViewerToolSurface.rail,
                   autoExploreStatus: autoExploreStatus,
                 );
                 final buttons = [
@@ -264,6 +269,7 @@ class FractalViewControls extends StatelessWidget {
       wallpaperAvailable: ExportActionAvailability.canSetWallpaper(
           isWeb: kIsWeb, platform: defaultTargetPlatform),
       isExporting: isExporting,
+      saveOffered: saveOffered,
       tiny: tiny,
       short: short,
       canGoPreviousFractal: canGoPreviousFractal,
@@ -291,7 +297,7 @@ class FractalViewControls extends StatelessWidget {
       label: presentation.caption ?? presentation.semanticLabel,
       semanticLabel: presentation.semanticLabel,
       selected: presentation.selected,
-      primary: tool == ViewerTool.saveShare,
+      primary: presentation.primary,
       showLabel: showLabel,
       sortOrder: order.toDouble(),
       onPressed: presentation.enabled ? presentation.onPressed : null,
