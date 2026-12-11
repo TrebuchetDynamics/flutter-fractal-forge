@@ -1312,6 +1312,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show zoom in and zoom out buttons in the fractal viewer';
 
   @override
+  String get accessibilityZoomSizeComparison => 'Zoom Size Comparison';
+
+  @override
+  String get accessibilityZoomSizeComparisonHint =>
+      'Compare the 2D view with familiar sizes, assuming the starting view is one metre wide.';
+
+  @override
+  String viewerZoomPower(String exponent) {
+    return '10$exponent×';
+  }
+
+  @override
+  String viewerZoomPowerSpoken(int exponent) {
+    return 'Zoom about 10 to the power of $exponent.';
+  }
+
+  @override
+  String viewerZoomSizeComparison(String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      size,
+      {
+        'metre': 'one metre wide',
+        'tenCentimetres': 'as wide as ten centimetres on a ruler',
+        'centimetre': 'as wide as one centimetre on a ruler',
+        'millimetre': 'as wide as the gap between millimetre marks on a ruler',
+        'hair': 'the width of a human hair',
+        'redBloodCell': 'the width of a red blood cell',
+        'bacterium': 'the width of a bacterium',
+        'influenzaVirus': 'the width of a flu virus',
+        'antibody': 'the width of an antibody',
+        'glucoseMolecule': 'the width of a glucose molecule',
+        'hydrogenAtom': 'the width of a hydrogen atom',
+        'tenthOfAtom': 'a tenth of the width of a hydrogen atom',
+        'other': 'a hundredth of the width of a hydrogen atom',
+      },
+    );
+    return 'If the starting view were 1 metre wide, this view would be about $_temp0.';
+  }
+
+  @override
   String get accessibilityScreenReaderActive => 'Screen reader is active';
 
   @override
@@ -2152,30 +2192,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navBack => 'Back';
 
   @override
-  String get navDockZoomOut => 'Out';
-
-  @override
   String get navDockZoomOutTooltip => 'Zoom out';
 
   @override
-  String get navDockReset => 'Reset';
-
-  @override
-  String get navDockResetTooltip => 'Reset view';
-
-  @override
-  String get navDockZoomIn => 'In';
-
-  @override
   String get navDockZoomInTooltip => 'Zoom in';
-
-  @override
-  String get navDockRandom => 'Random';
-
-  @override
-  String navDockQuickNavLabel(Object zoom) {
-    return 'Quick navigation. Current zoom $zoom. Actions: zoom out, reset view, zoom in, random fractal.';
-  }
 
   @override
   String get viewerSecondaryActionHint =>

@@ -55,6 +55,7 @@ final class ViewerChromeLayout {
     double autoExplorePillHeight = 0,
     required bool usesCoreChrome,
     required bool showsCoreChrome,
+    bool hasZoomReadout = false,
     required bool controlsVisible,
     required bool hasTools,
     required bool canPop,
@@ -80,7 +81,8 @@ final class ViewerChromeLayout {
     // header itself, so neither may also place a fixed header.
     final headerHidden = (controlsVisible && hudFullHeight) ||
         (toolsScrolled && showsCoreChrome && !controlsVisible);
-    final headerShown = showsCoreChrome || (!captureMode && canPop);
+    final headerShown =
+        showsCoreChrome || hasZoomReadout || (!captureMode && canPop);
     final toolsShown = showsCoreChrome && !controlsVisible && hasTools;
 
     return ViewerChromeLayout(

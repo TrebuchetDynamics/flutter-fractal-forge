@@ -425,6 +425,11 @@
   "accessibilityLargeTargetsHint": "Aumentar el tamaño de los elementos interactivos",
   "accessibilityZoomButtons": "Botones de zoom",
   "accessibilityZoomButtonsHint": "Mostrar botones para acercar y alejar en el visor de fractales",
+  "accessibilityZoomSizeComparison": "Comparación de tamaños al ampliar",
+  "accessibilityZoomSizeComparisonHint": "Compara la vista 2D con tamaños conocidos, suponiendo que la vista inicial mide un metro de ancho.",
+  "viewerZoomPower": "10{exponent}×",
+  "viewerZoomPowerSpoken": "Aumento de alrededor de 10 elevado a {exponent}.",
+  "viewerZoomSizeComparison": "Si la vista inicial midiera un metro de ancho, esta vista tendría aproximadamente {size, select, metre{un metro de ancho} tenCentimetres{el ancho de diez centímetros en una regla} centimetre{el ancho de un centímetro en una regla} millimetre{el ancho del espacio entre dos marcas de milímetro en una regla} hair{el grosor de un cabello humano} redBloodCell{el ancho de un glóbulo rojo} bacterium{el ancho de una bacteria} influenzaVirus{el ancho de un virus de la gripe} antibody{el ancho de un anticuerpo} glucoseMolecule{el ancho de una molécula de glucosa} hydrogenAtom{el ancho de un átomo de hidrógeno} tenthOfAtom{una décima parte del ancho de un átomo de hidrógeno} other{una centésima parte del ancho de un átomo de hidrógeno}}.",
   "accessibilityScreenReaderActive": "El lector de pantalla está activo",
   "accessibilitySystemReducedMotion": "El movimiento reducido está activado en el sistema",
   "accessibilitySystemHighContrast": "El alto contraste está activado en el sistema",
@@ -855,19 +860,8 @@
   "historyDelete": "Eliminar",
 
   "navBack": "Atrás",
-  "navDockZoomOut": "Alejar",
   "navDockZoomOutTooltip": "Alejar",
-  "navDockReset": "Inicio",
-  "navDockResetTooltip": "Restablecer vista",
-  "navDockZoomIn": "Acercar",
   "navDockZoomInTooltip": "Acercar",
-  "navDockRandom": "Aleatorio",
-  "navDockQuickNavLabel": "Navegación rápida. Zoom actual {zoom}. Acciones: alejar, restablecer vista, acercar, fractal aleatorio.",
-  "@navDockQuickNavLabel": {
-    "placeholders": {
-      "zoom": {}
-    }
-  },
 
   "viewerSecondaryActionHint": "Mantén pulsado o usa Mayús+Intro para abrir la acción secundaria.",
   "viewerSecondaryActionTouchHint": "Mantén pulsado para abrir la acción secundaria.",

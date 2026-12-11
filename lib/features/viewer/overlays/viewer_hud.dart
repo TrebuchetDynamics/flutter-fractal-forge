@@ -121,6 +121,70 @@ Widget _viewerBuildViewerTitleChip(
   );
 }
 
+({Widget widget, double height}) _viewerBuildZoomReadout(
+  BuildContext context,
+  ({int exponent, ZoomScaleComparison comparison}) scale, {
+  required double maxWidth,
+  required bool interacting,
+  required bool showComparison,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  const superscript = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  final digits = scale.exponent
+      .toString()
+      .split('')
+      .map((digit) => superscript[int.parse(digit)])
+      .join();
+  final power = l10n.viewerZoomPower(digits);
+  final spoken = l10n.viewerZoomPowerSpoken(scale.exponent);
+  final comparison = showComparison
+      ? l10n.viewerZoomSizeComparison(scale.comparison.name)
+      : null;
+  final text = comparison == null ? power : '$power\n$comparison';
+  final colors = Theme.of(context).colorScheme;
+  final style = Theme.of(context).textTheme.labelSmall!.copyWith(
+        color: colors.onSurface,
+        height: 1.25,
+      );
+  const padding = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+  // Reserve the same wrapped height used by the header so the comparison
+  // never overlaps banners, rails or controls on narrow/large-text layouts.
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout(maxWidth: math.max(0, maxWidth - padding.horizontal));
+  final height = painter.height.ceilToDouble() + padding.vertical;
+  painter.dispose();
+  return (
+    height: height,
+    widget: IgnorePointer(
+      child: Opacity(
+        opacity: interacting ? 0 : 1,
+        // Keep the previous live-region label until the renderer reports
+        // the end of the gesture (including momentum).
+        alwaysIncludeSemantics: true,
+        child: Semantics(
+          key: const Key('viewerZoomScale'),
+          container: true,
+          liveRegion: true,
+          excludeSemantics: true,
+          label: comparison == null ? spoken : '$spoken $comparison',
+          child: Container(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            padding: padding,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(text, style: style),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 Widget _viewerBuildChromeHeader(
   BuildContext context,
   FractalController controller, {
@@ -131,6 +195,8 @@ Widget _viewerBuildChromeHeader(
   required String? favoriteCatalogId,
   required bool canFavorite,
   Widget? extra,
+  Widget? trailing,
+  Widget? below,
 }) {
   final favorite = showTitle && favoriteCatalogId != null
       ? _viewerBuildFavoriteButton(context, favoriteCatalogId, canFavorite)
@@ -138,7 +204,7 @@ Widget _viewerBuildChromeHeader(
   final title = showTitle
       ? _viewerBuildViewerTitleChip(context, controller, compact: compact)
       : null;
-  return Row(
+  final row = Row(
     children: [
       if (showBack) _viewerBuildBackButton(context, onPressed: onBack),
       if (showBack && showTitle) const SizedBox(width: 12),
@@ -166,7 +232,17 @@ Widget _viewerBuildChromeHeader(
             ],
           ),
         ),
+      if (trailing != null) ...[
+        const SizedBox(width: 8),
+        trailing,
+      ],
     ],
+  );
+  if (below == null) return row;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [row, below],
   );
 }
 

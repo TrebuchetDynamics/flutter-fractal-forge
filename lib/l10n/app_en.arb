@@ -464,6 +464,35 @@
   "accessibilityLargeTargetsHint": "Increase size of interactive elements",
   "accessibilityZoomButtons": "Zoom Buttons",
   "accessibilityZoomButtonsHint": "Show zoom in and zoom out buttons in the fractal viewer",
+  "accessibilityZoomSizeComparison": "Zoom Size Comparison",
+  "accessibilityZoomSizeComparisonHint": "Compare the 2D view with familiar sizes, assuming the starting view is one metre wide.",
+  "viewerZoomPower": "10{exponent}×",
+  "viewerZoomPowerSpoken": "Zoom about 10 to the power of {exponent}.",
+  "viewerZoomSizeComparison": "If the starting view were 1 metre wide, this view would be about {size, select, metre{one metre wide} tenCentimetres{as wide as ten centimetres on a ruler} centimetre{as wide as one centimetre on a ruler} millimetre{as wide as the gap between millimetre marks on a ruler} hair{the width of a human hair} redBloodCell{the width of a red blood cell} bacterium{the width of a bacterium} influenzaVirus{the width of a flu virus} antibody{the width of an antibody} glucoseMolecule{the width of a glucose molecule} hydrogenAtom{the width of a hydrogen atom} tenthOfAtom{a tenth of the width of a hydrogen atom} other{a hundredth of the width of a hydrogen atom}}.",
+  "@viewerZoomPower": {
+    "description": "Compact power-of-ten zoom. The exponent contains superscript digits.",
+    "placeholders": {
+      "exponent": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewerZoomPowerSpoken": {
+    "description": "Spoken power-of-ten zoom. The exponent is an ordinary number.",
+    "placeholders": {
+      "exponent": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewerZoomSizeComparison": {
+    "description": "Hypothetical width for a 2D zoom decade, using a one-metre opening view.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "accessibilityScreenReaderActive": "Screen reader is active",
   "accessibilitySystemReducedMotion": "Reduced motion is enabled at system level",
   "accessibilitySystemHighContrast": "High contrast is enabled at system level",
@@ -910,19 +939,8 @@
   "historyDelete": "Delete",
 
   "navBack": "Back",
-  "navDockZoomOut": "Out",
   "navDockZoomOutTooltip": "Zoom out",
-  "navDockReset": "Reset",
-  "navDockResetTooltip": "Reset view",
-  "navDockZoomIn": "In",
   "navDockZoomInTooltip": "Zoom in",
-  "navDockRandom": "Random",
-  "navDockQuickNavLabel": "Quick navigation. Current zoom {zoom}. Actions: zoom out, reset view, zoom in, random fractal.",
-  "@navDockQuickNavLabel": {
-    "placeholders": {
-      "zoom": {}
-    }
-  },
 
   "viewerSecondaryActionHint": "Long press or Shift+Enter opens the secondary action.",
   "viewerSecondaryActionTouchHint": "Long press opens the secondary action.",
