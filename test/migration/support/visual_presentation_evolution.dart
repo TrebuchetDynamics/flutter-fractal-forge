@@ -850,6 +850,12 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/l10n/app_localizations_es.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('ISSUE-559', [
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/chrome/viewer_tools.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('VIEWER-TITLE-FORMULA-557', [
     'lib/features/catalog/data/catalog_repository.dart',
     'lib/features/viewer/overlays/viewer_hud.dart',

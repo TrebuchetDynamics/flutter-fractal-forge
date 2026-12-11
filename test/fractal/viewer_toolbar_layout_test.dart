@@ -42,6 +42,8 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
     bool supportsAuxiliaryTools = true,
     bool isExporting = false,
     bool looperAvailable = true,
+    bool looperPlaying = false,
+    bool saveOffered = false,
     RendererSettingsService? settings,
     ValueChanged<String>? onAction,
     VoidCallback? onAutoExploreSettings,
@@ -100,7 +102,8 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
               kaleidoscopeEnabled: false,
               kaleidoscopeSectors: 8,
               kaleidoscopeMirror: true,
-              looperPlaying: false,
+              looperPlaying: looperPlaying,
+              saveOffered: saveOffered,
               fourierEnabled: false,
               textOverlayEnabled: false,
               commands: ViewerCommands(
@@ -154,6 +157,16 @@ Future<AutoExploreService> _pumpToolbar(WidgetTester tester,
 }
 
 Finder _tool(String key) => find.byKey(ValueKey(key));
+Color? _railSurface(WidgetTester tester, String key) {
+  final cell =
+      find.ancestor(of: _tool(key), matching: find.byType(Stack)).first;
+  final paint =
+      find.descendant(of: cell, matching: find.byType(IgnorePointer)).first;
+  final surface =
+      find.descendant(of: paint, matching: find.byType(Container)).first;
+  return (tester.widget<Container>(surface).decoration! as BoxDecoration).color;
+}
+
 Future<void> _openMore(WidgetTester tester) async {
   await tester.ensureVisible(_tool('viewerToolsButton'));
   await tester.tap(_tool('viewerToolsButton'));
@@ -210,6 +223,44 @@ void main() {
         looperAvailable: false);
     expect(_tool('viewerPlayButton'), findsNothing);
     expect(_tool('viewerToolsButton'), findsOneWidget);
+    for (final key in [..._orderedTools, 'viewerToolsButton']) {
+      if (key != 'viewerPlayButton') {
+        expect(_railSurface(tester, key), Colors.transparent, reason: key);
+      }
+    }
+  });
+
+  for (final viewport in const [Size(320, 480), Size(640, 240)]) {
+    testWidgets('save offer takes precedence at $viewport', (tester) async {
+      for (final playing in [false, true]) {
+        await _pumpToolbar(tester,
+            viewport: viewport, looperPlaying: playing, saveOffered: true);
+        final colors = AppTheme.dark.colorScheme;
+        for (final key in [..._orderedTools, 'viewerToolsButton']) {
+          final surface = switch (key) {
+            'viewerSaveShareButton' => colors.primary,
+            'viewerPlayButton' when playing => colors.secondaryContainer,
+            _ => Colors.transparent,
+          };
+          expect(_railSurface(tester, key), surface, reason: key);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+  }
+
+  testWidgets('rail has no primary fill when Play is disabled by export',
+      (tester) async {
+    await _pumpToolbar(tester,
+        viewport: const Size(800, 600), isExporting: true);
+    expect(
+        tester
+            .widget<FloatingActionButtonWidget>(_tool('viewerPlayButton'))
+            .onPressed,
+        isNull);
+    for (final key in [..._orderedTools, 'viewerToolsButton']) {
+      expect(_railSurface(tester, key), Colors.transparent, reason: key);
+    }
   });
 
   for (final size in const [Size(390, 844), Size(360, 780), Size(1200, 800)]) {
@@ -335,6 +386,13 @@ void main() {
             expect(rect.height, greaterThanOrEqualTo(48), reason: key);
             expect(rect.bottom, lessThanOrEqualTo(viewport.height - 64),
                 reason: key);
+            expect(
+              _railSurface(tester, key),
+              key == 'viewerPlayButton'
+                  ? AppTheme.dark.colorScheme.primary
+                  : Colors.transparent,
+              reason: key,
+            );
             // Captions are paint-only siblings of the input button.
             final cell = find
                 .ancestor(of: _tool(key), matching: find.byType(Stack))
@@ -408,6 +466,11 @@ void main() {
           expect(
               tester.widget<FloatingActionButtonWidget>(play).tooltip, label);
           expect(tester.getSemantics(play).label, label);
+          final colors = AppTheme.dark.colorScheme;
+          expect(_railSurface(tester, 'viewerPlayButton'),
+              active ? colors.secondaryContainer : colors.primary);
+          expect(_railSurface(tester, 'viewerSaveShareButton'),
+              Colors.transparent);
           await _openMore(tester);
           final explore = _tool('viewerAutoExploreButton');
           expect(tester.widget<FloatingActionButtonWidget>(explore).tooltip,
