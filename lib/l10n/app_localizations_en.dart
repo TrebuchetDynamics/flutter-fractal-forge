@@ -267,6 +267,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogSearchHint => 'Search fractals';
 
   @override
+  String get catalogFavoritesEmpty =>
+      'No favorites yet. Tap the star on a fractal to keep it here.';
+
+  @override
+  String get catalogRecentEmpty =>
+      'Nothing opened yet. Fractals you open appear here.';
+
+  @override
+  String get catalogGoToExplore => 'Go to Explore';
+
+  @override
   String get catalogSearchEmpty => 'No fractals match your search.';
 
   @override

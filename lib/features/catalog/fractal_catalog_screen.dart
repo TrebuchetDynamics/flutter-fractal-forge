@@ -778,11 +778,7 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
             if (filterResult.filteredEntries.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: _EmptyState(
-                  query: query.value,
-                  l10n: l10n,
-                  onClear: _clearCatalogRefinements,
-                ),
+                child: _buildEmptyState(l10n, criteria),
               )
             else if (_viewMode == CatalogViewMode.list)
               _buildListContentSliver(filteredCatalog.groups, l10n)
@@ -794,6 +790,47 @@ class _FractalCatalogScreenState extends State<FractalCatalogScreen>
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(
+    AppLocalizations l10n,
+    CatalogFilterCriteria criteria,
+  ) {
+    final hasQuery = !criteria.searchQuery.isEmpty;
+    if (!hasQuery &&
+        criteria.selectedCategory == null &&
+        criteria.dimensionFilter == CatalogDimensionFilter.all) {
+      final collectionEmpty = switch (_selectedCollection) {
+        _favoritesCategory => (
+            Icons.star_border_rounded,
+            l10n.catalogFavoritesEmpty
+          ),
+        _recentCategory => (Icons.history_rounded, l10n.catalogRecentEmpty),
+        _ => null,
+      };
+      if (collectionEmpty case (final icon, final message)) {
+        return _EmptyState(
+          icon: icon,
+          message: message,
+          action: TextButton(
+            onPressed: () => _setSelectedCollection(null),
+            child: Text(l10n.catalogGoToExplore),
+          ),
+        );
+      }
+    }
+    return _EmptyState(
+      icon: Icons.search_off_rounded,
+      message: l10n.catalogSearchEmpty,
+      suggestion: hasQuery ? l10n.catalogSearchSuggestion : null,
+      action: TextButton.icon(
+        key: const Key('catalogClearSearchButton'),
+        onPressed: _clearCatalogRefinements,
+        icon: const Icon(Icons.close_rounded, size: 18),
+        label:
+            Text(hasQuery ? l10n.actionClearSearch : l10n.catalogClearFilters),
       ),
     );
   }
