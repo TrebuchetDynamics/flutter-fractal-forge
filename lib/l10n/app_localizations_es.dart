@@ -2767,6 +2767,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerFormulaDetails => 'Detalles de la fórmula';
 
   @override
+  String viewerShowFormulaAndLimits(String name) {
+    return '$name. Mostrar fórmula y límites.';
+  }
+
+  @override
   String get viewerUndo => 'Deshacer';
 
   @override

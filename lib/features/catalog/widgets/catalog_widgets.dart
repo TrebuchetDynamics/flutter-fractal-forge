@@ -864,31 +864,12 @@ class _CatalogMathDetailsButton extends StatelessWidget {
         child: const Icon(Icons.info_outline_rounded,
             size: 18, color: Colors.white),
       ),
-      onPressed: () {
-        showAppBottomSheet<void>(
-          context: context,
-          builder: (context) => AppSheetScaffold(
-            maxHeightFactor: 0.8,
-            icon: Icons.info_outline_rounded,
-            title: l10n.catalogMathDetails,
-            onClose: () => Navigator.of(context).pop(),
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FractalMathSummary(
-                    module: entry.module, category: entry.category),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  AppLocalizations.of(context)!.catalogApproximatePreview,
-                  style: AppTypography.bodySmall,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(entry.catalogId, style: AppTypography.labelSmall),
-              ],
-            ),
-          ),
-        );
-      },
+      onPressed: () => showFractalMathDetails(
+        context,
+        module: entry.module,
+        category: entry.category,
+        catalogId: entry.catalogId,
+      ),
     );
   }
 }
