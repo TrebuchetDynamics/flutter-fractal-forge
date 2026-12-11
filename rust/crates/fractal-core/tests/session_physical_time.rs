@@ -2,7 +2,7 @@ use fractal_core::{
     catalog_baseline::{CatalogBaseline, Dimension, ParameterValue},
     normalization::{ViewInput, normalize_view},
     physical_events::*,
-    session::{CameraInput, Command, RawParams, Session},
+    session::{CameraInput, Command, PhysicalRouting, RawParams, Session},
 };
 use serde_json::Value;
 use std::sync::Arc;
@@ -109,7 +109,7 @@ fn all_raw_timed_oracle_checkpoints() {
         let three = matches!(module, "mandelbulb" | "quaternion_julia_3d");
         let mut camera = view(&initial["view"]);
         let mut owner = PhysicalState::default();
-        let mut session = if three || module == "gaussian_prime_lattice" {
+        let mut session = if three {
             None
         } else {
             Some(Session::new(catalog.clone(), 7, module).unwrap())
@@ -143,6 +143,9 @@ fn all_raw_timed_oracle_checkpoints() {
             )
             .unwrap();
         }
+        let routing = PhysicalRouting {
+            viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
+        };
         let mut callbacks = Vec::new();
         let mut keys = Vec::new();
         for raw in scenario["input"].as_array().unwrap() {
@@ -175,10 +178,11 @@ fn all_raw_timed_oracle_checkpoints() {
                 }
                 let output = if let Some(s) = &mut session {
                     let result = s
-                        .apply_physical(
+                        .apply_physical_routed(
                             7,
                             s.snapshot().revision(),
                             Some(pair(&initial["viewport"])),
+                            routing,
                             &[e],
                         )
                         .unwrap();
@@ -193,7 +197,7 @@ fn all_raw_timed_oracle_checkpoints() {
                     let output = owner
                         .reduce(
                             &PhysicalContext {
-                                viewer_keys_enabled: initial["routing"]["viewerMode"] != "walk",
+                                viewer_keys_enabled: routing.viewer_keys_enabled,
                                 dimension: if three {
                                     &Dimension::ThreeD
                                 } else {
