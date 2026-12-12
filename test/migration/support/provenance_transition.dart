@@ -324,6 +324,7 @@ void verifySourceStages(String id, Map before, Map current,
           s['task'] == juliaUniformOrderTask ||
           s['task'] == escapeTimeUniformDefaultsTask ||
           s['task'] == mandelbrotDf2Task ||
+          s['task'] == mandelbrotPerturbationTask ||
           s['task'] == deepZoomPerturbationTask ||
           s['task'] == langtonAntTask ||
           s['task'] == langtonAntPlaybackTask ||

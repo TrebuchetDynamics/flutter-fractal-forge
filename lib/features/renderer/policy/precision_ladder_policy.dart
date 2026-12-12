@@ -7,7 +7,6 @@ import 'package:flutter_fractals/features/renderer/cpu/formulas/cpu_formulas.dar
 
 const double _extendedGpuLowerZoom = 5e6;
 const double _perturbationUpperZoom = 1e30;
-const double _mandelbrotDf2UpperThreshold = 1e12;
 const double _escapeTimeCpuFallbackThreshold = 1e9;
 const double _defaultCpuFallbackThreshold = 1e7;
 
@@ -118,15 +117,14 @@ class _PrecisionThresholds {
 }
 
 class _PrecisionThresholdPolicy {
-  static const int _gpuMaxIterations = 2000;
   static const int hysteresisFrames = 2;
   static const _mandelbrotDf2LowerThreshold = 1e4;
 
   static const _moduleThresholds = <String, _PrecisionThresholds>{
     'mandelbrot': _PrecisionThresholds(
-      cpuFallbackZoom: _mandelbrotDf2UpperThreshold,
+      cpuFallbackZoom: _perturbationUpperZoom,
       doubleFloatLowerZoom: _mandelbrotDf2LowerThreshold,
-      doubleFloatUpperZoom: _mandelbrotDf2UpperThreshold,
+      doubleFloatUpperZoom: kMandelbrotPerturbationLowerZoom,
     ),
     'julia': _PrecisionThresholds(
       cpuFallbackZoom: _escapeTimeCpuFallbackThreshold,
@@ -184,19 +182,6 @@ class _PrecisionThresholdPolicy {
 
   double thresholdFor(String moduleId) =>
       thresholdsFor(moduleId).cpuFallbackZoom;
-
-  int scaledGpuIterations({
-    required int baseIterations,
-    required double zoom,
-  }) {
-    final safeBase = baseIterations.clamp(4, _gpuMaxIterations);
-    final depth = _zoomDepthLog10(zoom);
-    if (depth == 0.0) return safeBase;
-
-    final factor = 1.0 + 0.35 * depth;
-    final scaled = (safeBase * factor).round();
-    return scaled.clamp(4, _gpuMaxIterations);
-  }
 }
 
 /// Pure precision-ladder decision Module.
@@ -289,7 +274,10 @@ class PrecisionLadderPolicy {
     required double zoom,
   }) {
     if (!_supportsPerturbationGpu(moduleId)) return false;
-    return zoom >= _extendedGpuLowerZoom && zoom < _perturbationUpperZoom;
+    final lower = moduleId == 'mandelbrot'
+        ? kMandelbrotPerturbationLowerZoom
+        : _extendedGpuLowerZoom;
+    return zoom >= lower && zoom < _perturbationUpperZoom;
   }
 
   bool _supportsPerturbationGpu(String moduleId) =>
@@ -305,25 +293,24 @@ class PrecisionLadderPolicy {
   /// does not cap perturbable fractals far shallower than the renderer can go.
   double gpuRenderableCeilingZoom(String moduleId) {
     if (_supportsPerturbationGpu(moduleId)) return _perturbationUpperZoom;
-    // mandelbrot's df2 shader already raises its CPU-fallback threshold; other
-    // float32-only modules keep theirs as GPU exploration caps even when CPU
-    // Precision is unavailable.
+    // Float32-only modules use this cap even when CPU Precision is unavailable.
     return _thresholdPolicy.thresholdFor(moduleId);
   }
 
-  /// Scales realtime GPU iteration count for the active zoom depth.
-  ///
-  /// Renderer callers use this seam instead of reaching into deep-zoom
-  /// thresholds directly; threshold policy stays an implementation detail of
-  /// the Precision Ladder module.
+  /// Scales the GPU iteration budget for the active zoom depth and path.
   int scaledGpuIterations({
     required int baseIterations,
     required double zoom,
+    PrecisionLadderRenderPath renderPath = PrecisionLadderRenderPath.gpuFloat,
   }) {
-    return _thresholdPolicy.scaledGpuIterations(
-      baseIterations: baseIterations,
-      zoom: zoom,
-    );
+    final maxIterations =
+        renderPath == PrecisionLadderRenderPath.gpuPerturbation
+        ? kPerturbationMaxIterations
+        : 2000;
+    final safeBase = baseIterations.clamp(4, maxIterations);
+    final depth = _zoomDepthLog10(zoom);
+    final scaled = (safeBase * (1.0 + 0.35 * depth)).round();
+    return scaled.clamp(4, maxIterations);
   }
 }
 

@@ -24,9 +24,15 @@ const _kFormulaMultibrot3 = 6;
 const _kFormulaMultibrot4 = 7;
 const _kFormulaMultibrot5 = 8;
 const _kFormulaPhoenix = 9; // else-branch in shader (p = uExtra0)
+const _kFormulaMandelbrotProcedural = 10;
+
+/// GPU and reference iteration limit (matches MAX_ITERS in the shader).
+const kPerturbationMaxIterations = 10000;
+const kMandelbrotPerturbationLowerZoom = 1e10;
 
 /// Supported fractal IDs for generic escape-time perturbation.
 const Set<String> kPerturbableEscapeTimeIds = {
+  'mandelbrot',
   'burning_ship',
   'buffalo',
   'tricorn',
@@ -124,6 +130,9 @@ EscapeTimePerturbModule buildEscapeTimePerturbModule(
   final variant = kJuliaVariantSpecs[standardModule.id];
   final orbits = _PerturbOrbits(variant?.baseId ?? standardModule.id, variant);
   final parameters = standardModule.parameters;
+  if (standardModule.id == 'mandelbrot') {
+    return EscapeTimePerturbModule._(standardModule, orbits, parameters);
+  }
   return EscapeTimePerturbModule._(standardModule, orbits, [
     ...parameters,
     if (!parameters.any((p) => p.id == 'colorCount'))
@@ -232,6 +241,15 @@ final class _PerturbOrbits extends ChangeNotifier {
   _OrbitRequest request(FractalRenderState state) {
     final variant = this.variant;
     final zoom = state.view.zoom;
+    // Start at the DF2 shader's actual 500-iteration limit, then grow with
+    // magnification. Otherwise an orbit that escapes just after 500 steps
+    // changes from interior to exterior at the shader switch alone.
+    const df2Limit = 500;
+    final maxIterations = id == 'mandelbrot' && variant == null
+        ? (df2Limit * (zoom / kMandelbrotPerturbationLowerZoom))
+              .clamp(df2Limit, kPerturbationMaxIterations)
+              .floor()
+        : kPerturbationMaxIterations;
     return (
       center: state.view.effectiveCenter(DeepPoint.bitsForZoom(zoom)),
       zoom: zoom,
@@ -240,7 +258,7 @@ final class _PerturbOrbits extends ChangeNotifier {
           state.params,
           'iterations',
           160,
-        ).clamp(4.0, 2000.0).toInt(),
+        ).clamp(4, maxIterations).toInt(),
         bailout: readDouble(state.params, 'bailout', 4.0),
         p: id == 'phoenix' ? readDouble(state.params, 'phoenixP', 0.0) : 0.0,
         cr: variant == null
@@ -378,8 +396,10 @@ final class _PerturbOrbits extends ChangeNotifier {
       current.request.center,
       binary32: true,
     );
+    final procedural = id == 'mandelbrot' && variant == null;
+    final colorScheme = readDouble(state.params, 'colorScheme', 0);
     final paletteTex = PaletteShaderAdapter.instance.samplerPaletteTexture(
-      readDouble(state.params, 'colorScheme', 0),
+      colorScheme,
       colorCount: readDouble(state.params, 'colorCount', 64).round(),
     );
     shader.setFloat(0, time);
@@ -391,7 +411,11 @@ final class _PerturbOrbits extends ChangeNotifier {
     shader.setFloat(6, params.iterations.toDouble());
     shader.setFloat(7, params.bailout);
     shader.setFloat(8, state.transparentBackground ? 1.0 : 0.0);
-    shader.setFloat(9, formulaForId(id).toDouble());
+    shader.setFloat(
+      9,
+      (procedural ? _kFormulaMandelbrotProcedural : formulaForId(id))
+          .toDouble(),
+    );
     shader.setFloat(10, params.p); // uExtra0
     shader.setFloat(
       11,
@@ -405,6 +429,12 @@ final class _PerturbOrbits extends ChangeNotifier {
     ); // uCritOffset
     shader.setFloat(15, dx); // uRefDelta.x
     shader.setFloat(16, dy); // uRefDelta.y
+    final (centerX, centerY) = procedural
+        ? desired.center.toDouble()
+        : (0.0, 0.0);
+    shader.setFloat(17, colorScheme); // uColorScheme
+    shader.setFloat(18, centerX); // uAbsoluteCenter.x
+    shader.setFloat(19, centerY); // uAbsoluteCenter.y
     shader.setImageSampler(0, paletteTex);
     shader.setImageSampler(1, current.image);
   }

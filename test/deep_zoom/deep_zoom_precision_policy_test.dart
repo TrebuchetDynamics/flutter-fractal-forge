@@ -6,22 +6,23 @@ void main() {
   const policy = PrecisionLadderPolicy();
 
   group('PrecisionLadderPolicy deep-zoom routing', () {
-    test('routes Mandelbrot through contiguous df2 then CPU fallback', () {
-      final df2 = policy.decide(
-        moduleId: 'mandelbrot',
-        dimension: FractalDimension.twoD,
-        zoom: 1e11,
-      );
-      final cpu = policy.decide(
-        moduleId: 'mandelbrot',
-        dimension: FractalDimension.twoD,
-        zoom: 1e12,
-      );
-
-      expect(df2.renderPath, PrecisionLadderRenderPath.gpuDoubleFloat);
-      expect(df2.usesCpuRenderer, isFalse);
-      expect(cpu.renderPath, PrecisionLadderRenderPath.cpu);
-      expect(policy.gpuRenderableCeilingZoom('mandelbrot'), 1e12);
+    test('routes Mandelbrot through contiguous DF2 and perturbation bands', () {
+      for (final (zoom, path) in [
+        (1e4, PrecisionLadderRenderPath.gpuDoubleFloat),
+        (5e6, PrecisionLadderRenderPath.gpuDoubleFloat),
+        (9.9e9, PrecisionLadderRenderPath.gpuDoubleFloat),
+        (1e10, PrecisionLadderRenderPath.gpuPerturbation),
+        (1e12, PrecisionLadderRenderPath.gpuPerturbation),
+        (1e29, PrecisionLadderRenderPath.gpuPerturbation),
+        (1e30, PrecisionLadderRenderPath.cpu),
+      ]) {
+        final decision = policy.decide(
+          moduleId: 'mandelbrot',
+          dimension: FractalDimension.twoD,
+          zoom: zoom,
+        );
+        expect(decision.renderPath, path, reason: 'Mandelbrot at $zoom');
+      }
     });
 
     test('routes native default deep zoom to CPU without exposing thresholds',

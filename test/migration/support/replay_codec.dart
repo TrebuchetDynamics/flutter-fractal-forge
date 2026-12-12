@@ -177,7 +177,12 @@ Map<String, Object?> _decision(PrecisionLadderDecision decision) => {
       'cpuFallbackPending': decision.cpuFallbackPending,
     };
 
-List<Map<String, Object?>> replayPrecision(List<dynamic> inputs) {
+// The retained replay records the path-independent scaling helper. The live
+// Dart/Rust differential also exercises the budget used by the renderer.
+List<Map<String, Object?>> replayPrecision(
+  List<dynamic> inputs, {
+  bool useActiveGpuBudget = false,
+}) {
   const policy = PrecisionLadderPolicy();
   final hysteresis = PrecisionLadderHysteresis();
   return inputs.map((raw) {
@@ -209,7 +214,12 @@ List<Map<String, Object?>> replayPrecision(List<dynamic> inputs) {
       ..._decision(decision),
       'nativeCpu': hasNativeCpuFormula(moduleId),
       'scaledGpuIterations': policy.scaledGpuIterations(
-          baseIterations: event['baseIterations'] as int? ?? 200, zoom: zoom),
+        baseIterations: event['baseIterations'] as int? ?? 200,
+        zoom: zoom,
+        renderPath: useActiveGpuBudget
+            ? decision.renderPath
+            : PrecisionLadderRenderPath.gpuFloat,
+      ),
       if (event['op'] == 'update')
         'history': {
           'moduleId': hysteresis.state.moduleId,

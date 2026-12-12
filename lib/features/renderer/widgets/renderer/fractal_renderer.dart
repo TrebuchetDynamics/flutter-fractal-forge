@@ -660,6 +660,7 @@ class _FractalRendererState extends State<FractalRenderer>
     final scaledIterations = _precisionLadderPolicy.scaledGpuIterations(
       baseIterations: baseIterations,
       zoom: controllerView.zoom,
+      renderPath: renderPlan.precision.renderPath,
     );
     final effectiveIterations = module.id == 'fibonacci_complex_julia'
         ? baseIterations.clamp(1, 45)

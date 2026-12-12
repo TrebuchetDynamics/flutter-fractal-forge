@@ -9,14 +9,13 @@ void main() {
     test('uses the perturbation ceiling for perturbation-capable modules', () {
       // Perturbation extends the GPU range well past the stale float32
       // CPU-fallback threshold (1e9), so the ceiling must reflect that.
+      expect(policy.gpuRenderableCeilingZoom('mandelbrot'), 1e30);
       expect(policy.gpuRenderableCeilingZoom('julia'), greaterThan(1e12));
       expect(
           policy.gpuRenderableCeilingZoom('burning_ship'), greaterThan(1e12));
     });
 
-    test('uses the df2 / float32 threshold for non-perturbable modules', () {
-      // mandelbrot keeps its df2-extended CPU-fallback threshold (1e12).
-      expect(policy.gpuRenderableCeilingZoom('mandelbrot'), 1e12);
+    test('uses the float32 threshold for non-perturbable modules', () {
       // Unlisted modules keep the conservative GPU exploration cap (1e7), but
       // are not labeled CPU Precision without a native CPU formula.
       expect(policy.gpuRenderableCeilingZoom('some_unknown_module'), 1e7);
@@ -24,6 +23,19 @@ void main() {
   });
 
   group('PrecisionLadderPolicy.scaledGpuIterations', () {
+    test('raises only the perturbation budget', () {
+      for (final path in PrecisionLadderRenderPath.values) {
+        expect(
+          policy.scaledGpuIterations(
+            baseIterations: 3000,
+            zoom: 1e29,
+            renderPath: path,
+          ),
+          path == PrecisionLadderRenderPath.gpuPerturbation ? 10000 : 2000,
+        );
+      }
+    });
+
     test('exposes realtime GPU iteration scaling through the ladder seam', () {
       expect(policy.scaledGpuIterations(baseIterations: 256, zoom: 1), 256);
       expect(policy.scaledGpuIterations(baseIterations: 256, zoom: 0.5), 256);
@@ -71,52 +83,60 @@ void main() {
       expect(decision.showPrecisionIndicator, isFalse);
     });
 
-    test('routes Mandelbrot through double-float GPU before CPU', () {
-      final low = policy.decide(
-        moduleId: 'mandelbrot',
-        dimension: FractalDimension.twoD,
-        zoom: 9999,
-      );
-      final df2 = policy.decide(
-        moduleId: 'mandelbrot',
-        dimension: FractalDimension.twoD,
-        zoom: 1e10,
-      );
-      final cpu = policy.decide(
-        moduleId: 'mandelbrot',
-        dimension: FractalDimension.twoD,
-        zoom: 1e12,
-      );
-
-      expect(low.renderPath, PrecisionLadderRenderPath.gpuFloat);
-      expect(df2.renderPath, PrecisionLadderRenderPath.gpuDoubleFloat);
-      expect(df2.tier, PrecisionLadderTier.extendedGpu);
-      expect(df2.exactness, PrecisionLadderExactness.extendedGpuPreview);
-      expect(df2.statusLabel, 'Deep GPU preview');
-      expect(df2.debugRendererLabel, 'GPU-DF2');
-      expect(cpu.renderPath, PrecisionLadderRenderPath.cpu);
-    });
-
-    test('routes perturbation-capable modules through extended GPU preview',
-        () {
-      for (final moduleId in ['julia', 'burning_ship', 'phoenix']) {
-        final decision = policy.decide(
-          moduleId: moduleId,
+    test(
+      'keeps Mandelbrot on double-float GPU just below the perturbation band',
+      () {
+        final low = policy.decide(
+          moduleId: 'mandelbrot',
           dimension: FractalDimension.twoD,
-          zoom: 1e10,
+          zoom: 9999,
+        );
+        final df2 = policy.decide(
+          moduleId: 'mandelbrot',
+          dimension: FractalDimension.twoD,
+          zoom: 9.9e9,
+        );
+        final cpu = policy.decide(
+          moduleId: 'mandelbrot',
+          dimension: FractalDimension.twoD,
+          zoom: 1e30,
         );
 
-        expect(
-          decision.renderPath,
-          PrecisionLadderRenderPath.gpuPerturbation,
-          reason: moduleId,
-        );
-        expect(decision.tier, PrecisionLadderTier.extendedGpu);
-        expect(decision.exactness, PrecisionLadderExactness.extendedGpuPreview);
-        expect(decision.statusLabel, 'Deep GPU preview');
-        expect(decision.usesCpuRenderer, isFalse);
-      }
-    });
+        expect(low.renderPath, PrecisionLadderRenderPath.gpuFloat);
+        expect(df2.renderPath, PrecisionLadderRenderPath.gpuDoubleFloat);
+        expect(df2.tier, PrecisionLadderTier.extendedGpu);
+        expect(df2.exactness, PrecisionLadderExactness.extendedGpuPreview);
+        expect(df2.statusLabel, 'Deep GPU preview');
+        expect(df2.debugRendererLabel, 'GPU-DF2');
+        expect(cpu.renderPath, PrecisionLadderRenderPath.cpu);
+      },
+    );
+
+    test(
+      'routes perturbation-capable modules through extended GPU preview',
+      () {
+        for (final moduleId in ['julia', 'burning_ship', 'phoenix']) {
+          final decision = policy.decide(
+            moduleId: moduleId,
+            dimension: FractalDimension.twoD,
+            zoom: 1e10,
+          );
+
+          expect(
+            decision.renderPath,
+            PrecisionLadderRenderPath.gpuPerturbation,
+            reason: moduleId,
+          );
+          expect(decision.tier, PrecisionLadderTier.extendedGpu);
+          expect(
+            decision.exactness,
+            PrecisionLadderExactness.extendedGpuPreview,
+          );
+          expect(decision.statusLabel, 'Deep GPU preview');
+          expect(decision.usesCpuRenderer, isFalse);
+        }
+      },
+    );
 
     test('keeps non-2D modules on GPU regardless of deep zoom threshold', () {
       final decision = policy.decide(
@@ -236,7 +256,7 @@ void main() {
       final hysteresis = PrecisionLadderHysteresis(policy: policy);
 
       final perturb = hysteresis.update(
-        moduleId: 'julia',
+        moduleId: 'mandelbrot',
         dimension: FractalDimension.twoD,
         zoom: 1e10,
       );
@@ -245,14 +265,14 @@ void main() {
       expect(hysteresis.state.aboveThresholdCount, 0);
 
       final firstCpu = hysteresis.update(
-        moduleId: 'weierstrass_p',
+        moduleId: 'mandelbrot',
         dimension: FractalDimension.twoD,
-        zoom: 1e6,
+        zoom: 1e30,
       );
       final secondCpu = hysteresis.update(
-        moduleId: 'weierstrass_p',
+        moduleId: 'mandelbrot',
         dimension: FractalDimension.twoD,
-        zoom: 1e6,
+        zoom: 1e30,
       );
 
       expect(firstCpu.renderPath, PrecisionLadderRenderPath.gpuFloat);

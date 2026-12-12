@@ -66,6 +66,14 @@ class _CountingCanvas extends FractalCanvas {
 }
 
 void main() {
+  test('Mandelbrot perturbation retains its parameter definitions', () {
+    final standard = ModuleRegistry().byId('mandelbrot');
+    expect(
+      buildEscapeTimePerturbModule(standard).parameters,
+      orderedEquals(standard.parameters),
+    );
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(

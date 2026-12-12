@@ -135,7 +135,7 @@ void main() {
     return;
   }
   int scheme = int(uColorScheme);
-  bool relief = standardColoring && scheme >= 50;
+  bool relief = scheme >= 50 && scheme <= 63;
   vec2 der = vec2(0.0);
   vec2 zx = vec2(0.0);
   vec2 zy = vec2(0.0);

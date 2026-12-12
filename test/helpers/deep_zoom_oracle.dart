@@ -12,12 +12,16 @@ enum DeepOracleFormula { mandelbrot, julia }
 /// Static palette for a host oracle render; interiors are always opaque black.
 final class DeepOraclePalette {
   final Uint8List? _rgba;
+  final double _phase;
 
   /// Mandelbrot's procedural cosine palette (scheme 0).
-  const DeepOraclePalette.scheme0() : _rgba = null;
+  /// [phase] is the DF2 contour phase at the effective centre, when used.
+  const DeepOraclePalette.scheme0({double phase = 0})
+    : _rgba = null,
+      _phase = phase;
 
   /// A one-row RGBA8 texture, sampled with the shader's nearest/clamp sampler.
-  DeepOraclePalette.texture(Uint8List rgba) : _rgba = rgba {
+  DeepOraclePalette.texture(Uint8List rgba) : _rgba = rgba, _phase = 0 {
     if (rgba.isEmpty || rgba.length % 4 != 0) {
       throw ArgumentError('Expected one row of RGBA palette texels');
     }
@@ -26,7 +30,7 @@ final class DeepOraclePalette {
   void _write(Uint8List out, int offset, int iteration, double mag2) {
     final smooth =
         iteration - 1 - math.log(math.log(mag2) / math.ln2) / math.ln2 + 4;
-    final t = (smooth / 64) % 1;
+    final t = (smooth / 64 + _phase) % 1;
     final rgba = _rgba;
     final width = (rgba?.length ?? 0) ~/ 4;
     final texel = math.min((t * width).floor(), width - 1) * 4;

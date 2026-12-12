@@ -26,7 +26,7 @@ fn result(decision: &Decision<'_>, event: &Value, caps: Capabilities) -> Value {
         "cpuFallbackPending": decision.cpu_fallback_pending,
         "nativeCpu": caps.native_cpu,
         "scaledGpuIterations": scaled_gpu_iterations(
-            event["baseIterations"].as_i64().unwrap_or(200), number(&event["zoom"])),
+            event["baseIterations"].as_i64().unwrap_or(200), number(&event["zoom"]), decision.render_path),
     })
 }
 
@@ -64,7 +64,7 @@ fn named_policy_helpers_and_ordered_hysteresis() {
             Dimension::TwoD,
             f64::from_bits(1e4_f64.to_bits() - 1),
             2.0,
-            native,
+            perturbable,
             true,
             RenderPath::GpuFloat,
             false,
@@ -74,7 +74,7 @@ fn named_policy_helpers_and_ordered_hysteresis() {
             Dimension::TwoD,
             1e4,
             2.0,
-            native,
+            perturbable,
             true,
             RenderPath::GpuDoubleFloat,
             false,
@@ -84,7 +84,7 @@ fn named_policy_helpers_and_ordered_hysteresis() {
             Dimension::TwoD,
             5e6,
             2.0,
-            native,
+            perturbable,
             true,
             RenderPath::GpuDoubleFloat,
             false,
@@ -92,9 +92,39 @@ fn named_policy_helpers_and_ordered_hysteresis() {
         (
             "mandelbrot",
             Dimension::TwoD,
-            1e12,
+            f64::from_bits(1e10_f64.to_bits() - 1),
             2.0,
-            native,
+            perturbable,
+            true,
+            RenderPath::GpuDoubleFloat,
+            false,
+        ),
+        (
+            "mandelbrot",
+            Dimension::TwoD,
+            1e10,
+            2.0,
+            perturbable,
+            true,
+            RenderPath::GpuPerturbation,
+            false,
+        ),
+        (
+            "mandelbrot",
+            Dimension::TwoD,
+            f64::from_bits(1e30_f64.to_bits() - 1),
+            2.0,
+            perturbable,
+            true,
+            RenderPath::GpuPerturbation,
+            false,
+        ),
+        (
+            "mandelbrot",
+            Dimension::TwoD,
+            1e30,
+            2.0,
+            perturbable,
             true,
             RenderPath::Cpu,
             false,
@@ -171,7 +201,7 @@ fn named_policy_helpers_and_ordered_hysteresis() {
         gpu_renderable_ceiling_zoom("burning_ship", perturbable),
         1e30
     );
-    assert_eq!(gpu_renderable_ceiling_zoom("mandelbrot", native), 1e12);
+    assert_eq!(gpu_renderable_ceiling_zoom("mandelbrot", perturbable), 1e30);
     assert_eq!(gpu_renderable_ceiling_zoom("unknown", unknown), 1e7);
     for (base, zoom, expected) in [
         (1, f64::NAN, 4),
@@ -179,8 +209,19 @@ fn named_policy_helpers_and_ordered_hysteresis() {
         (256, f64::INFINITY, 2000),
         (2001, -1.0, 2000),
     ] {
-        assert_eq!(scaled_gpu_iterations(base, zoom), expected);
+        assert_eq!(
+            scaled_gpu_iterations(base, zoom, RenderPath::GpuFloat),
+            expected
+        );
     }
+    assert_eq!(
+        scaled_gpu_iterations(5000, 1e29, RenderPath::GpuPerturbation),
+        10000
+    );
+    assert_eq!(
+        scaled_gpu_iterations(5000, 1e29, RenderPath::GpuDoubleFloat),
+        2000
+    );
     let mut hysteresis = Hysteresis::default();
     for (id, zoom, power, dimension, path, count, active) in [
         (
