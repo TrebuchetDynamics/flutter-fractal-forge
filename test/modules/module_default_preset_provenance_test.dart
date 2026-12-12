@@ -42,6 +42,18 @@ void main() {
       );
     });
 
+    test('Mandelbrot opening preset is stable and distinct from Classic', () {
+      final module = registry.byId('mandelbrot');
+      final opening = module.defaultPreset;
+      final classic = module.builtInPresets.singleWhere(
+        (preset) => preset.id == 'mandelbrot-classic',
+      );
+      expect(opening.isBuiltIn, isTrue);
+      expect(opening.createdAt, builtInPresetCreatedAt);
+      expect(opening.params['colorScheme'], 19);
+      expect(classic.params['colorScheme'], 0);
+    });
+
     test('default presets are flagged as built-in', () {
       for (final id in fixedModuleIds) {
         expect(registry.byId(id).defaultPreset.isBuiltIn, isTrue,

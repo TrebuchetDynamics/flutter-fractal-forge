@@ -8,6 +8,8 @@ import 'package:flutter_fractals/core/modules/builders/escape_time_builder.dart'
 import 'package:flutter_fractals/core/modules/builders/escape_time_catalog.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
+import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
+import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_fractals/features/history/history_replay.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
@@ -16,7 +18,7 @@ import '../migration/support/baseline_inventory.dart';
 
 // Frozen selection inputs, not derived from the implementation under test.
 const selected = {
-  'mandelbrot': (x: -0.747, y: 0.1, zoom: 8.0, scheme: 1),
+  'mandelbrot': (x: -0.747, y: 0.1, zoom: 8.0, scheme: 19),
   'burning_ship': (x: -1.76, y: 0.015, zoom: 12.0, scheme: 1),
   'newton_z3': (x: 0.0, y: 0.0, zoom: 0.45, scheme: 2),
 };
@@ -82,6 +84,10 @@ void main() {
 
       final oldDefault = FractalPreset.fromJson(
           Map<String, Object?>.from(original['default'] as Map));
+      final legacyMandelbrot = oldDefault.copyWith(
+        id: 'saved-scheme-1',
+        params: {...oldDefault.params, 'colorScheme': 1},
+      );
       final edited = oldDefault.copyWith(
         id: 'saved-edited',
         params: {...oldDefault.params, 'colorScheme': 3, 'iterations': 100.0},
@@ -97,6 +103,7 @@ void main() {
       );
       for (final saved in [
         oldDefault,
+        if (id == 'mandelbrot') legacyMandelbrot,
         ...module.builtInPresets,
         edited,
         oldWithoutScheme,
@@ -105,8 +112,8 @@ void main() {
             jsonDecode(jsonEncode(saved.toJson())) as Map<String, Object?>);
         await controller.applyPreset(restored);
         final expectedParams = {
-          // An older partial save used the original module palette fallback.
-          'colorScheme': oldDefault.params['colorScheme']!,
+          // A partial Mandelbrot replay uses the previous opening palette.
+          'colorScheme': id == 'mandelbrot' ? 1 : oldDefault.params['colorScheme']!,
           ...saved.params,
           // Older named Burning Ship records omit power.
           if (id == 'burning_ship' && !saved.params.containsKey('power'))
@@ -146,6 +153,73 @@ void main() {
       expect(controller.view.rotation, module.defaultPreset.view.rotation);
     });
   }
+
+  test(
+    'Mandelbrot share links and session snapshots replay the old palette',
+    () async {
+      final controller = FractalController(registry);
+      addTearDown(controller.dispose);
+      final module = registry.byId('mandelbrot');
+      final view = module.defaultPreset.view.copyWith(zoom: 2, pan: Vector2(0.125, -0.25));
+      for (final params in <Map<String, Object>>[
+        {'colorScheme': 1}, // Explicit pre-#578 share link/save.
+        {}, // Older partial link/save with no palette field.
+      ]) {
+        final link = DeepLinkCodec.buildWebUri(
+          moduleId: module.id,
+          params: params,
+          view: view,
+        );
+        final data = DeepLinkCodec.parseBrowserUri(link)!;
+        expect(data.toParams(), params);
+        controller.resetSession();
+        expect(
+          await controller.loadState(
+            moduleId: data.type,
+            params: data.toParams(),
+            view: data.toViewState(),
+          ),
+          isTrue,
+        );
+        expect(controller.params['colorScheme'], 1);
+        expect(controller.view.pan, view.pan);
+        expect(controller.view.zoom, view.zoom);
+        expect(controller.view.rotation, view.rotation);
+
+        final snapshot = ViewerSessionSnapshot.fromJson({
+          'schemaVersion': ViewerSessionSnapshot.schemaVersion,
+          'moduleId': module.id,
+          'params': params,
+          'view': {
+            'zoom': view.zoom,
+            'pan': [view.pan.x, view.pan.y],
+            'rotation': [0, 0, 0],
+          },
+          'transparentBackground': false,
+          'rotationLocked': false,
+          'glowEnabled': false,
+          'glowSigma': 1.0,
+          'glowIntensity': 0.0,
+          'fluidModeEnabled': false,
+          'fluidStrength': 0.0,
+          'kaleidoscopeEnabled': false,
+          'kaleidoscopeSectors': 4,
+          'kaleidoscopeMirror': false,
+          'kaleidoscopeRotation': 0.0,
+          'kaleidoscopeMirrorMode': 0,
+          'controlsVisible': false,
+          'fullscreenUnobtrusive': false,
+          'viewerActive': true,
+        });
+        controller.resetSession();
+        expect(await snapshot.applyToController(controller), isTrue);
+        expect(controller.params['colorScheme'], 1);
+        expect(controller.view.pan, view.pan);
+        expect(controller.view.zoom, view.zoom);
+        expect(controller.view.rotation, view.rotation);
+      }
+    },
+  );
 
   test(
       'explicit framing does not bypass first curated iterations or zoom clamp',

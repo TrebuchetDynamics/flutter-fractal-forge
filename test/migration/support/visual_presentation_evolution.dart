@@ -22,6 +22,10 @@ const visualFixture = 'test/shaders/sculptural_surface_fixture.frag';
 const visualProofTask = 'VISUAL-RICHNESS-PROOF';
 const visualSurfaceTask = 'VISUAL-RICHNESS-SCULPTURAL-SURFACE';
 const visualDefaultsTask = 'VISUAL-RICHNESS-CURATED-DEFAULTS';
+const mandelbrotPaletteTask = 'VISUAL-RICHNESS-MANDELBROT-PALETTE-578';
+// Only Mandelbrot's palette defaults and the live oracle cells they drive.
+const _mandelbrotPaletteDeltaHash =
+    '77db820fdaa9dc0ca52b0a6cafc16c0f6aad644b3e4fec99d26da3b023ea2ab7';
 const shaderCacheRecoveryTask = 'SHADER-CACHE-RECOVERY-01';
 const viewerExportStateTask = 'VIEWER-EXPORT-STATE-01';
 const presetBatchExportTask = 'PRESET-BATCH-EXPORT-26';
@@ -1467,6 +1471,12 @@ void validateVisualStage(Map stage,
         visualProofTask => _proofPaths,
         visualSurfaceTask => _surfacePaths,
         visualDefaultsTask => _defaultsPaths,
+        mandelbrotPaletteTask => const [
+            'lib/core/controllers/fractal_controller.dart',
+            'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart',
+            'test/migration/support/physical_events_oracle.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
         juliaUniformOrderTask => const [
             'lib/core/modules/builders/escape_time/builder.dart',
             'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1707,6 +1717,9 @@ void validateVisualStage(Map stage,
   } else if (antPlayback) {
     visualRequire(visualHash(deltas) == _antPlaybackDeltaHash,
         'unapproved ant playback semantic deltas');
+  } else if (stage['task'] == mandelbrotPaletteTask) {
+    visualRequire(visualHash(deltas) == _mandelbrotPaletteDeltaHash,
+        'unapproved Mandelbrot palette default deltas');
   } else if (offsetDefaultViews) {
     visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
         'unapproved offset default view semantic deltas');
@@ -2588,6 +2601,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == catalogDefaultFramingTask ||
               stage['task'] == sierpinskiTriangleFramingTask ||
               stage['task'] == reliefPaletteNamesTask ||
+              stage['task'] == mandelbrotPaletteTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),
