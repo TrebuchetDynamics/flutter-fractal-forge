@@ -239,6 +239,13 @@ flutter build linux --release
 
 Equivalent targets exist for macOS, Windows, and iOS. Fourier Music was removed; no external audio player is required. [Fourier View and Fractal Uncertainty Lab](docs/research/fractal-uncertainty-and-fourier-mode.md) are numerical tools, separate from the silent [Camera looper](README.md#controls).
 
+For a Google Play upload build:
+
+1. Copy `android/key.properties.example` to `android/key.properties`.
+2. Point `storeFile` to a private upload keystore, preferably outside the repository.
+3. Never commit signing files, upload keystores, or `android/key.properties`.
+4. Run `scripts/build-play-console.sh`.
+
 ### Building the Web bridge
 
 A plain `flutter build web --release --no-pub` copies the checked-in `web/pkg/`
@@ -267,13 +274,6 @@ To try the bundle locally, use `python3 scripts/serve-web.py` and open
 the host must apply `web/_headers` (COOP `same-origin`, COEP `require-corp`) on
 HTTPS or localhost. A plain static server that ignores those headers cannot
 run the bridge's threaded mini-copy calls.
-
-For a Google Play upload build:
-
-1. Copy `android/key.properties.example` to `android/key.properties`.
-2. Point `storeFile` to a private upload keystore, preferably outside the repository.
-3. Never commit signing files, upload keystores, or `android/key.properties`.
-4. Run `scripts/build-play-console.sh`.
 
 ## Adding New Fractals
 
