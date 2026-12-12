@@ -42,6 +42,9 @@ const zetaCriticalStripTask = 'ZETA-CRITICAL-STRIP-65';
 const juliaUniformOrderTask = 'JULIA-UNIFORM-ORDER-71';
 const escapeTimeUniformDefaultsTask = 'ESCAPE-TIME-UNIFORM-DEFAULTS-72';
 const mandelbrotDf2Task = 'MANDELBROT-DF2-73';
+const deepZoomPerturbationTask = 'DEEP-ZOOM-001-PERTURBATION-CORE';
+const _perturbationShader = 'shaders/escape_time_family/core/escape_time_perturb_gpu.frag';
+const _referenceOrbitWorker = 'lib/core/services/rendering/deep_reference_orbit.dart';
 const langtonAntTask = 'LANGTON-ANT-96';
 const langtonAntPlaybackTask = 'LANGTON-ANT-97';
 const ulamSpiralTask = 'ULAM-SPIRAL-111';
@@ -1513,6 +1516,14 @@ void validateVisualStage(Map stage,
             'test/migration/support/provenance_transition.dart',
             'test/migration/support/visual_presentation_evolution.dart',
           ],
+        deepZoomPerturbationTask => const [
+            'lib/core/modules/escape_time_perturb_module.dart',
+            'lib/features/fourier/services/fourier_offscreen_renderer.dart',
+            'lib/features/renderer/widgets/canvas/fractal_canvas.dart',
+            'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+            _perturbationShader,
+            ..._maintenanceHelpers,
+          ],
         mandelbrotDf2Task => const [
             'lib/core/modules/mandelbrot_df2_module.dart',
             'lib/features/renderer/policy/precision_ladder_policy.dart',
@@ -1579,6 +1590,7 @@ void validateVisualStage(Map stage,
       stage['task'] == sierpinskiTriangleFramingTask;
   final reliefPaletteNames = stage['task'] == reliefPaletteNamesTask;
   final precisionChange = stage['task'] == mandelbrotDf2Task;
+  final deepZoomPerturbation = stage['task'] == deepZoomPerturbationTask;
   final exactAnt = stage['task'] == langtonAntTask;
   final antPlayback = stage['task'] == langtonAntPlaybackTask;
   if (exactAnt) {
@@ -1652,7 +1664,9 @@ void validateVisualStage(Map stage,
     final addedDependencies = maintenancePolicy?.addedPaths[entry.key] ??
         (antPlayback && entry.key == 'reference'
             ? const {'lib/core/services/platform/accessibility_service.dart'}
-            : const <String>{});
+            : deepZoomPerturbation
+                ? const {_referenceOrbitWorker}
+                : const <String>{});
     if (maintenance ||
         focalZoomClamp ||
         catalogVisibility ||
@@ -1664,6 +1678,7 @@ void validateVisualStage(Map stage,
         reliefPaletteNames ||
         antPlayback ||
         precisionChange ||
+        deepZoomPerturbation ||
         stage['task'] == juliaUniformOrderTask ||
         stage['task'] == escapeTimeUniformDefaultsTask) {
       visualRequire(
@@ -1745,6 +1760,10 @@ void validateVisualStage(Map stage,
     final changes = deltas['modules'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
         'catalog visibility must change only one module field');
+  } else if (deepZoomPerturbation) {
+    final changes = deltas['shader-contracts'];
+    visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
+        'perturbation may update only its shader contract');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -2256,6 +2275,26 @@ Object? _at(Object? document, List<String> path) {
 
 bool _allowedDelta(String name, Map document, Map delta, String task) {
   final path = (delta['path'] as String).split('/').skip(1).toList();
+  if (task == deepZoomPerturbationTask) {
+    if (name != 'shader-contracts' || path.length != 3 ||
+        path[0] != 'payload' || path[1] != 'records') return false;
+    final records = document['payload']['records'] as List;
+    final index = int.tryParse(path[2]);
+    if (index == null || index < 0 || index >= records.length) return false;
+    final before = records[index] as Map;
+    return before['asset'] == _perturbationShader &&
+        before['float_slot_count'] == 13 &&
+        _equal.equals(delta['after'], {
+          ...before,
+          'float_slot_count': 17,
+          'float_slots': [
+            ...before['float_slots'] as List,
+            {'name': 'uOrbitLength', 'type': 'float', 'slot': 13, 'width': 1},
+            {'name': 'uCritOffset', 'type': 'float', 'slot': 14, 'width': 1},
+            {'name': 'uRefDelta', 'type': 'vec2', 'slot': 15, 'width': 2},
+          ],
+        });
+  }
   if (task == mandelbrotDf2Task && name == 'precision-replay') {
     if (path.length != 2 || path.first != 'expected') return false;
     final inputs = document['inputs'] as List;
