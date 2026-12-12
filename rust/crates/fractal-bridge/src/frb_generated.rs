@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -822401679;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 435419618;
 
 // Section: executor
 
@@ -7460,6 +7460,39 @@ fn wire__crate__api__StateWorkTicket_status_impl(
         },
     )
 }
+fn wire__crate__api__coastline_measure_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "coastline_measure",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_snowflake = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::coastline_measure(api_snowflake))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__create_engine_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -8391,6 +8424,44 @@ impl SseDecode for crate::api::Capabilities {
     }
 }
 
+impl SseDecode for crate::api::CoastlineMeasurement {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_depth = <u32>::sse_decode(deserializer);
+        let mut var_curve = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_readings = <Vec<crate::api::CoastlineReading>>::sse_decode(deserializer);
+        let mut var_dimension = <f64>::sse_decode(deserializer);
+        let mut var_knownDimension = <f64>::sse_decode(deserializer);
+        return crate::api::CoastlineMeasurement {
+            depth: var_depth,
+            curve: var_curve,
+            readings: var_readings,
+            dimension: var_dimension,
+            known_dimension: var_knownDimension,
+        };
+    }
+}
+
+impl SseDecode for crate::api::CoastlineReading {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_denominator = <u32>::sse_decode(deserializer);
+        let mut var_length = <f64>::sse_decode(deserializer);
+        let mut var_marks = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_logRuler = <f64>::sse_decode(deserializer);
+        let mut var_logLength = <f64>::sse_decode(deserializer);
+        let mut var_fittedLogLength = <f64>::sse_decode(deserializer);
+        return crate::api::CoastlineReading {
+            denominator: var_denominator,
+            length: var_length,
+            marks: var_marks,
+            log_ruler: var_logRuler,
+            log_length: var_logLength,
+            fitted_log_length: var_fittedLogLength,
+        };
+    }
+}
+
 impl SseDecode for crate::api::EngineSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8483,6 +8554,18 @@ impl SseDecode for Vec<String> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::CoastlineReading> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::CoastlineReading>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -9252,10 +9335,11 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        166 => wire__crate__api__epicycle_prepare_impl(port, ptr, rust_vec_len, data_len),
-        168 => wire__crate__api__mandelbrot_dive_candidates_impl(port, ptr, rust_vec_len, data_len),
-        169 => wire__crate__api__mandelbrot_nucleus_impl(port, ptr, rust_vec_len, data_len),
-        170 => wire__crate__api__mandelbrot_period_impl(port, ptr, rust_vec_len, data_len),
+        163 => wire__crate__api__coastline_measure_impl(port, ptr, rust_vec_len, data_len),
+        167 => wire__crate__api__epicycle_prepare_impl(port, ptr, rust_vec_len, data_len),
+        169 => wire__crate__api__mandelbrot_dive_candidates_impl(port, ptr, rust_vec_len, data_len),
+        170 => wire__crate__api__mandelbrot_nucleus_impl(port, ptr, rust_vec_len, data_len),
+        171 => wire__crate__api__mandelbrot_period_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -9480,10 +9564,10 @@ fn pde_ffi_dispatcher_sync_impl(
         }
         161 => wire__crate__api__StateWorkTicket_cancel_impl(ptr, rust_vec_len, data_len),
         162 => wire__crate__api__StateWorkTicket_status_impl(ptr, rust_vec_len, data_len),
-        163 => wire__crate__api__create_engine_impl(ptr, rust_vec_len, data_len),
-        164 => wire__crate__api__engine_snapshot_impl(ptr, rust_vec_len, data_len),
-        165 => wire__crate__api__engine_version_impl(ptr, rust_vec_len, data_len),
-        167 => wire__crate__api__epicycle_wave_impl(ptr, rust_vec_len, data_len),
+        164 => wire__crate__api__create_engine_impl(ptr, rust_vec_len, data_len),
+        165 => wire__crate__api__engine_snapshot_impl(ptr, rust_vec_len, data_len),
+        166 => wire__crate__api__engine_version_impl(ptr, rust_vec_len, data_len),
+        168 => wire__crate__api__epicycle_wave_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -9958,6 +10042,52 @@ impl flutter_rust_bridge::IntoDart for crate::api::Capabilities {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::Capabilities {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::Capabilities> for crate::api::Capabilities {
     fn into_into_dart(self) -> crate::api::Capabilities {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CoastlineMeasurement {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.depth.into_into_dart().into_dart(),
+            self.curve.into_into_dart().into_dart(),
+            self.readings.into_into_dart().into_dart(),
+            self.dimension.into_into_dart().into_dart(),
+            self.known_dimension.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::CoastlineMeasurement
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CoastlineMeasurement>
+    for crate::api::CoastlineMeasurement
+{
+    fn into_into_dart(self) -> crate::api::CoastlineMeasurement {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CoastlineReading {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.denominator.into_into_dart().into_dart(),
+            self.length.into_into_dart().into_dart(),
+            self.marks.into_into_dart().into_dart(),
+            self.log_ruler.into_into_dart().into_dart(),
+            self.log_length.into_into_dart().into_dart(),
+            self.fitted_log_length.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CoastlineReading {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CoastlineReading>
+    for crate::api::CoastlineReading
+{
+    fn into_into_dart(self) -> crate::api::CoastlineReading {
         self
     }
 }
@@ -10995,6 +11125,29 @@ impl SseEncode for crate::api::Capabilities {
     }
 }
 
+impl SseEncode for crate::api::CoastlineMeasurement {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.depth, serializer);
+        <Vec<f64>>::sse_encode(self.curve, serializer);
+        <Vec<crate::api::CoastlineReading>>::sse_encode(self.readings, serializer);
+        <f64>::sse_encode(self.dimension, serializer);
+        <f64>::sse_encode(self.known_dimension, serializer);
+    }
+}
+
+impl SseEncode for crate::api::CoastlineReading {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.denominator, serializer);
+        <f64>::sse_encode(self.length, serializer);
+        <Vec<f64>>::sse_encode(self.marks, serializer);
+        <f64>::sse_encode(self.log_ruler, serializer);
+        <f64>::sse_encode(self.log_length, serializer);
+        <f64>::sse_encode(self.fitted_log_length, serializer);
+    }
+}
+
 impl SseEncode for crate::api::EngineSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11070,6 +11223,16 @@ impl SseEncode for Vec<String> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <String>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::CoastlineReading> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::CoastlineReading>::sse_encode(item, serializer);
         }
     }
 }

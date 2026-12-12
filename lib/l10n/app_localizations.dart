@@ -5539,6 +5539,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Circle and wave: the rotating point’s height traces a sine wave.'**
   String get epicyclesWaveValue;
+
+  /// No description provided for @coastlineMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure'**
+  String get coastlineMeasure;
+
+  /// No description provided for @coastlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coastline ruler'**
+  String get coastlineTitle;
+
+  /// No description provided for @coastlineReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Compass steps on the reference curve. Lengths are in units of one base side.'**
+  String get coastlineReference;
+
+  /// No description provided for @coastlineRuler.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruler length'**
+  String get coastlineRuler;
+
+  /// No description provided for @coastlineRulerValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruler length: {ruler}'**
+  String coastlineRulerValue(String ruler);
+
+  /// No description provided for @coastlineLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured length'**
+  String get coastlineLength;
+
+  /// No description provided for @coastlineLengthValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured length: {length}'**
+  String coastlineLengthValue(String length);
+
+  /// No description provided for @coastlineEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimension estimate: {estimate}. Known: {known}.'**
+  String coastlineEstimate(String estimate, String known);
+
+  /// No description provided for @coastlineRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth {depth} · Ruler range: {small} to {large}'**
+  String coastlineRange(int depth, String small, String large);
+
+  /// No description provided for @coastlineChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Log-log fit · Dimension = 1 − slope'**
+  String get coastlineChart;
+
+  /// No description provided for @coastlineLogRuler.
+  ///
+  /// In en, this message translates to:
+  /// **'ln(ruler length)'**
+  String get coastlineLogRuler;
+
+  /// No description provided for @coastlineLogLength.
+  ///
+  /// In en, this message translates to:
+  /// **'ln(measured length)'**
+  String get coastlineLogLength;
+
+  /// No description provided for @coastlineTableRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruler length {ruler}; measured length {length}.'**
+  String coastlineTableRow(String ruler, String length);
+
+  /// No description provided for @coastlineLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring the reference curve…'**
+  String get coastlineLoading;
+
+  /// No description provided for @coastlineUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the measurement. Close Measure and reopen it to try again, or reload the app if the problem persists.'**
+  String get coastlineUnavailable;
 }
 
 class _AppLocalizationsDelegate

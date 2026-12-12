@@ -2375,3 +2375,50 @@ impl EpicycleSeries {
 pub fn epicycle_wave(time: f64, show_trace: bool) -> Vec<f64> {
     fractal_core::epicycles::wave(time, show_trace).collect()
 }
+
+pub struct CoastlineReading {
+    /// Ruler length is one over this denominator, in base-side units.
+    pub denominator: u32,
+    pub length: f64,
+    /// Interleaved x/y compass marks, including both ends of the walk.
+    pub marks: Vec<f64>,
+    pub log_ruler: f64,
+    pub log_length: f64,
+    pub fitted_log_length: f64,
+}
+
+pub struct CoastlineMeasurement {
+    pub depth: u32,
+    /// Interleaved x/y points of the reference polyline.
+    pub curve: Vec<f64>,
+    pub readings: Vec<CoastlineReading>,
+    pub dimension: f64,
+    pub known_dimension: f64,
+}
+
+pub fn coastline_measure(snowflake: bool) -> CoastlineMeasurement {
+    use fractal_core::coastline::measure_koch;
+    let result = measure_koch(snowflake);
+    CoastlineMeasurement {
+        depth: result.depth,
+        curve: result.curve.into_iter().flatten().collect(),
+        readings: result
+            .walks
+            .into_iter()
+            .scan(1, |denominator, walk| {
+                *denominator *= 3;
+                let log_ruler = walk.ruler.ln();
+                Some(CoastlineReading {
+                    denominator: *denominator,
+                    length: walk.length,
+                    marks: walk.points.into_iter().flatten().collect(),
+                    log_ruler,
+                    log_length: walk.length.ln(),
+                    fitted_log_length: result.fit.intercept + result.fit.slope * log_ruler,
+                })
+            })
+            .collect(),
+        dimension: result.fit.dimension,
+        known_dimension: result.known_dimension,
+    }
+}

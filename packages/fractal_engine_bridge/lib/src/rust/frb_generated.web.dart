@@ -582,6 +582,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Capabilities dco_decode_capabilities(dynamic raw);
 
   @protected
+  CoastlineMeasurement dco_decode_coastline_measurement(dynamic raw);
+
+  @protected
+  CoastlineReading dco_decode_coastline_reading(dynamic raw);
+
+  @protected
   EngineSnapshot dco_decode_engine_snapshot(dynamic raw);
 
   @protected
@@ -613,6 +619,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<CoastlineReading> dco_decode_list_coastline_reading(dynamic raw);
 
   @protected
   List<List<String>> dco_decode_list_list_String(dynamic raw);
@@ -1263,6 +1272,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Capabilities sse_decode_capabilities(SseDeserializer deserializer);
 
   @protected
+  CoastlineMeasurement sse_decode_coastline_measurement(
+      SseDeserializer deserializer);
+
+  @protected
+  CoastlineReading sse_decode_coastline_reading(SseDeserializer deserializer);
+
+  @protected
   EngineSnapshot sse_decode_engine_snapshot(SseDeserializer deserializer);
 
   @protected
@@ -1294,6 +1310,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<CoastlineReading> sse_decode_list_coastline_reading(
+      SseDeserializer deserializer);
 
   @protected
   List<List<String>> sse_decode_list_list_String(SseDeserializer deserializer);
@@ -1961,6 +1981,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_capabilities(Capabilities self, SseSerializer serializer);
 
   @protected
+  void sse_encode_coastline_measurement(
+      CoastlineMeasurement self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_coastline_reading(
+      CoastlineReading self, SseSerializer serializer);
+
+  @protected
   void sse_encode_engine_snapshot(
       EngineSnapshot self, SseSerializer serializer);
 
@@ -1993,6 +2021,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_coastline_reading(
+      List<CoastlineReading> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_list_String(

@@ -1157,5 +1157,20 @@
   "epicyclesEmptyStroke": "Dibuja un trazo que recorra el gráfico. Se conservó la trayectoria anterior.",
   "epicyclesUnavailable": "No se pudo cargar Epiciclos. Vuelve a abrir el módulo para intentarlo de nuevo.",
   "epicyclesPlotValue": "Epiciclos: {path}, {count, plural, one{1 círculo} other{{count} círculos}}, error del {error}% respecto al tamaño de la trayectoria.",
-  "epicyclesWaveValue": "Círculo y onda: la altura del punto giratorio traza una onda senoidal."
+  "epicyclesWaveValue": "Círculo y onda: la altura del punto giratorio traza una onda senoidal.",
+  "coastlineMeasure": "Medir",
+  "coastlineTitle": "Regla costera",
+  "coastlineReference": "Pasos del compás sobre la curva de referencia. La unidad de longitud es un lado base.",
+  "coastlineRuler": "Longitud de la regla",
+  "coastlineRulerValue": "Longitud de la regla: {ruler}",
+  "coastlineLength": "Longitud medida",
+  "coastlineLengthValue": "Longitud medida: {length}",
+  "coastlineEstimate": "Dimensión estimada: {estimate}. Conocida: {known}.",
+  "coastlineRange": "Profundidad {depth} · Rango de la regla: de {small} a {large}",
+  "coastlineChart": "Ajuste log-log · Dimensión = 1 − pendiente",
+  "coastlineLogRuler": "ln(longitud de la regla)",
+  "coastlineLogLength": "ln(longitud medida)",
+  "coastlineTableRow": "Longitud de la regla {ruler}; longitud medida {length}.",
+  "coastlineLoading": "Midiendo la curva de referencia…",
+  "coastlineUnavailable": "No se pudo cargar la medición. Cierra y vuelve a abrir Medir para reintentar. Si el problema persiste, recarga la aplicación."
 }
