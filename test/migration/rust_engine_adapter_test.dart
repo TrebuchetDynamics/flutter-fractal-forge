@@ -6,11 +6,7 @@ import 'package:flutter_fractals/features/renderer/policy/backend_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final platform in [
-    TargetPlatform.linux,
-    TargetPlatform.android,
-    TargetPlatform.macOS,
-  ]) {
+  for (final platform in [TargetPlatform.linux, TargetPlatform.android]) {
     test('$platform loads Rust by default', () async {
       var loads = 0;
       final adapter = await RustEngineAdapter.create(
@@ -28,6 +24,38 @@ void main() {
 
   Future<RustEngineBridge> forbiddenLoader() async =>
       throw StateError('native load must not happen');
+
+  test('Windows loads by default unless built with RUST_CORE=false', () async {
+    const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(
+      targetPlatform: TargetPlatform.windows,
+      loader: optedOut ? forbiddenLoader : () async => bridge,
+    );
+    if (optedOut) {
+      expect(adapter, isNull);
+    } else {
+      expect(adapter?.version, '0.1.0');
+      expect(bridge.sessions, hasLength(1));
+      adapter!.shutdown();
+    }
+  });
+
+  test('macOS loads by default unless built with RUST_CORE=false', () async {
+    const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(
+      targetPlatform: TargetPlatform.macOS,
+      loader: optedOut ? forbiddenLoader : () async => bridge,
+    );
+    if (optedOut) {
+      expect(adapter, isNull);
+    } else {
+      expect(adapter?.version, '0.1.0');
+      expect(bridge.sessions, hasLength(1));
+      adapter!.shutdown();
+    }
+  });
 
   test('explicit opt-out and Web on a supported OS never load Rust', () async {
     expect(
@@ -51,7 +79,6 @@ void main() {
   });
 
   for (final platform in [
-    TargetPlatform.windows,
     TargetPlatform.iOS,
     TargetPlatform.fuchsia,
   ]) {
@@ -127,17 +154,6 @@ void main() {
     adapter.shutdown();
     expect(const RendererBackendPolicy().decide(_legacyInput).backend,
         RendererBackend.gpu);
-  });
-
-  test('opt-out on macOS never loads Rust', () async {
-    expect(
-      await RustEngineAdapter.create(
-        enabled: false,
-        targetPlatform: TargetPlatform.macOS,
-        loader: forbiddenLoader,
-      ),
-      isNull,
-    );
   });
 }
 

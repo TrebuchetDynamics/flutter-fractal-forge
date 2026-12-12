@@ -7,6 +7,8 @@ Pod::Spec.new do |s|
   s.author = 'TrebuchetDynamics'
   s.source = { :path => '.' }
   s.osx.deployment_target = '12.0'
+  # CocoaPods requires a file pattern even for a script-only pod.
+  s.preserve_paths = 'fractal_engine_bridge.podspec'
 
   archive = '$(PODS_CONFIGURATION_BUILD_DIR)/fractal-engine-rust/libfractal_bridge.a'
   # Runner/Configs/AppInfo.xcconfig force-loads this build output.
