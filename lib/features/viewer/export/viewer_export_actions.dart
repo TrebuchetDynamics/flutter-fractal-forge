@@ -17,7 +17,15 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   // Successful notices belong to this viewer, not to the app-wide queue.
   final _exportNoticeMessenger = GlobalKey<ScaffoldMessengerState>();
 
-  ViewerExportSession _exportSession = const ViewerExportSession();
+  ViewerExportSession _session = const ViewerExportSession();
+  ViewerExportSession get _exportSession => _session;
+  set _exportSession(ViewerExportSession value) {
+    if (!_session.freezeFrame && value.freezeFrame) _silenceAmbientForExport();
+    _session = value;
+  }
+
+  void _silenceAmbientForExport();
+
   NumberWallExportCapture? _numberWallExportCapture;
 
   bool _freezeNumberWallForExport(BuildContext context) {
@@ -232,7 +240,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
           await _exportService.coordinator.run<(bool, bool)>(
         ExportKind.looper,
         (token) async {
-          final pngFrames = <(Uint8List, double)>[];
+          final pngFrames = <(Uint8List, double, double)>[];
           for (var i = 0; i < plan.frameCount; i++) {
             token.throwIfCancelled();
             final phase = plan.phaseAtFrame(i);
@@ -255,7 +263,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
               png =
                   await _exportService.capturePng(boundaryKey, pixelRatio: 1.0);
             }
-            pngFrames.add((png, opacity));
+            pngFrames.add((png, opacity, phase));
             if (mounted) {
               setState(() {
                 _exportSession = _exportSession.updateProgress(

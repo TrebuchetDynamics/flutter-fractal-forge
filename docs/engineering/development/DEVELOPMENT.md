@@ -56,6 +56,46 @@ flutter --version
 flutter doctor
 ```
 
+### Rust core for Linux, Android, Windows and macOS
+
+Linux, Android, x64 Windows and macOS builds include the Rust core by default,
+including Play and F-Droid builds on Android. Install the Rust toolchain pinned in
+[`rust/rust-toolchain.toml`](../../../rust/rust-toolchain.toml) (1.95.0) and
+populate its locked crate cache before building:
+
+```bash
+rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+# Android only: install the targets you intend to build.
+rustup target add --toolchain 1.95.0 armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
+# macOS only: install both targets, even for a debug build.
+rustup target add --toolchain 1.95.0 aarch64-apple-darwin x86_64-apple-darwin
+(cd rust && cargo fetch --locked)
+```
+
+The native build runs Cargo offline. Use the same `CARGO_HOME` for fetching and
+building, or point it at the pinned crate cache from the
+[common offline setup](../../../AGENTS.md#common-offline-integration-gate).
+For a development build without Rust, pass `--dart-define=RUST_CORE=false`
+to `flutter build` or `flutter run`. The Android Rust build uses the Linux
+x86-64 NDK toolchain. macOS builds use Xcode and CocoaPods to build and
+statically link the Rust bridge. Web and iOS do not build or load the Rust core.
+
+On x64 Windows, run these commands from the repository root in PowerShell
+with the Visual Studio C++ desktop tools installed:
+
+```powershell
+rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-msvc
+Push-Location rust
+cargo fetch --locked
+Pop-Location
+flutter pub get --enforce-lockfile
+flutter build windows --debug --no-pub
+```
+
+After a default debug build, `fractal_bridge.dll` is next to the executable
+in `build/windows/x64/runner/Debug`. If it is missing, check that Cargo is on
+`PATH`, fetch the locked crates and rebuild without the opt-out flag.
+
 ### Linux Desktop Support
 
 Enable Linux desktop builds:
@@ -167,9 +207,9 @@ echo -e "\nd56f5187479451eabf01fb78af6dfcb131a6481e" > /usr/lib/android-sdk/lice
 ```bash
 sdkmanager --sdk_root=/usr/lib/android-sdk \
   "platform-tools" \
-  "platforms;android-34" \
-  "build-tools;34.0.0" \
-  "ndk;27.0.12077973"
+  "platforms;android-36" \
+  "build-tools;35.0.0" \
+  "ndk;28.2.13676358"
 ```
 
 ### 7. Verify Setup
@@ -183,7 +223,7 @@ All Android-related checks should show green checkmarks:
 ```
 [✓] Android toolchain - develop for Android devices
     • Android SDK at /usr/lib/android-sdk
-    • Platform android-34, build-tools 34.0.0
+    • Platform android-36, build-tools 35.0.0
     • Java binary at: /usr/bin/java
     • Java version OpenJDK Runtime Environment ...
     • All Android licenses accepted.

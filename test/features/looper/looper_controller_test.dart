@@ -111,7 +111,8 @@ void main() {
           final projected = (anchor - view.pan) * (1080 * view.zoom);
           expect((projected - startProjection).length, lessThan(0.5));
         }
-        expect(plan.stateAtPhase(1).view.pan, endPan);
+        expect(plan.stateAtFrame(0), same(plan.points.first));
+        expect(plan.stateAtFrame(plan.frameCount - 1), same(plan.points[1]));
       }
     });
 

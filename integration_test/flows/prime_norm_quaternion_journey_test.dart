@@ -33,7 +33,7 @@ void main() {
             boundaryKey: boundaryKey,
             onExplore: () {},
             onExport: () {},
-            onQuaternionCaptured: (png) async => exportedPng = png,
+            onQuaternionExport: (capture) async => exportedPng = await capture(),
           ),
         ),
       ),

@@ -34,6 +34,50 @@ void main() {
         orderedEquals(start.toUint8List()));
   });
 
+  test('a one-second GIF samples the default fade before wrapping', () {
+    final a = FractalViewState.initial();
+    final plan = LooperPlan(
+      module: ModuleRegistry().byId('mandelbrot'),
+      points: [
+        LooperPoint(view: a, params: {}),
+        LooperPoint(view: a.copyWith(zoom: 8), params: {}),
+      ],
+      duration: const Duration(seconds: 1),
+      kind: LooperKind.seamlessZoom,
+    );
+    Uint8List solid(int level) => img.encodePng(
+      img.Image(width: 64, height: 64)
+        ..clear(img.ColorRgb8(level, level, level)),
+    );
+    final start = solid(0);
+    final deep = solid(255);
+    final bytes = VideoExportService.encodeLoopGif((
+      frames: [
+        for (var i = 0; i < plan.frameCount; i++)
+          (
+            i == 0 ? start : deep,
+            plan.startOpacityAtPhase(plan.phaseAtFrame(i)),
+            plan.phaseAtFrame(i),
+          ),
+      ],
+      fps: LooperPlan.exportFps,
+      seamlessDuration: plan.duration,
+    ));
+    final gif = img.decodeGif(bytes)!;
+    expect(gif.frames.fold(0, (sum, frame) => sum + frame.frameDuration), 1000);
+    expect(gif.frames.every((frame) => frame.frameDuration >= 20), isTrue);
+    for (var i = 2; i < gif.numFrames; i++) {
+      expect(
+        VideoExportService.loopFrameDifference(
+          gif.frames[i - 1],
+          gif.frames[i],
+        ),
+        lessThan(135),
+        reason: 'the fade must not jump to A at the final sample',
+      );
+    }
+  });
+
   test('exported GIF plays forever and closes with no pixel jump', () {
     final plan = LooperPlan(
       module: ModuleRegistry().byId('mandelbrot'),
@@ -45,11 +89,12 @@ void main() {
       duration: const Duration(milliseconds: 2030),
       kind: LooperKind.seamlessZoom,
     );
-    final frames = <(Uint8List, double)>[
+    final frames = <(Uint8List, double, double)>[
       for (var i = 0; i < plan.frameCount; i++)
         (
           img.encodePng(stripes(i * 3)),
-          plan.startOpacityAtPhase(plan.phaseAtFrame(i))
+          plan.startOpacityAtPhase(plan.phaseAtFrame(i)),
+          plan.phaseAtFrame(i),
         ),
     ];
     final bytes = VideoExportService.encodeLoopGif((
@@ -66,10 +111,14 @@ void main() {
     expect(gif.numFrames, plan.frameCount);
     expect(gif.frames.fold(0, (sum, frame) => sum + frame.frameDuration),
         plan.duration.inMilliseconds);
-    final stepMs = plan.duration.inMilliseconds / (gif.numFrames - 1);
-    expect(gif.frames.first.frameDuration + gif.frames.last.frameDuration,
-        closeTo(stepMs, 10),
-        reason: 'identical endpoints must not pause at the wrap');
+    final halfPeriodMs = plan.duration.inMilliseconds / 2;
+    expect(gif.frames.first.frameDuration,
+        closeTo(halfPeriodMs * plan.phaseAtFrame(1), 10),
+        reason: 'A is held for only half its neighboring interval');
+    final phaseBeforeEnd = plan.phaseAtFrame(gif.numFrames - 2);
+    expect(gif.frames.last.frameDuration,
+        closeTo(halfPeriodMs * (1 - phaseBeforeEnd), 10),
+        reason: 'the seam is held for only half its neighboring interval');
     final seam = VideoExportService.loopFrameDifference(
         gif.frames.first, gif.frames.last);
     expect(seam, 0);

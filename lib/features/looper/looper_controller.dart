@@ -184,8 +184,30 @@ class LooperPlan {
   LooperPose get a => points.first.pose;
   LooperPose get b => points[1].pose;
 
-  int get frameCount =>
+  int get _baseFrameCount =>
       (duration.inMilliseconds * exportFps / 1000).round().clamp(2, 120);
+
+  int get frameCount =>
+      kind == LooperKind.seamlessZoom ? _seamlessPhases.length : _baseFrameCount;
+
+  late final List<double> _seamlessPhases = _buildSeamlessPhases();
+
+  List<double> _buildSeamlessPhases() {
+    final steps = _baseFrameCount - 1;
+    final fadeSteps = steps * crossfadePercent / 100;
+    // Subdivide only near the seam when the usual export cadence would miss
+    // most of a short fade. Keep at least 40 ms between samples so even the
+    // half-duration GIF endpoint has a delay most players will honor (20 ms).
+    final maxSplit = math.max(1, duration.inMilliseconds ~/ (40 * steps));
+    final split =
+        fadeSteps == 0 ? 1 : (3 / fadeSteps).ceil().clamp(1, maxSplit);
+    final firstFine = steps - fadeSteps.ceil();
+    return [
+      for (var i = 0; i < firstFine; i++) i / steps,
+      for (var i = 0; i <= (steps - firstFine) * split; i++)
+        (firstFine + i / split) / steps,
+    ];
+  }
 
   LooperPose poseAtFrame(int frameIndex) => stateAtFrame(frameIndex).pose;
 
@@ -196,8 +218,10 @@ class LooperPlan {
   /// duplicate start frame and let playback supply the wrap as before.
   double phaseAtFrame(int frameIndex) {
     final count = frameCount;
-    return frameIndex.clamp(0, count - 1) /
-        (kind == LooperKind.seamlessZoom ? count - 1 : count);
+    final index = frameIndex.clamp(0, count - 1);
+    return kind == LooperKind.seamlessZoom
+        ? _seamlessPhases[index]
+        : index / count;
   }
 
   /// Start-raster opacity in the last part of the seamless dive. Zero percent

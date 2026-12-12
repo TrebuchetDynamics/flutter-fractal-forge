@@ -33,7 +33,6 @@ import 'package:flutter_fractals/features/viewer/chrome/viewer_chrome_layout.dar
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/utils/slugify.dart';
-import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_fractals/shared/widgets/app_feedback_snack_bar.dart';
 
 part 'widgets/catalog_widgets.dart';

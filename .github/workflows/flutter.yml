@@ -106,11 +106,165 @@ jobs:
       - name: Run Python tests
         run: timeout 600 python -m pytest test/research test/scripts -q
 
-  # One stable check name for the whole run: require the analyzer, every
-  # Flutter test shard, and the Python tests.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install the pinned Flutter SDK
+        timeout-minutes: 5
+        run: |
+          $version = (Get-Content fdroid/flutter.version -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Flutter version pin' }
+          git clone --depth 1 --branch $version https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
+          & "$env:RUNNER_TEMP/flutter/bin/flutter.bat" config --no-analytics
+      - name: Resolve dependencies from the lockfile
+        timeout-minutes: 5
+        run: flutter pub get --enforce-lockfile
+      - name: Provision pinned Rust and locked dependencies
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          version="$(awk -F '"' '/^channel = / { print $2 }' rust/rust-toolchain.toml)"
+          rustup toolchain install "$version" --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-msvc
+          cd rust
+          cargo fetch --locked
+      - name: Test the Rust engine adapter
+        timeout-minutes: 10
+        run: |
+          flutter test --no-pub test/migration/rust_engine_adapter_test.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter test --no-pub --dart-define=RUST_CORE=false --plain-name 'Windows loads by default unless built with RUST_CORE=false' test/migration/rust_engine_adapter_test.dart
+      - name: Build the Windows debug bundle
+        timeout-minutes: 20
+        run: flutter build windows --debug --no-pub
+      - name: Load the bundled Rust engine headlessly
+        timeout-minutes: 5
+        run: |
+          $bundle = 'build/windows/x64/runner/Debug'
+          $dll = Get-Item "$bundle/fractal_bridge.dll"
+          dart compile exe -o "$bundle/rust_bridge_smoke.exe" tool/ci_windows_rust_smoke.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = & "$bundle/rust_bridge_smoke.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $evidence = @(
+            "CI run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "fractal_bridge.dll: $($dll.Length) bytes"
+            "Rust engine version: $version"
+          )
+          $evidence
+          try {
+            $evidence -join "`n`n" >> $env:GITHUB_STEP_SUMMARY
+          } catch {
+            Write-Warning "Could not write the Windows smoke summary: $_"
+          }
+      - name: Verify the opt-out in the same bundle
+        timeout-minutes: 15
+        run: |
+          flutter build windows --debug --no-pub --dart-define=RUST_CORE=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path 'build/windows/x64/runner/Debug/fractal_bridge.dll') {
+            throw 'RUST_CORE=false left fractal_bridge.dll in the Windows bundle'
+          }
+          Write-Host 'RUST_CORE=false: fractal_bridge.dll is absent'
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      # Flutter normally builds debug apps for the host architecture only.
+      FLUTTER_XCODE_ARCHS: 'arm64 x86_64'
+      FLUTTER_XCODE_ONLY_ACTIVE_ARCH: 'NO'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install the pinned Flutter SDK
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          version="$(cat fdroid/flutter.version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
+      - name: Install pinned Rust and fetch locked crates
+        timeout-minutes: 10
+        shell: bash
+        working-directory: rust
+        run: |
+          version="$(awk -F '"' '/^channel = / { print $2 }' rust-toolchain.toml)"
+          rustup toolchain install "$version" --profile minimal --component rustfmt,clippy \
+            --target aarch64-apple-darwin,x86_64-apple-darwin
+          cargo fetch --locked
+      - name: Resolve dependencies and test the adapter
+        timeout-minutes: 10
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub test/migration/rust_engine_adapter_test.dart
+          flutter test --no-pub --dart-define=RUST_CORE=false --plain-name 'macOS loads by default unless built with RUST_CORE=false' test/migration/rust_engine_adapter_test.dart
+      - name: Build and smoke-test the default Rust bridge
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          flutter build macos --debug --no-pub
+          app=build/macos/Build/Products/Debug/flutter_fractals.app
+          binary="$app/Contents/MacOS/flutter_fractals"
+          xcrun lipo "$binary" -verify_arch arm64 x86_64
+          for arch in arm64 x86_64; do
+            nm -arch "$arch" -gU "$binary" > "$RUNNER_TEMP/rust-symbols-$arch.txt"
+            awk -v arch="$arch" '$NF ~ /^_frbgen_/ { count++ } END {
+              printf "%s: %d defined global frbgen_ symbols\n", arch, count
+              exit (count == 0)
+            }' "$RUNNER_TEMP/rust-symbols-$arch.txt"
+          done
+          # Exercise the normal app entry point, not a different integration-test binary.
+          log="$RUNNER_TEMP/rust-engine-startup.log"
+          "$binary" > "$log" 2>&1 &
+          pid=$!
+          trap 'kill -KILL "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          pattern='Rust engine snapshot probe.*"version":"[0-9]+\.[0-9]+\.[0-9]+"'
+          for ((i=0; i<60; i++)); do
+            if grep -Eq "$pattern" "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if ! probe="$(grep -E "$pattern" "$log")"; then
+            echo 'The macOS app did not report a Rust engine version.' >&2
+            cat "$log" >&2
+            exit 1
+          fi
+          size="$(du -sk "$app" | cut -f1)"
+          evidence="$(printf 'CI run: %s/%s/actions/runs/%s\nAfter (Rust on): %s KiB\n%s\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$size" "$probe")"
+          printf '%s\n' "$evidence"
+          printf '%s\n' "$evidence" >> "$GITHUB_STEP_SUMMARY" || echo 'Could not write macOS smoke summary.' >&2
+      - name: Rebuild with Rust off and verify both slices
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          flutter build macos --debug --no-pub --dart-define=RUST_CORE=false
+          app=build/macos/Build/Products/Debug/flutter_fractals.app
+          binary="$app/Contents/MacOS/flutter_fractals"
+          xcrun lipo "$binary" -verify_arch arm64 x86_64
+          for arch in arm64 x86_64; do
+            nm -arch "$arch" "$binary" > "$RUNNER_TEMP/rust-off-symbols-$arch.txt"
+            if grep 'frbgen_' "$RUNNER_TEMP/rust-off-symbols-$arch.txt"; then
+              echo "Unexpected Rust bridge symbols in the $arch opt-out app" >&2
+              exit 1
+            fi
+          done
+          size="$(du -sk "$app" | cut -f1)"
+          printf 'Before (Rust off control): %s KiB\n' "$size"
+          printf 'Before (Rust off control): %s KiB\n' "$size" >> "$GITHUB_STEP_SUMMARY" || echo 'Could not write macOS size summary.' >&2
+
+  # One stable check name for the whole run: require all platform checks.
   check:
     if: always()
-    needs: [analyze, test, python]
+    needs: [analyze, test, python, windows, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -120,6 +274,8 @@ jobs:
           ANALYZE: ${{ needs.analyze.result }}
           TEST: ${{ needs.test.result }}
           PYTHON: ${{ needs.python.result }}
+          WINDOWS: ${{ needs.windows.result }}
+          MACOS: ${{ needs.macos.result }}
         run: |
-          echo "analyze: $ANALYZE, test: $TEST, python: $PYTHON"
-          [[ "$ANALYZE" == success && "$TEST" == success && "$PYTHON" == success ]]
+          echo "analyze: $ANALYZE, test: $TEST, python: $PYTHON, windows: $WINDOWS, macos: $MACOS"
+          [[ "$ANALYZE" == success && "$TEST" == success && "$PYTHON" == success && "$WINDOWS" == success && "$MACOS" == success ]]

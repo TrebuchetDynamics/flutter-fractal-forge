@@ -419,25 +419,29 @@ class VideoExportService {
     return frame;
   }
 
-  /// Encodes camera-loop PNG frames and their start-frame blend weights.
+  /// Encodes camera-loop PNGs with blend weights and normalized sample times.
   /// A GIF delay uses centiseconds; rounded cumulative delays preserve the
-  /// period. Both sampled endpoints get half a delay, so the identical seam
-  /// frames together take one step instead of pausing at the wrap.
+  /// period. Each endpoint is displayed for half its neighboring interval so
+  /// identical seam frames do not pause the loop.
   static Uint8List encodeLoopGif(
       ({
-        List<(Uint8List, double)> frames,
+        List<(Uint8List png, double weight, double phase)> frames,
         int fps,
         Duration? seamlessDuration,
       }) input) {
     final (:frames, :fps, :seamlessDuration) = input;
     final durationCs = (seamlessDuration?.inMicroseconds ?? 0) / 10000;
-    int elapsedCs(int i) =>
-        (durationCs * ((i - 0.5) / (frames.length - 1)).clamp(0.0, 1.0))
-            .round();
+    int elapsedCs(int i) {
+      if (i == 0) return 0;
+      if (i == frames.length) return durationCs.round();
+      // The display boundary is halfway between neighboring camera samples.
+      return (durationCs * (frames[i - 1].$3 + frames[i].$3) / 2).round();
+    }
+
     final encoder = img.GifEncoder(repeat: 0, samplingFactor: 12);
     img.Image? start;
     for (var i = 0; i < frames.length; i++) {
-      final (png, weight) = frames[i];
+      final (png, weight, _) = frames[i];
       img.Image frame;
       if (weight >= 1 && start != null) {
         frame = start;

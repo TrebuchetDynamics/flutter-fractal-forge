@@ -3,8 +3,8 @@ version = '0.1.0'
 
 apply plugin: 'com.android.library'
 
-def rustEnabled = (project.findProperty('dart-defines') ?: '').split(',').any {
-    new String(it.decodeBase64(), 'UTF-8') == 'RUST_CORE=true'
+def rustEnabled = !(project.findProperty('dart-defines') ?: '').split(',').any {
+    new String(it.decodeBase64(), 'UTF-8') == 'RUST_CORE=false'
 }
 
 android {

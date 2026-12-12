@@ -10,8 +10,8 @@ shaders are in
 [docs/engineering/third-party-content.md](docs/engineering/third-party-content.md).
 `test/docs/third_party_notices_test.dart` checks this file.
 
-Software packages from `pubspec.yaml` and the Rust crates are not listed here.
-Their licences travel with the packages.
+Software package licences normally travel with the packages. The viewer audio
+dependency and its bundled engine are also credited here.
 
 The [December 2026 attribution audit](docs/engineering/third-party-audit-2026-12.md)
 records the evidence, scope and cases needing an owner decision. A row is a
@@ -27,6 +27,8 @@ Several files in one row are separated by `<br>`.
 <!-- registry:start -->
 | Id | Files | Work | Author | Source | Licence | Use |
 | --- | --- | --- | --- | --- | --- | --- |
+| flutter-soloud | pubspec.yaml<br>web/index.html | flutter_soloud 5.5.2 | The flutter_soloud Authors | https://pub.dev/packages/flutter_soloud/versions/5.5.2 | MIT, https://github.com/alnitak/flutter_soloud/blob/v5.5.2/LICENSE | verbatim |
+| soloud-engine | pubspec.yaml | SoLoud engine bundled in flutter_soloud 5.5.2 | Jari Komppa | https://github.com/alnitak/flutter_soloud/tree/v5.5.2/src/soloud | Zlib/libpng, https://github.com/alnitak/flutter_soloud/blob/v5.5.2/src/soloud/LICENSE | verbatim |
 | mathr-minibrot-techniques | rust/crates/fractal-core/src/mandelbrot_copy.rs | Atom domains and Newton basins; Deriving the size estimate | Claude Heiland-Allen | https://mathr.co.uk/blog/2021-11-12_atom_domains_and_newton_basins.html; https://mathr.co.uk/blog/2016-12-24_deriving_the_size_estimate.html | not applicable (mathematical techniques only; the articles state no licence and no text or code was copied) | technique |
 | mini-copy-dive-inspiration | lib/features/auto_explore/auto_explore_service.dart | Self-similar Mandelbrot dive concept | unknown | Owner-shared narration, summarized in https://github.com/TrebuchetDynamics/fractal-forge/issues/542 | not applicable (idea only; no text copied) | inspiration |
 | schull-addiction-by-design | lib/features/auto_explore/auto_explore_service.dart<br>lib/features/viewer/navigation/viewer_interactions.dart<br>lib/features/viewer/fractal_viewer_screen.dart | Addiction by Design: Machine Gambling in Las Vegas (Princeton University Press, 2012); inspiration for an absorbing viewing experience, without gambling or near-miss mechanics; quiet save prompts are rule-based; finite tours invert the book’s no-breaks design | Natasha Dow Schüll | https://en.wikipedia.org/wiki/Addiction_by_Design | not applicable (idea only; no text or other material copied) | inspiration |
