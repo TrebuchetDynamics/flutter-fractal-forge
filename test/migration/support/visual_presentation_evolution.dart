@@ -1174,7 +1174,32 @@ const syntheticCatalogAdditionTask = 'SYNTHETIC-CATALOG-ADDITION';
 // Each real catalog addition must register its own exact policy here.
 const epicyclesTask = 'EPICYCLES-579';
 const _epicyclesView = 'lib/features/viewer/epicycles_view.dart';
+const tesseractTask = 'TESSERACT-580';
+const _tesseractView = 'lib/features/viewer/tesseract_view.dart';
+const _quaternionJuliaId = 'quaternion_julia_3d';
+const _quaternionJuliaShader =
+    'shaders/3d_and_hypercomplex/raymarched_volumes/quaternion_julia_3d_gpu.frag';
 const _catalogAdditionPolicies = {
+  tesseractTask: {
+    'added_module_ids': ['tesseract'],
+    'added_paths': [
+      'lib/core/modules/fractals/tesseract_module.dart',
+      _tesseractView,
+    ],
+    'changed_paths': [
+      'lib/core/modules/fractals/quaternion_julia_3d_module.dart',
+      'lib/core/modules/module_registry.dart',
+      'lib/features/catalog/data/catalog_repository.dart',
+      'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      _quaternionJuliaShader,
+      'test/migration/support/physical_events_oracle.dart',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+
   epicyclesTask: {
     'added_module_ids': ['epicycles'],
     'added_paths': [
@@ -1738,10 +1763,16 @@ void validateVisualStage(Map stage,
             _equal.equals(
                 changedPaths, catalogPolicy['changed_paths']!.toSet()),
         'catalog addition declared paths must all change');
-    if (stage['task'] == epicyclesTask) {
+    final canvasView = switch (stage['task']) {
+      epicyclesTask => _epicyclesView,
+      tesseractTask => _tesseractView,
+      _ => null,
+    };
+    if (canvasView != null) {
       visualRequire(
-          (maps['reference']['after'] as Map).containsKey(_epicyclesView),
-          'Epicycles catalog addition requires its bound Canvas renderer');
+        (maps['reference']['after'] as Map).containsKey(canvasView),
+        'catalog addition requires its bound Canvas renderer',
+      );
     }
     _validateCatalogAdditionRecords(
         deltas,
@@ -1901,10 +1932,11 @@ void _validateCatalogAdditionRecords(Map deltas, Set<String> ids,
   final idsByAsset = <String, List<String>>{};
   for (final module in modules) {
     final asset = module['shader_asset'];
-    // Epicycles has a bound Canvas renderer instead of a fragment shader.
-    if (module['id'] == 'epicycles' &&
-        asset == '' &&
-        addedPaths.contains(_epicyclesView)) {
+    // A Canvas module instead binds its declared viewer source.
+    if (asset == '' &&
+        ((module['id'] == 'epicycles' && addedPaths.contains(_epicyclesView)) ||
+            (module['id'] == 'tesseract' &&
+                addedPaths.contains(_tesseractView)))) {
       continue;
     }
     visualRequire(
@@ -2566,6 +2598,63 @@ void _projectOrder(List<Map> records, String key, Set<Map> removed) {
   }
 }
 
+// Understand only the zero-default Julia slice introduced with the tesseract.
+// After undoing these exact additions, the normal retained-record comparison
+// still rejects any change to an existing formula, parameter, preset or ABI.
+void _removeQuaternionSlice(String name, List<Map> records) {
+  if (name == 'parameters') {
+    final record = records.singleWhere(
+      (r) => r['module_id'] == _quaternionJuliaId,
+    );
+    final params = (record['parameters'] as List).cast<Map>();
+    visualRequire(
+      _equal.equals(params.first, {
+        'id': 'sliceW',
+        'label_en': '4D Slice',
+        'type': 'float',
+        'min': -1.0,
+        'max': 1.0,
+        'step': 0.01,
+        'default': 0.0,
+        'order': 0,
+        'control': null,
+        'resolved_control': 'slider',
+        'options': [],
+      }),
+      'Quaternion Julia 4D Slice declaration',
+    );
+    _projectOrder(params, 'order', {params.first});
+    params.removeAt(0);
+  } else if (name == 'presets') {
+    final record = records.singleWhere(
+      (r) => r['module_id'] == _quaternionJuliaId,
+    );
+    for (final preset in [record['default'], ...record['built_in']]) {
+      visualRequire(
+        (preset['params'] as Map).remove('sliceW') == 0.0,
+        'Quaternion Julia presets keep the zero slice',
+      );
+    }
+  } else if (name == 'shader-contracts') {
+    final record = records.singleWhere(
+      (r) => r['asset'] == _quaternionJuliaShader,
+    );
+    final slots = record['float_slots'] as List;
+    visualRequire(
+      record['float_slot_count'] == 21 &&
+          _equal.equals(slots.last, {
+            'name': 'uSliceW',
+            'slot': 20,
+            'width': 1,
+            'type': 'float',
+          }),
+      'Quaternion Julia 4D Slice uniform',
+    );
+    slots.removeLast();
+    record['float_slot_count'] = 20;
+  }
+}
+
 void _evolveCatalogAddition(String name, Map document, Map stage) {
   final key = _inventoryRecordKey(name);
   final ids = (stage['added_module_ids'] as List).cast<String>().toSet();
@@ -2586,9 +2675,13 @@ void _evolveCatalogAddition(String name, Map document, Map stage) {
       'catalog addition ID/asset already present in $name');
   final after = (deltas[name] as List).cast<Map>();
   // Copy before re-ranking; never mutate receipt records or historical bytes.
-  final projected = name == 'modules' || extended.isNotEmpty
+  final juliaSlice =
+      stage['task'] == tesseractTask &&
+      const {'parameters', 'presets', 'shader-contracts'}.contains(name);
+  final projected = name == 'modules' || extended.isNotEmpty || juliaSlice
       ? after.map(_copy).toList()
       : after;
+  if (juliaSlice) _removeQuaternionSlice(name, projected);
   for (final record in projected.where((r) => extended.contains(r[key]))) {
     final members = record['module_ids'];
     visualRequire(members is List && members.toSet().containsAll(ids),

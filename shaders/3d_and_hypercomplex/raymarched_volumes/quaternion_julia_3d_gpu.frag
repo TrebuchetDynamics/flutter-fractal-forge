@@ -3,7 +3,7 @@
 precision highp float;
 
 // Quaternion Julia set — 3D slice of a 4D quaternion Julia fractal.
-// Maps 3D position to quaternion (w,x,y,z) with z.w=0, iterates z = z*z + c.
+// Holds the fourth stored component at uSliceW, iterates z = z*z + c.
 // Distance estimator via running derivative (|dz|) for sphere tracing.
 // uFractalType selects c-constant preset (0..3); negative uses explicit uJuliaC.
 // uPower modulates preset c magnitude and is otherwise a UI-compatible control.
@@ -21,6 +21,7 @@ uniform float uColorScheme;   // 13
 uniform float uFractalType;   // 14
 uniform float uTransparentBg; // 15
 uniform vec4  uJuliaC;        // 16-19
+uniform float uSliceW;        // 20
 
 out vec4 fragColor;
 
@@ -86,10 +87,10 @@ vec4 getJuliaC() {
 }
 
 // Quaternion Julia distance estimator.
-// Maps pos -> quaternion (pos.x, pos.y, pos.z, 0), iterates z = z*z + c.
+// Maps pos -> quaternion (pos.x, pos.y, pos.z, uSliceW).
 float quatJuliaDE(vec3 pos) {
     int maxIter = int(clamp(uIterations, 1.0, 20.0));
-    vec4 z = vec4(pos, 0.0);
+    vec4 z = vec4(pos, uSliceW);
     vec4 c = getJuliaC();
     float dz = 1.0;
     float bailSq = uBailout * uBailout;

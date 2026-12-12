@@ -380,10 +380,24 @@ void main() {
 
   test('Epicycles extends the catalog with a bound Canvas renderer', () {
     const view = 'lib/features/viewer/epicycles_view.dart';
-    final stage = _orderedVisualStages
-        .lastWhere((s) => isCatalogAdditionTask(s['task']));
-    expect(stage['task'], epicyclesTask);
+    final stage =
+        _orderedVisualStages.singleWhere((s) => s['task'] == epicyclesTask);
+    expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], ['epicycles']);
+    expect(stage['binding_maps']['reference']['after'][view],
+        sha256.convert(File(view).readAsBytesSync()).toString());
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
+  test('Tesseract extends the catalog with a bound Canvas renderer', () {
+    const view = 'lib/features/viewer/tesseract_view.dart';
+    final additions = _orderedVisualStages
+        .where((s) => isCatalogAdditionTask(s['task']))
+        .toList();
+    final stage = additions.singleWhere((s) => s['task'] == tesseractTask);
+    expect(additions[additions.indexOf(stage) - 1]['task'], epicyclesTask);
+    expect(stage['kind'], 'catalog-addition');
+    expect(stage['added_module_ids'], ['tesseract']);
     expect(stage['binding_maps']['reference']['after'][view],
         sha256.convert(File(view).readAsBytesSync()).toString());
     expect(stage['compiled_artifacts'], isEmpty);

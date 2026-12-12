@@ -1157,5 +1157,20 @@
   "epicyclesEmptyStroke": "Dibuja un trazo que recorra el gráfico. Se conservó la trayectoria anterior.",
   "epicyclesUnavailable": "No se pudo cargar Epiciclos. Vuelve a abrir el módulo para intentarlo de nuevo.",
   "epicyclesPlotValue": "Epiciclos: {path}, {count, plural, one{1 círculo} other{{count} círculos}}, error del {error}% respecto al tamaño de la trayectoria.",
-  "epicyclesWaveValue": "Círculo y onda: la altura del punto giratorio traza una onda senoidal."
+  "epicyclesWaveValue": "Círculo y onda: la altura del punto giratorio traza una onda senoidal.",
+  "param4DSlice": "Corte 4D",
+  "moduleTesseract": "Teseracto",
+  "tesseractView": "Vista 4D",
+  "tesseractWireframe": "Aristas del teseracto",
+  "tesseractHypersphere": "Corte de la hiperesfera",
+  "tesseractSlicePosition": "Posición del corte (w)",
+  "tesseractAngle": "Rotación {plane}",
+  "tesseractProjectionDistance": "Distancia de proyección (w)",
+  "tesseractAxis": "Eje {axis}",
+  "tesseractRotationSummary": "Rotación: {angles}.",
+  "tesseractEmpty": "Corte en w = {w}: vacío. Mueve w entre −1 y 1 para ver un corte.",
+  "tesseractPoint": "Corte en w = {w}: un punto.",
+  "tesseractBall": "Corte en w = {w}: una bola de radio {radius}.",
+  "tesseractLoading": "Cargando geometría 4D…",
+  "tesseractUnavailable": "No se pudo cargar la geometría 4D. Reinicia la aplicación o recarga la página para volver a intentarlo."
 }

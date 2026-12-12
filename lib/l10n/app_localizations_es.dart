@@ -3108,4 +3108,80 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get epicyclesWaveValue =>
       'Círculo y onda: la altura del punto giratorio traza una onda senoidal.';
+
+  @override
+  String get param4DSlice => 'Corte 4D';
+
+  @override
+  String get moduleTesseract => 'Teseracto';
+
+  @override
+  String get tesseractView => 'Vista 4D';
+
+  @override
+  String get tesseractWireframe => 'Aristas del teseracto';
+
+  @override
+  String get tesseractHypersphere => 'Corte de la hiperesfera';
+
+  @override
+  String get tesseractSlicePosition => 'Posición del corte (w)';
+
+  @override
+  String tesseractAngle(String plane) {
+    return 'Rotación $plane';
+  }
+
+  @override
+  String get tesseractProjectionDistance => 'Distancia de proyección (w)';
+
+  @override
+  String tesseractAxis(String axis) {
+    return 'Eje $axis';
+  }
+
+  @override
+  String tesseractRotationSummary(String angles) {
+    return 'Rotación: $angles.';
+  }
+
+  @override
+  String tesseractEmpty(double w) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String wString = wNumberFormat.format(w);
+
+    return 'Corte en w = $wString: vacío. Mueve w entre −1 y 1 para ver un corte.';
+  }
+
+  @override
+  String tesseractPoint(double w) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String wString = wNumberFormat.format(w);
+
+    return 'Corte en w = $wString: un punto.';
+  }
+
+  @override
+  String tesseractBall(double w, double radius) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String wString = wNumberFormat.format(w);
+    final intl.NumberFormat radiusNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String radiusString = radiusNumberFormat.format(radius);
+
+    return 'Corte en w = $wString: una bola de radio $radiusString.';
+  }
+
+  @override
+  String get tesseractLoading => 'Cargando geometría 4D…';
+
+  @override
+  String get tesseractUnavailable =>
+      'No se pudo cargar la geometría 4D. Reinicia la aplicación o recarga la página para volver a intentarlo.';
 }

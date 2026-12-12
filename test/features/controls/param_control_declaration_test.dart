@@ -125,7 +125,7 @@ void main() {
         for (final module in registry.modules)
           if (module.hidesEffectControls) module.id,
       };
-      expect(hiding, {'number_wall', 'langton_ant', 'epicycles'});
+      expect(hiding, {'number_wall', 'langton_ant', 'epicycles', 'tesseract'});
     });
   });
 }
