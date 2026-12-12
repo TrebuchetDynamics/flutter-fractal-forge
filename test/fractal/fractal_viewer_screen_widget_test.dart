@@ -3615,7 +3615,8 @@ void main() {
     testWidgets('random fractal FAB switches module without palette',
         (tester) async {
       registry.modules.removeWhere(
-        (module) => module.id != 'mandelbrot' && module.id != 'perron_tree',
+        (module) =>
+            module.id != 'mandelbrot' && module.id != 'zeta_critical_strip',
       );
       try {
         await tester.pumpWidget(await buildTestWidget());
@@ -3637,7 +3638,7 @@ void main() {
           const Duration(seconds: 5),
         );
 
-        expect(controller.module.id, equals('perron_tree'));
+        expect(controller.module.id, equals('zeta_critical_strip'));
         expect(
           controller.module.parameters
               .where((param) => param.id == 'colorScheme'),

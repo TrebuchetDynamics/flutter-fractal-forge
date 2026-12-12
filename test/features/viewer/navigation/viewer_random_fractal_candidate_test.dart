@@ -96,8 +96,9 @@ void main() {
 
       expect(candidateIds.difference(exploreIds), isEmpty);
       expect(candidateIds, isNot(contains('f1143_anti_buddhabrot')));
-      expect(exploreIds, contains('mix_half_2_3'));
-      expect(candidateIds, isNot(contains('mix_half_2_3')));
+      const excludedDefaults = {'mix_half_2_3', 'barnsley_fern'};
+      expect(exploreIds, containsAll(excludedDefaults));
+      expect(candidateIds.intersection(excludedDefaults), isEmpty);
       expect(candidateIds, containsAll(['langton_ant', 'number_wall']));
     });
 
