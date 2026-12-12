@@ -1,3 +1,5 @@
+// Third-party: deep-orbit-perturbation, deep-orbit-rebasing,
+// deep-zoom-practice, see THIRD_PARTY_NOTICES.md (methods only).
 #include <flutter/runtime_effect.glsl>
 
 precision highp float;
@@ -66,20 +68,23 @@ vec2 deltaMandelbrot(vec2 Zn, vec2 dz, vec2 dc) {
   return 2.0 * cmul(Zn, dz) + cmul(dz, dz) + dc;
 }
 
+// |c + d| - |c| without cancellation, including when the fold is crossed.
+float diffabs(float c, float d) {
+  return c >= 0.0 ? (c + d >= 0.0 ? d : -(2.0 * c + d))
+                  : (c + d > 0.0 ? 2.0 * c + d : -d);
+}
+
 vec2 deltaBurningShip(vec2 Zn, vec2 dz, vec2 dc) {
-  vec2 Wn = vec2(abs(Zn.x), abs(Zn.y));
-  vec2 dw = vec2(sign(Zn.x) * dz.x, sign(Zn.y) * dz.y);
-  return 2.0 * cmul(Wn, dw) + cmul(dw, dw) + dc;
+  // Fold the components of Z before squaring.
+  vec2 dw = vec2(diffabs(Zn.x, dz.x), diffabs(Zn.y, dz.y));
+  return deltaMandelbrot(abs(Zn), dw, dc);
 }
 
 vec2 deltaBuffalo(vec2 Zn, vec2 dz, vec2 dc) {
-  float Zr2 = Zn.x * Zn.x - Zn.y * Zn.y;
-  float Zi2 = 2.0 * Zn.x * Zn.y;
-  float sr = sign(Zr2);
-  float si = sign(Zi2);
-  float dRe = sr * (2.0 * (Zn.x * dz.x - Zn.y * dz.y) + dz.x * dz.x - dz.y * dz.y);
-  float dIm = si * (2.0 * (Zn.x * dz.y + Zn.y * dz.x) + 2.0 * dz.x * dz.y);
-  return vec2(dRe, dIm) + dc;
+  // Fold both components of Z squared.
+  vec2 Z2 = cmul(Zn, Zn);
+  vec2 dZ2 = deltaMandelbrot(Zn, dz, vec2(0.0));
+  return vec2(diffabs(Z2.x, dZ2.x), diffabs(Z2.y, dZ2.y)) + dc;
 }
 
 vec2 deltaTricorn(vec2 Zn, vec2 dz, vec2 dc) {
@@ -89,11 +94,10 @@ vec2 deltaTricorn(vec2 Zn, vec2 dz, vec2 dc) {
 }
 
 vec2 deltaCeltic(vec2 Zn, vec2 dz, vec2 dc) {
+  // Fold only the real component of Z squared.
   float Zr2 = Zn.x * Zn.x - Zn.y * Zn.y;
-  float sr = sign(Zr2);
-  float dRe = sr * (2.0 * (Zn.x * dz.x - Zn.y * dz.y) + dz.x * dz.x - dz.y * dz.y);
-  float dIm = 2.0 * (Zn.x * dz.y + Zn.y * dz.x) + 2.0 * dz.x * dz.y;
-  return vec2(dRe, dIm) + dc;
+  vec2 dZ2 = deltaMandelbrot(Zn, dz, vec2(0.0));
+  return vec2(diffabs(Zr2, dZ2.x), dZ2.y) + dc;
 }
 
 vec2 deltaMultibrot3(vec2 Zn, vec2 dz, vec2 dc) {
@@ -147,8 +151,7 @@ void main() {
   int it = 0;
   float finalMag2 = 0.0;
 
-  bool canRebase = formula == 0 || formula == 1 || formula == 4 ||
-      (formula >= 6 && formula <= 8);
+  bool canRebase = formula >= 0 && formula <= 8;
   int critOffset = int(uCritOffset);
   int end = critOffset > 0 ? critOffset : int(uOrbitLength);
   int index = 0;
@@ -198,7 +201,7 @@ void main() {
       dzNew = 2.0 * cmul(Zn, dz) + cmul(dz, dz) + p * dzPrev + dc;
     }
 
-    // Preserve the legacy heuristic for folded formulas and Phoenix.
+    // Preserve the legacy heuristic for Phoenix.
     if (!canRebase && dot(dzNew, dzNew) > dot(Zn, Zn) * 1e12) {
       dzNew = Zn + dzNew;
     }
