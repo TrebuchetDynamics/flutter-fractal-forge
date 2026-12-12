@@ -230,6 +230,7 @@ void main() {
       mandelbulbFramingTask,
       mandelbrotPaletteTask,
       deepZoomPerturbationTask,
+      epicyclesTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

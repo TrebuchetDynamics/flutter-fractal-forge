@@ -890,6 +890,11 @@
     "capability": "static"
   },
   {
+    "id": "epicycles",
+    "shaderAsset": "",
+    "capability": "timeDriven"
+  },
+  {
     "id": "exp_additive_mandelbrot",
     "shaderAsset": "shaders/escape_time_family/mandelbrot_variants/iterative_maps/exp_additive_mandelbrot_gpu.frag",
     "capability": "static"

@@ -713,9 +713,10 @@ keys and changed existing keys must match the respective path lists exactly;
 no binding removals are allowed.
 
 In `semantic_deltas`, put the fresh `payload.records` lists for `modules`,
-`parameters`, `presets`, `capabilities` and `shader-contracts`. The new modules
-must have new, bound shader contracts: reusing an existing asset would change
-its retained contract. Removing the declared additions and densely re-ranking
+`parameters`, `presets`, `capabilities` and `shader-contracts`. New shader-backed
+modules must have bound shader contracts. The shader-free Epicycles module
+instead binds its Canvas renderer in the reference map and leaves the shader
+inventory unchanged. Removing the declared additions and densely re-ranking
 `registry_order` and `catalog[].order` must reproduce the prior records exactly.
 Keep `compiled_artifacts` empty and hash the canonical object containing
 `binding_maps`, `semantic_deltas`, `compiled_artifacts`, `kind`, and the three

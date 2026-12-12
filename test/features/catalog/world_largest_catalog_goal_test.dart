@@ -19,7 +19,7 @@ void main() {
 
       var nonDiagnostic = 0;
       var shaderBacked = 0;
-      var exactAnt = 0;
+      var canvasModules = 0;
       final missingShaders = <String>[];
 
       for (final entry in catalog.entries) {
@@ -27,10 +27,12 @@ void main() {
         if (_isDiagnosticModule(module.id, module.shaderAsset)) continue;
         nonDiagnostic++;
 
-        if (module.id == 'langton_ant' && module.shaderAsset.isEmpty) {
-          expect(File('lib/features/viewer/langton_ant_view.dart').existsSync(),
+        if (const {'langton_ant', 'epicycles'}.contains(module.id)) {
+          expect(module.shaderAsset, isEmpty);
+          expect(
+              File('lib/features/viewer/${module.id}_view.dart').existsSync(),
               isTrue);
-          exactAnt++;
+          canvasModules++;
         } else if (File(module.shaderAsset).existsSync()) {
           shaderBacked++;
         } else {
@@ -39,8 +41,8 @@ void main() {
       }
 
       expect(missingShaders, isEmpty);
-      expect(exactAnt, 1);
-      expect(shaderBacked + exactAnt, nonDiagnostic);
+      expect(canvasModules, 2);
+      expect(shaderBacked + canvasModules, nonDiagnostic);
       expect(shaderBacked, greaterThanOrEqualTo(890));
     });
   });

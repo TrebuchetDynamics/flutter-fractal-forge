@@ -211,6 +211,14 @@ let wasm_bindgen = (function(exports) {
     /**
      * @param {number} ptr
      */
+    function rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries(ptr) {
+        wasm.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries(ptr);
+    }
+    exports.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries = rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries;
+
+    /**
+     * @param {number} ptr
+     */
     function rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStateCommand(ptr) {
         wasm.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStateCommand(ptr);
     }
@@ -407,6 +415,14 @@ let wasm_bindgen = (function(exports) {
         wasm.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEngineHandle(ptr);
     }
     exports.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEngineHandle = rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEngineHandle;
+
+    /**
+     * @param {number} ptr
+     */
+    function rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries(ptr) {
+        wasm.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries(ptr);
+    }
+    exports.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries = rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEpicycleSeries;
 
     /**
      * @param {number} ptr
@@ -842,17 +858,17 @@ let wasm_bindgen = (function(exports) {
                 return ret;
             },
             __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 82, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 85, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
                 const ret = makeMutClosure(arg0, arg1, wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true_);
                 return ret;
             },
             __wbindgen_generic_0000000000000002: function(arg0, arg1) {
-                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 82, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-                const ret = makeMutClosure(arg0, arg1, wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true__62);
+                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 85, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+                const ret = makeMutClosure(arg0, arg1, wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true__64);
                 return ret;
             },
             __wbindgen_generic_0000000000000003: function(arg0, arg1) {
-                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 85, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+                // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 88, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
                 const ret = makeMutClosure(arg0, arg1, wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke_______true_);
                 return ret;
             },
@@ -890,8 +906,8 @@ let wasm_bindgen = (function(exports) {
         wasm.wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true_(arg0, arg1, arg2);
     }
 
-    function wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true__62(arg0, arg1, arg2) {
-        wasm.wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true__62(arg0, arg1, arg2);
+    function wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true__64(arg0, arg1, arg2) {
+        wasm.wasm_bindgen_fba8840d88cd6378___convert__closures_____invoke___web_sys_3ca868b076704ec4___features__gen_MessageEvent__MessageEvent______true__64(arg0, arg1, arg2);
     }
 
     const WorkerPoolFinalization = (typeof FinalizationRegistry === 'undefined')

@@ -35,6 +35,16 @@ EngineSnapshot engineSnapshot({required EngineHandle engine}) =>
 
 String engineVersion() => RustLib.instance.api.crateApiEngineVersion();
 
+/// Prepare the selected built-in, or replace it with an implicitly closed
+/// custom stroke (interleaved x/y, at least eight points).
+Future<EpicycleSeries?> epicyclePrepare(
+        {required int path, Float64List? stroke}) =>
+    RustLib.instance.api.crateApiEpicyclePrepare(path: path, stroke: stroke);
+
+/// The unit circle point x/y followed by heights for the previous revolution.
+Float64List epicycleWave({required double time, required bool showTrace}) =>
+    RustLib.instance.api.crateApiEpicycleWave(time: time, showTrace: showTrace);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Engine>>
 abstract class Engine implements RustOpaqueInterface {
   Capabilities capabilities();
@@ -46,6 +56,14 @@ abstract class Engine implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EngineHandle>>
 abstract class EngineHandle implements RustOpaqueInterface {}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EpicycleSeries>>
+abstract class EpicycleSeries implements RustOpaqueInterface {
+  /// Each circle's endpoint x/y and radius, ordered from the base to the tip.
+  Float64List chain({required int terms, required double time});
+
+  EpicycleTrace trace({required int terms});
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<StateCommand>>
 abstract class StateCommand implements RustOpaqueInterface {
@@ -714,6 +732,32 @@ class EngineSnapshot {
           sessionId == other.sessionId &&
           revision == other.revision &&
           view == other.view;
+}
+
+/// Interleaved x/y samples of the reference path and reconstructed trace.
+class EpicycleTrace {
+  final Float64List reference;
+  final Float64List points;
+  final double errorPercent;
+
+  const EpicycleTrace({
+    required this.reference,
+    required this.points,
+    required this.errorPercent,
+  });
+
+  @override
+  int get hashCode =>
+      reference.hashCode ^ points.hashCode ^ errorPercent.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EpicycleTrace &&
+          runtimeType == other.runtimeType &&
+          reference == other.reference &&
+          points == other.points &&
+          errorPercent == other.errorPercent;
 }
 
 /// Detached nucleus and estimated real-axis width of its central component.

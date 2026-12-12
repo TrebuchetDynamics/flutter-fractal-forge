@@ -18,15 +18,15 @@ import '../helpers/catalog_id_collisions.dart';
 ///
 /// - Escape-time catalog raw unique IDs       : 596
 /// - Raymarched-3D catalog unique IDs         :  59
-/// - Custom hand-built modules                :  19
+/// - Custom hand-built modules                :  20
 ///   (julia, julia_dual, phoenix, nova, mandelbulb, mandelbox,
 ///    hydrogen_orbital, quaternion_julia_3d, juliabulb_3d,
 ///    perron_tree, milnor_brieskorn, number_wall, fibonacci_complex_julia,
 ///    recursive_sine_sphere, recaman_arcs, ulam_spiral, sacks_spiral, zeta_critical_strip,
-///    langton_ant)
-/// - Total ModuleRegistry modules (debug/test) : 1114
-/// - Production modules excluding diagnostics  : 1107
-/// - Production fractals (excluding Hydrogen)  : 1106
+///    langton_ant, epicycles)
+/// - Total ModuleRegistry modules (debug/test) : 1115
+/// - Production modules excluding diagnostics  : 1108
+/// - Production fractals (excluding Hydrogen and Epicycles)  : 1106
 ///
 /// The debug/test registry includes 7 diagnostic shader modules; public copy
 /// should use 1106 production fractals. The "196 GPU shaders" figure in TODO.md refers to fragment shader
@@ -127,10 +127,10 @@ void main() {
       registry = ModuleRegistry();
     });
 
-    test('total module count is 1114 in debug/test', () {
-      // Debug/test builds include 7 diagnostic modules and one non-fractal
-      // scientific visualization. The public total excludes both.
-      expect(registry.modules.length, 1114,
+    test('total module count is 1115 in debug/test', () {
+      // Debug/test builds include 7 diagnostic modules and two non-fractal
+      // scientific visualizations. The public total excludes them.
+      expect(registry.modules.length, 1115,
           reason: 'Update this constant when modules are intentionally '
               'added to or removed from the de-duplicated registry.');
     });
@@ -158,12 +158,12 @@ void main() {
       expect(bad, isEmpty, reason: 'Non-conforming module IDs: $bad');
     });
 
-    test('only the exact ant has no shader asset', () {
+    test('only the Canvas modules have no shader asset', () {
       final empty = registry.modules
           .where((m) => m.shaderAsset.trim().isEmpty)
           .map((m) => m.id)
           .toList();
-      expect(empty, ['langton_ant']);
+      expect(empty, unorderedEquals(['langton_ant', 'epicycles']));
     });
 
     test('byId lookup succeeds for mandelbrot', () {
@@ -187,6 +187,7 @@ void main() {
       const customIds = [
         'number_wall',
         'langton_ant',
+        'epicycles',
         'fibonacci_complex_julia',
         'recaman_arcs',
         'ulam_spiral',
