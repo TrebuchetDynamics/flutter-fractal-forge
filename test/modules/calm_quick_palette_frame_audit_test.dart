@@ -16,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _side = 128;
 const _size = ui.Size.square(_side * 1.0);
 const _samples = 512;
+// All ten candidates from #577, including any that the audit excludes.
+const _issueCandidates = [3, 5, 7, 18, 19, 31, 32, 33, 34, 41];
 
 // Port of palette(t, scheme) in mandel_step_smooth.frag. This measures the
 // raw cosine output, before the renderer's sRGB transfer and view sampling.
@@ -126,7 +128,11 @@ void main() {
         multiLine: true,
         dotAll: true,
       );
-      for (final path in calmQuickPaletteShaderAssets) {
+      for (final path in [
+        ...calmQuickPaletteShaderAssets,
+        // The viewer also keeps calm picks on Mandelbrot's double-float path.
+        'shaders/legacy/precision/mandelbrot_df2.frag',
+      ]) {
         final shader = File(path).readAsStringSync();
         final palette = paletteFunction.stringMatch(shader);
         expect(palette, isNotNull, reason: '$path no longer defines palette()');
@@ -163,25 +169,37 @@ void main() {
   test('measures loud pixels in Mandelbrot opening frames', () async {
     final module = ModuleRegistry().byId('mandelbrot');
     final program = await ui.FragmentProgram.fromAsset(module.shaderAsset);
-    // Report the frame shares of the two candidates rejected by the hue test
-    // as well, so this audit reproduces all ten #577 measurements.
-    final candidates = [...calmQuickPaletteIndices, 18, 32]..sort();
-    for (final scheme in candidates) {
+    final openingDefault = await _openingFrame(module, program, 1);
+    expect(
+      _loudShare(openingDefault),
+      greaterThan(0),
+      reason: 'The default must contain loud pixels to rule out blank readback.',
+    );
+    final eligible = <int>[];
+    for (final scheme in _issueCandidates) {
       final rgba = await _openingFrame(module, program, scheme);
       expect(rgba.lengthInBytes, _side * _side * 4);
       final loudShare = _loudShare(rgba);
-      final measurement =
-          'Scheme $scheme: ${(loudShare * 100).toStringAsFixed(4)}%';
-      print(measurement);
-      if (calmQuickPaletteIndices.contains(scheme)) {
-        expect(
-          loudShare,
-          lessThan(0.25),
-          reason:
-              '$measurement; remove from the calm list and recheck that '
-              'at least five remain.',
-        );
+      final measure = _measurePalette(scheme);
+      print(
+        'Scheme $scheme: ${(loudShare * 100).toStringAsFixed(4)}% loud '
+        'frame pixels; ${measure.hueBins} raw hue bins',
+      );
+      if (loudShare < 0.25 &&
+          measure.loudShare <= 0.10 &&
+          measure.hueBins <= 6) {
+        eligible.add(scheme);
       }
     }
+    expect(
+      eligible,
+      hasLength(greaterThanOrEqualTo(5)),
+      reason: 'If fewer than five pass both rules, stop and report on #577.',
+    );
+    expect(
+      calmQuickPaletteIndices,
+      eligible,
+      reason: 'Match the audited list of candidates passing both rules.',
+    );
   });
 }

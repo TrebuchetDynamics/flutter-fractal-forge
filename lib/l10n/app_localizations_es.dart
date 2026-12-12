@@ -1331,6 +1331,45 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar botones para acercar y alejar en el visor de fractales';
 
   @override
+  String get accessibilityZoomSizeComparison =>
+      'Comparación de tamaños al ampliar';
+
+  @override
+  String get accessibilityZoomSizeComparisonHint =>
+      'Compara la vista 2D con tamaños conocidos, suponiendo que la vista inicial mide un metro de ancho.';
+
+  @override
+  String viewerZoomPower(String exponent) {
+    return '10$exponent×';
+  }
+
+  @override
+  String viewerZoomPowerSpoken(int exponent) {
+    return 'Aumento de alrededor de 10 elevado a $exponent.';
+  }
+
+  @override
+  String viewerZoomSizeComparison(String size) {
+    String _temp0 = intl.Intl.selectLogic(size, {
+      'metre': 'un metro de ancho',
+      'tenCentimetres': 'el ancho de diez centímetros en una regla',
+      'centimetre': 'el ancho de un centímetro en una regla',
+      'millimetre':
+          'el ancho del espacio entre dos marcas de milímetro en una regla',
+      'hair': 'el grosor de un cabello humano',
+      'redBloodCell': 'el ancho de un glóbulo rojo',
+      'bacterium': 'el ancho de una bacteria',
+      'influenzaVirus': 'el ancho de un virus de la gripe',
+      'antibody': 'el ancho de un anticuerpo',
+      'glucoseMolecule': 'el ancho de una molécula de glucosa',
+      'hydrogenAtom': 'el ancho de un átomo de hidrógeno',
+      'tenthOfAtom': 'una décima parte del ancho de un átomo de hidrógeno',
+      'other': 'una centésima parte del ancho de un átomo de hidrógeno',
+    });
+    return 'Si la vista inicial midiera un metro de ancho, esta vista tendría aproximadamente $_temp0.';
+  }
+
+  @override
   String get accessibilityScreenReaderActive =>
       'El lector de pantalla está activo';
 
@@ -2189,30 +2228,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navBack => 'Atrás';
 
   @override
-  String get navDockZoomOut => 'Alejar';
-
-  @override
   String get navDockZoomOutTooltip => 'Alejar';
 
   @override
-  String get navDockReset => 'Inicio';
-
-  @override
-  String get navDockResetTooltip => 'Restablecer vista';
-
-  @override
-  String get navDockZoomIn => 'Acercar';
-
-  @override
   String get navDockZoomInTooltip => 'Acercar';
-
-  @override
-  String get navDockRandom => 'Aleatorio';
-
-  @override
-  String navDockQuickNavLabel(Object zoom) {
-    return 'Navegación rápida. Zoom actual $zoom. Acciones: alejar, restablecer vista, acercar, fractal aleatorio.';
-  }
 
   @override
   String get viewerSecondaryActionHint =>

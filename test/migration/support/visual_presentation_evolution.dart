@@ -897,6 +897,24 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/engine/rust_engine_adapter.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('RUST-CORE-MACOS-574', [
+    'lib/core/services/engine/rust_engine_adapter.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
+  MaintenanceStage('ISSUE-541', [
+    'lib/core/services/platform/accessibility_service.dart',
+    'lib/features/viewer/chrome/viewer_chrome_layout.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/overlays/viewer_hud.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/features/viewer/chrome/zoom_scale_readout.dart',
+    },
+  }),
   MaintenanceStage('CALM-QUICK-PALETTES-577', [
     'lib/features/viewer/fractal_viewer_screen.dart',
     'test/migration/support/visual_presentation_evolution.dart',
