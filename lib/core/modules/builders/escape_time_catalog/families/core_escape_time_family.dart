@@ -11,7 +11,7 @@ final List<EscapeTimeConfig> _coreEscapeTimeFamilyCatalog = [
     defaultCenterX: -0.747,
     defaultCenterY: 0.1,
     defaultZoom: 8.0,
-    defaultColorScheme: 1,
+    defaultColorScheme: 19,
     // Preserve the original resolved Classic independently of the new default.
     classicPreset: catalogPreset(
       id: 'mandelbrot-classic',

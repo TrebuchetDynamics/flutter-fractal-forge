@@ -31,7 +31,8 @@ class _RetainedRegistry extends ModuleRegistry {
 
   late final _retainedModules = [
     for (final module in super.modules)
-      if (_families.contains(module.id) ||
+      if (module.id == 'mandelbrot' ||
+          _families.contains(module.id) ||
           burningShipDegrees.containsKey(module.id))
         _retainedModule(module)
       else
@@ -42,6 +43,15 @@ class _RetainedRegistry extends ModuleRegistry {
 FractalModule _retainedModule(FractalModule live) {
   final record = retainedBaselineRecord('parameters', live.id);
   final liveParams = {for (final p in live.parameters) p.id: p};
+  final retained = retainedDefaultPreset(live.id);
+  // The recorded cross-module selections used the #11 opening preset; loads
+  // of the original baseline still replay the older explicit state.
+  final opening = live.id == 'mandelbrot'
+      ? retained.copyWith(
+          params: {...retained.params, 'colorScheme': 1},
+          view: retained.view.copyWith(pan: Vector2(-0.747, 0.1), zoom: 8),
+        )
+      : retained;
   return FractalModule(
     id: live.id,
     displayName: live.displayName,
@@ -50,7 +60,7 @@ FractalModule _retainedModule(FractalModule live) {
     animationCapability: live.animationCapability,
     hidesEffectControls: live.hidesEffectControls,
     shaderAsset: live.shaderAsset,
-    defaultPreset: retainedDefaultPreset(live.id),
+    defaultPreset: opening,
     builtInPresets: live.builtInPresets,
     setUniforms: live.setUniforms,
     parameters: [
