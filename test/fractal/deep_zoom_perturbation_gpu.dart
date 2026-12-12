@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_fractals/core/models/deep_point.dart';
 import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
@@ -186,8 +187,12 @@ void main() {
     final controller = harness.controller;
     final sink = FractalRenderSnapshotSink();
     const size = 32;
+    const perturbationAsset =
+        'shaders/escape_time_family/core/escape_time_perturb_gpu.frag';
     final module = harness.registry.byId('mandelbrot');
     controller.selectModule(module, animate: false);
+    controller.updateParam('iterations', 160);
+    controller.updateParam('bailout', 4.0);
 
     Future<List<int>> centerPixel(double zoom, String asset) async {
       controller.updateView(controller.view.copyWith(zoom: zoom));
@@ -236,6 +241,9 @@ void main() {
         (0.3, 0.7, 0),
         (0.3, 0.7, 50),
         (0.0, 0.0, 0),
+        // Escapes at ~630 iterations: a budget jump would make the entire
+        // viewport switch from the interior colour to an exterior colour.
+        (-0.75, 0.005, 0),
       ]) {
         controller.updateParam('colorScheme', scheme);
         controller.updateView(controller.view.copyWith(pan: Vector2(x, y)));
@@ -243,26 +251,31 @@ void main() {
           9.9e9,
           'shaders/legacy/precision/mandelbrot_df2.frag',
         );
-        final perturbation = await centerPixel(
-          1e10,
-          'shaders/escape_time_family/core/escape_time_perturb_gpu.frag',
-        );
+        final perturbation = await centerPixel(1e10, perturbationAsset);
         expect(df2.last, 255);
         expect(df2.take(3).any((value) => value > 0), isTrue);
         if (scheme == 50) expect(df2, isNot(exterior));
-        if (scheme == 0 && x != 0) exterior = df2;
+        if (scheme == 0 && x == 0.3) exterior = df2;
         debugPrint(
           'Mandelbrot switch c=$x+$y i scheme $scheme: '
           '$df2 → $perturbation',
         );
         expect(perturbation, orderedEquals(df2.map((c) => closeTo(c, 1))));
+        if (x == -0.75) {
+          final deeper = await centerPixel(2e10, perturbationAsset);
+          expect(
+            deeper,
+            isNot(orderedEquals(perturbation.map((c) => closeTo(c, 1)))),
+            reason: 'late escape is visible as the iteration budget grows',
+          );
+        }
       }
       expect(tester.takeException(), isNull);
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       harness.dispose();
     }
-  });
+  }, variant: TargetPlatformVariant({TargetPlatform.linux}));
 
   testWidgets('viewer PNG export waits for the perturbation frame', (
     tester,

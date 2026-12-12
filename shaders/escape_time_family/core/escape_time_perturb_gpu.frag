@@ -1,4 +1,5 @@
-// Third-party: deep-zoom-practice, iq-cosine-palette, see THIRD_PARTY_NOTICES.md.
+// Third-party: deep-zoom-practice, iq-cosine-palette, iq-bas-relief.
+// See THIRD_PARTY_NOTICES.md.
 #include <flutter/runtime_effect.glsl>
 
 precision highp float;

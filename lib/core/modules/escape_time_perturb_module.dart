@@ -28,6 +28,7 @@ const _kFormulaMandelbrotProcedural = 10;
 
 /// GPU and reference iteration limit (matches MAX_ITERS in the shader).
 const kPerturbationMaxIterations = 10000;
+const kMandelbrotPerturbationLowerZoom = 1e10;
 
 /// Supported fractal IDs for generic escape-time perturbation.
 const Set<String> kPerturbableEscapeTimeIds = {
@@ -240,6 +241,15 @@ final class _PerturbOrbits extends ChangeNotifier {
   _OrbitRequest request(FractalRenderState state) {
     final variant = this.variant;
     final zoom = state.view.zoom;
+    // Start at the DF2 shader's actual 500-iteration limit, then grow with
+    // magnification. Otherwise an orbit that escapes just after 500 steps
+    // changes from interior to exterior at the shader switch alone.
+    const df2Limit = 500;
+    final maxIterations = id == 'mandelbrot' && variant == null
+        ? (df2Limit * (zoom / kMandelbrotPerturbationLowerZoom))
+              .clamp(df2Limit, kPerturbationMaxIterations)
+              .floor()
+        : kPerturbationMaxIterations;
     return (
       center: state.view.effectiveCenter(DeepPoint.bitsForZoom(zoom)),
       zoom: zoom,
@@ -248,7 +258,7 @@ final class _PerturbOrbits extends ChangeNotifier {
           state.params,
           'iterations',
           160,
-        ).clamp(4, kPerturbationMaxIterations).toInt(),
+        ).clamp(4, maxIterations).toInt(),
         bailout: readDouble(state.params, 'bailout', 4.0),
         p: id == 'phoenix' ? readDouble(state.params, 'phoenixP', 0.0) : 0.0,
         cr: variant == null

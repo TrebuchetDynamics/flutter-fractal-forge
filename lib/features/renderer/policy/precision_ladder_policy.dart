@@ -7,7 +7,6 @@ import 'package:flutter_fractals/features/renderer/cpu/formulas/cpu_formulas.dar
 
 const double _extendedGpuLowerZoom = 5e6;
 const double _perturbationUpperZoom = 1e30;
-const double _mandelbrotPerturbationLowerZoom = 1e10;
 const double _escapeTimeCpuFallbackThreshold = 1e9;
 const double _defaultCpuFallbackThreshold = 1e7;
 
@@ -125,7 +124,7 @@ class _PrecisionThresholdPolicy {
     'mandelbrot': _PrecisionThresholds(
       cpuFallbackZoom: _perturbationUpperZoom,
       doubleFloatLowerZoom: _mandelbrotDf2LowerThreshold,
-      doubleFloatUpperZoom: _mandelbrotPerturbationLowerZoom,
+      doubleFloatUpperZoom: kMandelbrotPerturbationLowerZoom,
     ),
     'julia': _PrecisionThresholds(
       cpuFallbackZoom: _escapeTimeCpuFallbackThreshold,
@@ -276,7 +275,7 @@ class PrecisionLadderPolicy {
   }) {
     if (!_supportsPerturbationGpu(moduleId)) return false;
     final lower = moduleId == 'mandelbrot'
-        ? _mandelbrotPerturbationLowerZoom
+        ? kMandelbrotPerturbationLowerZoom
         : _extendedGpuLowerZoom;
     return zoom >= lower && zoom < _perturbationUpperZoom;
   }
