@@ -1,0 +1,4 @@
+// Keep the force-load arguments ordered and export the Dart FFI entry points
+// from the Runner executable, including in Xcode debug builds.
+OTHER_LDFLAGS = $(inherited) -Xlinker -force_load -Xlinker "$(PODS_CONFIGURATION_BUILD_DIR)/fractal-engine-rust/libfractal_bridge.a" -Xlinker -export_dynamic
+ENABLE_DEBUG_DYLIB = NO

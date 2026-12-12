@@ -9,4 +9,4 @@ Future<void>? _initialization;
 
 /// Share FRB's transport, never an Engine session.
 Future<void> initializeRustEngineBridge() =>
-    _initialization ??= RustLib.init(externalLibrary: macOSProcessLibrary());
+    _initialization ??= RustLib.init(externalLibrary: appleProcessLibrary());
