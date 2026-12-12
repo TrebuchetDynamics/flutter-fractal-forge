@@ -6,8 +6,9 @@ include("${CMAKE_SOURCE_DIR}/flutter/ephemeral/generated_config.cmake")
 set(fractal_engine_bridge_bundled_libraries "" PARENT_SCOPE)
 foreach(entry IN LISTS FLUTTER_TOOL_ENVIRONMENT)
   if(entry MATCHES "^DART_DEFINES=(.*,)?UlVTVF9DT1JFPWZhbHNl($|,)")
-    # The Windows runner installs in place; remove any DLL from an earlier build.
-    install(CODE [[file(REMOVE "${CMAKE_INSTALL_PREFIX}/fractal_bridge.dll")]]
+    # Expand Flutter's configuration-specific bundle destination at generation
+    # time, like install(FILES); the install-time prefix can be a literal genex.
+    install(CODE "file(REMOVE \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/fractal_bridge.dll\")"
       COMPONENT Runtime)
     return()
   endif()

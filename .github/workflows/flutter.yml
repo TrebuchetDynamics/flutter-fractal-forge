@@ -135,7 +135,10 @@ jobs:
           cargo fetch --locked
       - name: Test the Rust engine adapter
         timeout-minutes: 10
-        run: flutter test --no-pub test/migration/rust_engine_adapter_test.dart
+        run: |
+          flutter test --no-pub test/migration/rust_engine_adapter_test.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter test --no-pub --dart-define=RUST_CORE=false test/migration/rust_engine_adapter_test.dart
       - name: Build the Windows debug bundle
         timeout-minutes: 20
         run: flutter build windows --debug --no-pub
@@ -154,7 +157,11 @@ jobs:
             "Rust engine version: $version"
           )
           $evidence
-          $evidence -join "`n`n" >> $env:GITHUB_STEP_SUMMARY
+          try {
+            $evidence -join "`n`n" >> $env:GITHUB_STEP_SUMMARY
+          } catch {
+            Write-Warning "Could not write the Windows smoke summary: $_"
+          }
       - name: Verify the opt-out in the same bundle
         timeout-minutes: 15
         run: |

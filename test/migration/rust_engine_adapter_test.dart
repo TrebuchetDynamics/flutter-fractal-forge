@@ -13,10 +13,13 @@ void main() {
 
   test('Windows loads by default unless built with RUST_CORE=false', () async {
     final bridge = _Bridge();
-    final adapter = await RustEngineAdapter.create(loader: () async => bridge);
-    if (const String.fromEnvironment('RUST_CORE') == 'false') {
+    const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
+    final adapter = await RustEngineAdapter.create(loader: () async {
+      if (optedOut) throw StateError('native load must not happen');
+      return bridge;
+    });
+    if (optedOut) {
       expect(adapter, isNull);
-      expect(bridge.sessions, isEmpty);
       return;
     }
     expect(adapter?.version, '0.1.0');
