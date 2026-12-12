@@ -2305,3 +2305,73 @@ mod tests {
         assert!(second.capabilities().is_err());
     }
 }
+
+/// A prepared closed path and its sorted Fourier coefficients.
+#[frb(opaque)]
+pub struct EpicycleSeries(fractal_core::epicycles::Series);
+
+/// Prepare the selected built-in, or replace it with an implicitly closed
+/// custom stroke (interleaved x/y, at least eight points).
+pub fn epicycle_prepare(path: u8, stroke: Option<Vec<f64>>) -> Option<EpicycleSeries> {
+    use fractal_core::epicycles::{BuiltinPath, Point, Series};
+    let series = if let Some(stroke) = stroke {
+        if stroke.len() < 16 || stroke.len() % 2 != 0 {
+            return None;
+        }
+        let points: Vec<_> = stroke
+            .chunks_exact(2)
+            .map(|p| Point::new(p[0], p[1]))
+            .collect();
+        Series::from_closed(&points)?
+    } else {
+        Series::builtin(match path {
+            0 => BuiltinPath::Star,
+            1 => BuiltinPath::Square,
+            2 => BuiltinPath::Koch,
+            3 => BuiltinPath::HilbertLoop,
+            _ => return None,
+        })
+    };
+    Some(EpicycleSeries(series))
+}
+
+/// Interleaved x/y samples of the reference path and reconstructed trace.
+pub struct EpicycleTrace {
+    pub reference: Vec<f64>,
+    pub points: Vec<f64>,
+    pub error_percent: f64,
+}
+
+impl EpicycleSeries {
+    #[frb(sync)]
+    pub fn trace(&self, terms: u16) -> EpicycleTrace {
+        use fractal_core::epicycles::SAMPLE_COUNT;
+        let terms = usize::from(terms);
+        let steps = 2 * SAMPLE_COUNT;
+        EpicycleTrace {
+            reference: self.0.samples().iter().flat_map(|p| [p.x, p.y]).collect(),
+            points: (0..=steps)
+                .flat_map(|i| {
+                    let p = self.0.evaluate(terms, i as f64 / steps as f64);
+                    [p.x, p.y]
+                })
+                .collect(),
+            error_percent: self.0.relative_error(terms) * 100.,
+        }
+    }
+
+    /// Each circle's endpoint x/y and radius, ordered from the base to the tip.
+    #[frb(sync)]
+    pub fn chain(&self, terms: u16, time: f64) -> Vec<f64> {
+        self.0
+            .chain(usize::from(terms), time)
+            .flat_map(|(p, radius)| [p.x, p.y, radius])
+            .collect()
+    }
+}
+
+/// The unit circle point x/y followed by heights for the previous revolution.
+#[frb(sync)]
+pub fn epicycle_wave(time: f64, show_trace: bool) -> Vec<f64> {
+    fractal_core::epicycles::wave(time, show_trace).collect()
+}

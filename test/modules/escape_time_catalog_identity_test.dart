@@ -37,6 +37,8 @@ const _addedAfterCapture = {
   'art_hitomezashi_stitching',
   'art_hyperbolic_tiling',
   'art_modular_times_table',
+  // Fourier visualization.
+  'epicycles',
 };
 
 void main() {

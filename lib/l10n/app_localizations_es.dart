@@ -3025,4 +3025,87 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get mathFibonacciStatus =>
       'Sección inicial 2D de C², no invariante. Oscuro: sin escape en N, no demuestra acotación. Las comparaciones flotantes no son pruebas.';
+
+  @override
+  String get moduleEpicycles => 'Epiciclos';
+
+  @override
+  String get epicyclesPath => 'Trayectoria';
+
+  @override
+  String get epicyclesStar => 'Estrella';
+
+  @override
+  String get epicyclesSquare => 'Cuadrado';
+
+  @override
+  String get epicyclesKoch => 'Copo de Koch';
+
+  @override
+  String get epicyclesHilbert => 'Bucle de Hilbert';
+
+  @override
+  String get epicyclesCustom => 'Trayectoria personalizada';
+
+  @override
+  String get epicyclesTerms => 'Términos';
+
+  @override
+  String get epicyclesSpeed => 'Velocidad';
+
+  @override
+  String get epicyclesShowCircles => 'Mostrar círculos';
+
+  @override
+  String get epicyclesShowTrace => 'Mostrar trazo';
+
+  @override
+  String get epicyclesWave => 'Círculo y onda';
+
+  @override
+  String get epicyclesDrawing => 'Dibujar con círculos';
+
+  @override
+  String get epicyclesDraw => 'Dibujar';
+
+  @override
+  String get epicyclesTime => 'Tiempo';
+
+  @override
+  String get epicyclesReadyToDraw =>
+      'Dibuja un solo trazo en el gráfico. Se cerrará al soltar.';
+
+  @override
+  String get epicyclesShortStroke =>
+      'Dibuja un trazo más largo (al menos 8 puntos). Se conservó la trayectoria anterior.';
+
+  @override
+  String get epicyclesEmptyStroke =>
+      'Dibuja un trazo que recorra el gráfico. Se conservó la trayectoria anterior.';
+
+  @override
+  String get epicyclesUnavailable =>
+      'No se pudo cargar Epiciclos. Vuelve a abrir el módulo para intentarlo de nuevo.';
+
+  @override
+  String epicyclesPlotValue(String path, int count, double error) {
+    final intl.NumberFormat errorNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String errorString = errorNumberFormat.format(error);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count círculos',
+      one: '1 círculo',
+    );
+    return 'Epiciclos: $path, $_temp0, error del $errorString% respecto al tamaño de la trayectoria.';
+  }
+
+  @override
+  String get epicyclesWaveValue =>
+      'Círculo y onda: la altura del punto giratorio traza una onda senoidal.';
 }

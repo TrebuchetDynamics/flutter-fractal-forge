@@ -1172,7 +1172,25 @@ const _escapeTimeUniformDefaults = <String, Map<String, double>>{
 const syntheticCatalogAdditionTask = 'SYNTHETIC-CATALOG-ADDITION';
 
 // Each real catalog addition must register its own exact policy here.
+const epicyclesTask = 'EPICYCLES-579';
+const _epicyclesView = 'lib/features/viewer/epicycles_view.dart';
 const _catalogAdditionPolicies = {
+  epicyclesTask: {
+    'added_module_ids': ['epicycles'],
+    'added_paths': [
+      'lib/core/modules/fractals/epicycles_module.dart',
+      _epicyclesView,
+    ],
+    'changed_paths': [
+      'lib/core/modules/module_registry.dart',
+      'lib/features/catalog/data/catalog_repository.dart',
+      'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
   recamanArcsTask: {
     'added_module_ids': ['recaman_arcs'],
     'added_paths': [
@@ -1720,6 +1738,11 @@ void validateVisualStage(Map stage,
             _equal.equals(
                 changedPaths, catalogPolicy['changed_paths']!.toSet()),
         'catalog addition declared paths must all change');
+    if (stage['task'] == epicyclesTask) {
+      visualRequire(
+          (maps['reference']['after'] as Map).containsKey(_epicyclesView),
+          'Epicycles catalog addition requires its bound Canvas renderer');
+    }
     _validateCatalogAdditionRecords(
         deltas,
         catalogPolicy['added_module_ids']!.toSet(),
@@ -1878,6 +1901,12 @@ void _validateCatalogAdditionRecords(Map deltas, Set<String> ids,
   final idsByAsset = <String, List<String>>{};
   for (final module in modules) {
     final asset = module['shader_asset'];
+    // Epicycles has a bound Canvas renderer instead of a fragment shader.
+    if (module['id'] == 'epicycles' &&
+        asset == '' &&
+        addedPaths.contains(_epicyclesView)) {
+      continue;
+    }
     visualRequire(
         asset is String &&
             (addedPaths.contains(asset) || changedPaths.contains(asset)) &&

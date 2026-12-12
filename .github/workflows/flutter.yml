@@ -193,11 +193,11 @@ jobs:
         shell: bash
         working-directory: rust
         run: |
+          timeout() { /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' "$@"; }
           version="$(awk -F '"' '/^channel = / { print $2 }' rust-toolchain.toml)"
-          /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' 480 \
-            rustup toolchain install "$version" --profile minimal --component rustfmt,clippy \
+          timeout 480 rustup toolchain install "$version" --profile minimal --component rustfmt,clippy \
             --target aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
-          cargo fetch --locked
+          timeout 120 cargo fetch --locked
       - name: Resolve dependencies and test the adapter
         timeout-minutes: 10
         run: |
@@ -290,26 +290,27 @@ jobs:
             fi
           }
 
-          for mode in on off; do
+          # Leave an enabled debug simulator build for the following smoke step.
+          for mode in off on; do
             set --
             if [[ "$mode" == off ]]; then set -- --dart-define=RUST_CORE=false; fi
-            FLUTTER_XCODE_ARCHS='arm64 x86_64' FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO \
-              timeout 900 flutter build ios --simulator --debug --no-pub "$@"
-            for arch in arm64 x86_64; do
-              check_symbols "$mode" build/ios/iphonesimulator/Runner.app/Runner "$arch"
-            done
             timeout 900 flutter build ios --release --no-codesign --no-pub "$@"
             app=build/ios/iphoneos/Runner.app
             check_symbols "$mode" "$app/Runner" arm64
             size="$(du -sk "$app" | cut -f1)"
             if [[ "$mode" == on ]]; then after="$size"; else before="$size"; fi
+            FLUTTER_XCODE_ARCHS='arm64 x86_64' FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO \
+              timeout 900 flutter build ios --simulator --debug --no-pub "$@"
+            for arch in arm64 x86_64; do
+              check_symbols "$mode" build/ios/iphonesimulator/Runner.app/Runner "$arch"
+            done
           done
           evidence="$(printf 'CI run: %s/%s/actions/runs/%s\niOS unsigned release app before (Rust off control): %s KiB\niOS unsigned release app after (Rust on): %s KiB\n' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$before" "$after")"
           printf '%s\n' "$evidence"
           printf '%s\n' "$evidence" >> "$GITHUB_STEP_SUMMARY" || echo 'Could not write iOS size summary.' >&2
       - name: Smoke-test the default iOS Rust bridge on a simulator
-        timeout-minutes: 15
+        timeout-minutes: 34
         shell: bash
         run: |
           timeout() { /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' "$@"; }
@@ -326,11 +327,18 @@ jobs:
           fi
           timeout 180 xcrun simctl bootstatus "$simulator"
           log="$RUNNER_TEMP/ios-rust-engine-smoke.log"
-          timeout 720 flutter test --no-pub -d "$simulator" --reporter expanded \
+          # The integration-test entry point triggers an Xcode build before install and launch.
+          timeout 1500 flutter --verbose test --no-pub -d "$simulator" --reporter expanded \
             --plain-name 'native version, snapshots and isolated handle lifecycle' \
-            integration_test/migration/rust_engine_smoke_test.dart | tee "$log"
-          if ! version="$(grep -Eo 'Rust engine version: [0-9]+\.[0-9]+\.[0-9]+' "$log")"; then
+            integration_test/migration/rust_engine_smoke_test.dart > "$log" 2>&1 || {
+              status=$?
+              echo "iOS simulator smoke failed (exit $status); last Flutter diagnostics:" >&2
+              tail -n 120 "$log" >&2
+              exit "$status"
+            }
+          if ! version="$(grep -m 1 -Eo 'Rust engine version: [0-9]+\.[0-9]+\.[0-9]+' "$log")"; then
             echo 'The iOS simulator smoke did not report a Rust engine version.' >&2
+            tail -n 120 "$log" >&2
             exit 1
           fi
           printf 'iOS simulator %s\n' "$version"

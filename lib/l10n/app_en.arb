@@ -1270,5 +1270,44 @@
   "palettePreviewUnavailable": "Palette preview unavailable",
   "mathStartingConfiguration": "Starting configuration",
   "mathCurrentRule": "Current rule / formula",
-  "mathFibonacciStatus": "2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs."
+  "mathFibonacciStatus": "2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs.",
+  "moduleEpicycles": "Epicycles",
+  "epicyclesPath": "Path",
+  "epicyclesStar": "Star",
+  "epicyclesSquare": "Square",
+  "epicyclesKoch": "Koch snowflake",
+  "epicyclesHilbert": "Hilbert loop",
+  "epicyclesCustom": "Custom path",
+  "epicyclesTerms": "Terms",
+  "epicyclesSpeed": "Speed",
+  "epicyclesShowCircles": "Show circles",
+  "epicyclesShowTrace": "Show trace",
+  "epicyclesWave": "Circle and wave",
+  "epicyclesDrawing": "Drawing with circles",
+  "epicyclesDraw": "Draw",
+  "epicyclesTime": "Time",
+  "epicyclesReadyToDraw": "Draw one stroke on the plot. It will close when you release.",
+  "epicyclesShortStroke": "Draw a longer stroke (at least 8 points). The previous path was kept.",
+  "epicyclesEmptyStroke": "Draw a stroke that moves across the plot. The previous path was kept.",
+  "epicyclesUnavailable": "Epicycles could not load. Reopen the module to try again.",
+  "epicyclesPlotValue": "Epicycles: {path}, {count, plural, one{1 circle} other{{count} circles}}, error {error}% of path size.",
+  "epicyclesWaveValue": "Circle and wave: the rotating point’s height traces a sine wave.",
+  "@epicyclesPlotValue": {
+    "description": "Screen reader summary of the closed path, Fourier terms and mean reconstruction error.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "error": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        }
+      }
+    }
+  }
 }

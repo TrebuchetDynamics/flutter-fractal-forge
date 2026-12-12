@@ -23,7 +23,7 @@ void main() {
     final skipped = ledger['skipped']! as Map<String, Object>;
 
     expect(entries.length, greaterThanOrEqualTo(890));
-    expect(skipped['nonFractal'], 1);
+    expect(skipped['nonFractal'], 2);
     expect(skipped['missingThumbnail'], 0);
     expect(skipped['unknownFamily'], 0);
     expect(File(ledgerPath).existsSync(), isTrue);
@@ -44,7 +44,8 @@ void main() {
     expect(ant['family'], 'cellular_automata');
     expect(ant['renderer_path'], 'lib/features/viewer/langton_ant_view.dart');
     expect(
-      decodedEntries.any((entry) => entry['stable_id'] == 'hydrogen_orbital'),
+      decodedEntries.any((entry) =>
+          const {'hydrogen_orbital', 'epicycles'}.contains(entry['stable_id'])),
       isFalse,
     );
 

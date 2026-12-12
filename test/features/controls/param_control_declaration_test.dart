@@ -120,13 +120,12 @@ void main() {
       expect(mandelbrot.defaultPreset.params['bailout'], 4.0);
     });
 
-    test('exact grid modules hide the shared effect controls', () {
+    test('Canvas modules can replace shared effect controls', () {
       final hiding = {
         for (final module in registry.modules)
           if (module.hidesEffectControls) module.id,
       };
-      expect(hiding, {'number_wall', 'langton_ant'},
-          reason: 'a second exception needs its own review, not a silent add');
+      expect(hiding, {'number_wall', 'langton_ant', 'epicycles'});
     });
   });
 }

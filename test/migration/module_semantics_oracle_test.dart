@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+// ignore: depend_on_referenced_packages
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_fractals/core/modules/burning_ship_degrees.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,26 +11,36 @@ import 'support/baseline_inventory.dart';
 import 'support/module_semantics_oracle.dart';
 
 void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
+  // Preserve the historical Rust parity oracle and compose the reviewed
+  // source-only transitions in their delivery order.
+  final receipt = jsonDecode(
+      File('migration/oracles/module-semantics-epicycles-579.json')
+          .readAsStringSync()) as Map;
+  expect(sha256.convert(utf8.encode(bytes)).toString(),
+      receipt['retained_sha256'],
+      reason: 'Keep the retained module-semantics.json unchanged.');
   final stored = jsonDecode(bytes) as Map;
   final bindings = (stored['source_bindings'] as Map).cast<String, String>();
-  final checkedOut = fresh['source_bindings'] as Map<String, String>;
-  final transition = jsonDecode(File(
+  final mandelbrot = jsonDecode(File(
           'migration/oracles/module-semantics-source-transition-578.json')
       .readAsStringSync()) as Map;
-  expect(transition.keys, unorderedEquals([
+  expect(mandelbrot.keys, unorderedEquals([
     'lib/core/controllers/fractal_controller.dart',
     'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart',
     'test/migration/module_semantics_oracle_test.dart',
     'test/migration/support/module_semantics_oracle.dart',
   ]));
   final expectedBindings = Map.of(bindings);
-  for (final entry in transition.entries) {
-    expect(entry.value['before'], bindings[entry.key], reason: '${entry.key}');
-    expectedBindings[entry.key as String] = entry.value['after'] as String;
+  for (final transition in [mandelbrot, receipt['source_bindings'] as Map]) {
+    for (final entry in transition.entries) {
+      expect(entry.value['before'], expectedBindings[entry.key],
+          reason: '${entry.key}');
+      expectedBindings[entry.key as String] = entry.value['after'] as String;
+    }
   }
-  expect(checkedOut, expectedBindings,
+  expect(fresh['source_bindings'], expectedBindings,
       reason: 'module-semantics source bindings changed; verify the current '
-          'sources against the recorded transition.');
+          'sources against the recorded transitions.');
   expect(bytes == canonicalJson({...fresh, 'source_bindings': bindings}), isTrue,
       reason: 'module-semantics.json differs from fresh canonical Dart output. '
           'Restore the fixture or review a new scratch export.');
@@ -170,11 +182,6 @@ void main() {
           reason: '$id partial preset palette fallback');
     }
 
-    final mutation = jsonDecode(canonical) as Map;
-    mutation['scenarios'][0]['steps'][0]['state']['view']['zoom'] = -123;
-    expect(() => _verifyCommitted(canonicalJson(mutation), actual),
-        throwsA(isA<TestFailure>()));
-
     expect(() => exportModuleSemanticsOracle(actual, 'relative'),
         throwsArgumentError);
     expect(() => exportModuleSemanticsOracle(actual, Directory.current.path),
@@ -184,6 +191,11 @@ void main() {
     // artifact is checked even when exporting a candidate for review.
     if (before != null) {
       _verifyCommitted(before, actual);
+      final mutation = jsonDecode(canonical) as Map<String, Object?>;
+      final scenarios = mutation['scenarios'] as List;
+      scenarios[0]['steps'][0]['state']['view']['zoom'] = -123;
+      expect(() => _verifyCommitted(before, mutation),
+          throwsA(isA<TestFailure>()));
     } else {
       expect(moduleSemanticsOutput, isNotEmpty,
           reason: 'Missing $file; review a scratch export before promotion.');
