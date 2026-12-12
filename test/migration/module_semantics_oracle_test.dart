@@ -11,8 +11,8 @@ import 'support/baseline_inventory.dart';
 import 'support/module_semantics_oracle.dart';
 
 void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
-  // Preserve the historical Rust parity oracle and compose Dart transitions
-  // in their delivery order.
+  // Preserve the historical Rust parity oracle and compose the reviewed
+  // transitions in their delivery order.
   final receipt = jsonDecode(
       File('migration/oracles/module-semantics-epicycles-579.json')
           .readAsStringSync()) as Map;
@@ -30,6 +30,19 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
     'test/migration/module_semantics_oracle_test.dart',
     'test/migration/support/module_semantics_oracle.dart',
   ]));
+  final tesseract = jsonDecode(File(
+          'migration/oracles/module-semantics-source-transition-580.json')
+      .readAsStringSync()) as Map;
+  expect(tesseract.keys, unorderedEquals([
+    'lib/core/modules/fractals/quaternion_julia_3d_module.dart',
+    'lib/core/modules/fractals/tesseract_module.dart',
+    'lib/core/modules/module_registry.dart',
+    'lib/features/catalog/data/catalog_repository.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/module_semantics_oracle_test.dart',
+  ]));
   final edit = jsonDecode(File('migration/oracles/module-semantics-edit-602.json')
       .readAsStringSync()) as Map;
   expect((edit['source_bindings'] as Map).keys, unorderedEquals([
@@ -40,6 +53,7 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
   for (final transition in [
     mandelbrot,
     receipt['source_bindings'] as Map,
+    tesseract,
     edit['source_bindings'] as Map,
   ]) {
     for (final entry in transition.entries) {

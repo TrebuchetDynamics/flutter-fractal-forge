@@ -25,8 +25,10 @@ void main() {
       controller.updateParam('iterations', 197);
       controller.updateParam('bailout', 7.5);
       final original = controller.params;
-      final seeds = <(Object?, Object?)>{};
-      for (var seed = 0; seed < 50; seed++) {
+      var previousSeed = (original['juliaCReal'], original['juliaCImag']);
+      for (var i = 0; i < 50; i++) {
+        // Repeat the first seed so a draw matching the preceding view is tested.
+        final seed = i == 1 ? 0 : i;
         controller.randomizeParams(animate: false, random: Random(seed));
         final params = controller.params;
         expect(
@@ -35,9 +37,10 @@ void main() {
           reason: 'seed $seed',
         );
         expect(params['bailout'], original['bailout'], reason: 'seed $seed');
-        seeds.add((params['juliaCReal'], params['juliaCImag']));
+        final nextSeed = (params['juliaCReal'], params['juliaCImag']);
+        expect(nextSeed, isNot(previousSeed), reason: 'seed $seed');
+        previousSeed = nextSeed;
       }
-      expect(seeds, hasLength(greaterThan(1)));
     },
   );
 
@@ -68,7 +71,7 @@ void main() {
     final base = controller.module;
     final preset = base.defaultPreset.copyWith(
       moduleId: 'single_preset',
-      params: {'rule': 'RL'},
+      params: {'rule': 'RL', 'coarse': 0.0},
     );
     controller.selectModule(
       FractalModule(
@@ -85,6 +88,15 @@ void main() {
             max: 0,
             step: 1,
             defaultValue: 'RL',
+          ),
+          FractalParameter(
+            id: 'coarse',
+            label: (_) => 'Coarse',
+            type: FractalParamType.float,
+            min: 0,
+            max: 0.25,
+            step: 1,
+            defaultValue: 0.0,
           ),
         ],
         defaultPreset: preset,

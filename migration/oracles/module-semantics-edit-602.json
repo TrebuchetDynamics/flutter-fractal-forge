@@ -2,12 +2,12 @@
   "runtime_sha256": "42fced4dc6bf09ae40cc3f35b2e01fd13899e98754e24fe93e3b848b6bb89df5",
   "source_bindings": {
     "lib/core/controllers/fractal_controller.dart": {
-      "after": "8a3030899b90ad38642714a45978eca6328783769612c5febdf30759692e5569",
+      "after": "325ee5daacf68cc418c909c0be30e53921ca275208dfb07020cf5815b7b4241c",
       "before": "ab8e72456df3642c85272811f7e6c97eb58347a85550a4548c335e0a4ed903ec"
     },
     "test/migration/module_semantics_oracle_test.dart": {
-      "after": "da6c04e8e14fa769e7b74cd1aefd5649fd85e7584761c1c062adcca6a8a810f0",
-      "before": "1b1809fc3081e378e47be51111b29b7b79578085a5184823cce16bc9f6715403"
+      "after": "5f56eecedc4c21013cedabc961f12f45b3294ae532c14f2777131f31db2a5fd8",
+      "before": "ae9dea0dd0c072bb6a52970c7228fa97dc9a6120be9db3028de522655357c409"
     }
   }
 }

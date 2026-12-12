@@ -11,6 +11,7 @@ import 'package:vector_math/vector_math_64.dart';
 FractalModule buildQuaternionJulia3DModule() {
   const defaultParams = <String, Object>{
     'power': 2.0,
+    'sliceW': 0.0,
     'iterations': 14,
     'steps': 120,
     'bailout': 4.0,
@@ -42,6 +43,15 @@ FractalModule buildQuaternionJulia3DModule() {
     shaderAsset:
         'shaders/3d_and_hypercomplex/raymarched_volumes/quaternion_julia_3d_gpu.frag',
     parameters: [
+      FractalParameter(
+        id: 'sliceW',
+        label: (l10n) => l10n.param4DSlice,
+        type: FractalParamType.float,
+        min: -1,
+        max: 1,
+        step: 0.01,
+        defaultValue: 0.0,
+      ),
       FractalParameter(
         id: 'power',
         label: (_) => 'Preset Scale',
@@ -144,6 +154,7 @@ FractalModule buildQuaternionJulia3DModule() {
       shader.setFloat(17, _safeC(readDouble(state.params, 'c1', 0.8)));
       shader.setFloat(18, _safeC(readDouble(state.params, 'c2', 0.0)));
       shader.setFloat(19, _safeC(readDouble(state.params, 'c3', 0.0)));
+      shader.setFloat(20, readDouble(state.params, 'sliceW', 0.0));
     },
   );
 }
@@ -162,6 +173,7 @@ FractalPreset _preset({
       name: name,
       params: {
         'power': 2.0,
+        'sliceW': 0.0,
         'iterations': 14,
         'steps': 120,
         'bailout': 4.0,

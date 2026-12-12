@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _uniformAuditExclusions = {
   'number_wall', // The viewer generates and binds the grid outside the setter.
   'epicycles', // Fourier geometry is drawn directly on Canvas.
+  'tesseract', // Projected geometry is drawn directly on Canvas.
   'langton_ant', // The exact Canvas view has no shader uniforms.
 };
 

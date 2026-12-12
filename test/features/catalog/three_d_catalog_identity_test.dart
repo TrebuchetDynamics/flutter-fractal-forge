@@ -11,7 +11,7 @@ void main() {
     final ids = {
       for (final entry in catalog.entries)
         if (entry.module.dimension == FractalDimension.threeD &&
-            entry.module.id != 'hydrogen_orbital')
+            !const {'hydrogen_orbital', 'tesseract'}.contains(entry.module.id))
           entry.module.id,
     };
 
@@ -133,12 +133,11 @@ void main() {
     expect(implicit.dimension, FractalDimension.threeD);
   });
 
-  test('hydrogen orbital is not labeled as a fractal', () {
+  test('3D visualizations are not labeled as fractal formulas', () {
     final catalog = CatalogRepository.fromRegistry(ModuleRegistry());
-    final hydrogen = catalog.entries.singleWhere(
-      (entry) => entry.module.id == 'hydrogen_orbital',
-    );
-
-    expect(hydrogen.category, 'Fields, spectra and scientific visualization');
+    for (final id in ['hydrogen_orbital', 'tesseract']) {
+      expect(catalog.byCatalogId('core.$id').category,
+          'Fields, spectra and scientific visualization');
+    }
   });
 }
