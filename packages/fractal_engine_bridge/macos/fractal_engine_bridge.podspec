@@ -9,13 +9,7 @@ Pod::Spec.new do |s|
   s.osx.deployment_target = '12.0'
 
   archive = '$(PODS_CONFIGURATION_BUILD_DIR)/fractal-engine-rust/libfractal_bridge.a'
-  # Load the archive into the executable and preserve globals for Dart's FFI
-  # lookups, which are invisible to the linker's dead-code analysis.
-  s.user_target_xcconfig = {
-    'OTHER_LDFLAGS' => "-Xlinker -force_load -Xlinker \"#{archive}\" -Xlinker -export_dynamic",
-    # Keep the debug symbols in the app executable, too, not a separate dylib.
-    'ENABLE_DEBUG_DYLIB' => 'NO',
-  }
+  # Runner/Configs/AppInfo.xcconfig force-loads this build output.
   s.script_phase = {
     :name => 'Build universal Rust bridge',
     :execution_position => :before_compile,
@@ -42,23 +36,27 @@ Pod::Spec.new do |s|
           ;;
       esac
 
-      export PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
+      export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
       if ! command -v cargo >/dev/null; then
         echo 'error: Rust core needs Cargo on PATH (Rust 1.95.0 with both macOS targets).' >&2
         exit 1
       fi
       cd -P "$PODS_TARGET_SRCROOT"
       cd ../../../rust
+      # Empty array expansion with nounset fails in macOS's Bash 3.2.
       profile=debug
-      args=()
+      set --
       if [[ "$CONFIGURATION" != Debug ]]; then
         profile=release
-        args=(--release)
+        set -- --release
       fi
       target_dir="$output/cargo-target"
       for target in aarch64-apple-darwin x86_64-apple-darwin; do
-        if ! cargo build --manifest-path crates/fractal-bridge/Cargo.toml \
-          --target-dir "$target_dir" --target "$target" --locked --offline "${args[@]}"; then
+        # macOS ships Perl but not GNU timeout. Bound Cargo (including lock waits).
+        if ! /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' 600 \
+          cargo build --manifest-path crates/fractal-bridge/Cargo.toml \
+          --target-dir "$target_dir" --target "$target" --locked --offline "$@"; then
+          echo "error: Rust build for $target failed (600-second limit per target)." >&2
           echo 'error: Install the pinned Rust toolchain and both macOS targets, then run cd rust && cargo fetch --locked.' >&2
           exit 1
         fi

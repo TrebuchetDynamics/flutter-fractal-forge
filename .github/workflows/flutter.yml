@@ -147,6 +147,7 @@ jobs:
           flutter build macos --debug --no-pub
           app=build/macos/Build/Products/Debug/flutter_fractals.app
           binary="$app/Contents/MacOS/flutter_fractals"
+          xcrun lipo "$binary" -verify_arch arm64 x86_64
           for arch in arm64 x86_64; do
             nm -arch "$arch" -gU "$binary" > "$RUNNER_TEMP/rust-symbols-$arch.txt"
             awk -v arch="$arch" '$NF ~ /^_frbgen_/ { count++ } END {
@@ -179,8 +180,10 @@ jobs:
         run: |
           flutter build macos --debug --no-pub --dart-define=RUST_CORE=false
           app=build/macos/Build/Products/Debug/flutter_fractals.app
+          binary="$app/Contents/MacOS/flutter_fractals"
+          xcrun lipo "$binary" -verify_arch arm64 x86_64
           for arch in arm64 x86_64; do
-            nm -arch "$arch" "$app/Contents/MacOS/flutter_fractals" > "$RUNNER_TEMP/rust-off-symbols-$arch.txt"
+            nm -arch "$arch" "$binary" > "$RUNNER_TEMP/rust-off-symbols-$arch.txt"
             if grep 'frbgen_' "$RUNNER_TEMP/rust-off-symbols-$arch.txt"; then
               echo "Unexpected Rust bridge symbols in the $arch opt-out app" >&2
               exit 1
