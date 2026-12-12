@@ -2486,6 +2486,36 @@ abstract class AppLocalizations {
   /// **'Show zoom in and zoom out buttons in the fractal viewer'**
   String get accessibilityZoomButtonsHint;
 
+  /// No description provided for @accessibilityZoomSizeComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom Size Comparison'**
+  String get accessibilityZoomSizeComparison;
+
+  /// No description provided for @accessibilityZoomSizeComparisonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the 2D view with familiar sizes, assuming the starting view is one metre wide.'**
+  String get accessibilityZoomSizeComparisonHint;
+
+  /// Compact power-of-ten zoom. The exponent contains superscript digits.
+  ///
+  /// In en, this message translates to:
+  /// **'10{exponent}×'**
+  String viewerZoomPower(String exponent);
+
+  /// Spoken power-of-ten zoom. The exponent is an ordinary number.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom about 10 to the power of {exponent}.'**
+  String viewerZoomPowerSpoken(int exponent);
+
+  /// Hypothetical width for a 2D zoom decade, using a one-metre opening view.
+  ///
+  /// In en, this message translates to:
+  /// **'If the starting view were 1 metre wide, this view would be about {size, select, metre{one metre wide} tenCentimetres{as wide as ten centimetres on a ruler} centimetre{as wide as one centimetre on a ruler} millimetre{as wide as the gap between millimetre marks on a ruler} hair{the width of a human hair} redBloodCell{the width of a red blood cell} bacterium{the width of a bacterium} influenzaVirus{the width of a flu virus} antibody{the width of an antibody} glucoseMolecule{the width of a glucose molecule} hydrogenAtom{the width of a hydrogen atom} tenthOfAtom{a tenth of the width of a hydrogen atom} other{a hundredth of the width of a hydrogen atom}}.'**
+  String viewerZoomSizeComparison(String size);
+
   /// No description provided for @accessibilityScreenReaderActive.
   ///
   /// In en, this message translates to:
@@ -4004,53 +4034,17 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get navBack;
 
-  /// No description provided for @navDockZoomOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Out'**
-  String get navDockZoomOut;
-
   /// No description provided for @navDockZoomOutTooltip.
   ///
   /// In en, this message translates to:
   /// **'Zoom out'**
   String get navDockZoomOutTooltip;
 
-  /// No description provided for @navDockReset.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset'**
-  String get navDockReset;
-
-  /// No description provided for @navDockResetTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset view'**
-  String get navDockResetTooltip;
-
-  /// No description provided for @navDockZoomIn.
-  ///
-  /// In en, this message translates to:
-  /// **'In'**
-  String get navDockZoomIn;
-
   /// No description provided for @navDockZoomInTooltip.
   ///
   /// In en, this message translates to:
   /// **'Zoom in'**
   String get navDockZoomInTooltip;
-
-  /// No description provided for @navDockRandom.
-  ///
-  /// In en, this message translates to:
-  /// **'Random'**
-  String get navDockRandom;
-
-  /// No description provided for @navDockQuickNavLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick navigation. Current zoom {zoom}. Actions: zoom out, reset view, zoom in, random fractal.'**
-  String navDockQuickNavLabel(Object zoom);
 
   /// No description provided for @viewerSecondaryActionHint.
   ///
