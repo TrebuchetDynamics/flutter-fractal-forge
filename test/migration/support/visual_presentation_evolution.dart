@@ -915,6 +915,12 @@ const maintenanceStages = <MaintenanceStage>[
       'lib/features/viewer/chrome/zoom_scale_readout.dart',
     },
   }),
+  MaintenanceStage('CALM-QUICK-PALETTES-577', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {'lib/features/viewer/calm_quick_palettes.dart'},
+  }),
 ];
 
 const _catalogFavoritesStorePath =
