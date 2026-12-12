@@ -983,6 +983,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/storage/viewer_session_store.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('RUST-CORE-IOS-575', [
+    'lib/core/services/engine/rust_engine_adapter.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _deepPointPaths = {'lib/core/models/deep_point.dart'};
