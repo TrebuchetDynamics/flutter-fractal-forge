@@ -23,28 +23,27 @@ class CoastlineMeasureDialog extends StatefulWidget {
 }
 
 class _CoastlineMeasureDialogState extends State<CoastlineMeasureDialog> {
-  late final Future<rust.CoastlineMeasurement> _measurement = _load();
-  late final Path _reference;
-  late final Rect _bounds;
+  late bool _snowflake = widget.moduleId == 'koch_snowflake';
+  late Future<({rust.CoastlineMeasurement data, Path reference, Rect bounds})>
+  _measurement = _load(_snowflake);
   int _selected = 0;
 
-  Future<rust.CoastlineMeasurement> _load() async {
+  Future<({rust.CoastlineMeasurement data, Path reference, Rect bounds})> _load(
+    bool snowflake,
+  ) async {
     try {
       if (!RustEngineAdapter.isAvailable()) {
         throw StateError('Rust bridge disabled or unsupported');
       }
       await rust.initializeRustEngineBridge();
-      final result = await rust.coastlineMeasure(
-        snowflake: widget.moduleId == 'koch_snowflake',
-      );
-      _reference = _path(result.curve);
-      _bounds = _reference.getBounds();
-      return result;
+      final data = await rust.coastlineMeasure(snowflake: snowflake);
+      final reference = _path(data.curve);
+      return (data: data, reference: reference, bounds: reference.getBounds());
     } catch (error, stack) {
       AppLogger.instance.error(
         'coastline',
         'Could not measure reference curve',
-        data: {'module': widget.moduleId, 'error': error, 'stack': stack},
+        data: {'snowflake': snowflake, 'error': error, 'stack': stack},
       );
       rethrow;
     }
@@ -58,23 +57,60 @@ class _CoastlineMeasureDialogState extends State<CoastlineMeasureDialog> {
       scrollable: true,
       content: SizedBox(
         width: 520,
-        child: FutureBuilder<rust.CoastlineMeasurement>(
-          future: _measurement,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Semantics(
-                liveRegion: true,
-                child: Text(l10n.coastlineUnavailable),
-              );
-            }
-            if (!snapshot.hasData) {
-              return Semantics(
-                liveRegion: true,
-                child: Text(l10n.coastlineLoading),
-              );
-            }
-            return _content(context, l10n, snapshot.requireData);
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.coastlineShape),
+            DropdownButton<bool>(
+              isExpanded: true,
+              value: _snowflake,
+              items: [
+                DropdownMenuItem(
+                  value: true,
+                  child: Text(l10n.coastlineSnowflake),
+                ),
+                DropdownMenuItem(
+                  value: false,
+                  child: Text(l10n.coastlineOpenCurve),
+                ),
+              ],
+              onChanged: (snowflake) {
+                if (snowflake == null || snowflake == _snowflake) return;
+                setState(() {
+                  _snowflake = snowflake;
+                  _selected = 0;
+                  _measurement = _load(snowflake);
+                });
+              },
+            ),
+            FutureBuilder(
+              key: ValueKey(_snowflake),
+              future: _measurement,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Semantics(
+                    liveRegion: true,
+                    child: Text(l10n.coastlineUnavailable),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return Semantics(
+                    liveRegion: true,
+                    child: Text(l10n.coastlineLoading),
+                  );
+                }
+                final result = snapshot.requireData;
+                return _content(
+                  context,
+                  l10n,
+                  result.data,
+                  result.reference,
+                  result.bounds,
+                );
+              },
+            ),
+          ],
         ),
       ),
       actions: [
@@ -90,6 +126,8 @@ class _CoastlineMeasureDialogState extends State<CoastlineMeasureDialog> {
     BuildContext context,
     AppLocalizations l10n,
     rust.CoastlineMeasurement data,
+    Path reference,
+    Rect bounds,
   ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -121,8 +159,8 @@ class _CoastlineMeasureDialogState extends State<CoastlineMeasureDialog> {
                 RepaintBoundary(
                   child: CustomPaint(
                     painter: _WalkPainter(
-                      _reference,
-                      _bounds,
+                      reference,
+                      bounds,
                       colors.onSurfaceVariant,
                     ),
                   ),
@@ -130,7 +168,7 @@ class _CoastlineMeasureDialogState extends State<CoastlineMeasureDialog> {
                 CustomPaint(
                   painter: _WalkPainter(
                     _path(current.marks),
-                    _bounds,
+                    bounds,
                     colors.primary,
                     marks: current.marks,
                   ),

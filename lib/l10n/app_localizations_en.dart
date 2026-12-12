@@ -3079,6 +3079,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coastlineTitle => 'Coastline ruler';
 
   @override
+  String get coastlineShape => 'Reference shape';
+
+  @override
+  String get coastlineSnowflake => 'Koch snowflake';
+
+  @override
+  String get coastlineOpenCurve => 'Open Koch curve';
+
+  @override
   String get coastlineReference =>
       'Compass steps on the reference curve. Lengths are in units of one base side.';
 

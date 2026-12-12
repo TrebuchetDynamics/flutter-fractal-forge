@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
-import 'package:flutter_fractals/core/modules/builders/escape_time/builder.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,20 +33,7 @@ void main() {
     final registry = ModuleRegistry();
     final controller = FractalController(registry);
     addTearDown(controller.dispose);
-    controller.selectModule(
-      id == 'f0223_koch_curve'
-          // Catalog reference only in this revision; exercise the viewer's ID gate.
-          ? buildEscapeTimeModule(
-              const EscapeTimeConfig(
-                id: 'f0223_koch_curve',
-                name: 'Koch Curve',
-                shaderAsset:
-                    'shaders/ifs_and_geometric/koch_snowflake_gpu.frag',
-              ),
-            )
-          : registry.byId(id),
-      animate: false,
-    );
+    controller.selectModule(registry.byId(id), animate: false);
     await tester.pumpWidget(
       await viewerTestApp(
         controller: controller,
@@ -95,19 +81,25 @@ void main() {
     ], reason: 'slider uses the matching precomputed walk');
   });
 
-  testWidgets('open Koch shape uses the open walk and Spanish labels', (
+  testWidgets('registered snowflake viewer can measure the open Koch curve', (
     tester,
   ) async {
     await openViewer(
       tester,
-      'f0223_koch_curve',
+      'koch_snowflake',
       locale: const Locale('es'),
       size: const Size(320, 640),
     );
     expect(find.text('Medir'), findsOneWidget);
     await tester.tap(find.byKey(_measure));
     await tester.pumpAndSettle();
-    expect(bridge.requests, [false]);
+    expect(bridge.requests, [true]);
+    await tester.tap(find.text('Copo de Koch'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Curva de Koch abierta').last);
+    await tester.pumpAndSettle();
+    expect(bridge.requests, [true, false]);
+    expect(find.text('Longitud medida: 1,3333'), findsOneWidget);
     expect(
       find.text('Dimensión estimada: 1,2600. Conocida: 1,2619.'),
       findsOneWidget,
@@ -148,11 +140,19 @@ class _Bridge implements RustLibApi {
     if (fails) throw StateError('No measurement');
     return CoastlineMeasurement(
       depth: 8,
-      curve: Float64List.fromList([0, 0, .5, .29, 1, 0]),
+      curve: Float64List.fromList([
+        0,
+        0,
+        .5,
+        .29,
+        1,
+        0,
+        if (snowflake) ...[0, 0],
+      ]),
       readings: [
         CoastlineReading(
           denominator: 3,
-          length: 4,
+          length: snowflake ? 4 : 4 / 3,
           marks: Float64List.fromList([0, 0, 1, 0]),
           logRuler: -1.1,
           logLength: 1.39,
@@ -160,7 +160,7 @@ class _Bridge implements RustLibApi {
         ),
         CoastlineReading(
           denominator: 9,
-          length: 5.333333,
+          length: snowflake ? 16 / 3 : 16 / 9,
           marks: Float64List.fromList([0, 0, .5, .29, 1, 0]),
           logRuler: -2.2,
           logLength: 1.67,

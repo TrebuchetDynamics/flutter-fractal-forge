@@ -5552,6 +5552,24 @@ abstract class AppLocalizations {
   /// **'Coastline ruler'**
   String get coastlineTitle;
 
+  /// No description provided for @coastlineShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference shape'**
+  String get coastlineShape;
+
+  /// No description provided for @coastlineSnowflake.
+  ///
+  /// In en, this message translates to:
+  /// **'Koch snowflake'**
+  String get coastlineSnowflake;
+
+  /// No description provided for @coastlineOpenCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Koch curve'**
+  String get coastlineOpenCurve;
+
   /// No description provided for @coastlineReference.
   ///
   /// In en, this message translates to:
