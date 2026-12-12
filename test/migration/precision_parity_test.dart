@@ -186,9 +186,12 @@ void main() {
     }.toList()
       ..sort();
     final inputs = _inputs(recorded, ids);
-    final expected = replayPrecision(inputs);
+    final expected = replayPrecision(inputs, useActiveGpuBudget: true);
     expect(inputs.length, greaterThanOrEqualTo(recorded.length + 1024));
-    expect(replayPrecision(_inputs(recorded, ids)), expected);
+    expect(
+      replayPrecision(_inputs(recorded, ids), useActiveGpuBudget: true),
+      expected,
+    );
     expect(inputs.take(recorded.length).toList(), recorded,
         reason: 'Preserve the complete original ordered stream');
     const policy = PrecisionLadderPolicy();

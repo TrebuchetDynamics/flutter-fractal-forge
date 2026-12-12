@@ -2381,13 +2381,7 @@ bool _mandelbrotPerturbationDelta(
         'cpuFallbackPending': false,
       });
     }
-    // Only the two adjacent-to-ceiling Burning Ship samples in the frozen
-    // stream hit the old cap on a path that was already perturbation.
-    return input['moduleId'] == 'burning_ship' &&
-        zoom == 9.999999999999999e29 &&
-        before['renderPath'] == 'gpuPerturbation' &&
-        before['scaledGpuIterations'] == 2000 &&
-        _equal.equals(delta['after'], {...before, 'scaledGpuIterations': 2300});
+    return false;
   }
   if (path.length < 3 || path[0] != 'payload' || path[1] != 'records') {
     return false;
