@@ -228,6 +228,7 @@ void main() {
       sierpinskiTriangleFramingTask,
       reliefPaletteNamesTask,
       mandelbulbFramingTask,
+      deepZoomPerturbationTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

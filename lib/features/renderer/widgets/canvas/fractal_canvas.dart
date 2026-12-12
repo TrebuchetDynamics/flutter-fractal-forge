@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 
 class FractalCanvas extends CustomPainter {
@@ -30,7 +31,11 @@ class FractalCanvas extends CustomPainter {
     this.kaleidoscopeMirror = true,
     this.kaleidoscopeRotation = 0.0,
     this.kaleidoscopeMirrorMode = 0,
-  });
+  }) : super(
+         repaint: module is EscapeTimePerturbModule
+             ? module.orbitUpdates
+             : null,
+       );
 
   /// Returns the reflection scale for one kaleidoscope sector.
   static Offset kaleidoscopeSectorScale({
@@ -154,7 +159,7 @@ class FractalCanvas extends CustomPainter {
     return oldDelegate.state != state ||
         oldDelegate.time != time ||
         oldDelegate.shader != shader ||
-        oldDelegate.module.id != module.id ||
+        oldDelegate.module != module ||
         oldDelegate.glowEnabled != glowEnabled ||
         oldDelegate.glowSigma != glowSigma ||
         oldDelegate.glowIntensity != glowIntensity ||

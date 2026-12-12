@@ -2,12 +2,12 @@ import 'dart:collection';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
+import 'package:flutter_fractals/core/modules/fractal_module.dart';
 
 /// Binds uniforms and samplers before a render-target pass draws.
-typedef RenderTargetUniformBinder = void Function(
-  ui.FragmentShader shader,
-  PersistentRenderTargetFrame frame,
-);
+typedef RenderTargetUniformBinder =
+    void Function(ui.FragmentShader shader, PersistentRenderTargetFrame frame);
 
 @immutable
 class PersistentRenderTargetFrame {
@@ -77,17 +77,27 @@ class PersistentRenderTargetBackend {
     required String shaderAsset,
     required RenderTargetUniformBinder setUniforms,
     Map<int, ui.Image> samplers = const {},
+    ({EscapeTimePerturbModule module, FractalRenderState state})? perturbation,
   }) async {
     final normalizedWidth = width.clamp(1, 8192);
     final normalizedHeight = height.clamp(1, 8192);
     final previous = _targets[targetName];
-    final previousImage = (previous != null &&
+    final previousImage =
+        (previous != null &&
             previous.width == normalizedWidth &&
             previous.height == normalizedHeight)
         ? previous.image
         : null;
 
     final program = await _loadProgram(shaderAsset);
+    if (perturbation != null) {
+      await perturbation.module.exactOrbitReady(perturbation.state);
+      if (!perturbation.module.hasExactOrbit(perturbation.state)) {
+        throw StateError(
+          'Exact perturbation reference was superseded; retry capture',
+        );
+      }
+    }
     final shader = program.fragmentShader();
     for (final entry in samplers.entries) {
       shader.setImageSampler(entry.key, entry.value);
