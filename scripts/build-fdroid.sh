@@ -144,7 +144,7 @@ render_build_block() {
     versionCode: $version_code
     commit: $COMMIT
     sudo:
-      - apt-get install -y rustup
+      - timeout 600 apt-get install -y rustup
     output: build/app/outputs/flutter-apk/app-$abi-release.apk
     binary: 
       https://github.com/TrebuchetDynamics/fractal-forge/releases/download/v%v/fractal-forge-android-$abi-v%v.apk
@@ -171,10 +171,11 @@ render_build_block() {
       - export PUB_CACHE="\$(pwd)/.pub-cache"
       - export CARGO_HOME="\$(pwd)/.cargo-cache"
       - export TAR_OPTIONS=--no-same-owner
-      - rustup toolchain install $RUST_VERSION --profile minimal --component rustfmt --component clippy
+      - timeout 600 rustup toolchain install $RUST_VERSION --profile minimal --component rustfmt --component clippy
         --target armv7-linux-androideabi,aarch64-linux-android,x86_64-linux-android
-      - cargoBin=\$(rustup which --toolchain $RUST_VERSION cargo) && export PATH="\${cargoBin%/*}:\$PATH"
-      - (cd rust && cargo fetch --locked)
+      - cargoBin=\$(timeout 30 rustup which --toolchain $RUST_VERSION cargo)
+      - export PATH="\${cargoBin%/*}:\$PATH"
+      - (cd rust && timeout 600 cargo fetch --locked)
       - \$\$flutter\$\$/bin/flutter config --no-analytics
       - \$\$flutter\$\$/bin/flutter pub get --enforce-lockfile
       - popd
@@ -190,7 +191,8 @@ render_build_block() {
       - pushd \$repo
       - export PUB_CACHE="\$(pwd)/.pub-cache"
       - export CARGO_HOME="\$(pwd)/.cargo-cache"
-      - cargoBin=\$(rustup which --toolchain $RUST_VERSION cargo) && export PATH="\${cargoBin%/*}:\$PATH"
+      - cargoBin=\$(timeout 30 rustup which --toolchain $RUST_VERSION cargo)
+      - export PATH="\${cargoBin%/*}:\$PATH"
       - export TAR_OPTIONS=--no-same-owner
       - export FDROID_BUILD=1
       # The scanner can remove extracted registry manifests that lack their

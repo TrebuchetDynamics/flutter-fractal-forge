@@ -74,8 +74,9 @@ The native build runs Cargo offline. Use the same `CARGO_HOME` for fetching and
 building, or point it at the pinned crate cache from the
 [common offline setup](../../../AGENTS.md#common-offline-integration-gate).
 For a Linux or Android development build without Rust, pass
-`--dart-define=RUST_CORE=false` to `flutter build` or `flutter run`. Web, Windows,
-macOS and iOS do not build or load the Rust core.
+`--dart-define=RUST_CORE=false` to `flutter build` or `flutter run`. The Android
+Rust build uses the Linux x86-64 NDK toolchain. Web, Windows, macOS and iOS
+targets do not build or load the Rust core.
 
 ### Linux Desktop Support
 
@@ -189,7 +190,7 @@ echo -e "\nd56f5187479451eabf01fb78af6dfcb131a6481e" > /usr/lib/android-sdk/lice
 sdkmanager --sdk_root=/usr/lib/android-sdk \
   "platform-tools" \
   "platforms;android-36" \
-  "build-tools;34.0.0" \
+  "build-tools;35.0.0" \
   "ndk;28.2.13676358"
 ```
 
@@ -204,7 +205,7 @@ All Android-related checks should show green checkmarks:
 ```
 [✓] Android toolchain - develop for Android devices
     • Android SDK at /usr/lib/android-sdk
-    • Platform android-34, build-tools 34.0.0
+    • Platform android-36, build-tools 35.0.0
     • Java binary at: /usr/bin/java
     • Java version OpenJDK Runtime Environment ...
     • All Android licenses accepted.

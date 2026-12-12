@@ -78,13 +78,13 @@ from ruamel.yaml import YAML
 recipe = YAML(typ='safe').load(Path(sys.argv[1]).read_text())
 version = tomllib.loads(Path(sys.argv[2]).read_text())["toolchain"]["channel"]
 for build in recipe['Builds']:
-    assert 'apt-get install -y rustup' in build['sudo']
-    install = next(line for line in build['prebuild'] if line.startswith('rustup toolchain install '))
+    assert 'timeout 600 apt-get install -y rustup' in build['sudo']
+    install = next(line for line in build['prebuild'] if 'rustup toolchain install ' in line)
     assert f'install {version} ' in install
     assert all(target in install for target in (
         'armv7-linux-androideabi', 'aarch64-linux-android', 'x86_64-linux-android',
     ))
-    assert '(cd rust && cargo fetch --locked)' in build['prebuild']
+    assert '(cd rust && timeout 600 cargo fetch --locked)' in build['prebuild']
     cache = 'export CARGO_HOME="$(pwd)/.cargo-cache"'
     assert cache in build['prebuild'] and cache in build['build']
     assert '.cargo-cache' in build['scandelete']

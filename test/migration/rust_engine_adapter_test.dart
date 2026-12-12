@@ -42,6 +42,8 @@ void main() {
       ),
       isNull,
     );
+    expect(const RendererBackendPolicy().decide(_legacyInput).backend,
+        RendererBackend.gpu);
   });
 
   for (final platform in [

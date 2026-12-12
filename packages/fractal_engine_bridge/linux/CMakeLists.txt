@@ -19,9 +19,10 @@ get_filename_component(REPO_ROOT "${PLUGIN_ROOT}/../.." REALPATH)
 execute_process(
   COMMAND "${CARGO_EXECUTABLE}" fetch --locked --offline
   WORKING_DIRECTORY "${REPO_ROOT}/rust"
+  TIMEOUT 120
   RESULT_VARIABLE RUST_FETCH_RESULT)
 if(NOT RUST_FETCH_RESULT EQUAL 0)
-  message(FATAL_ERROR "Rust core could not prepare locked offline dependencies. Run 'cd rust && cargo fetch --locked' or point CARGO_HOME at the pinned crate cache.")
+  message(FATAL_ERROR "Rust core could not prepare locked offline dependencies (${RUST_FETCH_RESULT}). Run 'cd rust && cargo fetch --locked' or point CARGO_HOME at the pinned crate cache.")
 endif()
 set(RUST_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/rust-target")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

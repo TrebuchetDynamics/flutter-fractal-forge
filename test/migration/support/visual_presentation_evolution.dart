@@ -865,6 +865,25 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/shared/widgets/fractal_math_summary.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('VIEWER-AMBIENT-SOUND-560', [
+    'lib/core/services/export/export_service.dart',
+    'lib/core/services/storage/renderer_settings_service.dart',
+    'lib/features/viewer/chrome/fractal_view_controls.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/features/viewer/gaussian_moat_map.dart',
+    'lib/features/viewer/prime_norm_quaternion_slice.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'pubspec.lock',
+    'pubspec.yaml',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/core/services/platform/ambient_sound_service.dart',
+    },
+  }),
   MaintenanceStage('RUST-CORE-DEFAULT-572', [
     'lib/features/viewer/fractal_viewer_screen.dart',
     'test/migration/support/visual_presentation_evolution.dart',
@@ -2027,14 +2046,41 @@ void validateVisualSourceChain(
                   record['after']['pubspec.yaml'],
           'Art gallery batch 5 changes only the production count');
     }
+    const oldAudioEnvironment = '  sdk: ^3.0.0\n';
+    const audioEnvironment = "  sdk: ^3.11.0\n  flutter: '>=3.41.0'\n";
+    const audioDependency = '  flutter_soloud: 5.5.2\n'
+        'hooks:\n'
+        '  user_defines:\n'
+        '    flutter_soloud:\n'
+        '      # Waveforms need no codecs. Native builds must not fetch prebuilt audio libraries.\n'
+        '      no_xiph_libs: true\n'
+        '      enable_vst3: false\n';
+    for (final stage
+        in ordered.where((s) => s['task'] == 'VIEWER-AMBIENT-SOUND-560')) {
+      final record = stage['binding_maps'][name] as Map;
+      final before = pubspecAt(stage['base_revision']);
+      final after = before
+          .replaceFirst(oldAudioEnvironment, audioEnvironment)
+          .replaceFirst(
+              'dev_dependencies:\n', '${audioDependency}dev_dependencies:\n');
+      visualRequire(
+          before.contains(oldAudioEnvironment) &&
+              !before.contains('flutter_soloud:') &&
+              sha256.convert(utf8.encode(before)).toString() ==
+                  record['before']['pubspec.yaml'] &&
+              sha256.convert(utf8.encode(after)).toString() ==
+                  record['after']['pubspec.yaml'],
+          'Ambient audio changes only the toolchain minimums and synth dependency');
+    }
     // After #96, the pre-retirement bytes are the historical witness for
     // the fixture insertion, even when a test verifies just a chain prefix.
-    // Reverse later asset registrations and the exact spiral and gallery
-    // additions for these historical prefix checks.
+    // Undo the exact later registrations and dependency edits for that witness.
     const smokeInputsRegistration =
         '    - migration/baseline/reference-renders/smoke-inputs.json\n';
     var pubspec = File('pubspec.yaml')
         .readAsStringSync()
+        .replaceFirst(audioEnvironment, oldAudioEnvironment)
+        .replaceFirst(audioDependency, '')
         .replaceFirst(smokeInputsRegistration, '')
         .replaceFirst(noticesRegistration, '');
     pubspec = pubspec

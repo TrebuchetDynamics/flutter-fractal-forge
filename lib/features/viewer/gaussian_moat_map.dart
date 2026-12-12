@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
@@ -20,14 +19,14 @@ class GaussianMoatMap extends StatefulWidget {
   final GlobalKey boundaryKey;
   final VoidCallback onExplore;
   final VoidCallback onExport;
-  final Future<void> Function(Uint8List)? onQuaternionCaptured;
+  final QuaternionPngExport? onQuaternionExport;
   final GaussianMoatMapGenerator? mapGenerator;
   const GaussianMoatMap(
       {super.key,
       required this.boundaryKey,
       required this.onExplore,
       required this.onExport,
-      this.onQuaternionCaptured,
+      this.onQuaternionExport,
       this.mapGenerator});
 
   @override
@@ -416,7 +415,7 @@ class _GaussianMoatMapState extends State<GaussianMoatMap>
     if (_showQuaternionSlice) {
       return PrimeNormQuaternionSliceView(
           onBack: () => setState(() => _showQuaternionSlice = false),
-          onCapturedPng: widget.onQuaternionCaptured);
+          onExportPng: widget.onQuaternionExport);
     }
     final l10n = AppLocalizations.of(context)!;
     final p = _candidate;
