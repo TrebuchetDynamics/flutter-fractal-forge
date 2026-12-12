@@ -45,6 +45,16 @@ Future<EpicycleSeries?> epicyclePrepare(
 Float64List epicycleWave({required double time, required bool showTrace}) =>
     RustLib.instance.api.crateApiEpicycleWave(time: time, showTrace: showTrace);
 
+/// Rotate in XY, XZ, YZ, XW, YW, ZW order (degrees), then project to the screen.
+TesseractProjection? tesseractProject(
+        {required List<double> anglesDegrees, required double distance}) =>
+    RustLib.instance.api.crateApiTesseractProject(
+        anglesDegrees: anglesDegrees, distance: distance);
+
+/// Unit hypersphere section radius: a ball, a point (zero), or empty (None).
+double? hypersphereSliceRadius({required double w}) =>
+    RustLib.instance.api.crateApiHypersphereSliceRadius(w: w);
+
 Future<CoastlineMeasurement> coastlineMeasure({required bool snowflake}) =>
     RustLib.instance.api.crateApiCoastlineMeasure(snowflake: snowflake);
 
@@ -1144,6 +1154,28 @@ class StateWorkStatus {
           snapshot == other.snapshot &&
           wallStatus == other.wallStatus &&
           stepsCompleted == other.stepsCompleted;
+}
+
+/// Flattened screen vertices (x, y) and edges (start, end, axis) of a tesseract.
+class TesseractProjection {
+  final Float64List vertices;
+  final Uint8List edges;
+
+  const TesseractProjection({
+    required this.vertices,
+    required this.edges,
+  });
+
+  @override
+  int get hashCode => vertices.hashCode ^ edges.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TesseractProjection &&
+          runtimeType == other.runtimeType &&
+          vertices == other.vertices &&
+          edges == other.edges;
 }
 
 class ViewState {

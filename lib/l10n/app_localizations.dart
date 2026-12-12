@@ -5540,6 +5540,96 @@ abstract class AppLocalizations {
   /// **'Circle and wave: the rotating point’s height traces a sine wave.'**
   String get epicyclesWaveValue;
 
+  /// No description provided for @param4DSlice.
+  ///
+  /// In en, this message translates to:
+  /// **'4D Slice'**
+  String get param4DSlice;
+
+  /// No description provided for @moduleTesseract.
+  ///
+  /// In en, this message translates to:
+  /// **'Tesseract'**
+  String get moduleTesseract;
+
+  /// No description provided for @tesseractView.
+  ///
+  /// In en, this message translates to:
+  /// **'4D view'**
+  String get tesseractView;
+
+  /// No description provided for @tesseractWireframe.
+  ///
+  /// In en, this message translates to:
+  /// **'Tesseract wireframe'**
+  String get tesseractWireframe;
+
+  /// No description provided for @tesseractHypersphere.
+  ///
+  /// In en, this message translates to:
+  /// **'Hypersphere slice'**
+  String get tesseractHypersphere;
+
+  /// No description provided for @tesseractSlicePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Slice position (w)'**
+  String get tesseractSlicePosition;
+
+  /// No description provided for @tesseractAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'{plane} rotation'**
+  String tesseractAngle(String plane);
+
+  /// No description provided for @tesseractProjectionDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Projection distance (w)'**
+  String get tesseractProjectionDistance;
+
+  /// No description provided for @tesseractAxis.
+  ///
+  /// In en, this message translates to:
+  /// **'{axis} axis'**
+  String tesseractAxis(String axis);
+
+  /// No description provided for @tesseractRotationSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation: {angles}.'**
+  String tesseractRotationSummary(String angles);
+
+  /// No description provided for @tesseractEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Slice at w = {w}: empty. Move w between −1 and 1 to see a slice.'**
+  String tesseractEmpty(double w);
+
+  /// No description provided for @tesseractPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slice at w = {w}: a point.'**
+  String tesseractPoint(double w);
+
+  /// No description provided for @tesseractBall.
+  ///
+  /// In en, this message translates to:
+  /// **'Slice at w = {w}: a ball of radius {radius}.'**
+  String tesseractBall(double w, double radius);
+
+  /// No description provided for @tesseractLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading 4D geometry…'**
+  String get tesseractLoading;
+
+  /// No description provided for @tesseractUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'4D geometry could not load. Restart the app or reload the page to try again.'**
+  String get tesseractUnavailable;
+
   /// No description provided for @coastlineMeasure.
   ///
   /// In en, this message translates to:

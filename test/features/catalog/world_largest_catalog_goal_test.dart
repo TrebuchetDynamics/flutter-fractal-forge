@@ -27,7 +27,7 @@ void main() {
         if (_isDiagnosticModule(module.id, module.shaderAsset)) continue;
         nonDiagnostic++;
 
-        if (const {'langton_ant', 'epicycles'}.contains(module.id)) {
+        if (const {'langton_ant', 'epicycles', 'tesseract'}.contains(module.id)) {
           expect(module.shaderAsset, isEmpty);
           expect(
               File('lib/features/viewer/${module.id}_view.dart').existsSync(),
@@ -41,7 +41,7 @@ void main() {
       }
 
       expect(missingShaders, isEmpty);
-      expect(canvasModules, 2);
+      expect(canvasModules, 3);
       expect(shaderBacked + canvasModules, nonDiagnostic);
       expect(shaderBacked, greaterThanOrEqualTo(890));
     });

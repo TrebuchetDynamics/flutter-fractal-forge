@@ -1310,6 +1310,70 @@
       }
     }
   },
+  "param4DSlice": "4D Slice",
+  "moduleTesseract": "Tesseract",
+  "tesseractView": "4D view",
+  "tesseractWireframe": "Tesseract wireframe",
+  "tesseractHypersphere": "Hypersphere slice",
+  "tesseractSlicePosition": "Slice position (w)",
+  "tesseractAngle": "{plane} rotation",
+  "@tesseractAngle": {
+    "placeholders": {
+      "plane": {
+        "type": "String"
+      }
+    }
+  },
+  "tesseractProjectionDistance": "Projection distance (w)",
+  "tesseractAxis": "{axis} axis",
+  "@tesseractAxis": {
+    "placeholders": {
+      "axis": {
+        "type": "String"
+      }
+    }
+  },
+  "tesseractRotationSummary": "Rotation: {angles}.",
+  "@tesseractRotationSummary": {
+    "placeholders": {
+      "angles": {
+        "type": "String"
+      }
+    }
+  },
+  "tesseractEmpty": "Slice at w = {w}: empty. Move w between −1 and 1 to see a slice.",
+  "@tesseractEmpty": {
+    "placeholders": {
+      "w": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tesseractPoint": "Slice at w = {w}: a point.",
+  "@tesseractPoint": {
+    "placeholders": {
+      "w": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tesseractBall": "Slice at w = {w}: a ball of radius {radius}.",
+  "@tesseractBall": {
+    "placeholders": {
+      "w": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "radius": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tesseractLoading": "Loading 4D geometry…",
+  "tesseractUnavailable": "4D geometry could not load. Restart the app or reload the page to try again.",
   "coastlineMeasure": "Measure",
   "coastlineTitle": "Coastline ruler",
   "coastlineShape": "Reference shape",

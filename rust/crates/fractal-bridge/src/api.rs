@@ -2376,6 +2376,32 @@ pub fn epicycle_wave(time: f64, show_trace: bool) -> Vec<f64> {
     fractal_core::epicycles::wave(time, show_trace).collect()
 }
 
+/// Flattened screen vertices (x, y) and edges (start, end, axis) of a tesseract.
+pub struct TesseractProjection {
+    pub vertices: Vec<f64>,
+    pub edges: Vec<u8>,
+}
+
+/// Rotate in XY, XZ, YZ, XW, YW, ZW order (degrees), then project to the screen.
+#[frb(sync)]
+pub fn tesseract_project(angles_degrees: Vec<f64>, distance: f64) -> Option<TesseractProjection> {
+    use fractal_core::tesseract::{EDGES, project};
+    let vertices = project(angles_degrees.try_into().ok()?, distance)?;
+    Some(TesseractProjection {
+        vertices: vertices.into_iter().flatten().collect(),
+        edges: EDGES
+            .into_iter()
+            .flat_map(|(a, b, axis)| [a as u8, b as u8, axis as u8])
+            .collect(),
+    })
+}
+
+/// Unit hypersphere section radius: a ball, a point (zero), or empty (None).
+#[frb(sync)]
+pub fn hypersphere_slice_radius(w: f64) -> Option<f64> {
+    fractal_core::tesseract::hypersphere_slice_radius(w)
+}
+
 pub struct CoastlineReading {
     /// Ruler length is one over this denominator, in base-side units.
     pub denominator: u32,

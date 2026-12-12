@@ -1,0 +1,34 @@
+{
+  "lib/core/modules/fractals/quaternion_julia_3d_module.dart": {
+    "after": "6094b617923eb06b9781e6571a8e33921dc061067c1bbcc9a968318765232621",
+    "before": "0188c865888bef4e198d3496fdc8666c7994a2761db6c5dcf0c7e9c694cd5700"
+  },
+  "lib/core/modules/fractals/tesseract_module.dart": {
+    "after": "bb54763097f7bc810f50c6d221d043c0194c43b7d51184cbec8c98866acaa986",
+    "before": null
+  },
+  "lib/core/modules/module_registry.dart": {
+    "after": "a8d7dfa8950d0850100dcea565eaa58c2806613599999e9eed139c49d0310411",
+    "before": "934f41e0be92ab7e2c9610d62e2471bfe52423cc03c9207f6f2fd59bf201fbca"
+  },
+  "lib/features/catalog/data/catalog_repository.dart": {
+    "after": "a9cff1c418711ef2147035f81e471c431b69f7e0c2848a3c420ca451a23e76ff",
+    "before": "906e076a5c2fefe724bbd90e3f68c83a30ff70aeae08b42bf2c9670d064c574e"
+  },
+  "lib/l10n/app_localizations.dart": {
+    "after": "e9c591aa699c257979b56859951d46933905cf5a7584204c2c794aead066a706",
+    "before": "230f68ae0036edb176772e3d263067cac7d9449dadce1b69abfb6a3810d8d9f5"
+  },
+  "lib/l10n/app_localizations_en.dart": {
+    "after": "4ac74fbc8b56fa283b5462fd18b5818c28d39dbbd7cf2aa72359c7b09c83701c",
+    "before": "d2ef690f2595df4a2d7dab68fad535e9a0833e07745167eaf11048dcc363b656"
+  },
+  "lib/l10n/app_localizations_es.dart": {
+    "after": "8949948717bacf05a9c49ffadb8b05f91eb5b9b9e1e2717c640c9196ff2817e4",
+    "before": "ad2ff7aa3399031ecf696298bb99600e347596652c840266c787d9931fcf72b5"
+  },
+  "test/migration/module_semantics_oracle_test.dart": {
+    "after": "ae9dea0dd0c072bb6a52970c7228fa97dc9a6120be9db3028de522655357c409",
+    "before": "1b1809fc3081e378e47be51111b29b7b79578085a5184823cce16bc9f6715403"
+  }
+}

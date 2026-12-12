@@ -16,6 +16,7 @@ pub mod precision;
 pub mod seeded_random;
 pub mod session;
 pub mod snapshot;
+pub mod tesseract;
 pub mod trajectory;
 pub mod view;
 pub mod work_queue;

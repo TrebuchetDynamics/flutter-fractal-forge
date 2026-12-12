@@ -576,6 +576,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StateViewport dco_decode_box_autoadd_state_viewport(dynamic raw);
 
   @protected
+  TesseractProjection dco_decode_box_autoadd_tesseract_projection(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -628,6 +631,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MandelbrotCopy> dco_decode_list_mandelbrot_copy(dynamic raw);
+
+  @protected
+  List<double> dco_decode_list_prim_f_64_loose(dynamic raw);
 
   @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
@@ -719,6 +725,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StateViewport? dco_decode_opt_box_autoadd_state_viewport(dynamic raw);
 
   @protected
+  TesseractProjection? dco_decode_opt_box_autoadd_tesseract_projection(
+      dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -787,6 +797,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StateWorkStatus dco_decode_state_work_status(dynamic raw);
+
+  @protected
+  TesseractProjection dco_decode_tesseract_projection(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -1266,6 +1279,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TesseractProjection sse_decode_box_autoadd_tesseract_projection(
+      SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -1321,6 +1338,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<MandelbrotCopy> sse_decode_list_mandelbrot_copy(
       SseDeserializer deserializer);
+
+  @protected
+  List<double> sse_decode_list_prim_f_64_loose(SseDeserializer deserializer);
 
   @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
@@ -1417,6 +1437,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TesseractProjection? sse_decode_opt_box_autoadd_tesseract_projection(
+      SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -1493,6 +1517,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StateWorkStatus sse_decode_state_work_status(SseDeserializer deserializer);
+
+  @protected
+  TesseractProjection sse_decode_tesseract_projection(
+      SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -1975,6 +2003,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       StateViewport self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tesseract_projection(
+      TesseractProjection self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -2033,6 +2065,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_mandelbrot_copy(
       List<MandelbrotCopy> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_64_loose(
+      List<double> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_64_strict(
@@ -2133,6 +2169,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       StateViewport? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_tesseract_projection(
+      TesseractProjection? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -2213,6 +2253,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_state_work_status(
       StateWorkStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tesseract_projection(
+      TesseractProjection self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

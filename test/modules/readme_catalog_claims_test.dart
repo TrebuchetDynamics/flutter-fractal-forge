@@ -19,7 +19,7 @@ void main() {
     final production = modules
         .where((m) =>
             !m.shaderAsset.startsWith('shaders/diagnostic/') &&
-            !const {'hydrogen_orbital', 'epicycles'}.contains(m.id))
+            !const {'hydrogen_orbital', 'epicycles', 'tesseract'}.contains(m.id))
         .length;
 
     expect(production, 1106,
