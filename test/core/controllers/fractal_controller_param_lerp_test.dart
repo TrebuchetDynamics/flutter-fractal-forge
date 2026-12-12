@@ -31,29 +31,34 @@ void main() {
 
   // testWidgets runs Timer.periodic on the fake clock driven by pump.
   testWidgets(
-      'zooming during the randomize animation keeps the iteration increase',
-      (tester) async {
-    final controller = FractalController(ModuleRegistry());
-    addTearDown(controller.dispose);
-    expect(controller.module.id, 'mandelbrot');
+    'zooming during the randomize animation keeps the iteration increase',
+    (tester) async {
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry);
+      addTearDown(controller.dispose);
+      controller.selectModule(registry.byId('julia'), animate: false);
 
-    // Seed 4 lowers iterations (350 -> 84), so the animation target is below
-    // the adaptive increase and would overwrite it.
-    controller.randomizeParams(random: Random(4));
-    await tester.pump(const Duration(milliseconds: 100));
+      // The running seed animation must not overwrite the new quality budget.
+      controller.randomizeParams(random: Random(4));
+      await tester.pump(const Duration(milliseconds: 100));
 
-    final before = controller.params['iterations']! as num;
-    controller.updateView(
-      controller.view.copyWith(zoom: controller.view.zoom * 1e6),
-      adaptIterationsForZoom: true,
-    );
-    final increased = controller.params['iterations']! as num;
-    expect(increased, greaterThan(before),
-        reason: 'the deep zoom must trigger an adaptive increase');
+      final before = controller.params['iterations']! as num;
+      controller.updateView(
+        controller.view.copyWith(zoom: controller.view.zoom * 1e6),
+        adaptIterationsForZoom: true,
+      );
+      final increased = controller.params['iterations']! as num;
+      expect(
+        increased,
+        greaterThan(before),
+        reason: 'the deep zoom must trigger an adaptive increase',
+      );
 
-    await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(controller.params['iterations'], increased);
 
-    expect(controller.params['iterations']! as num,
-        greaterThanOrEqualTo(increased));
-  });
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(controller.params['iterations'], increased);
+    },
+  );
 }

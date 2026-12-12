@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
@@ -626,10 +627,10 @@ class FractalController extends ChangeNotifier {
     _logChange('stateChange', 'reset', 'Reset session');
   }
 
-  /// Randomizes non-palette parameters that aren't marked for preservation.
+  /// Randomizes parameters while keeping the current palette and quality.
   ///
-  /// Creates interesting, unpredictable fractal configurations.
-  /// Useful for exploration and discovery.
+  /// If no parameter can be randomized, switches immediately to a different
+  /// built-in preset when the module has at least two.
   void randomizeParams({bool animate = true, Random? random}) {
     final source = random ?? Random();
     if (_module.id == 'number_wall') {
@@ -637,6 +638,10 @@ class FractalController extends ChangeNotifier {
       return;
     }
     cancelNumberWallRequest();
+    if (!_module.parameters.any(_canRandomizeParam)) {
+      _randomizeBuiltInPreset(source);
+      return;
+    }
     final target = {
       for (final param in _module.parameters)
         param.id: _preserveOnRandomize(param)
@@ -651,7 +656,51 @@ class FractalController extends ChangeNotifier {
       _startParamLerp(target);
     }
     _logChange(
-        'stateChange', 'randomize', 'Randomized params for ${_module.id}');
+      'stateChange',
+      'randomize',
+      'Randomized params for ${_module.id}',
+    );
+  }
+
+  void _randomizeBuiltInPreset(Random random) {
+    final presets = _module.builtInPresets;
+    if (presets.length < 2) return;
+
+    final preserved = {
+      for (final param in _module.parameters)
+        if (_preserveOnRandomize(param))
+          param.id: _params[param.id] ?? param.defaultValue,
+    };
+    final candidates = <(Map<String, Object>, FractalViewState)>[];
+    for (final preset in presets) {
+      final params = _normalizedParamsForPreset(
+        preset,
+        paramOverrides: preserved,
+      );
+      final view = _normalizedViewForSnapshot(preset.view);
+      // Compare the state that would actually be applied, not the preset ID,
+      // raw camera, or the palette and quality values that we override.
+      if (view.pan != _view.pan ||
+          view.zoom != _view.zoom ||
+          view.rotation != _view.rotation ||
+          view.deepAnchor != _view.deepAnchor ||
+          view.trajectory != _view.trajectory ||
+          !mapEquals(params, _params)) {
+        candidates.add((params, view));
+      }
+    }
+    if (candidates.isEmpty) return;
+
+    final (params, view) = candidates[random.nextInt(candidates.length)];
+    _paramLerpTimer?.cancel();
+    _params = params;
+    _resetViewState(view);
+    notifyListeners();
+    _logChange(
+      'stateChange',
+      'randomize',
+      'Randomized preset for ${_module.id}',
+    );
   }
 
   /// One manual, reproducible action. A custom modulus is never replaced unless
@@ -708,7 +757,19 @@ class FractalController extends ChangeNotifier {
   bool _preserveOnRandomize(FractalParameter param) =>
       param.preserveOnRandomize ||
       param.id == 'colorScheme' ||
-      param.id == 'colorCycleSpeed';
+      param.id == 'colorCycleSpeed' ||
+      param.id == 'iterations' ||
+      param.id == 'bailout';
+
+  bool _canRandomizeParam(FractalParameter param) =>
+      !_preserveOnRandomize(param) &&
+      switch (param.type) {
+        FractalParamType.decimalInteger || FractalParamType.turnRule => false,
+        FractalParamType.enumeration => param.options.length > 1,
+        FractalParamType.boolean => true,
+        FractalParamType.float => param.min < param.max,
+        FractalParamType.integer => param.min.ceil() < param.max.floor(),
+      };
 
   void _startParamLerp(Map<String, Object> target) {
     final from = Map<String, Object>.from(_params);
@@ -760,7 +821,9 @@ class FractalController extends ChangeNotifier {
     Object target,
     double t,
   ) {
-    if (_preserveOnRandomize(param)) return from;
+    // The target keeps the current value and can pick up adaptive iterations
+    // when the user zooms during the animation.
+    if (_preserveOnRandomize(param)) return target;
     if (param.type == FractalParamType.boolean ||
         param.type == FractalParamType.enumeration) {
       return from;
@@ -1027,7 +1090,10 @@ class FractalController extends ChangeNotifier {
     return param.defaultValue;
   }
 
-  void _applyViewSnapshot(FractalViewState view) {
+  void _applyViewSnapshot(FractalViewState view) =>
+      _resetViewState(_normalizedViewForSnapshot(view));
+
+  FractalViewState _normalizedViewForSnapshot(FractalViewState view) {
     // Recognize legacy shader-space coordinates within the old intended
     // frame. Those ranges are disjoint from today's bounded local pan.
     double localPan(double saved, double origin) {
@@ -1048,13 +1114,11 @@ class FractalController extends ChangeNotifier {
         pan.x = localPan(pan.x, 10.0);
         view = view.copyWith(pan: pan);
     }
-    _view = FractalViewInputBounds.normalizeView(
+    return FractalViewInputBounds.normalizeView(
       candidate: view,
       current: _view,
       moduleId: _module.id,
     );
-    _viewJumpRevision++;
-    _lastAdaptiveZoom = _view.zoom;
   }
 
   int? _applyAdaptiveIterationsForZoom({

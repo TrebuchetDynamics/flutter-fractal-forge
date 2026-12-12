@@ -26,6 +26,10 @@ const mandelbrotPaletteTask = 'VISUAL-RICHNESS-MANDELBROT-PALETTE-578';
 // Only Mandelbrot's palette defaults and the live oracle cells they drive.
 const _mandelbrotPaletteDeltaHash =
     '77db820fdaa9dc0ca52b0a6cafc16c0f6aad644b3e4fec99d26da3b023ea2ab7';
+const editRandomizeTask = 'VISUAL-RICHNESS-EDIT-RANDOMIZE-602';
+// Pin the approved Dart randomization and interpolation changes without
+// rewriting the historical fixtures consumed by the Rust parity tests.
+const _editRandomizeDeltaHash = '11e30ad97fbe580127d340e1a7e508fa3a81161395c71237801f1e449ea3e335';
 const shaderCacheRecoveryTask = 'SHADER-CACHE-RECOVERY-01';
 const viewerExportStateTask = 'VIEWER-EXPORT-STATE-01';
 const presetBatchExportTask = 'PRESET-BATCH-EXPORT-26';
@@ -1498,6 +1502,11 @@ void validateVisualStage(Map stage,
             'test/migration/support/physical_events_oracle.dart',
             'test/migration/support/visual_presentation_evolution.dart',
           ],
+        editRandomizeTask => const [
+            'lib/core/controllers/fractal_controller.dart',
+            'test/migration/param_interpolation_oracle_test.dart',
+            'test/migration/support/visual_presentation_evolution.dart',
+          ],
         juliaUniformOrderTask => const [
             'lib/core/modules/builders/escape_time/builder.dart',
             'lib/core/modules/builders/escape_time_catalog/families/kaleidoscopes.dart',
@@ -1598,6 +1607,7 @@ void validateVisualStage(Map stage,
           RegExp(r'^[a-f0-9]{40}$').hasMatch(stage['base_revision'] as String),
       'stage identity');
   final maintenance = maintenancePolicy != null;
+  final editRandomize = stage['task'] == editRandomizeTask;
   final catalogVisibility = stage['task'] == catalogStartHereTask;
   final offsetDefaultViews = stage['task'] == offsetDefaultViewsTask;
   final focalZoomClamp = stage['task'] == focalZoomClampTask;
@@ -1686,6 +1696,7 @@ void validateVisualStage(Map stage,
                 ? const {_referenceOrbitWorker}
                 : const <String>{});
     if (maintenance ||
+        editRandomize ||
         focalZoomClamp ||
         catalogVisibility ||
         offsetDefaultViews ||
@@ -1758,6 +1769,9 @@ void validateVisualStage(Map stage,
   } else if (stage['task'] == mandelbrotPaletteTask) {
     visualRequire(visualHash(deltas) == _mandelbrotPaletteDeltaHash,
         'unapproved Mandelbrot palette default deltas');
+  } else if (editRandomize) {
+    visualRequire(visualHash(deltas) == _editRandomizeDeltaHash,
+        'unapproved Edit randomization deltas');
   } else if (offsetDefaultViews) {
     visualRequire(visualHash(deltas) == _offsetDefaultViewsDeltaHash,
         'unapproved offset default view semantic deltas');
@@ -2670,6 +2684,7 @@ Map evolveVisualDocument(String name, Map historical, List<Map> stages) {
               stage['task'] == sierpinskiTriangleFramingTask ||
               stage['task'] == reliefPaletteNamesTask ||
               stage['task'] == mandelbrotPaletteTask ||
+              stage['task'] == editRandomizeTask ||
               (stage['task'] == visualDefaultsTask &&
                   _curatedRuntimeDocuments.contains(name)) ||
               _allowedDelta(name, document, delta, stage['task'] as String),

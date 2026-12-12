@@ -11,8 +11,8 @@ import 'support/baseline_inventory.dart';
 import 'support/module_semantics_oracle.dart';
 
 void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
-  // Preserve the historical Rust parity oracle and compose the reviewed
-  // source-only transitions in their delivery order.
+  // Preserve the historical Rust parity oracle and compose Dart transitions
+  // in their delivery order.
   final receipt = jsonDecode(
       File('migration/oracles/module-semantics-epicycles-579.json')
           .readAsStringSync()) as Map;
@@ -30,8 +30,18 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
     'test/migration/module_semantics_oracle_test.dart',
     'test/migration/support/module_semantics_oracle.dart',
   ]));
+  final edit = jsonDecode(File('migration/oracles/module-semantics-edit-602.json')
+      .readAsStringSync()) as Map;
+  expect((edit['source_bindings'] as Map).keys, unorderedEquals([
+    'lib/core/controllers/fractal_controller.dart',
+    'test/migration/module_semantics_oracle_test.dart',
+  ]));
   final expectedBindings = Map.of(bindings);
-  for (final transition in [mandelbrot, receipt['source_bindings'] as Map]) {
+  for (final transition in [
+    mandelbrot,
+    receipt['source_bindings'] as Map,
+    edit['source_bindings'] as Map,
+  ]) {
     for (final entry in transition.entries) {
       expect(entry.value['before'], expectedBindings[entry.key],
           reason: '${entry.key}');
@@ -41,9 +51,10 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
   expect(fresh['source_bindings'], expectedBindings,
       reason: 'module-semantics source bindings changed; verify the current '
           'sources against the recorded transitions.');
-  expect(bytes == canonicalJson({...fresh, 'source_bindings': bindings}), isTrue,
-      reason: 'module-semantics.json differs from fresh canonical Dart output. '
-          'Restore the fixture or review a new scratch export.');
+  final current = canonicalJson({...fresh, 'source_bindings': bindings});
+  expect(sha256.convert(utf8.encode(current)).toString(), edit['runtime_sha256'],
+      reason: 'Fresh canonical Dart output differs from the accepted Edit '
+          'randomization transition. Review a new scratch export.');
 }
 
 void main() {

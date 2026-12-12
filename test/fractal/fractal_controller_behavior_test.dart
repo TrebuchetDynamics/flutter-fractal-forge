@@ -78,16 +78,17 @@ void main() {
     });
 
     test('randomizeParams lerps numeric params before final target', () async {
-      final controller = FractalController(ModuleRegistry());
+      final registry = ModuleRegistry();
+      final controller = FractalController(registry);
       addTearDown(controller.dispose);
-      controller.updateParam('iterations', 20);
-      final start = controller.params['iterations'];
+      controller.selectModule(registry.byId('julia'), animate: false);
+      final start = controller.params['juliaCReal'];
 
       controller.randomizeParams(random: Random(1));
       await Future<void>.delayed(const Duration(milliseconds: 180));
-      final mid = controller.params['iterations'];
+      final mid = controller.params['juliaCReal'];
       await Future<void>.delayed(const Duration(milliseconds: 650));
-      final end = controller.params['iterations'];
+      final end = controller.params['juliaCReal'];
 
       expect(mid, isNot(start));
       expect(end, isNot(start));
