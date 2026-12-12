@@ -194,7 +194,8 @@ jobs:
         working-directory: rust
         run: |
           version="$(awk -F '"' '/^channel = / { print $2 }' rust-toolchain.toml)"
-          rustup toolchain install "$version" --profile minimal --component rustfmt,clippy \
+          /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' 480 \
+            rustup toolchain install "$version" --profile minimal --component rustfmt,clippy \
             --target aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
           cargo fetch --locked
       - name: Resolve dependencies and test the adapter
@@ -202,7 +203,8 @@ jobs:
         run: |
           flutter pub get --enforce-lockfile
           flutter test --no-pub test/migration/rust_engine_adapter_test.dart
-          flutter test --no-pub --dart-define=RUST_CORE=false --name '^(macOS|iOS) loads by default' test/migration/rust_engine_adapter_test.dart
+          /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' 240 \
+            flutter test --no-pub --dart-define=RUST_CORE=false --name '^(macOS|iOS) loads by default' test/migration/rust_engine_adapter_test.dart
       - name: Build and smoke-test the default Rust bridge
         timeout-minutes: 20
         shell: bash
@@ -267,6 +269,8 @@ jobs:
         timeout-minutes: 30
         shell: bash
         run: |
+          # macOS does not ship GNU timeout; keep the step timeout as a backstop.
+          timeout() { /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' "$@"; }
           check_symbols() {
             local mode="$1" binary="$2" arch="$3"
             local symbols="$RUNNER_TEMP/ios-symbols.txt"
@@ -290,11 +294,11 @@ jobs:
             set --
             if [[ "$mode" == off ]]; then set -- --dart-define=RUST_CORE=false; fi
             FLUTTER_XCODE_ARCHS='arm64 x86_64' FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO \
-              flutter build ios --simulator --debug --no-pub "$@"
+              timeout 900 flutter build ios --simulator --debug --no-pub "$@"
             for arch in arm64 x86_64; do
               check_symbols "$mode" build/ios/iphonesimulator/Runner.app/Runner "$arch"
             done
-            flutter build ios --release --no-codesign --no-pub "$@"
+            timeout 900 flutter build ios --release --no-codesign --no-pub "$@"
             app=build/ios/iphoneos/Runner.app
             check_symbols "$mode" "$app/Runner" arm64
             size="$(du -sk "$app" | cut -f1)"
@@ -308,7 +312,8 @@ jobs:
         timeout-minutes: 15
         shell: bash
         run: |
-          devices="$(xcrun simctl list devices available --json)"
+          timeout() { /usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' "$@"; }
+          devices="$(timeout 60 xcrun simctl list devices available --json)"
           if ! phone="$(jq -cer '[.devices | to_entries[] |
             select(.key | startswith("com.apple.CoreSimulator.SimRuntime.iOS-")) |
             .value[] | select(.name | startswith("iPhone"))][0] // empty' <<< "$devices")"; then
@@ -317,11 +322,11 @@ jobs:
           fi
           simulator="$(jq -er .udid <<< "$phone")"
           if [[ "$(jq -er .state <<< "$phone")" != Booted ]]; then
-            xcrun simctl boot "$simulator"
+            timeout 120 xcrun simctl boot "$simulator"
           fi
-          xcrun simctl bootstatus "$simulator"
+          timeout 180 xcrun simctl bootstatus "$simulator"
           log="$RUNNER_TEMP/ios-rust-engine-smoke.log"
-          flutter test --no-pub -d "$simulator" --reporter expanded \
+          timeout 720 flutter test --no-pub -d "$simulator" --reporter expanded \
             --plain-name 'native version, snapshots and isolated handle lifecycle' \
             integration_test/migration/rust_engine_smoke_test.dart | tee "$log"
           if ! version="$(grep -Eo 'Rust engine version: [0-9]+\.[0-9]+\.[0-9]+' "$log")"; then
