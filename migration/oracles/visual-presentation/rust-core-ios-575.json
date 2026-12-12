@@ -1,5 +1,5 @@
 {
-  "base_revision": "0f2fa3d992663db7187edbe5cebdd61961b7725a",
+  "base_revision": "f7847a7786b98d159a2a4aab36e03c3b622c2ca7",
   "binding_maps": {
     "capabilities": {
       "after": {
@@ -121,7 +121,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -817,7 +817,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -1515,7 +1515,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -2211,7 +2211,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -2924,7 +2924,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -2951,7 +2951,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "08bd4e0fed3b8ae93bd69b4bcbf71b1103c6994ccc016424ebaa188e1dd5e9f1"
+        "test/migration/support/visual_presentation_evolution.dart": "f34cc6a8aaaf218aff89b426d512b543d6d8849f712356343ce9ce557bcb8d6c"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -3087,7 +3087,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -3114,7 +3114,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "48051e89a13196481d431bbfc9d7a7e98f0a90bdb09e6b9b302f89f275187765"
+        "test/migration/support/visual_presentation_evolution.dart": "971d9d3000b3cdbc385d0363f06a752c93fc546ac0fea4715164b09387053a7f"
       }
     },
     "parameters": {
@@ -3237,7 +3237,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -3933,7 +3933,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -4693,7 +4693,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/exploration_stats_service.dart": "4af6d1ac7011465ede37d73c356b231942fbfaa7454532d7e5468707b9a614da",
         "lib/core/services/storage/history_store.dart": "5183affecef9236516aff29539740d2a7727dea135588b1ab31614dc3b6470de",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
@@ -4836,7 +4836,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
-        "test/migration/support/visual_presentation_evolution.dart": "08bd4e0fed3b8ae93bd69b4bcbf71b1103c6994ccc016424ebaa188e1dd5e9f1"
+        "test/migration/support/visual_presentation_evolution.dart": "f34cc6a8aaaf218aff89b426d512b543d6d8849f712356343ce9ce557bcb8d6c"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -5019,7 +5019,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/exploration_stats_service.dart": "4af6d1ac7011465ede37d73c356b231942fbfaa7454532d7e5468707b9a614da",
         "lib/core/services/storage/history_store.dart": "5183affecef9236516aff29539740d2a7727dea135588b1ab31614dc3b6470de",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
@@ -5162,7 +5162,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
-        "test/migration/support/visual_presentation_evolution.dart": "48051e89a13196481d431bbfc9d7a7e98f0a90bdb09e6b9b302f89f275187765"
+        "test/migration/support/visual_presentation_evolution.dart": "971d9d3000b3cdbc385d0363f06a752c93fc546ac0fea4715164b09387053a7f"
       }
     },
     "precision-replay": {
@@ -5298,7 +5298,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -5324,7 +5324,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "08bd4e0fed3b8ae93bd69b4bcbf71b1103c6994ccc016424ebaa188e1dd5e9f1"
+        "test/migration/support/visual_presentation_evolution.dart": "f34cc6a8aaaf218aff89b426d512b543d6d8849f712356343ce9ce557bcb8d6c"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -5458,7 +5458,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -5484,7 +5484,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "48051e89a13196481d431bbfc9d7a7e98f0a90bdb09e6b9b302f89f275187765"
+        "test/migration/support/visual_presentation_evolution.dart": "971d9d3000b3cdbc385d0363f06a752c93fc546ac0fea4715164b09387053a7f"
       }
     },
     "presets": {
@@ -5607,7 +5607,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -6303,7 +6303,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -7016,7 +7016,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -7044,7 +7044,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "08bd4e0fed3b8ae93bd69b4bcbf71b1103c6994ccc016424ebaa188e1dd5e9f1"
+        "test/migration/support/visual_presentation_evolution.dart": "f34cc6a8aaaf218aff89b426d512b543d6d8849f712356343ce9ce557bcb8d6c"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -7180,7 +7180,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -7208,7 +7208,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "48051e89a13196481d431bbfc9d7a7e98f0a90bdb09e6b9b302f89f275187765"
+        "test/migration/support/visual_presentation_evolution.dart": "971d9d3000b3cdbc385d0363f06a752c93fc546ac0fea4715164b09387053a7f"
       }
     },
     "reference": {
@@ -7347,7 +7347,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -7958,7 +7958,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/reference_capture.dart": "1299c314369da9036dd6d5151d22d3e330fb7a2044012c6ad0683b98ab3e0d3c",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "08bd4e0fed3b8ae93bd69b4bcbf71b1103c6994ccc016424ebaa188e1dd5e9f1",
+        "test/migration/support/visual_presentation_evolution.dart": "f34cc6a8aaaf218aff89b426d512b543d6d8849f712356343ce9ce557bcb8d6c",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       },
@@ -8097,7 +8097,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -8708,7 +8708,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/reference_capture.dart": "1299c314369da9036dd6d5151d22d3e330fb7a2044012c6ad0683b98ab3e0d3c",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "48051e89a13196481d431bbfc9d7a7e98f0a90bdb09e6b9b302f89f275187765",
+        "test/migration/support/visual_presentation_evolution.dart": "971d9d3000b3cdbc385d0363f06a752c93fc546ac0fea4715164b09387053a7f",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       }
@@ -8833,7 +8833,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -9529,7 +9529,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/renderer_settings_service.dart": "5c9046e36b8dd267cc1f7f76d4ff6d909f9636dd8daa485acb0310bc17a2b12f",
         "lib/features/catalog/data/catalog_entry.dart": "db423b09a1f21c4bd721d003a419dfda6f88c79ced6abdb995d2fdc314f44e79",
@@ -10240,7 +10240,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -10266,7 +10266,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "08bd4e0fed3b8ae93bd69b4bcbf71b1103c6994ccc016424ebaa188e1dd5e9f1"
+        "test/migration/support/visual_presentation_evolution.dart": "f34cc6a8aaaf218aff89b426d512b543d6d8849f712356343ce9ce557bcb8d6c"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -10400,7 +10400,7 @@
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
-        "lib/core/services/rendering/perturb_orbit_texture.dart": "861a3f4e828f084396c70ce42cdb783d9779b8cf4321a8baac447da35c3811fd",
+        "lib/core/services/rendering/perturb_orbit_texture.dart": "98f63d30c753e79a17e5966fedf13072349bfd087be7b13c71952a7b3cf007d0",
         "lib/core/services/storage/palette_store.dart": "73b5e945e613663ca5fb1de3ffed2f90c1338285ed5ecd46e1c57c1f710a9159",
         "lib/core/services/storage/preset_storage_slot.dart": "db6bbfd5a3f642c552cee3560f5cdbd103b560fd002cb38885e291ca818d7e4b",
         "lib/core/services/storage/preset_store.dart": "7872057c2a1c3dec72318e859ae71a2438ac8ce575fc46a0ae3cbfbbe22d0364",
@@ -10426,11 +10426,11 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "48051e89a13196481d431bbfc9d7a7e98f0a90bdb09e6b9b302f89f275187765"
+        "test/migration/support/visual_presentation_evolution.dart": "971d9d3000b3cdbc385d0363f06a752c93fc546ac0fea4715164b09387053a7f"
       }
     }
   },
-  "candidate_identity": "f5b69dddc6e9af4d7151dab9ba924191f517e04902883b4f7f8ab5892e6da5bb",
+  "candidate_identity": "6d3d578f713f16bed8808cb0960db141588143492db0c632bb087891b5a6eac7",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},

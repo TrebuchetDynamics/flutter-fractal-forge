@@ -961,6 +961,10 @@ const maintenanceStages = <MaintenanceStage>[
       'lib/features/export/video_export_sheet.dart',
     },
   }),
+  MaintenanceStage('DEEP-ZOOM-001-REFERENCE-ORBIT', [
+    'lib/core/services/rendering/perturb_orbit_texture.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
   MaintenanceStage('RUST-CORE-IOS-575', [
     'lib/core/services/engine/rust_engine_adapter.dart',
     'test/migration/support/visual_presentation_evolution.dart',
