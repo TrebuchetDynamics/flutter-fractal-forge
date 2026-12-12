@@ -53,6 +53,11 @@ void main() {
   group('AccessibilitySettingsScreen', () {
     testWidgets('localized status copy follows only system preferences',
         (tester) async {
+      // Keep the system hints in view after adding the comparison switch.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       final service = await _makeService();
       addTearDown(service.dispose);
       for (final language in ['en', 'es']) {
@@ -113,14 +118,14 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
     });
 
-    testWidgets('all four Switch widgets render with initial off state',
+    testWidgets('all five Switch widgets render with initial off state',
         (tester) async {
       final service = await _makeService();
       await tester.pumpWidget(_buildScreen(service));
       await tester.pumpAndSettle();
 
       final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
-      expect(switches.length, 4);
+      expect(switches.length, 5);
       for (final sw in switches) {
         expect(sw.value, isFalse);
       }
@@ -136,7 +141,11 @@ void main() {
       await tester.ensureVisible(title);
       await tester.tap(title);
       await tester.pumpAndSettle();
-      expect(tester.widgetList<Switch>(find.byType(Switch)).last.value, isTrue);
+      final tileRow =
+          find.ancestor(of: title, matching: find.byType(Row)).first;
+      final zoomSwitch =
+          find.descendant(of: tileRow, matching: find.byType(Switch));
+      expect(tester.widget<Switch>(zoomSwitch).value, isTrue);
     });
 
     testWidgets('tapping High Contrast tile enables highContrastEnabled',

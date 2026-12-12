@@ -22,6 +22,7 @@ import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/models/history/history_entry.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
+import 'package:flutter_fractals/core/modules/common_params.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -63,8 +64,10 @@ import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.d
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
+import 'package:flutter_fractals/features/viewer/calm_quick_palettes.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dart';
 import 'package:flutter_fractals/features/viewer/chrome/viewer_chrome_layout.dart';
+import 'package:flutter_fractals/features/viewer/chrome/zoom_scale_readout.dart';
 import 'package:flutter_fractals/features/viewer/gaussian_moat_map.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_view_controls.dart';
 import 'package:flutter_fractals/features/viewer/chrome/viewer_overlay_flow.dart';
@@ -187,6 +190,10 @@ class FractalViewerScreen extends StatefulWidget {
   @visibleForTesting
   final FutureOr<AutoExploreFrameSample?> Function()? autoExploreFrameSampler;
 
+  /// Seedable source for testing the Color quick press.
+  @visibleForTesting
+  final math.Random? quickPaletteRandom;
+
   const FractalViewerScreen({
     Key? key,
     this.captureMode = false,
@@ -197,6 +204,7 @@ class FractalViewerScreen extends StatefulWidget {
     this.restoreViewerSession = true,
     this.fourierBackendFactory = IsolateFourierAnalysisBackend.spawn,
     this.autoExploreFrameSampler,
+    this.quickPaletteRandom,
   }) : super(key: key);
 
   @override
@@ -258,6 +266,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   // Non-null while auto-hide is armed, even after the timer fires.
   Timer? _chromeIdleTimer;
   bool _chromeHidden = false;
+  ({
+    FractalController controller,
+    int jumpRevision,
+    double zoom
+  })? _zoomReadoutGestureStart;
   bool _gaussianWalk = false;
   final TextOverlayController _textOverlay = TextOverlayController();
   bool _fourierEnabled = false;
@@ -863,6 +876,16 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   void _onCanvasInteractionStart() {
     _autoExploreService?.onUserInteractionStart();
+    final active = _activeController(context);
+    if (active.module.dimension == FractalDimension.twoD &&
+        !_fullscreenUnobtrusive) {
+      _zoomReadoutGestureStart ??= (
+        controller: active,
+        jumpRevision: active.viewJumpRevision,
+        zoom: active.view.zoom,
+      );
+      setState(() {});
+    }
     // An interaction that leaves the camera alone need not cancel the hint.
     final controller = _lastController!;
     _resetHintGestureStart = _canSampleResetHint
@@ -872,6 +895,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   void _onCanvasInteractionEnd() {
     _autoExploreService?.onUserInteractionEnd();
+    if (_zoomReadoutGestureStart != null) {
+      setState(() => _zoomReadoutGestureStart = null);
+    }
     final start = _resetHintGestureStart;
     _resetHintGestureStart = null;
     final controller = _lastController!;
@@ -970,6 +996,12 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     final moduleChanged =
         prevModuleId != null && prevModuleId != controller.module.id;
 
+    if (_zoomReadoutGestureStart case final gesture?
+        when identical(gesture.controller, controller) &&
+            (moduleChanged ||
+                gesture.jumpRevision != controller.viewJumpRevision)) {
+      _zoomReadoutGestureStart = null;
+    }
     final gestureStart = _resetHintGestureStart;
     if (moduleChanged ||
         (gestureStart != null &&
@@ -2032,12 +2064,23 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     final options = _paletteOptions(controller.module.id, colorParam);
-    final values = options.isNotEmpty
+    final usesCalmList =
+        colorParam.min == 0 &&
+        colorParam.max == CommonFractalParams.paletteCount - 1 &&
+        options.length == CommonFractalParams.paletteCount &&
+        calmQuickPaletteShaderAssets.contains(controller.module.shaderAsset) &&
+        // At deep zoom the perturbation shader samples a palette texture.
+        !_currentRendererPlan(controller).precision.usesPerturbationGpu;
+    final values = usesCalmList
+        ? calmQuickPaletteIndices
+        : options.isNotEmpty
         ? [for (final option in options) option.value]
         : [
-            for (var value = colorParam.min.ceil();
-                value <= colorParam.max.floor();
-                value++)
+            for (
+              var value = colorParam.min.ceil();
+              value <= colorParam.max.floor();
+              value++
+            )
               value,
           ];
     final current = controller.params['colorScheme'];
@@ -2046,8 +2089,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _cycleColorScheme(context);
       return;
     }
+    final random = widget.quickPaletteRandom ?? math.Random();
     controller.updateParam(
-        'colorScheme', candidates[math.Random().nextInt(candidates.length)]);
+      'colorScheme',
+      candidates[random.nextInt(candidates.length)],
+    );
     HapticService.light();
   }
 
@@ -2589,6 +2635,32 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 math.max(media.padding.bottom, systemBottomInset),
               );
               final topInset = safeInsets.top;
+              final heldZoom = _zoomReadoutGestureStart;
+              final interacting =
+                  identical(heldZoom?.controller, activeController);
+              final scaleReadout = !_fullscreenUnobtrusive &&
+                      activeController.module.dimension == FractalDimension.twoD
+                  ? zoomScaleReadout(
+                      interacting ? heldZoom!.zoom : activeController.view.zoom)
+                  : null;
+              final showSizeComparison = scaleReadout != null &&
+                  context
+                          .watch<AccessibilityService?>()
+                          ?.zoomSizeComparisonEnabled ==
+                      true;
+              final headerWidth = math.max(
+                  0.0, constraints.maxWidth - safeInsets.horizontal - 24);
+              final zoomReadout = scaleReadout == null
+                  ? null
+                  : _viewerBuildZoomReadout(
+                      context,
+                      scaleReadout,
+                      maxWidth: showSizeComparison
+                          ? math.min(360.0, headerWidth)
+                          : headerWidth / 3,
+                      interacting: interacting,
+                      showComparison: showSizeComparison,
+                    );
               final compactHeader = constraints.maxHeight < 320;
               final titleHeight = math.max(
                   56.0,
@@ -2599,10 +2671,15 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                   ? math.max(48.0, media.textScaler.scale(14) * 1.25 * 2 + 32) +
                       8
                   : 0.0;
+              final readoutHeight = zoomReadout?.height ?? 0;
+              const readoutGap = 4.0;
+              final headerHeight = showSizeComparison
+                  ? titleHeight + gaussianHeight + readoutGap + readoutHeight
+                  : math.max(titleHeight + gaussianHeight, readoutHeight);
               final overlayTop = topInset +
                   (compactHeader
-                      ? titleHeight + gaussianHeight + 8
-                      : math.max(80.0, titleHeight + gaussianHeight + 20));
+                      ? headerHeight + 8
+                      : math.max(80.0, headerHeight + 20));
               // Overlay layers name a slot; the anchors live in one value type.
               final overlaySlots = ViewerOverlaySlots(
                 insets: safeInsets,
@@ -2722,6 +2799,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                 autoExplorePillHeight: exploreStatusHeight,
                 usesCoreChrome: _usesCoreViewerChrome,
                 showsCoreChrome: _showCoreViewerChrome,
+                hasZoomReadout: zoomReadout != null,
                 controlsVisible: _showControlsHud,
                 hasTools: _autoExploreService != null && !_showLooperEditor,
                 canPop: Navigator.of(context).canPop(),
@@ -2793,6 +2871,13 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     : widget.catalogFamily
                         .catalogIdFor(activeController.module),
                 canFavorite: !_exporting,
+                trailing: showSizeComparison ? null : zoomReadout?.widget,
+                below: showSizeComparison
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: readoutGap),
+                        child: zoomReadout!.widget,
+                      )
+                    : null,
                 extra: controller.module.id == 'gaussian_prime_lattice'
                     ? FilledButton(
                         style: FilledButton.styleFrom(
@@ -3299,6 +3384,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                           child: IgnorePointer(
                             ignoring: _chromeHidden,
                             child: chrome(SingleChildScrollView(
+                              // Keep the canvas interactive outside the tools
+                              // when the comparison makes the header taller.
+                              hitTestBehavior: HitTestBehavior.deferToChild,
                               child: Column(children: [
                                 Padding(
                                   padding: EdgeInsets.only(
