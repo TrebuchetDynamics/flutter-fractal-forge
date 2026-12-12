@@ -12,12 +12,24 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
   final stored = jsonDecode(bytes) as Map;
   final bindings = (stored['source_bindings'] as Map).cast<String, String>();
   final checkedOut = fresh['source_bindings'] as Map<String, String>;
-  for (final entry in bindings.entries) {
-    expect(entry.value, checkedOut[entry.key],
-        reason: 'module-semantics.json source hash mismatch: ${entry.key}. '
-            'Restore the source binding or review a new scratch export.');
+  final transition = jsonDecode(File(
+          'migration/oracles/module-semantics-source-transition-578.json')
+      .readAsStringSync()) as Map;
+  expect(transition.keys, unorderedEquals([
+    'lib/core/controllers/fractal_controller.dart',
+    'lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart',
+    'test/migration/module_semantics_oracle_test.dart',
+    'test/migration/support/module_semantics_oracle.dart',
+  ]));
+  final expectedBindings = Map.of(bindings);
+  for (final entry in transition.entries) {
+    expect(entry.value['before'], bindings[entry.key], reason: '${entry.key}');
+    expectedBindings[entry.key as String] = entry.value['after'] as String;
   }
-  expect(bytes == canonicalJson(fresh), isTrue,
+  expect(checkedOut, expectedBindings,
+      reason: 'module-semantics source bindings changed; verify the current '
+          'sources against the recorded transition.');
+  expect(bytes == canonicalJson({...fresh, 'source_bindings': bindings}), isTrue,
       reason: 'module-semantics.json differs from fresh canonical Dart output. '
           'Restore the fixture or review a new scratch export.');
 }

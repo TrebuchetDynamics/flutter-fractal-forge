@@ -175,28 +175,23 @@ typedef _OrbitRequest = ({DeepPoint center, double zoom, _OrbitParams params});
 
 final class _OrbitReference {
   final _OrbitRequest request;
-  final bool provisional;
   final int mainLength;
   final int length;
   final ui.Image image;
 
-  _OrbitReference(
-    this.request,
-    Float32List main,
-    Float32List? critical, {
-    required this.provisional,
-  }) : mainLength = main.length ~/ 2,
-       length = (main.length + (critical?.length ?? 0)) ~/ 2,
-       image = rasterizeDeepOrbitBytes(
-         encodeOrbitFloat32(
-           critical == null
-               ? main
-               : (Float32List(main.length + critical.length)
-                   ..setAll(0, main)
-                   ..setAll(main.length, critical)),
-         ),
-         (main.length + (critical?.length ?? 0)) ~/ 2,
-       );
+  _OrbitReference(this.request, Float32List main, Float32List? critical)
+    : mainLength = main.length ~/ 2,
+      length = (main.length + (critical?.length ?? 0)) ~/ 2,
+      image = rasterizeDeepOrbitBytes(
+        encodeOrbitFloat32(
+          critical == null
+              ? main
+              : (Float32List(main.length + critical.length)
+                  ..setAll(0, main)
+                  ..setAll(main.length, critical)),
+        ),
+        (main.length + (critical?.length ?? 0)) ~/ 2,
+      );
 
   bool fits(_OrbitRequest desired) {
     if (request.params != desired.params ||
@@ -228,6 +223,7 @@ final class _PerturbOrbits extends ChangeNotifier {
   final String id;
   final JuliaVariantSpec? variant;
   _OrbitReference? _reference;
+  _OrbitReference? _provisional;
   Future<void>? _pending;
   _OrbitRequest? _failed;
 
@@ -259,7 +255,7 @@ final class _PerturbOrbits extends ChangeNotifier {
 
   bool hasExact(_OrbitRequest desired) {
     final current = _reference;
-    return current != null && !current.provisional && current.fits(desired);
+    return current != null && current.fits(desired);
   }
 
   Future<void> ready(_OrbitRequest desired) async {
@@ -321,10 +317,11 @@ final class _PerturbOrbits extends ChangeNotifier {
         desired,
         samples.first.zs,
         julia ? samples.last.zs : null,
-        provisional: false,
       );
       _reference?.image.dispose();
       _reference = next;
+      _provisional?.image.dispose();
+      _provisional = null;
       _failed = null;
       notifyListeners();
     } catch (error) {
@@ -355,9 +352,10 @@ final class _PerturbOrbits extends ChangeNotifier {
       );
     }
     var current = _reference;
+    if (current?.request.params != params) current = _provisional;
     if (current == null || current.request.params != params) {
-      // An old centre remains a usable reference, but an orbit for a
-      // different recurrence/iteration budget cannot be bound to this frame.
+      // A different recurrence/iteration budget needs a preview, but that
+      // must not evict the exact reference while its replacement is pending.
       final (x, y) = desired.center.toDouble();
       final cr = params.cr, ci = params.ci;
       current = _OrbitReference(
@@ -371,10 +369,9 @@ final class _PerturbOrbits extends ChangeNotifier {
           params,
         ),
         cr == null ? null : _provisionalOrbit(id, 0, 0, cr, ci!, params),
-        provisional: true,
       );
-      _reference?.image.dispose();
-      _reference = current;
+      _provisional?.image.dispose();
+      _provisional = current;
     }
     final (dx, dy) = _offset(
       desired.center,
@@ -639,11 +636,11 @@ PerturbOrbitResult computeEscapeTimePerturbOrbitBytes({
   }
 }
 
-/// Packs an orbit component in `[-4, 4)` into the `(high, mid, low)` RGB bytes
-/// the perturbation shader reads back.
+/// Packs an orbit component in `[-4, 4)` in the legacy RGB24 format.
+/// The live perturbation shader now uses [encodeOrbitFloat32].
 ///
-/// The shader (escape_time_perturb_gpu.frag) decodes the three channels —
-/// sampled as `r, g, b` in `[0, 1]` (= byte / 255) — as:
+/// The legacy decode interprets the three channels — sampled as `r, g, b`
+/// in `[0, 1]` (= byte / 255) — as:
 ///   value = (r + g/256 + b/65536) * 8 - 4
 /// i.e. `r` is the coarse value and `g`, `b` refine it by successive `1/256`
 /// steps. This is a 24-bit fixed point over the [-4, 4) range (~7.2 decimal

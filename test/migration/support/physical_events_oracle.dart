@@ -366,6 +366,8 @@ void _selectPhysicalModule(FractalController controller, String id) {
     initialParams:
         id == 'mandelbulb' ? retainedDefaultPreset(id).params : const {},
   );
+  // #11's captured palette, also when selecting the already-active module.
+  if (id == 'mandelbrot') controller.updateParam('colorScheme', 1);
 }
 
 Future<Map<String, Object?>> replayPhysicalScenario(

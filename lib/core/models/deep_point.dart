@@ -41,8 +41,13 @@ final class DeepPoint {
 
   /// Formats the coordinates as `[-]<digits>e<exp>` (zero is `0e0`).
   /// Uses the shortest significands that round back to this grid, choosing the
-  /// nearest decimal when several fit.
-  (String, String) toDecimalStrings() => (_decimal(mx), _decimal(my));
+  /// nearest decimal when several fit. With [preserveDouble], also require the
+  /// decimals to round to the same binary64 values as [toDouble]. Use this for
+  /// saved views read without the original binary grid size.
+  (String, String) toDecimalStrings({bool preserveDouble = false}) => (
+    _decimal(mx, preserveDouble: preserveDouble),
+    _decimal(my, preserveDouble: preserveDouble),
+  );
 
   /// Adds finite binary64 offsets exactly, widening the grid if necessary.
   /// Throws [RangeError] if the result is outside the coordinate range.
@@ -199,33 +204,55 @@ final class DeepPoint {
     return m.isNegative ? -value : value;
   }
 
-  String _decimal(BigInt m) {
+  String _decimal(BigInt m, {required bool preserveDouble}) {
     if (m == BigInt.zero) return '0e0';
     final magnitude = m.abs();
     final divisor = BigInt.one << bits;
-    // Find the coarsest decimal grid intersecting this binary rounding cell.
-    // The grids are nested, and the closest decimal is the only one we need
-    // to check: if it misses the cell, every other decimal on that grid does.
-    // A decimal step no greater than the binary step always suffices. This
-    // also bounds the fractional digits required by the parser's limit.
-    var fine = -_decimalPlaces(bits);
-    var coarse = magnitude.toString().length; // Beyond the rounding cell.
     BigInt nearest(int exp) => exp < 0
         ? _round(magnitude * _ten.pow(-exp), divisor)
         : _round(magnitude, divisor * _ten.pow(exp));
+    bool fits(BigInt decimal, int exp) =>
+        magnitude ==
+        (exp < 0
+            ? _round(decimal << bits, _ten.pow(-exp))
+            : (decimal * _ten.pow(exp)) << bits);
+
+    final target = preserveDouble ? _double(magnitude) : null;
+    BigInt? candidate(int exp) {
+      final decimal = nearest(exp);
+      if (!fits(decimal, exp)) return null;
+      if (target == null) return decimal;
+      final parsed = double.parse('${decimal}e$exp');
+      if (parsed == target) return decimal;
+      // At a binary64 midpoint the closest decimal can be on the wrong side.
+      // Only the adjacent decimal toward the target could fit both cells.
+      final neighbor = parsed < target
+          ? decimal + BigInt.one
+          : decimal - BigInt.one;
+      return fits(neighbor, exp) && double.parse('${neighbor}e$exp') == target
+          ? neighbor
+          : null;
+    }
+
+    // Find the coarsest decimal grid intersecting the rounding cell(s).
+    // These grids are nested; start fine enough that a fitting decimal exists.
+    var fine = -_decimalPlaces(bits);
+    if (preserveDouble) {
+      // Use a step less than half the smaller binary spacing. At normal
+      // powers of two the smaller adjacent spacing is 2^(exponent - 53).
+      final doubleBits = math.min(1074, bits + 54 - magnitude.bitLength);
+      fine = math.min(fine, -_decimalPlaces(doubleBits)) - 1;
+    }
+    var coarse = magnitude.toString().length;
     while (coarse - fine > 1) {
       final exp = fine + (coarse - fine) ~/ 2;
-      final decimal = nearest(exp);
-      final rounded = exp < 0
-          ? _round(decimal << bits, _ten.pow(-exp))
-          : (decimal * _ten.pow(exp)) << bits;
-      if (rounded == magnitude) {
+      if (candidate(exp) != null) {
         fine = exp;
       } else {
         coarse = exp;
       }
     }
-    return '${m.isNegative ? '-' : ''}${nearest(fine)}e$fine';
+    return '${m.isNegative ? '-' : ''}${candidate(fine)!}e$fine';
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 import 'attractor_trajectory_settings.dart';
@@ -17,6 +18,51 @@ FractalViewState fitPlaneBounds(Rect bounds, Size viewport) {
     zoom: zoom / 1.1,
     rotation: Vector3.zero(),
   );
+}
+
+/// Restores a saved camera without enabling deep navigation yet.
+///
+/// When both saved coordinates are valid, use their nearest finite binary64
+/// values and the optional [deepZoom] (already range-checked by the link codec).
+/// Ignore incomplete or invalid deep data together, leaving the legacy view
+/// usable. JSON values may be non-strings; those are invalid too.
+FractalViewState restoreSavedView({
+  required String moduleId,
+  required double panX,
+  required double panY,
+  required double zoom,
+  Object? deepX,
+  Object? deepY,
+  double? deepZoom,
+}) {
+  if (deepX != null || deepY != null) {
+    final x = _parseSavedCoordinate(deepX);
+    final y = _parseSavedCoordinate(deepY);
+    if (x != null && y != null) {
+      panX = x;
+      panY = y;
+      zoom = deepZoom ?? zoom;
+    } else {
+      AppLogger.instance.warn(
+        'storage',
+        'Ignored invalid saved deep centre; using legacy view',
+        data: {'moduleId': moduleId},
+      );
+    }
+  }
+  return FractalViewState(
+    pan: Vector2(panX, panY),
+    zoom: zoom,
+    rotation: Vector3.zero(),
+  );
+}
+
+double? _parseSavedCoordinate(Object? text) {
+  if (text is! String || text.trim() != text) return null;
+  // Parse directly to binary64 to avoid rounding first on a guessed binary
+  // grid: the persisted decimal contains no grid-size metadata.
+  final value = double.tryParse(text);
+  return value != null && value.isFinite ? value : null;
 }
 
 /// Represents the view/camera state for fractal rendering.

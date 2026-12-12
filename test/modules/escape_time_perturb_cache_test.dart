@@ -116,6 +116,25 @@ void main() {
     },
   );
 
+  test(
+    'a temporary parameter change does not discard the exact reference',
+    () async {
+      final module = buildEscapeTimePerturbModule(_julia);
+      final program = await ui.FragmentProgram.fromAsset(module.shaderAsset);
+      final shader = program.fragmentShader();
+      addTearDown(shader.dispose);
+      final initial = _state();
+      await module.exactOrbitReady(initial);
+
+      final changed = _state(iterations: 400);
+      module.setUniforms(shader, changed, _size, 0);
+      expect(module.hasExactOrbit(changed), isFalse);
+      module.setUniforms(shader, initial, _size, 0);
+      expect(module.hasExactOrbit(initial), isTrue);
+      await module.exactOrbitReady(changed);
+    },
+  );
+
   testWidgets('an exact orbit update repaints the same canvas delegate', (
     tester,
   ) async {
