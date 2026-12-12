@@ -2988,4 +2988,87 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mathFibonacciStatus =>
       '2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs.';
+
+  @override
+  String get moduleEpicycles => 'Epicycles';
+
+  @override
+  String get epicyclesPath => 'Path';
+
+  @override
+  String get epicyclesStar => 'Star';
+
+  @override
+  String get epicyclesSquare => 'Square';
+
+  @override
+  String get epicyclesKoch => 'Koch snowflake';
+
+  @override
+  String get epicyclesHilbert => 'Hilbert loop';
+
+  @override
+  String get epicyclesCustom => 'Custom path';
+
+  @override
+  String get epicyclesTerms => 'Terms';
+
+  @override
+  String get epicyclesSpeed => 'Speed';
+
+  @override
+  String get epicyclesShowCircles => 'Show circles';
+
+  @override
+  String get epicyclesShowTrace => 'Show trace';
+
+  @override
+  String get epicyclesWave => 'Circle and wave';
+
+  @override
+  String get epicyclesDrawing => 'Drawing with circles';
+
+  @override
+  String get epicyclesDraw => 'Draw';
+
+  @override
+  String get epicyclesTime => 'Time';
+
+  @override
+  String get epicyclesReadyToDraw =>
+      'Draw one stroke on the plot. It will close when you release.';
+
+  @override
+  String get epicyclesShortStroke =>
+      'Draw a longer stroke (at least 8 points). The previous path was kept.';
+
+  @override
+  String get epicyclesEmptyStroke =>
+      'Draw a stroke that moves across the plot. The previous path was kept.';
+
+  @override
+  String get epicyclesUnavailable =>
+      'Epicycles could not load. Reopen the module to try again.';
+
+  @override
+  String epicyclesPlotValue(String path, int count, double error) {
+    final intl.NumberFormat errorNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String errorString = errorNumberFormat.format(error);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count circles',
+      one: '1 circle',
+    );
+    return 'Epicycles: $path, $_temp0, error $errorString% of path size.';
+  }
+
+  @override
+  String get epicyclesWaveValue =>
+      'Circle and wave: the rotating point’s height traces a sine wave.';
 }

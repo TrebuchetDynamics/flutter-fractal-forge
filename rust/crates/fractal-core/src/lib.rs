@@ -1,6 +1,7 @@
 //! Platform-independent engine domain boundary.
 
 pub mod catalog_baseline;
+pub mod epicycles;
 pub mod mandelbrot_copy;
 pub mod normalization;
 pub mod number_wall_frame;

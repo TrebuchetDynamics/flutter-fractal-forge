@@ -5413,6 +5413,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'2D initial slice of C², not invariant. Dark: not escaped within N, not proven bounded. Floating comparisons are not proofs.'**
   String get mathFibonacciStatus;
+
+  /// No description provided for @moduleEpicycles.
+  ///
+  /// In en, this message translates to:
+  /// **'Epicycles'**
+  String get moduleEpicycles;
+
+  /// No description provided for @epicyclesPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get epicyclesPath;
+
+  /// No description provided for @epicyclesStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get epicyclesStar;
+
+  /// No description provided for @epicyclesSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get epicyclesSquare;
+
+  /// No description provided for @epicyclesKoch.
+  ///
+  /// In en, this message translates to:
+  /// **'Koch snowflake'**
+  String get epicyclesKoch;
+
+  /// No description provided for @epicyclesHilbert.
+  ///
+  /// In en, this message translates to:
+  /// **'Hilbert loop'**
+  String get epicyclesHilbert;
+
+  /// No description provided for @epicyclesCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom path'**
+  String get epicyclesCustom;
+
+  /// No description provided for @epicyclesTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get epicyclesTerms;
+
+  /// No description provided for @epicyclesSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get epicyclesSpeed;
+
+  /// No description provided for @epicyclesShowCircles.
+  ///
+  /// In en, this message translates to:
+  /// **'Show circles'**
+  String get epicyclesShowCircles;
+
+  /// No description provided for @epicyclesShowTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Show trace'**
+  String get epicyclesShowTrace;
+
+  /// No description provided for @epicyclesWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle and wave'**
+  String get epicyclesWave;
+
+  /// No description provided for @epicyclesDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing with circles'**
+  String get epicyclesDrawing;
+
+  /// No description provided for @epicyclesDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get epicyclesDraw;
+
+  /// No description provided for @epicyclesTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get epicyclesTime;
+
+  /// No description provided for @epicyclesReadyToDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw one stroke on the plot. It will close when you release.'**
+  String get epicyclesReadyToDraw;
+
+  /// No description provided for @epicyclesShortStroke.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a longer stroke (at least 8 points). The previous path was kept.'**
+  String get epicyclesShortStroke;
+
+  /// No description provided for @epicyclesEmptyStroke.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a stroke that moves across the plot. The previous path was kept.'**
+  String get epicyclesEmptyStroke;
+
+  /// No description provided for @epicyclesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Epicycles could not load. Reopen the module to try again.'**
+  String get epicyclesUnavailable;
+
+  /// Screen reader summary of the closed path, Fourier terms and mean reconstruction error.
+  ///
+  /// In en, this message translates to:
+  /// **'Epicycles: {path}, {count, plural, one{1 circle} other{{count} circles}}, error {error}% of path size.'**
+  String epicyclesPlotValue(String path, int count, double error);
+
+  /// No description provided for @epicyclesWaveValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle and wave: the rotating point’s height traces a sine wave.'**
+  String get epicyclesWaveValue;
 }
 
 class _AppLocalizationsDelegate

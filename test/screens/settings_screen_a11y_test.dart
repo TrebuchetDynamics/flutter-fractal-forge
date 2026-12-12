@@ -477,12 +477,12 @@ void main() {
       await tester.tap(find.text('About').hitTestable().first);
       await tester.pumpAndSettle();
       expect(find.text('Version $kAppVersion'), findsWidgets);
-      // Derive the count so the copy and this assertion cannot drift apart.
+      // The count omits diagnostics and non-fractal visualizations.
       final production = ModuleRegistry()
           .modules
           .where((m) =>
               !m.shaderAsset.startsWith('shaders/diagnostic/') &&
-              m.id != 'hydrogen_orbital')
+              !const {'hydrogen_orbital', 'epicycles'}.contains(m.id))
           .length;
       expect(find.textContaining('$production production fractals'),
           findsOneWidget);
