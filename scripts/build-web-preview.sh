@@ -15,8 +15,8 @@ if ! command -v -- "${FLUTTER_BIN}" >/dev/null 2>&1; then
   exit 127
 fi
 
-# Shared by local previews and the release web lane.
-bash "$(dirname "${BASH_SOURCE[0]}")/build-rust-web.sh"
+# Rebuild and verify without changing the sources of a release candidate.
+timeout --kill-after=15 720 bash "$(dirname "${BASH_SOURCE[0]}")/build-rust-web.sh" --check
 
 WEB_OUTPUT_DIR="${WEB_OUTPUT_DIR:-build/web}"
 "${FLUTTER_BIN}" build web --release --no-wasm-dry-run --base-href "${BASE_HREF}" --output="${WEB_OUTPUT_DIR}" "$@"

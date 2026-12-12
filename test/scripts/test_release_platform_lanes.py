@@ -144,6 +144,7 @@ class ReleasePlatformLanesTest(unittest.TestCase):
                 " (root/'main.dart.js').write_text('compiled')",
                 " (root/'flutter_bootstrap.js').write_text(json.dumps({'mainJsPath':'main.dart.js'}, separators=(',',':')))",
                 " (root/'manifest.json').write_text('{}')",
+                " (root/'_headers').write_bytes(pathlib.Path('web/_headers').read_bytes())",
                 " (root/'pkg').mkdir()",
                 " (root/'pkg/fractal_bridge.js').write_text('bridge glue fixture')",
                 " (root/'pkg/fractal_bridge_bg.wasm').write_bytes(b'bridge wasm fixture')",
@@ -223,12 +224,15 @@ class ReleasePlatformLanesTest(unittest.TestCase):
 
     def test_web_archive_inventory_uses_regular_members_and_rejects_tampering(self):
         identity = {"version": "1.1.108", "build_number": "108", "commit": "a" * 40}
-        files = {"index.html": b"<html>", "main.dart.js": b"compiled",
-                 "assets/shaders/fractal.frag": b"shader"}
+        headers = (ROOT / "web/_headers").read_bytes()
         for fault in (None, "extra", "hash", "symlink", "hardlink", "absolute", "parent",
-                      "version", "build_number", "commit", "browser_failed", "browser_unavailable", "browser_timeout"):
+                      "version", "build_number", "commit", "unisolated", "browser_failed",
+                      "browser_unavailable", "browser_timeout"):
             with self.subTest(fault=fault), tempfile.TemporaryDirectory() as directory:
                 archive = Path(directory) / "web.tar.gz"
+                files = {"index.html": b"<html>", "main.dart.js": b"compiled",
+                         "assets/shaders/fractal.frag": b"shader",
+                         "_headers": b"/*\n  X-Content-Type-Options: nosniff\n" if fault == "unisolated" else headers}
                 manifest = {**identity, "files": {name: hashlib.sha256(data).hexdigest()
                                                for name, data in files.items()}}
                 if fault == "hash":
@@ -274,7 +278,8 @@ class ReleasePlatformLanesTest(unittest.TestCase):
                             "status": "expected", "projectName": "chromium", "results": [{"status": "passed"}]}]}]}]}))
                     return completed
                 with mock.patch.object(LANES.subprocess, "run", side_effect=browser_result) as browser:
-                    checks = LANES._web_qualification(identity, [artifact])
+                    stage_logs = Path(directory) / "logs"
+                    checks = LANES._web_qualification(identity, [artifact], stage_logs)
                 if fault is None or fault.startswith("browser_"):
                     self.assertEqual(set(checks), set(LANES.REQUIRED_CHECKS["web"]))
                     self.assertEqual(checks["asset_validation"]["artifact_sha256"], [artifact["sha256"]])
@@ -308,6 +313,11 @@ class ReleasePlatformLanesTest(unittest.TestCase):
                                          str(evidence / "report.json"))
                         self.assertEqual(call.kwargs["env"]["PLAYWRIGHT_HTML_OUTPUT_DIR"],
                                          str(evidence / "html"))
+                elif fault == "unisolated":
+                    self.assertEqual(set(checks), {"asset_validation"})
+                    log = json.loads((stage_logs / "web-http-server.json").read_text())
+                    self.assertIn("check web/_headers", log["reason"])
+                    browser.assert_not_called()
                 else:
                     self.assertEqual(checks, {})
                     browser.assert_not_called()

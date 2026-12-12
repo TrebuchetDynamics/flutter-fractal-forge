@@ -43,7 +43,7 @@ class WebPreviewBuildTests(unittest.TestCase):
         shutil.copyfile(ROOT / 'scripts' / preview.name, preview)
         # The real compiler is exercised by the browser build, not this fixture.
         rust_web = scripts / 'build-rust-web.sh'
-        rust_web.write_text('#!/bin/sh\nexit "${RUST_WEB_EXIT:-0}"\n')
+        rust_web.write_text('#!/bin/sh\n[ "$*" = --check ] || exit 2\nexit "${RUST_WEB_EXIT:-0}"\n')
         rust_web.chmod(0o755)
         env = {**os.environ, **(extra_env or {}), 'WEB_OUTPUT_DIR': str(output), 'FLUTTER_BIN': str(flutter)}
         return subprocess.run(['bash', str(preview), '/'],

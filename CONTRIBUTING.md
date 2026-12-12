@@ -243,16 +243,17 @@ Equivalent targets exist for macOS, Windows, and iOS. Fourier Music was removed;
 
 A plain `flutter build web --release --no-pub` copies the checked-in `web/pkg/`
 bridge into the bundle. Refresh and commit the generated JS/WASM pair when the
-Rust bridge or core changes. The preview and release web builds regenerate it
-from source before calling Flutter. Provision the pinned Rust toolchain and
+Rust bridge or core changes. The preview and release web builds compile it
+from source and verify that it matches the checked-in pair before calling
+Flutter; they do not modify tracked files. Provision the pinned Rust toolchain and
 populate the locked caches once on a connected machine:
 
 ```bash
-rustup toolchain install 1.95.0 --profile minimal --component rust-src --target wasm32-unknown-unknown
-cargo +1.95.0 install wasm-bindgen-cli --version 0.2.130 --locked
-cargo +1.95.0 fetch --manifest-path rust/Cargo.toml --locked --target wasm32-unknown-unknown
-sysroot="$(rustc +1.95.0 --print sysroot)"
-RUSTC_BOOTSTRAP=1 cargo +1.95.0 fetch --locked --target wasm32-unknown-unknown \
+timeout 300 rustup toolchain install 1.95.0 --profile minimal --component rust-src --target wasm32-unknown-unknown
+timeout 600 cargo +1.95.0 install wasm-bindgen-cli --version 0.2.130 --locked
+timeout 300 cargo +1.95.0 fetch --manifest-path rust/Cargo.toml --locked --target wasm32-unknown-unknown
+sysroot="$(timeout 15 rustc +1.95.0 --print sysroot)"
+RUSTC_BOOTSTRAP=1 timeout 300 cargo +1.95.0 fetch --locked --target wasm32-unknown-unknown \
   --manifest-path "$sysroot/lib/rustlib/src/rust/library/Cargo.toml"
 ```
 

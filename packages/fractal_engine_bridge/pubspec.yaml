@@ -1,5 +1,5 @@
 name: fractal_engine_bridge
-description: Native-only version and opaque lifecycle probe for Fractal Forge.
+description: Rust engine probe and exploration bridge for Fractal Forge.
 version: 0.1.0
 publish_to: none
 environment:
@@ -14,4 +14,6 @@ flutter:
       linux:
         ffiPlugin: true
       android:
+        ffiPlugin: true
+      windows:
         ffiPlugin: true

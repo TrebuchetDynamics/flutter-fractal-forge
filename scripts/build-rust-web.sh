@@ -9,6 +9,9 @@ target=wasm32-unknown-unknown
 bindgen_version=0.2.130 # Must match wasm-bindgen in Cargo.lock.
 
 die() { echo "[rust-web] $*" >&2; exit 1; }
+if [[ $# -gt 1 || ( $# -eq 1 && "${1:-}" != --check ) ]]; then
+  die 'Usage: scripts/build-rust-web.sh [--check]'
+fi
 [[ "$(timeout 10 wasm-bindgen --version 2>/dev/null)" == "wasm-bindgen $bindgen_version" ]] ||
   die "Put wasm-bindgen $bindgen_version on PATH (cargo +$version install wasm-bindgen-cli --version $bindgen_version --locked)."
 sysroot="$(timeout 15 rustup run "$version" rustc --print sysroot)" ||
@@ -39,9 +42,17 @@ pkg="$(mktemp -d "$target_dir/pkg.XXXXXX")"
 trap 'rm -rf "$pkg"' EXIT
 timeout 60 wasm-bindgen "$target_dir/$target/release/fractal_bridge.wasm" \
   --target no-modules --no-typescript --remove-name-section --remove-producers-section --out-dir "$pkg"
-mkdir -p "$root/web/pkg"
 {
   echo '// Third-party: wasm-bindgen-cli, see THIRD_PARTY_NOTICES.md.'
   cat "$pkg/fractal_bridge.js"
-} > "$root/web/pkg/fractal_bridge.js"
-cp "$pkg/fractal_bridge_bg.wasm" "$root/web/pkg/"
+} > "$pkg/bundled.js"
+if [[ "${1:-}" == --check ]]; then
+  if ! cmp -s "$pkg/bundled.js" "$root/web/pkg/fractal_bridge.js" ||
+     ! cmp -s "$pkg/fractal_bridge_bg.wasm" "$root/web/pkg/fractal_bridge_bg.wasm"; then
+    die 'Checked-in bridge differs from the build. Run scripts/build-rust-web.sh and commit the refreshed JS and WASM.'
+  fi
+else
+  mkdir -p "$root/web/pkg"
+  cp "$pkg/bundled.js" "$root/web/pkg/fractal_bridge.js"
+  cp "$pkg/fractal_bridge_bg.wasm" "$root/web/pkg/"
+fi

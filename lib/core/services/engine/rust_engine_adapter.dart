@@ -38,7 +38,8 @@ class RustEngineAdapter {
     return enabled &&
         (isWeb ||
             target == TargetPlatform.linux ||
-            target == TargetPlatform.android);
+            target == TargetPlatform.android ||
+            target == TargetPlatform.windows);
   }
 
   /// Opens a probe session, or returns null without loading the bridge.

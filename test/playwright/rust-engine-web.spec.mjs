@@ -1,6 +1,6 @@
 import { expect, test } from 'playwright/test';
 
-test('Web Rust probe and Mandelbrot mini-copy dive', async ({ page }, testInfo) => {
+test('Web Rust probe and Mandelbrot mini-copy dive', async ({ page }) => {
   test.setTimeout(75_000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -37,7 +37,6 @@ test('Web Rust probe and Mandelbrot mini-copy dive', async ({ page }, testInfo) 
   // Use the keyboard; Flutter's modal semantics overlay covers the switch hit target.
   await miniCopy.press('Space');
   await expect(miniCopy).toBeChecked();
-  await page.screenshot({ path: testInfo.outputPath('mini-copy-settings.png') });
   await page.getByRole('button', { name: 'Play', exact: true }).press('Enter');
 
   // A fresh Mandelbrot view reaches the first (period-three airplane) nucleus.
