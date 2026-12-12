@@ -958,7 +958,7 @@ class DeepLinkCodec {
     final (panX, panY) = center?.toDouble() ?? (pan.x, pan.y);
     var zoom = view.zoom;
     if (center != null) {
-      final (x, y) = center.toDecimalStrings();
+      final (x, y) = center.toDecimalStrings(preserveDouble: true);
       queryParams['dx'] = x;
       queryParams['dy'] = y;
       if (zoom.isFinite && zoom > _DeepLinkViewQueryBounds.maxAcceptedZoom) {

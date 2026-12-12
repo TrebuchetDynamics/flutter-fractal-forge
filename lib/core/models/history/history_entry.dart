@@ -101,7 +101,8 @@ class HistoryEntry {
         'panX': panX,
         'panY': panY,
         'zoom': view.zoom,
-        if (center?.toDecimalStrings() case (final deepX, final deepY)) ...{
+        if (center?.toDecimalStrings(preserveDouble: true)
+            case (final deepX, final deepY)) ...{
           'deepX': deepX,
           'deepY': deepY,
         },

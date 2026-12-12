@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_fractals/core/models/deep_point.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,6 +89,36 @@ void main() {
     expect(ordinary.queryParameters['dx'], dx);
     expect(ordinary.queryParameters['dz'], isNull);
   });
+
+  test(
+    'restoring a saved centre does not move to the other double at a tie',
+    () {
+      // At 1e-22 the double spacing is 2^-126. Put each coordinate on a
+      // binary64 midpoint where the unconstrained decimal rounds the wrong way.
+      final halfUlp = math.pow(2.0, -127).toDouble();
+      final anchor = DeepPoint.fromDouble(1e-22, -1e-22, 200);
+      final view = FractalViewState(
+        deepAnchor: anchor,
+        pan: Vector2(7 * halfUlp, -9 * halfUlp),
+        zoom: 1e29,
+        rotation: Vector3.zero(),
+      );
+      final center = view.effectiveCenter(0);
+      final (x, y) = center.toDouble();
+      final uri = legacy.DeepLinkService.buildWebUri(
+        moduleId: 'mandelbrot',
+        params: {},
+        view: view,
+      );
+      final query = uri.queryParameters;
+      expect(DeepPoint.parse(query['dx']!, query['dy']!, bits: 200), center);
+      final restored = legacy.DeepLinkService.parseIncomingLink(
+        uri.toString(),
+      )!.toViewState();
+      expect(restored.pan, Vector2(x, y));
+      expect(restored.deepAnchor, isNull);
+    },
+  );
 
   test('inbound extended zoom requires both valid deep coordinates', () {
     const base = 'fractalforge://view?type=mandelbrot&zoom=1e20&x=0.5&y=0.25';
