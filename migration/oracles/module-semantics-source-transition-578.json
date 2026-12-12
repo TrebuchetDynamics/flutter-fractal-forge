@@ -1,0 +1,18 @@
+{
+  "lib/core/controllers/fractal_controller.dart": {
+    "after": "ab8e72456df3642c85272811f7e6c97eb58347a85550a4548c335e0a4ed903ec",
+    "before": "30926e25787e2cfcf86226cb471ec91d56f59329cc55060a85a6e7240acce6b2"
+  },
+  "lib/core/modules/builders/escape_time_catalog/families/core_escape_time_family.dart": {
+    "after": "acac2c17c6447fd96ee98328afa5045d21e5a2facc82b4565f91173194a7fc6e",
+    "before": "9721cfd1a33a603c36711095606d032e6c5ee2f0c8823d52a8ebf239a9376309"
+  },
+  "test/migration/module_semantics_oracle_test.dart": {
+    "after": "36bbf99e3612656dc2c22a513b065abbafc0cdc8b22bf1cb102470f4e1ec420b",
+    "before": "771b7a9a801cd57879c87141cd8e213d3ac25863a9ee844cb441a3d9f2532bab"
+  },
+  "test/migration/support/module_semantics_oracle.dart": {
+    "after": "dbb310ed1a0d1803bf7c7222a715e114111bfbdf4e4779fa0c085a6706bafad4",
+    "before": "7d2fd44eca7271babe6fa21d7bc21c5d22412ee18e47bc8b760cef0f99ebb936"
+  }
+}

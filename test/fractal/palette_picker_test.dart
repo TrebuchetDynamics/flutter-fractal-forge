@@ -186,8 +186,14 @@ void main() {
     ) async {
       final calmSchemes = calmQuickPaletteIndices.toSet();
       final color = await showSeededColorButton(tester, 'mandelbrot');
+      expect(controller.params['colorScheme'], 19);
+      await tester.tap(color);
+      expect(controller.params['colorScheme'], isIn(calmSchemes));
+      expect(controller.params['colorScheme'], isNot(19));
+      // A restored scheme outside the calm list can still enter it.
+      controller.updateParam('colorScheme', 1);
+      expect(1, isNot(isIn(calmSchemes)));
       var current = controller.params['colorScheme'];
-      expect(current, 1, reason: 'the opening palette stays outside the list');
       final reached = <Object?>{};
       for (var i = 0; i < 200; i++) {
         await tester.tap(color);
@@ -242,6 +248,8 @@ void main() {
       tester,
     ) async {
       await showSeededColorButton(tester, 'mandelbrot');
+      controller.updateParam('colorScheme', 1);
+      await tester.pumpAndSettle();
       expect(controller.params['colorScheme'], 1);
       await tester.tap(find.byKey(const ValueKey('viewerToolsButton')));
       await tester.pumpAndSettle();
@@ -262,14 +270,16 @@ void main() {
       expect(find.byIcon(Icons.close_rounded).hitTestable(), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded).hitTestable(),
           findsOneWidget);
-      final initialScheme = controller.params['colorScheme'];
-      final otherScheme = initialScheme == 0 ? 1 : 0;
+      final initialScheme = controller.params['colorScheme'] as int;
+      final otherScheme = initialScheme == 0 ? 1 : initialScheme - 1;
       final selected = tester.widget<AnimatedContainer>(find.descendant(
-          of: find.byKey(ValueKey('paletteChoice$initialScheme')),
-          matching: find.byType(AnimatedContainer)));
+          of: choice(initialScheme), matching: find.byType(AnimatedContainer)));
+      await tester.scrollUntilVisible(
+          choice(otherScheme), initialScheme == 0 ? 100 : -100,
+          scrollable: scrollable);
+      await tester.pumpAndSettle();
       final unselected = tester.widget<AnimatedContainer>(find.descendant(
-          of: find.byKey(ValueKey('paletteChoice$otherScheme')),
-          matching: find.byType(AnimatedContainer)));
+          of: choice(otherScheme), matching: find.byType(AnimatedContainer)));
       final selectedDecoration = selected.decoration! as BoxDecoration;
       final unselectedDecoration = unselected.decoration! as BoxDecoration;
       expect(
@@ -331,17 +341,12 @@ void main() {
 
     testWidgets('previews preserve authored palette stop positions',
         (tester) async {
+      controller.updateParam('colorScheme', 0);
       await openPicker(tester);
 
-      final gradients = tester
-          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
-          .map((box) => box.decoration)
-          .whereType<BoxDecoration>()
-          .map((decoration) => decoration.gradient)
-          .whereType<LinearGradient>();
-      final firePreview = gradients.firstWhere(
-        (gradient) => gradient.colors.length == 4,
-      );
+      final fireSwatch = tester.widget<DecoratedBox>(swatch(choice(0)));
+      final firePreview =
+          (fireSwatch.decoration as BoxDecoration).gradient! as LinearGradient;
 
       expect(firePreview.stops, [0.0, 0.35, 0.7, 1.0]);
     });
@@ -502,6 +507,8 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await openPicker(tester, textScale: 3, locale: const Locale('es'));
+      tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+      await tester.pumpAndSettle();
       for (var i = 0; i < 64; i++) {
         final tile = find.byKey(ValueKey('paletteChoice$i'));
         await tester.scrollUntilVisible(tile, 150,

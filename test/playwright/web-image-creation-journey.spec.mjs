@@ -715,7 +715,7 @@ test('Gaussian catalog walk exports a frozen paused PNG', async ({ page }, testI
 
 const pilotBaseline = '059cc9783fe26bd65266c0f8c5cb3b3a244a607a';
 const pilotModules = [
-  { moduleId: 'mandelbrot', name: 'Mandelbrot', dimension: '2D', scheme: 1,
+  { moduleId: 'mandelbrot', name: 'Mandelbrot', dimension: '2D', scheme: 19,
     shader: 'mandel_step_smooth.frag', glMarker: 'inMainBulb', alpha: true },
   { moduleId: 'burning_ship', name: 'Burning Ship', dimension: '2D', scheme: 1,
     shader: 'burning_ship_gpu.frag', glMarker: 'cpowReal', alpha: true },
