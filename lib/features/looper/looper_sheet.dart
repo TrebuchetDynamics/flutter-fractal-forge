@@ -63,6 +63,10 @@ class LooperSheet extends StatelessWidget {
               l10n.looperSeamlessUnsupported,
               Icons.info_outline
             ),
+          _ when seamless && controller.seamlessKeyframesNeedCpu => (
+              l10n.looperSeamlessCpuPrecision,
+              Icons.info_outline
+            ),
           _ when seamless && !controller.canLoop => (
               l10n.looperSeamlessDeeperB,
               Icons.info_outline

@@ -123,12 +123,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     FractalModule module,
     LooperPoint point,
   ) {
-    final precision = const PrecisionLadderPolicy().decide(
-      moduleId: module.id,
-      dimension: module.dimension,
-      zoom: point.view.zoom,
-      power: (point.params['power'] as num?)?.toDouble() ?? 2,
-    );
+    final precision = point.precisionFor(module);
     if (precision.usesCpuRenderer) {
       throw StateError(l10n.looperSeamlessCpuPrecision);
     }

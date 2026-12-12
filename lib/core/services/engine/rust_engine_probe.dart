@@ -32,11 +32,16 @@ class _RustEngineProbeState extends State<RustEngineProbe> {
     }
     _engine = engine;
     final snapshot = engine.snapshot();
-    AppLogger.instance.info('engine', 'Rust engine snapshot probe', data: {
-      'version': engine.version,
-      'sessionId': snapshot.sessionId.toString(),
-      'revision': snapshot.revision.toString(),
-    });
+    AppLogger.instance.info(
+      'engine',
+      'Rust engine snapshot probe',
+      webConsole: true,
+      data: {
+        'version': engine.version,
+        'sessionId': snapshot.sessionId.toString(),
+        'revision': snapshot.revision.toString(),
+      },
+    );
   }
 
   @override

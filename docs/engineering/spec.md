@@ -90,7 +90,7 @@ The repository's privacy policy states that fractal processing is local. Do not 
 The owner requested a staged Flutter-shell/Rust-engine migration. Its accepted
 planning scope, engineering decisions, complete milestone map and first task batch
 are in [the migration plan](../planning/refactor-plan.md#flutter-shell-and-rust-engine-migration).
-The default-off version/create/snapshot probe below is implemented;
+The version/create/snapshot probe below is implemented;
 mathematical state and rendering migration remain future work. The
 current components, shader interface and persistence behavior above remain normative
 until each replacement has source-bound parity and platform evidence. Domain/render
@@ -165,20 +165,21 @@ the pinned toolchain and fetches locked dependencies in its disposable check job
 It runs the same offline script without publishing or signing.
 Existing Flutter, GitLab and release lanes are unchanged.
 
-### Opt-in native engine probe
+<a name="opt-in-native-engine-probe"></a>
+
+### Engine snapshot probe
 
 [`RustEngineAdapter`](../../lib/core/services/engine/rust_engine_adapter.dart)
-loads the native bridge only with `--dart-define=RUST_CORE=true`, and never on Web.
-The normal startup path wraps the existing UI in a
+loads Rust by default on Linux, Android, Windows, macOS and Web, where the builds
+bundle the bridge. `--dart-define=RUST_CORE=false` skips initialization. The
+normal startup path wraps the existing UI in a
 [`RustEngineProbe`](../../lib/core/services/engine/rust_engine_probe.dart) owner.
 It creates one persistent handle and releases it when disposed, including late
 initialization after unmount. Safe/diagnostic boot paths remain unchanged.
-A successful probe uses the existing `AppLogger.instance.info` API in category
-`engine`, with structured `version`, `sessionId` and `revision` strings. It does not bypass the logger sinks
-with `debugPrint`. Disabled/Web probes produce no native probe event.
-This is diagnostics only, not a controller, renderer or export owner. Default-off
-and Web builds require no Rust library; Web excludes the native loader with a
-conditional import even when the flag is true.
+A successful probe uses `AppLogger.instance.info` in category `engine`, with
+structured `version`, `sessionId` and `revision` strings. Release Web builds also
+print the probe to the browser console. This is diagnostics only, not a
+controller, renderer or export owner.
 
 The bootstrap surface in [`api.rs`](../../rust/crates/fractal-bridge/src/api.rs)
 is synchronous `engine_version()`, `create_engine()` and
@@ -224,9 +225,11 @@ this local package through checkout-local Pub metadata and hosted dependencies
 through `PUB_CACHE`; missing licenses remain a failure, as described in
 [the release pipeline](release/PIPELINE.md#multi-lane-campaign).
 Generated bindings are committed under the plugin's `lib/src/rust/` and
-`rust/crates/fractal-bridge/src/frb_generated.rs`. Web glue is generated for
-Web type completeness, but the app never initializes it or loads WASM. Regenerate from
-the repository root using [`flutter_rust_bridge.yaml`](../../flutter_rust_bridge.yaml):
+`rust/crates/fractal-bridge/src/frb_generated.rs`. Web loads the threaded WASM
+bridge from `pkg/` by default, with the same `RUST_CORE=false` opt-out. See
+[building the Web bridge](../../CONTRIBUTING.md#building-the-web-bridge) for the
+pinned build and hosting requirements. Regenerate the FRB bindings from the
+repository root using [`flutter_rust_bridge.yaml`](../../flutter_rust_bridge.yaml):
 
 ```sh
 # Provision once in an isolated cache, with the pinned Rust/Flutter tools on PATH.
@@ -267,7 +270,7 @@ Generate twice and compare SHA-256 inventories of
 prove deterministic glue only, not platform or installed execution.
 
 The focused [adapter tests](../../test/migration/rust_engine_adapter_test.dart)
-cover default-off/Web no-load, visible failures and independent idempotent closure.
+cover the platform defaults, opt-out, visible failures and independent idempotent closure.
 Rust workspace tests exercise the real session API. The
 [native smoke fixture](../../integration_test/migration/rust_engine_smoke_test.dart)
 uses real FRB calls (including a closed native handle), not mocks. Compile it with

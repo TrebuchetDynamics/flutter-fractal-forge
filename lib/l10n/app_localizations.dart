@@ -3647,7 +3647,7 @@ abstract class AppLocalizations {
   /// No description provided for @looperSeamlessCpuPrecision.
   ///
   /// In en, this message translates to:
-  /// **'This zoom needs a CPU renderer. Try a shallower keyframe B.'**
+  /// **'This zoom needs a CPU renderer. Choose shallower keyframes or use the A/B loop.'**
   String get looperSeamlessCpuPrecision;
 
   /// No description provided for @looperCrossfadeValue.

@@ -2008,7 +2008,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get looperSeamlessCpuPrecision =>
-      'Este zoom necesita un renderizador por CPU. Prueba con un fotograma B menos profundo.';
+      'Este zoom necesita un renderizador por CPU. Elige fotogramas clave menos profundos o usa el bucle A/B.';
 
   @override
   String looperCrossfadeValue(int percent) {

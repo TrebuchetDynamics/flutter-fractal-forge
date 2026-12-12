@@ -7,6 +7,51 @@ import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('CPU-only keyframes show a repair instead of enabling export', (
+    tester,
+  ) async {
+    final registry = ModuleRegistry();
+    final fractal = FractalController(registry)
+      ..selectModule(registry.byId('burning_ship'), animate: false)
+      ..updateParam('power', 3.0);
+    final looper = LooperController(controller: fractal)
+      ..setKind(LooperKind.seamlessZoom)
+      ..setAFromCurrent();
+    addTearDown(() {
+      looper.dispose();
+      fractal.dispose();
+    });
+    fractal.updateZoom(1e9);
+    looper.setBFromCurrent();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: LooperSheet(
+            controller: looper,
+            isExporting: false,
+            onClose: () {},
+            onExportGif: () {},
+          ),
+        ),
+      ),
+    );
+    final export = find.byKey(const ValueKey('looperExportGifButton'));
+    final preview = find.byKey(const ValueKey('looperPreviewButton'));
+    final l10n = AppLocalizations.of(tester.element(export))!;
+    expect(find.text(l10n.looperSeamlessCpuPrecision), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(export).onPressed, isNull);
+    expect(tester.widget<FilledButton>(preview).onPressed, isNull);
+
+    fractal.updateZoom(120);
+    looper.setBFromCurrent();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.looperSeamlessCpuPrecision), findsNothing);
+    expect(tester.widget<OutlinedButton>(export).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final (locale, kind, label, match) in [
     ('en', 'Seamless zoom', 'Seam crossfade', 'Partial match'),
     ('es', 'Zoom continuo', 'Fundido de la unión', 'Coincidencia parcial'),

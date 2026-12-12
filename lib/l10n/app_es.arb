@@ -731,7 +731,7 @@
   "looperSimilarityPending": "Comprobando la coincidencia…",
   "looperSimilarityUnavailable": "Estimación de coincidencia no disponible.",
   "looperGifSummary": "GIF · {duration} · Se repite indefinidamente",
-  "looperSeamlessCpuPrecision": "Este zoom necesita un renderizador por CPU. Prueba con un fotograma B menos profundo.",
+  "looperSeamlessCpuPrecision": "Este zoom necesita un renderizador por CPU. Elige fotogramas clave menos profundos o usa el bucle A/B.",
   "looperCrossfadeValue": "{percent} %",
   "looperSubtitle": "Guarda fotogramas clave de cámara y parámetros, luego previsualiza o exporta un GIF en bucle. Máx. 15 s.",
   "looperSetStartHint": "Ve a una vista inicial y fija A.",

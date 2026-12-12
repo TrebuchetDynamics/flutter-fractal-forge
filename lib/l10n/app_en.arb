@@ -810,7 +810,7 @@
   "looperSimilarityPending": "Checking the match…",
   "looperSimilarityUnavailable": "Match estimate unavailable.",
   "looperGifSummary": "GIF · {duration} · Repeats forever",
-  "looperSeamlessCpuPrecision": "This zoom needs a CPU renderer. Try a shallower keyframe B.",
+  "looperSeamlessCpuPrecision": "This zoom needs a CPU renderer. Choose shallower keyframes or use the A/B loop.",
   "looperCrossfadeValue": "{percent}%",
   "@looperSimilaritySemantics": {
     "placeholders": {

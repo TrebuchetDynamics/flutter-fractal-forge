@@ -1981,7 +1981,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get looperSeamlessCpuPrecision =>
-      'This zoom needs a CPU renderer. Try a shallower keyframe B.';
+      'This zoom needs a CPU renderer. Choose shallower keyframes or use the A/B loop.';
 
   @override
   String looperCrossfadeValue(int percent) {

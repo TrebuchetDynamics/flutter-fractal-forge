@@ -7,6 +7,7 @@ import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/controllers/params/fractal_param_value_normalizer.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
+import 'package:flutter_fractals/features/renderer/policy/precision_ladder_policy.dart';
 import 'looper_camera_sampler.dart';
 import 'package:vector_math/vector_math_64.dart';
 
@@ -79,6 +80,14 @@ class LooperPoint {
   }
 
   LooperPose get pose => LooperPose.fromView(view);
+
+  PrecisionLadderDecision precisionFor(FractalModule module) =>
+      const PrecisionLadderPolicy().decide(
+        moduleId: module.id,
+        dimension: module.dimension,
+        zoom: view.zoom,
+        power: (params['power'] as num?)?.toDouble() ?? 2,
+      );
 
   static LooperPoint lerp(
     FractalModule module,
@@ -336,10 +345,14 @@ class LooperController extends ChangeNotifier {
       controller.module.shaderAsset.isNotEmpty &&
       _points.take(2).every((point) => point.view.trajectory == null);
 
+  bool get seamlessKeyframesNeedCpu => _points.take(2).any(
+      (point) => point.precisionFor(controller.module).usesCpuRenderer);
+
   bool get canLoop =>
       _points.length >= 2 &&
       (_kind == LooperKind.keyframes ||
           (supportsSeamlessZoom &&
+              !seamlessKeyframesNeedCpu &&
               _points[1].view.zoom > _points[0].view.zoom));
 
   /// Selects a path without replacing the captured points.

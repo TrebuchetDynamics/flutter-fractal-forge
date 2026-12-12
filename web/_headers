@@ -2,6 +2,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
 
 /
   Cache-Control: public, max-age=0, must-revalidate
@@ -16,6 +18,9 @@
   Cache-Control: no-cache
 
 /flutter.js
+  Cache-Control: no-cache
+
+/pkg/*
   Cache-Control: no-cache
 
 /assets/*
