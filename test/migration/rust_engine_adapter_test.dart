@@ -6,60 +6,90 @@ import 'package:flutter_fractals/features/renderer/policy/backend_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(() {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-  });
+  for (final platform in [TargetPlatform.linux, TargetPlatform.android]) {
+    test('$platform loads Rust by default', () async {
+      var loads = 0;
+      final adapter = await RustEngineAdapter.create(
+        targetPlatform: platform,
+        loader: () async {
+          loads++;
+          return _Bridge();
+        },
+      );
+      expect(adapter, isNotNull);
+      expect(loads, 1);
+      adapter!.shutdown();
+    });
+  }
+
+  Future<RustEngineBridge> forbiddenLoader() async =>
+      throw StateError('native load must not happen');
 
   test('Windows loads by default unless built with RUST_CORE=false', () async {
-    final bridge = _Bridge();
     const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
-    final adapter = await RustEngineAdapter.create(loader: () async {
-      if (optedOut) throw StateError('native load must not happen');
-      return bridge;
-    });
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(
+      targetPlatform: TargetPlatform.windows,
+      loader: optedOut ? forbiddenLoader : () async => bridge,
+    );
     if (optedOut) {
       expect(adapter, isNull);
-      return;
+    } else {
+      expect(adapter?.version, '0.1.0');
+      expect(bridge.sessions, hasLength(1));
+      adapter!.shutdown();
     }
-    expect(adapter?.version, '0.1.0');
-    expect(bridge.sessions, hasLength(1));
-    adapter!.shutdown();
   });
 
-  test(
-    'explicit opt-out and Web never load Rust or change renderer selection',
-    () async {
-      Future<RustEngineBridge> forbiddenLoader() async =>
-          throw StateError('native load must not happen');
-      expect(
-        await RustEngineAdapter.create(enabled: false, loader: forbiddenLoader),
-        isNull,
-      );
+  test('explicit opt-out and Web on a supported OS never load Rust', () async {
+    expect(
+      await RustEngineAdapter.create(
+        enabled: false,
+        targetPlatform: TargetPlatform.linux,
+        loader: forbiddenLoader,
+      ),
+      isNull,
+    );
+    expect(
+      await RustEngineAdapter.create(
+        isWeb: true,
+        targetPlatform: TargetPlatform.linux,
+        loader: forbiddenLoader,
+      ),
+      isNull,
+    );
+    expect(const RendererBackendPolicy().decide(_legacyInput).backend,
+        RendererBackend.gpu);
+  });
+
+  for (final platform in [
+    TargetPlatform.macOS,
+    TargetPlatform.iOS,
+    TargetPlatform.fuchsia,
+  ]) {
+    test('$platform never loads Rust even when enabled', () async {
       expect(
         await RustEngineAdapter.create(
           enabled: true,
-          isWeb: true,
+          targetPlatform: platform,
           loader: forbiddenLoader,
         ),
         isNull,
       );
-      expect(
-        const RendererBackendPolicy().decide(_legacyInput).backend,
-        RendererBackend.gpu,
-      );
-    },
-  );
+    });
+  }
 
   test('sessions expose version/capabilities, close once and remain isolated',
       () async {
     final bridge = _Bridge();
     final first = (await RustEngineAdapter.create(
       enabled: true,
+      targetPlatform: TargetPlatform.linux,
       loader: () async => bridge,
     ))!;
     final second = (await RustEngineAdapter.create(
       enabled: true,
+      targetPlatform: TargetPlatform.linux,
       loader: () async => bridge,
     ))!;
     expect(first.version, '0.1.0');
@@ -91,12 +121,16 @@ void main() {
     final failure = StateError('native library unavailable');
     await expectLater(
       RustEngineAdapter.create(
-          enabled: true, loader: () async => throw failure),
+        enabled: true,
+        targetPlatform: TargetPlatform.linux,
+        loader: () async => throw failure,
+      ),
       throwsA(same(failure)),
     );
     final bridge = _Bridge();
     final adapter = (await RustEngineAdapter.create(
       enabled: true,
+      targetPlatform: TargetPlatform.linux,
       loader: () async => bridge,
     ))!;
     bridge.sessions.single.failure = failure;

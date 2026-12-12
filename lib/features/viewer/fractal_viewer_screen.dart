@@ -731,7 +731,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return KeyEventResult.ignored;
   }
 
-  bool get _hasMiniCopyBridge => RustEngineAdapter.isEnabled();
+  bool get _hasMiniCopyBridge => RustEngineAdapter.isAvailable();
 
   Future<List<rust.MandelbrotCopy>> _loadMiniCopyCandidates() async {
     await rust.initializeRustEngineBridge();

@@ -27,24 +27,37 @@ class RustEngineAdapter {
   final RustEngineSession _session;
   bool _closed = false;
 
-  /// Whether this platform bundles and should use the Rust bridge.
-  static bool isEnabled({bool? enabled, bool isWeb = kIsWeb}) {
-    if (kIsWeb || isWeb) return false;
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.windows =>
-        enabled ?? const bool.fromEnvironment('RUST_CORE', defaultValue: true),
-      TargetPlatform.linux || TargetPlatform.android =>
-        enabled ?? const bool.fromEnvironment('RUST_CORE'),
-      _ => false,
-    };
+  static const _enabled = bool.fromEnvironment('RUST_CORE', defaultValue: true);
+
+  /// Whether the native bridge is enabled on a platform that bundles it.
+  static bool isAvailable({
+    bool enabled = _enabled,
+    bool isWeb = kIsWeb,
+    TargetPlatform? targetPlatform,
+  }) {
+    final target = targetPlatform ?? defaultTargetPlatform;
+    return enabled &&
+        !kIsWeb &&
+        !isWeb &&
+        (target == TargetPlatform.linux ||
+            target == TargetPlatform.android ||
+            target == TargetPlatform.windows);
   }
 
+  /// Opens a probe session, or returns null without loading native code.
   static Future<RustEngineAdapter?> create({
-    bool? enabled,
+    bool enabled = _enabled,
     bool isWeb = kIsWeb,
+    TargetPlatform? targetPlatform,
     Future<RustEngineBridge> Function()? loader,
   }) async {
-    if (!isEnabled(enabled: enabled, isWeb: isWeb)) return null;
+    if (!isAvailable(
+      enabled: enabled,
+      isWeb: isWeb,
+      targetPlatform: targetPlatform,
+    )) {
+      return null;
+    }
     final bridge = await (loader ?? platform.loadRustEngine)();
     final version = bridge.engineVersion();
     return RustEngineAdapter._(version, bridge.createEngine());

@@ -138,7 +138,7 @@ jobs:
         run: |
           flutter test --no-pub test/migration/rust_engine_adapter_test.dart
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          flutter test --no-pub --dart-define=RUST_CORE=false test/migration/rust_engine_adapter_test.dart
+          flutter test --no-pub --dart-define=RUST_CORE=false --plain-name 'Windows loads by default unless built with RUST_CORE=false' test/migration/rust_engine_adapter_test.dart
       - name: Build the Windows debug bundle
         timeout-minutes: 20
         run: flutter build windows --debug --no-pub
