@@ -65,21 +65,26 @@ void main() {
     }
   });
 
-  test('macOS loads by default unless built with RUST_CORE=false', () async {
-    const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
-    final bridge = _Bridge();
-    final adapter = await RustEngineAdapter.create(
-      targetPlatform: TargetPlatform.macOS,
-      loader: optedOut ? forbiddenLoader : () async => bridge,
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+    test(
+      '${platform.name} loads by default unless built with RUST_CORE=false',
+      () async {
+        const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
+        final bridge = _Bridge();
+        final adapter = await RustEngineAdapter.create(
+          targetPlatform: platform,
+          loader: optedOut ? forbiddenLoader : () async => bridge,
+        );
+        if (optedOut) {
+          expect(adapter, isNull);
+        } else {
+          expect(adapter?.version, '0.1.0');
+          expect(bridge.sessions, hasLength(1));
+          adapter!.shutdown();
+        }
+      },
     );
-    if (optedOut) {
-      expect(adapter, isNull);
-    } else {
-      expect(adapter?.version, '0.1.0');
-      expect(bridge.sessions, hasLength(1));
-      adapter!.shutdown();
-    }
-  });
+  }
 
   test('explicit opt-out never loads Rust on Linux or Web', () async {
     expect(
@@ -105,21 +110,16 @@ void main() {
     );
   });
 
-  for (final platform in [
-    TargetPlatform.iOS,
-    TargetPlatform.fuchsia,
-  ]) {
-    test('$platform never loads Rust even when enabled', () async {
-      expect(
-        await RustEngineAdapter.create(
-          enabled: true,
-          targetPlatform: platform,
-          loader: forbiddenLoader,
-        ),
-        isNull,
-      );
-    });
-  }
+  test('TargetPlatform.fuchsia never loads Rust even when enabled', () async {
+    expect(
+      await RustEngineAdapter.create(
+        enabled: true,
+        targetPlatform: TargetPlatform.fuchsia,
+        loader: forbiddenLoader,
+      ),
+      isNull,
+    );
+  });
 
   test('sessions expose version/capabilities, close once and remain isolated',
       () async {
