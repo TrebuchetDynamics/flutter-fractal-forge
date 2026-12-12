@@ -1,6 +1,6 @@
 {
   "counts": {
-    "app": 1115,
+    "app": 1116,
     "planned": 1,
     "reference": 200,
     "registry": 1623
@@ -8463,6 +8463,14 @@
     {
       "alias_review": "unresolved",
       "identity": "core.tessarine_julia",
+      "name": "",
+      "namespace": "app",
+      "paper_ids": [],
+      "status": "gap"
+    },
+    {
+      "alias_review": "unresolved",
+      "identity": "core.tesseract",
       "name": "",
       "namespace": "app",
       "paper_ids": [],

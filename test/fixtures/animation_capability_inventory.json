@@ -5285,6 +5285,11 @@
     "capability": "timeDriven"
   },
   {
+    "id": "tesseract",
+    "shaderAsset": "",
+    "capability": "static"
+  },
+  {
     "id": "test_always_red",
     "shaderAsset": "shaders/diagnostic/test_always_red.frag",
     "capability": "static"

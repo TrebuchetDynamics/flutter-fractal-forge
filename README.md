@@ -98,6 +98,8 @@ Common controls include iterations, bailout, power, color scheme, Julia seed, or
 
 **Animation.** **Play** runs the camera looper. Hold **Play** to build or edit its path. A loop needs at least two points. Playback stops when the app goes to the background or you leave the viewer. Reduced motion disables live shader-time animation. The former eight-second parameter-breathing loop is no longer available. See the [viewer behavior](lib/features/viewer/fractal_viewer_screen.dart), [looper controller](lib/features/looper/looper_controller.dart) and [change notes](docs/engineering/release/PLAY_1.1.121.md#what-changed-since-the-published-11120).
 
+To sweep **Quaternion Julia 3D**, set **4D Slice** to the start value, then hold **Play** and set **A** from the current view. Change only **4D Slice**, hold **Play** again, and set **B**. Choose a long duration (up to 15 seconds), then select **Preview** to watch the cut change slowly and return to A.
+
 ## Privacy, accessibility and security
 
 **No ads, tracking, account requirement or data collection.** The production app has no remote analytics or remote crash-reporting SDK. Settings, presets, history and exports can stay on the device. Diagnostics are shared only by explicit user action. Read the [privacy policy](https://fractal.trebuchetdynamics.com/privacy-policy) and its [repository source](web/privacy-policy.html) for storage, permissions and sharing details.

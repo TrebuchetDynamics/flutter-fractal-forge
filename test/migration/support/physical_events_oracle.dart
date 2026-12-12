@@ -323,7 +323,15 @@ Map<String, Object?> physicalSnapshot(FractalController controller) => {
           controller.view.rotation.z
         ]
       },
-      'params': Map<String, Object>.from(controller.params),
+      // The retained gesture scenarios predate the Julia slice control. Only
+      // project out its neutral default; a nonzero slice remains observable.
+      'params': {
+        for (final entry in controller.params.entries)
+          if (!(controller.module.id == 'quaternion_julia_3d' &&
+              entry.key == 'sliceW' &&
+              entry.value == 0.0))
+            entry.key: entry.value,
+      },
       'effects': {
         'rotationLocked': controller.rotationLocked,
         'fluidMode': controller.fluidModeEnabled,
