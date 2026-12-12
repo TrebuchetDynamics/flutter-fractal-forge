@@ -27,12 +27,36 @@ class RustEngineAdapter {
   final RustEngineSession _session;
   bool _closed = false;
 
-  static Future<RustEngineAdapter?> create({
-    bool enabled = const bool.fromEnvironment('RUST_CORE'),
+  /// Whether the native bridge is enabled on a platform that bundles it.
+  static bool isAvailable({
+    bool? enabled,
     bool isWeb = kIsWeb,
+    TargetPlatform? targetPlatform,
+  }) {
+    if (kIsWeb || isWeb) return false;
+    return switch (targetPlatform ?? defaultTargetPlatform) {
+      TargetPlatform.macOS =>
+        enabled ?? const bool.fromEnvironment('RUST_CORE', defaultValue: true),
+      TargetPlatform.linux || TargetPlatform.android =>
+        enabled ?? const bool.fromEnvironment('RUST_CORE'),
+      _ => false,
+    };
+  }
+
+  /// Opens a probe session, or returns null without loading native code.
+  static Future<RustEngineAdapter?> create({
+    bool? enabled,
+    bool isWeb = kIsWeb,
+    TargetPlatform? targetPlatform,
     Future<RustEngineBridge> Function()? loader,
   }) async {
-    if (!enabled || kIsWeb || isWeb) return null;
+    if (!isAvailable(
+      enabled: enabled,
+      isWeb: isWeb,
+      targetPlatform: targetPlatform,
+    )) {
+      return null;
+    }
     final bridge = await (loader ?? platform.loadRustEngine)();
     final version = bridge.engineVersion();
     return RustEngineAdapter._(version, bridge.createEngine());

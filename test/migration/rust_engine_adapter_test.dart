@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/renderer/policy/backend_policy.dart';
@@ -76,6 +77,25 @@ void main() {
     adapter.shutdown();
     expect(const RendererBackendPolicy().decide(_legacyInput).backend,
         RendererBackend.gpu);
+  });
+
+  test('macOS loads Rust by default and honors opt-out', () async {
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(
+      targetPlatform: TargetPlatform.macOS,
+      loader: () async => bridge,
+    );
+    expect(adapter?.version, '0.1.0');
+    adapter!.shutdown();
+
+    expect(
+      await RustEngineAdapter.create(
+        enabled: false,
+        targetPlatform: TargetPlatform.macOS,
+        loader: () async => throw StateError('native load must not happen'),
+      ),
+      isNull,
+    );
   });
 }
 

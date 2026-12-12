@@ -15,3 +15,5 @@ flutter:
         ffiPlugin: true
       android:
         ffiPlugin: true
+      macos:
+        ffiPlugin: true
