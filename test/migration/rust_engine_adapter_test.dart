@@ -25,6 +25,22 @@ void main() {
   Future<RustEngineBridge> forbiddenLoader() async =>
       throw StateError('native load must not happen');
 
+  test('Windows loads by default unless built with RUST_CORE=false', () async {
+    const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(
+      targetPlatform: TargetPlatform.windows,
+      loader: optedOut ? forbiddenLoader : () async => bridge,
+    );
+    if (optedOut) {
+      expect(adapter, isNull);
+    } else {
+      expect(adapter?.version, '0.1.0');
+      expect(bridge.sessions, hasLength(1));
+      adapter!.shutdown();
+    }
+  });
+
   test('explicit opt-out and Web on a supported OS never load Rust', () async {
     expect(
       await RustEngineAdapter.create(
@@ -47,7 +63,6 @@ void main() {
   });
 
   for (final platform in [
-    TargetPlatform.windows,
     TargetPlatform.macOS,
     TargetPlatform.iOS,
     TargetPlatform.fuchsia,
