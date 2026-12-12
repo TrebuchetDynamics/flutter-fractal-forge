@@ -107,6 +107,9 @@ class _FeedbackLoopViewState extends State<FeedbackLoopView>
     unawaited(_show(_frame.rgba(pending: true), playback: playback));
   }
 
+  bool _acceptsFrame(Timer? playback) =>
+      mounted && (playback == null || identical(playback, _playback));
+
   Future<void> _show(
     Uint8List rgba, {
     bool initial = false,
@@ -114,25 +117,28 @@ class _FeedbackLoopViewState extends State<FeedbackLoopView>
   }) async {
     try {
       final buffer = await ui.ImmutableBuffer.fromUint8List(rgba);
-      final descriptor = ui.ImageDescriptor.raw(
-        buffer,
-        width: _frame.side,
-        height: _frame.side,
-        pixelFormat: ui.PixelFormat.rgba8888,
-      );
       late final ui.Image image;
       try {
-        final codec = await descriptor.instantiateCodec();
+        final descriptor = ui.ImageDescriptor.raw(
+          buffer,
+          width: _frame.side,
+          height: _frame.side,
+          pixelFormat: ui.PixelFormat.rgba8888,
+        );
         try {
-          image = (await codec.getNextFrame()).image;
+          final codec = await descriptor.instantiateCodec();
+          try {
+            image = (await codec.getNextFrame()).image;
+          } finally {
+            codec.dispose();
+          }
         } finally {
-          codec.dispose();
+          descriptor.dispose();
         }
       } finally {
-        descriptor.dispose();
         buffer.dispose();
       }
-      if (!mounted || (playback != null && !identical(playback, _playback))) {
+      if (!_acceptsFrame(playback)) {
         image.dispose();
         return;
       }
@@ -142,7 +148,7 @@ class _FeedbackLoopViewState extends State<FeedbackLoopView>
         _count = initial ? FeedbackLoopFrame.initialSteps : (_count ?? 0) + 1;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!_acceptsFrame(playback)) return;
       AppLogger.instance.error(
         'renderer',
         'Feedback Loop frame failed',
@@ -248,7 +254,9 @@ class _FeedbackLoopViewState extends State<FeedbackLoopView>
                         crossAxisAlignment: WrapCrossAlignment.center,
                         spacing: 8,
                         children: [
-                          if (count != null)
+                          // Do not animate bright digits over the bounded
+                          // artwork. Report the settled count when paused.
+                          if (count != null && !playing)
                             Semantics(
                               container: true,
                               child: Text(l10n.feedbackFrame(count)),

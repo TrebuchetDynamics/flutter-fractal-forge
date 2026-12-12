@@ -35,10 +35,13 @@ void main() {
     frame.prepareNext(feedbackLoopSettings(module.defaultPreset.params));
     frame.commitNext();
     expect(frame.rgba().where((byte) => byte != 0 && byte != 255), isNotEmpty);
+    frame.prepareNext(feedbackLoopSettings(module.defaultPreset.params));
     frame.reset();
-    final cleared = frame.rgba();
-    for (var i = 0; i < cleared.length; i += 4) {
-      expect(cleared.sublist(i, i + 4), [0, 0, 0, 255]);
+    for (final pending in [false, true]) {
+      final cleared = frame.rgba(pending: pending);
+      for (var i = 0; i < cleared.length; i += 4) {
+        expect(cleared.sublist(i, i + 4), [0, 0, 0, 255]);
+      }
     }
   });
 

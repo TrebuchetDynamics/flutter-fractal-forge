@@ -1431,5 +1431,70 @@
     }
   },
   "tesseractLoading": "Loading 4D geometry…",
-  "tesseractUnavailable": "4D geometry could not load. Restart the app or reload the page to try again."
+  "tesseractUnavailable": "4D geometry could not load. Restart the app or reload the page to try again.",
+  "coastlineMeasure": "Measure",
+  "coastlineTitle": "Coastline ruler",
+  "coastlineShape": "Reference shape",
+  "coastlineSnowflake": "Koch snowflake",
+  "coastlineOpenCurve": "Open Koch curve",
+  "coastlineReference": "Compass steps on the reference curve. Lengths are in units of one base side.",
+  "coastlineRuler": "Ruler length",
+  "coastlineRulerValue": "Ruler length: {ruler}",
+  "@coastlineRulerValue": {
+    "placeholders": {
+      "ruler": {
+        "type": "String"
+      }
+    }
+  },
+  "coastlineLength": "Measured length",
+  "coastlineLengthValue": "Measured length: {length}",
+  "@coastlineLengthValue": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "coastlineEstimate": "Dimension estimate: {estimate}. Known: {known}.",
+  "@coastlineEstimate": {
+    "placeholders": {
+      "estimate": {
+        "type": "String"
+      },
+      "known": {
+        "type": "String"
+      }
+    }
+  },
+  "coastlineRange": "Depth {depth} · Ruler range: {small} to {large}",
+  "@coastlineRange": {
+    "placeholders": {
+      "depth": {
+        "type": "int"
+      },
+      "small": {
+        "type": "String"
+      },
+      "large": {
+        "type": "String"
+      }
+    }
+  },
+  "coastlineChart": "Log-log fit · Dimension = 1 − slope",
+  "coastlineLogRuler": "ln(ruler length)",
+  "coastlineLogLength": "ln(measured length)",
+  "coastlineTableRow": "Ruler length {ruler}; measured length {length}.",
+  "@coastlineTableRow": {
+    "placeholders": {
+      "ruler": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "coastlineLoading": "Measuring the reference curve…",
+  "coastlineUnavailable": "Could not load the measurement. Close Measure and reopen it to try again, or reload the app if the problem persists."
 }

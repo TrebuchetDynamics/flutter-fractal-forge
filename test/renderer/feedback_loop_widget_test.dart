@@ -18,6 +18,19 @@ Future<void> _published(WidgetTester tester, String label) async {
   expect(find.text(label), findsOneWidget);
 }
 
+Future<Finder> _enabledStep(WidgetTester tester) async {
+  final step = find.widgetWithText(FilledButton, 'Step');
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (tester.widget<FilledButton>(step).onPressed != null) return step;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  expect(tester.widget<FilledButton>(step).onPressed, isNotNull);
+  return step;
+}
+
 void main() {
   late FractalControllerWidgetHarness harness;
   late GlobalKey boundary;
@@ -101,6 +114,7 @@ void main() {
     await tester.tap(find.text('Play'));
     await tester.pump();
     expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('Frame 48'), findsNothing);
     // Start the next raster, then background before image decode publishes it.
     await tester.pump(const Duration(milliseconds: 33));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -114,15 +128,7 @@ void main() {
     );
 
     // Wait for the cancelled in-flight upload to release the Step button.
-    final step = find.widgetWithText(FilledButton, 'Step');
-    for (var attempt = 0; attempt < 60; attempt++) {
-      if (tester.widget<FilledButton>(step).onPressed != null) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-    expect(tester.widget<FilledButton>(step).onPressed, isNotNull);
+    final step = await _enabledStep(tester);
     await tester.tap(step);
     await _published(tester, 'Frame 49');
     await tester.tap(find.text('Reset feedback'));
@@ -138,4 +144,37 @@ void main() {
     expect(find.byType(RawImage), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Reset discards a pending playback frame and keeps export black',
+    (tester) async {
+      await open(tester);
+      await _published(tester, 'Frame 48');
+      await tester.tap(find.text('Play'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 33));
+      await tester.tap(find.text('Reset feedback'));
+      await _published(tester, 'Frame 0');
+      final artwork = find.byKey(boundary);
+      expect(artwork, findsOneWidget);
+      expect(
+        find.descendant(of: artwork, matching: find.byType(RawImage)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: artwork, matching: find.byType(FilledButton)),
+        findsNothing,
+      );
+
+      final step = await _enabledStep(tester);
+      expect(find.text('Frame 0'), findsOneWidget);
+      expect(find.byType(RawImage), findsNothing);
+      await tester.tap(step);
+      await _published(tester, 'Frame 1');
+      expect(
+        find.descendant(of: artwork, matching: find.byType(RawImage)),
+        findsOneWidget,
+      );
+    },
+  );
 }

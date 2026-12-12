@@ -1,6 +1,6 @@
 # Keep Feedback Loop history in its viewer surface
 
-Proposed for review before merging [#582](https://github.com/TrebuchetDynamics/fractal-forge/issues/582).
+Reviewed in [PR #611](https://github.com/TrebuchetDynamics/fractal-forge/pull/611) before merging [#582](https://github.com/TrebuchetDynamics/fractal-forge/issues/582).
 
 ## Decision
 
@@ -17,8 +17,10 @@ backends; no other module needs or acquires history. No device camera is used.
 - Opening the module or applying a preset warms up 48 frames and displays a
   still. Edits affect the next frame. Step does one iteration; Reset stops
   playback and clears both buffers to black until Step or Play. Play is opt-in
-  and submits at most one frame at a time, without catch-up. Reduced motion
-  (system or in-app) permits Step only, with no playback timer or ticker.
+  and submits at most one frame at a time, without catch-up. The frame count
+  is shown only when paused, so bright digits do not update during playback.
+  Reduced motion (system or in-app) permits Step only, with no playback timer
+  or ticker.
 - Resizing fits the same square in the new viewport (no history to reallocate
   or resample). Pausing, hiding the route or backgrounding stops playback and
   discards a pending playback frame; play can be restarted explicitly. Leaving
@@ -51,4 +53,15 @@ The [rendered-frame regression](../../test/modules/feedback_loop_test.dart)
 checks 120 frames at a nominal 60 fps per configuration. Default, Tunnel and
 Bloom each produced **0 general flashes and 0 red flashes** in every one-second
 window. Their maximum luminance excursions were bounded by 0.05772, 0.06227 and
-0.05772, respectively (threshold: 0.10).
+0.05772 (threshold: 0.10); their maximum linear red fractions were 0.52253,
+0.51343 and 0.52172 (threshold: 0.80), respectively.
+
+## Reviewer capture
+
+The repository's `run-flutter-fractal-forge` skill drove the Linux debug app
+with the pinned Flutter SDK and `GDK_BACKEND=x11` under Xvfb. Open Feedback
+Loop in Explore: at Frame 48 a teal seed and curved violet trail appear on
+black. Tap Reset feedback: the canvas goes black and the status reads Frame 0.
+Tap Step: Frame 1 shows one teal dot. Tap Step again: Frame 2 shows the new
+seed overlapping its offset copy. Each Step advances the count once without
+starting playback.

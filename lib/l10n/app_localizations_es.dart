@@ -3280,4 +3280,70 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tesseractUnavailable =>
       'No se pudo cargar la geometría 4D. Reinicia la aplicación o recarga la página para volver a intentarlo.';
+
+  @override
+  String get coastlineMeasure => 'Medir';
+
+  @override
+  String get coastlineTitle => 'Regla costera';
+
+  @override
+  String get coastlineShape => 'Figura de referencia';
+
+  @override
+  String get coastlineSnowflake => 'Copo de Koch';
+
+  @override
+  String get coastlineOpenCurve => 'Curva de Koch abierta';
+
+  @override
+  String get coastlineReference =>
+      'Pasos del compás sobre la curva de referencia. La unidad de longitud es un lado base.';
+
+  @override
+  String get coastlineRuler => 'Longitud de la regla';
+
+  @override
+  String coastlineRulerValue(String ruler) {
+    return 'Longitud de la regla: $ruler';
+  }
+
+  @override
+  String get coastlineLength => 'Longitud medida';
+
+  @override
+  String coastlineLengthValue(String length) {
+    return 'Longitud medida: $length';
+  }
+
+  @override
+  String coastlineEstimate(String estimate, String known) {
+    return 'Dimensión estimada: $estimate. Conocida: $known.';
+  }
+
+  @override
+  String coastlineRange(int depth, String small, String large) {
+    return 'Profundidad $depth · Rango de la regla: de $small a $large';
+  }
+
+  @override
+  String get coastlineChart => 'Ajuste log-log · Dimensión = 1 − pendiente';
+
+  @override
+  String get coastlineLogRuler => 'ln(longitud de la regla)';
+
+  @override
+  String get coastlineLogLength => 'ln(longitud medida)';
+
+  @override
+  String coastlineTableRow(String ruler, String length) {
+    return 'Longitud de la regla $ruler; longitud medida $length.';
+  }
+
+  @override
+  String get coastlineLoading => 'Midiendo la curva de referencia…';
+
+  @override
+  String get coastlineUnavailable =>
+      'No se pudo cargar la medición. Cierra y vuelve a abrir Medir para reintentar. Si el problema persiste, recarga la aplicación.';
 }
