@@ -4812,7 +4812,7 @@
         "lib/features/viewer/diagnostics/viewer_debug_report.dart": "7bfd9f48fa34722eb20c465ece11400d246413be8d157f4adfed42f255ac6ab1",
         "lib/features/viewer/diagnostics/viewer_gpu_health.dart": "91ae2e5c1964dd7794c7014f70652f5c73ad788cb2327554b3c1df09a3f7c2af",
         "lib/features/viewer/dialogs/viewer_dialogs.dart": "c3517845a8f8c1e1004db08e832b00e7369c1ed97dcc560533c795b78d84be8b",
-        "lib/features/viewer/epicycles_view.dart": "b7a3a0d2eda9d9e0472e29682e32860547e158d825ef9359a8540a322a708b84",
+        "lib/features/viewer/epicycles_view.dart": "fa333821992b4ead15179b7ef56495d898f48802a50eab4d76086c160d7546dd",
         "lib/features/viewer/export/fibonacci_complex_export.dart": "3548e23c8ddb813d6a3caed198a43134c989cce65d497b91e5997f69dc496547",
         "lib/features/viewer/export/number_wall_export.dart": "ab153224c57dfb8d5b59a1a800407f10140e9f6c08f8e9090abf25a4b3f3cce4",
         "lib/features/viewer/export/viewer_export_actions.dart": "a10f97966b4285e51109ae1aba589b204946f261edee4ac02873ce2249239c91",
@@ -7412,7 +7412,7 @@
         "lib/features/renderer/widgets/renderer/number_wall_exact_renderer.dart": "8c1db7d9e406c8216dd0fd368f07efbc23721e7f1483daaf3530e21467c444a9",
         "lib/features/renderer/widgets/renderer/shaders/shader_error_policy.dart": "218f0d6c184004bc6b6e5554a74cefce8a9ade414b648c1aebcef4b572b23c87",
         "lib/features/renderer/widgets/renderer/shaders/shader_loader.dart": "78ac9b5fe864ef9be8a92690bafe9154f34832fce07275e052565c1520131da2",
-        "lib/features/viewer/epicycles_view.dart": "b7a3a0d2eda9d9e0472e29682e32860547e158d825ef9359a8540a322a708b84",
+        "lib/features/viewer/epicycles_view.dart": "fa333821992b4ead15179b7ef56495d898f48802a50eab4d76086c160d7546dd",
         "lib/features/viewer/langton_ant_view.dart": "0831e3ae06a593440fa2545060a38394997fdbf17637d4010eeb522d88c63748",
         "lib/l10n/app_localizations.dart": "230f68ae0036edb176772e3d263067cac7d9449dadce1b69abfb6a3810d8d9f5",
         "lib/l10n/app_localizations_en.dart": "d2ef690f2595df4a2d7dab68fad535e9a0833e07745167eaf11048dcc363b656",
@@ -10450,7 +10450,7 @@
       }
     }
   },
-  "candidate_identity": "e9cc93adae76cd10afb62f5340ee53cd9fecc993fb6201cdfa7626ac48ec9ac7",
+  "candidate_identity": "ee5b97de9ad55c75ab3c7b247bc68f039d34fb0467007be9bb55221fc1685735",
   "changed_paths": [
     "lib/core/modules/module_registry.dart",
     "lib/features/catalog/data/catalog_repository.dart",

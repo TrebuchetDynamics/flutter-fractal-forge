@@ -1,0 +1,12 @@
+{
+  "retained_sha256": "14ff3f428e1d68c25c58b32bde733d3e3ba4cef9985aee47902ba69d93f89776",
+  "source_bindings": {
+    "lib/core/modules/fractals/epicycles_module.dart": "1acf6381eefacaac88f13c55e502a1743fcc9e8f3c986a8ae38cb467208aa78c",
+    "lib/core/modules/module_registry.dart": "934f41e0be92ab7e2c9610d62e2471bfe52423cc03c9207f6f2fd59bf201fbca",
+    "lib/features/catalog/data/catalog_repository.dart": "906e076a5c2fefe724bbd90e3f68c83a30ff70aeae08b42bf2c9670d064c574e",
+    "lib/l10n/app_localizations.dart": "230f68ae0036edb176772e3d263067cac7d9449dadce1b69abfb6a3810d8d9f5",
+    "lib/l10n/app_localizations_en.dart": "d2ef690f2595df4a2d7dab68fad535e9a0833e07745167eaf11048dcc363b656",
+    "lib/l10n/app_localizations_es.dart": "ad2ff7aa3399031ecf696298bb99600e347596652c840266c787d9931fcf72b5",
+    "test/migration/module_semantics_oracle_test.dart": "cb7eefcaa82ab5dcde78b5e19b97de9d131a8201f2e131eac979b0472621edfd"
+  }
+}

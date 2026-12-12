@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/modules/fractals/epicycles_module.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:fractal_engine_bridge/fractal_engine_bridge.dart' as rust;
@@ -108,7 +109,11 @@ class _EpicyclesViewState extends State<EpicyclesView>
         _updateTrace();
       });
     } catch (error, stack) {
-      debugPrint('Epicycles could not prepare path: $error\n$stack');
+      AppLogger.instance.error(
+        'epicycles',
+        'Could not prepare path',
+        data: {'path': path, 'error': error, 'stack': stack},
+      );
       if (mounted && revision == _revision) setState(() => _failed = true);
     }
   }
@@ -156,7 +161,11 @@ class _EpicyclesViewState extends State<EpicyclesView>
     try {
       series = await rust.epicyclePrepare(path: _path, stroke: stroke);
     } catch (error, stack) {
-      debugPrint('Epicycles could not prepare stroke: $error\n$stack');
+      AppLogger.instance.error(
+        'epicycles',
+        'Could not prepare stroke',
+        data: {'error': error, 'stack': stack},
+      );
     }
     if (!mounted || !_drawing || revision != _revision) {
       series?.dispose();
