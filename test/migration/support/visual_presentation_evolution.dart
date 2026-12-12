@@ -865,6 +865,15 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/shared/widgets/fractal_math_summary.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('RUST-CORE-DEFAULT-572', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/core/services/engine/rust_engine_adapter.dart',
+      'lib/core/services/engine/rust_engine_loader_stub.dart',
+    },
+  }),
 ];
 
 const _catalogFavoritesStorePath =

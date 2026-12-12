@@ -6,10 +6,25 @@ profile_args=()
 if [[ "$mode" != debug ]]; then
   profile=release
   profile_args=(--release)
+  # Registry source paths occur in panic messages even in stripped libraries.
+  # Give F-Droid and local releases the same paths regardless of CARGO_HOME.
+  if [[ ! -v CARGO_ENCODED_RUSTFLAGS ]]; then
+    read -r -a rustflags <<< "${RUSTFLAGS:-}"
+    CARGO_ENCODED_RUSTFLAGS="$(IFS=$'\x1f'; printf '%s' "${rustflags[*]}")"
+  fi
+  export CARGO_ENCODED_RUSTFLAGS="${CARGO_ENCODED_RUSTFLAGS:+$CARGO_ENCODED_RUSTFLAGS$'\x1f'}--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
 fi
 toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 [[ -d "$toolchain" ]] || { echo "Missing Linux Android NDK toolchain: $toolchain" >&2; exit 1; }
 cd "$root/rust"
+command -v cargo >/dev/null || {
+  echo 'Rust core requires cargo on PATH (see rust/rust-toolchain.toml).' >&2
+  exit 1
+}
+if ! cargo fetch --locked --offline; then
+  echo "Rust core could not prepare locked offline dependencies. Run 'cd rust && cargo fetch --locked' or point CARGO_HOME at the pinned crate cache." >&2
+  exit 1
+fi
 # This directory belongs to this build mode; never retain another ABI revision.
 rm -rf -- "$output/armeabi-v7a" "$output/arm64-v8a" "$output/x86_64"
 IFS=, read -ra targets <<< "$platforms"

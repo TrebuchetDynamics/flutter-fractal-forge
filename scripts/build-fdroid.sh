@@ -6,6 +6,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PACKAGE_ID="com.trebuchetdynamics.fractal.forge"
 FLUTTER_PIN="$PROJECT_ROOT/fdroid/flutter.version"
 FLUTTER_VERSION="$(cat "$FLUTTER_PIN")"
+RUST_VERSION="$(awk -F '"' '/^channel = / { print $2 }' "$PROJECT_ROOT/rust/rust-toolchain.toml")"
 SIGNING_CERT_SHA256="8d5f69b91dd44476ceaad141f1fa9f6abeccdfa20cd3f7bcdfe709df623878fd"
 REPRO_BUILD_ROOT="/tmp/fractal-forge-reproducible"
 VERSION=""
@@ -48,6 +49,9 @@ done
 
 [[ "$FLUTTER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
   echo "[fdroid] ERROR: could not extract pinned Flutter version from $FLUTTER_PIN" >&2; exit 1;
+}
+[[ "$RUST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  echo "[fdroid] ERROR: could not extract pinned Rust version from rust/rust-toolchain.toml" >&2; exit 1;
 }
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
   echo "[fdroid] ERROR: --version must be X.Y.Z" >&2; exit 1;
@@ -139,6 +143,8 @@ render_build_block() {
   - versionName: $VERSION
     versionCode: $version_code
     commit: $COMMIT
+    sudo:
+      - apt-get install -y rustup
     output: build/app/outputs/flutter-apk/app-$abi-release.apk
     binary: 
       https://github.com/TrebuchetDynamics/fractal-forge/releases/download/v%v/fractal-forge-android-$abi-v%v.apk
@@ -163,13 +169,19 @@ render_build_block() {
       - mv $PACKAGE_ID \$repo
       - pushd \$repo
       - export PUB_CACHE="\$(pwd)/.pub-cache"
+      - export CARGO_HOME="\$(pwd)/.cargo-cache"
       - export TAR_OPTIONS=--no-same-owner
+      - rustup toolchain install $RUST_VERSION --profile minimal --component rustfmt --component clippy
+        --target armv7-linux-androideabi,aarch64-linux-android,x86_64-linux-android
+      - cargoBin=\$(rustup which --toolchain $RUST_VERSION cargo) && export PATH="\${cargoBin%/*}:\$PATH"
+      - (cd rust && cargo fetch --locked)
       - \$\$flutter\$\$/bin/flutter config --no-analytics
       - \$\$flutter\$\$/bin/flutter pub get --enforce-lockfile
       - popd
       - mv \$repo $PACKAGE_ID
     scandelete:
       - .pub-cache
+      - .cargo-cache
     build:
       - export repo=$REPRO_BUILD_ROOT
       - rm -rf \$repo
@@ -177,8 +189,13 @@ render_build_block() {
       - mv $PACKAGE_ID \$repo
       - pushd \$repo
       - export PUB_CACHE="\$(pwd)/.pub-cache"
+      - export CARGO_HOME="\$(pwd)/.cargo-cache"
+      - cargoBin=\$(rustup which --toolchain $RUST_VERSION cargo) && export PATH="\${cargoBin%/*}:\$PATH"
       - export TAR_OPTIONS=--no-same-owner
       - export FDROID_BUILD=1
+      # The scanner can remove extracted registry manifests that lack their
+      # own lockfile. Cargo re-extracts these crates from the locked cache.
+      - rm -rf "\$CARGO_HOME/registry/src"
       - \$\$flutter\$\$/bin/flutter build apk --release --split-per-abi --target-platform="$target"
         --build-name=\$\$VERSION\$\$ --build-number=\$(( \$\$VERCODE\$\$ / 10 ))
       - popd

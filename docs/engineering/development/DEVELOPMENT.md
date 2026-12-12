@@ -56,6 +56,27 @@ flutter --version
 flutter doctor
 ```
 
+### Rust core for Linux and Android
+
+Linux and Android builds bundle the Rust core by default, including Play and
+F-Droid builds. Install the Rust toolchain pinned in
+[`rust/rust-toolchain.toml`](../../../rust/rust-toolchain.toml) (1.95.0) and
+populate its locked crate cache before building:
+
+```bash
+rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+# Android only: install the targets you intend to build.
+rustup target add --toolchain 1.95.0 armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
+(cd rust && cargo fetch --locked)
+```
+
+The native build runs Cargo offline. Use the same `CARGO_HOME` for fetching and
+building, or point it at the pinned crate cache from the
+[common offline setup](../../../AGENTS.md#common-offline-integration-gate).
+For a Linux or Android development build without Rust, pass
+`--dart-define=RUST_CORE=false` to `flutter build` or `flutter run`. Web, Windows,
+macOS and iOS do not build or load the Rust core.
+
 ### Linux Desktop Support
 
 Enable Linux desktop builds:
@@ -167,9 +188,9 @@ echo -e "\nd56f5187479451eabf01fb78af6dfcb131a6481e" > /usr/lib/android-sdk/lice
 ```bash
 sdkmanager --sdk_root=/usr/lib/android-sdk \
   "platform-tools" \
-  "platforms;android-34" \
+  "platforms;android-36" \
   "build-tools;34.0.0" \
-  "ndk;27.0.12077973"
+  "ndk;28.2.13676358"
 ```
 
 ### 7. Verify Setup

@@ -68,6 +68,27 @@ teardown() {
   grep -Fq 'flutterVersion=$(cat fdroid/flutter.version)' "$metadata"
   grep -Fq 'git -C $$flutter$$ checkout -f $flutterVersion' "$metadata"
   grep -Fq 'ndk: r28c' "$metadata"
+  timeout 15 python3 - "$metadata" "$REPO_ROOT/rust/rust-toolchain.toml" <<'PY'
+import sys
+import tomllib
+from pathlib import Path
+
+from ruamel.yaml import YAML
+
+recipe = YAML(typ='safe').load(Path(sys.argv[1]).read_text())
+version = tomllib.loads(Path(sys.argv[2]).read_text())["toolchain"]["channel"]
+for build in recipe['Builds']:
+    assert 'apt-get install -y rustup' in build['sudo']
+    install = next(line for line in build['prebuild'] if line.startswith('rustup toolchain install '))
+    assert f'install {version} ' in install
+    assert all(target in install for target in (
+        'armv7-linux-androideabi', 'aarch64-linux-android', 'x86_64-linux-android',
+    ))
+    assert '(cd rust && cargo fetch --locked)' in build['prebuild']
+    cache = 'export CARGO_HOME="$(pwd)/.cargo-cache"'
+    assert cache in build['prebuild'] and cache in build['build']
+    assert '.cargo-cache' in build['scandelete']
+PY
   grep -Fq 'AllowedAPKSigningKeys: 8d5f69b91dd44476ceaad141f1fa9f6abeccdfa20cd3f7bcdfe709df623878fd' "$metadata"
   grep -Fq 'fractal-forge-android-armeabi-v7a-v%v.apk' "$metadata"
   grep -Fq 'fractal-forge-android-arm64-v8a-v%v.apk' "$metadata"
