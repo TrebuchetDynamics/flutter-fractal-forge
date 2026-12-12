@@ -15,6 +15,9 @@ if ! command -v -- "${FLUTTER_BIN}" >/dev/null 2>&1; then
   exit 127
 fi
 
+# Rebuild and verify without changing the sources of a release candidate.
+timeout --kill-after=15 720 bash "$(dirname "${BASH_SOURCE[0]}")/build-rust-web.sh" --check
+
 WEB_OUTPUT_DIR="${WEB_OUTPUT_DIR:-build/web}"
 "${FLUTTER_BIN}" build web --release --no-wasm-dry-run --base-href "${BASE_HREF}" --output="${WEB_OUTPUT_DIR}" "$@"
 
@@ -35,6 +38,9 @@ manifest = root / 'manifest.json'
 assert index.exists(), 'build/web/index.html missing'
 assert landing.exists(), 'build/web/landing.html missing'
 assert manifest.exists(), 'build/web/manifest.json missing'
+for name in ('fractal_bridge.js', 'fractal_bridge_bg.wasm'):
+    asset = root / 'pkg' / name
+    assert asset.is_file() and asset.stat().st_size, f'Rust Web bridge asset missing: {asset}'
 
 main_js = root / 'main.dart.js'
 bootstrap = root / 'flutter_bootstrap.js'

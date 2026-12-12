@@ -235,6 +235,7 @@ class WebEntrypointCacheTests(unittest.TestCase):
     def setUp(self):
         files = dict.fromkeys([
             'index.html', 'flutter_bootstrap.js', 'main.dart.js', 'flutter.js',
+            'pkg/fractal_bridge.js', 'pkg/fractal_bridge_bg.wasm',
             'assets/AssetManifest.bin.json', 'icons/example.png', 'landing-assets/example.png',
             '.well-known/assetlinks.json',
         ], '0' * 64)
@@ -250,17 +251,20 @@ class WebEntrypointCacheTests(unittest.TestCase):
 
     def test_unfingerprinted_assets_require_revalidation(self):
         for name in ('assets/AssetManifest.bin.json', 'flutter.js',
+                     'pkg/fractal_bridge.js', 'pkg/fractal_bridge_bg.wasm',
                      'icons/example.png', 'landing-assets/example.png'):
             with self.subTest(asset=name):
                 self.assertEqual(self.policy[name]['cache-control'], 'no-cache')
 
     def test_security_headers_apply_to_root_and_static_assets(self):
-        for name in ('/', 'assets/AssetManifest.bin.json'):
+        for name in ('/', 'assets/AssetManifest.bin.json', 'pkg/fractal_bridge_bg.wasm'):
             with self.subTest(response=name):
                 headers = self.policy[name]
                 self.assertEqual(headers.get('x-content-type-options'), 'nosniff')
                 self.assertEqual(headers.get('referrer-policy'), 'strict-origin-when-cross-origin')
                 self.assertEqual(headers.get('content-security-policy'), "frame-ancestors 'none'")
+                self.assertEqual(headers.get('cross-origin-opener-policy'), 'same-origin')
+                self.assertEqual(headers.get('cross-origin-embedder-policy'), 'require-corp')
 
 
 if __name__ == '__main__':

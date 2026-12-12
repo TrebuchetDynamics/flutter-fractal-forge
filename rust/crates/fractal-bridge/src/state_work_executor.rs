@@ -14,10 +14,12 @@ type Pump = Box<dyn FnOnce() + Send>;
 type Submitter = dyn Fn(Pump) + Send + Sync;
 
 pub(crate) fn submit_to_frb(pump: Pump) {
-    use flutter_rust_bridge::BaseThreadPool;
+    #[cfg(target_family = "wasm")]
+    use flutter_rust_bridge::for_generated::wasm_bindgen;
+    use flutter_rust_bridge::{BaseThreadPool, transfer};
     crate::frb_generated::FLUTTER_RUST_BRIDGE_HANDLER
         .thread_pool()
-        .execute(pump);
+        .execute(transfer!(|| { pump() }));
 }
 
 pub(crate) enum Operand {

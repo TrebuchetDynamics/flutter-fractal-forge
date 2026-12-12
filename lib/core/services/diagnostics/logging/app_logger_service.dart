@@ -291,8 +291,14 @@ class AppLogger extends ChangeNotifier {
 
   // ── Logging methods ────────────────────────────────────────────────
 
-  void log(String category, String message,
-      {LogLevel level = LogLevel.info, Map<String, Object?>? data}) {
+  /// Opt in with [webConsole] for diagnostics needed in release Web builds.
+  void log(
+    String category,
+    String message, {
+    LogLevel level = LogLevel.info,
+    Map<String, Object?>? data,
+    bool webConsole = false,
+  }) {
     if (_disposed) return;
 
     final entry = LogEntry(
@@ -306,7 +312,7 @@ class AppLogger extends ChangeNotifier {
     while (_entries.length > maxEntries) {
       _entries.removeFirst();
     }
-    if (kDebugMode) {
+    if (kDebugMode || (kIsWeb && webConsole)) {
       debugPrint(entry.toLogLine());
     }
     _appendToDisk(entry);
@@ -322,8 +328,12 @@ class AppLogger extends ChangeNotifier {
   void debug(String category, String message, {Map<String, Object?>? data}) =>
       log(category, message, level: LogLevel.debug, data: data);
 
-  void info(String category, String message, {Map<String, Object?>? data}) =>
-      log(category, message, level: LogLevel.info, data: data);
+  void info(
+    String category,
+    String message, {
+    Map<String, Object?>? data,
+    bool webConsole = false,
+  }) => log(category, message, data: data, webConsole: webConsole);
 
   void warn(String category, String message, {Map<String, Object?>? data}) =>
       log(category, message, level: LogLevel.warn, data: data);
