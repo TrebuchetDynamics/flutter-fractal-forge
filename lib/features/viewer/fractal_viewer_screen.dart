@@ -32,6 +32,8 @@ import 'package:flutter_fractals/core/services/engine/rust_engine_adapter.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
+import 'package:flutter_fractals/core/services/export/download/export_download.dart';
+import 'package:flutter_fractals/core/services/export/video_export_service.dart';
 import 'package:flutter_fractals/core/services/export/export_coordinator.dart';
 import 'package:flutter_fractals/core/services/export/export_worker.dart';
 import 'package:flutter_fractals/core/services/export/wallpaper_service.dart';
@@ -42,10 +44,12 @@ import 'package:flutter_fractals/core/services/storage/exploration_stats_service
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/features/renderer/policy/render_plan.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore.dart';
+import 'package:flutter_fractals/features/auto_explore/auto_explore_zoom_planner.dart';
 import 'package:flutter_fractals/features/debug/shader_lab_screen.dart';
 import 'package:flutter_fractals/features/export/batch_export_dialog.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
+import 'package:flutter_fractals/features/export/video_export_sheet.dart';
 import 'package:flutter_fractals/features/wallpaper/wallpaper_options_sheet.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
 import 'package:flutter_fractals/features/looper/looper_controller.dart';
@@ -54,6 +58,7 @@ import 'package:flutter_fractals/features/presets/preset_sheet.dart';
 import 'package:flutter_fractals/features/renderer/policy/backend_policy.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
+import 'package:flutter_fractals/features/renderer/widgets/canvas/fractal_canvas.dart';
 import 'package:flutter_fractals/features/renderer/widgets/renderer/fractal_renderer.dart';
 import 'package:flutter_fractals/features/renderer/models/fractal_render_snapshot.dart';
 import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
@@ -625,6 +630,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _looperController?.removeListener(_onLooperChanged);
       _looperController?.dispose();
       _looperWasPlaying = false;
+      _clearLooperPreviewStart();
       _looperController = LooperController(
         controller: controller,
         exportIsBusy: () => _exporting || _exportService.coordinator.isBusy,
@@ -751,6 +757,38 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return rust.mandelbrotDiveCandidates();
   }
 
+  Future<void> _suggestLooperMiniCopy(LooperController looper) async {
+    final points = looper.points;
+    if (points.isEmpty) return;
+    final start = points.first;
+    final end = points.elementAtOrNull(1);
+    ({double x, double y, double zoom})? target;
+    try {
+      target = const AutoExploreZoomPlanner(config: AutoExploreConfig())
+          .planMiniCopy(await _loadMiniCopyCandidates(),
+              currentZoom: start.view.zoom);
+    } catch (error) {
+      _log.warn('looper', 'Mini copy candidates unavailable',
+          data: {'error': '$error'});
+    }
+    // Don't replace keyframes edited while the finder was running.
+    if (!mounted ||
+        !_showLooperEditor ||
+        isNavigationBlocked ||
+        looper != _looperController ||
+        looper.kind != LooperKind.seamlessZoom ||
+        looper.points.firstOrNull != start ||
+        looper.points.elementAtOrNull(1) != end) return;
+    if (target case (:final x, :final y, :final zoom)) {
+      looper.setBFromMiniCopy(x: x, y: y, zoom: zoom);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(appFeedbackSnackBar(
+        message: AppLocalizations.of(context)!.looperMiniCopyUnavailable,
+        success: false,
+      ));
+    }
+  }
+
   void _onMiniCopyUnavailable() {
     if (!mounted) return;
     final message =
@@ -820,10 +858,54 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return _jumpToRandomFractal(context, canContinue: canContinue);
   }
 
+  Future<(ui.FragmentShader, FractalRenderSnapshot)?>? _looperPreviewStart;
+
+  Future<(ui.FragmentShader, FractalRenderSnapshot)?> _loadLooperPreviewStart(
+    LooperController looper,
+    LooperPlan plan,
+  ) async {
+    try {
+      final snapshot = _seamlessSnapshot(
+        AppLocalizations.of(context)!,
+        looper.controller,
+        plan.module,
+        plan.points.first,
+      );
+      final program = await ui.FragmentProgram.fromAsset(
+        snapshot.module.shaderAsset,
+      );
+      return (program.fragmentShader(), snapshot);
+    } catch (error) {
+      _log.warn(
+        'looper',
+        'Could not render the preview seam',
+        data: {'error': '$error'},
+      );
+      return null;
+    }
+  }
+
+  void _clearLooperPreviewStart() {
+    final pending = _looperPreviewStart;
+    _looperPreviewStart = null;
+    pending?.then((start) => start?.$1.dispose());
+  }
+
   void _onLooperChanged() {
     if (!mounted) return;
     final wasPlaying = _looperWasPlaying;
-    _looperWasPlaying = _looperController?.isPlaying ?? false;
+    final looper = _looperController;
+    _looperWasPlaying = looper?.isPlaying ?? false;
+    if (!_looperWasPlaying) {
+      _clearLooperPreviewStart();
+    } else if (!wasPlaying && !_compareMode && looper != null) {
+      final plan = looper.plan;
+      if (plan != null &&
+          plan.kind == LooperKind.seamlessZoom &&
+          plan.crossfadePercent > 0) {
+        _looperPreviewStart = _loadLooperPreviewStart(looper, plan);
+      }
+    }
     if (_looperWasPlaying) {
       _resetHintGestureStart = null;
       _clearResetHint();
@@ -1268,6 +1350,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     // notification during dispose would rebuild a defunct element.
     _looperController?.removeListener(_onLooperChanged);
     _looperController?.dispose();
+    _clearLooperPreviewStart();
     _compareController?.dispose();
     _looperFocus.dispose();
     _keyboardFocusNode.dispose();
@@ -3117,6 +3200,63 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                               )),
                   ),
 
+                  if (_looperPreviewStart != null &&
+                      !_compareMode &&
+                      looper != null)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      right: canvasRight,
+                      bottom: canvasBottom,
+                      child: IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: FutureBuilder(
+                            future: _looperPreviewStart,
+                            builder: (context, snapshot) {
+                              final plan = looper.plan;
+                              final layer = snapshot.data;
+                              if (plan == null || layer == null ||
+                                  snapshot.connectionState != ConnectionState.done) {
+                                return const SizedBox.shrink();
+                              }
+                              final (shader, start) = layer;
+                              return AnimatedBuilder(
+                                animation: looper.controller,
+                                builder: (_, _) {
+                                  final opacity = looper.previewStartOpacity;
+                                  if (opacity == 0) return const SizedBox.shrink();
+                                  final point = plan.alignedStart(looper.controller.view);
+                                  return Opacity(
+                                    opacity: opacity,
+                                    child: CustomPaint(
+                                      painter: FractalCanvas(
+                                        shader: shader,
+                                        module: start.module,
+                                        state: FractalRenderState(
+                                          params: point.params,
+                                          view: point.view,
+                                          transparentBackground: start.state.transparentBackground,
+                                        ),
+                                        time: start.time,
+                                        glowEnabled: start.glowEnabled,
+                                        glowSigma: start.glowSigma,
+                                        glowIntensity: start.glowIntensity,
+                                        kaleidoscopeEnabled: start.kaleidoscopeEnabled,
+                                        kaleidoscopeSectors: start.kaleidoscopeSectors,
+                                        kaleidoscopeMirror: start.kaleidoscopeMirror,
+                                        kaleidoscopeRotation: start.kaleidoscopeRotation,
+                                        kaleidoscopeMirrorMode: start.kaleidoscopeMirrorMode,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+
                   if (_fourierEnabled)
                     Positioned(
                       left: 12,
@@ -3486,10 +3626,14 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                             controller: looper,
                             isExporting: _exporting,
                             onClose: _closeLooper,
-                            onExportGif: () {
-                              _closeLooper();
-                              _exportLooperGif(context);
-                            },
+                            measureSimilarity: (plan) =>
+                                _measureLooperSimilarity(context, looper, plan),
+                            onSuggestMiniCopy:
+                                _autoExploreService?.supportsMiniCopy == true
+                                    ? () => _suggestLooperMiniCopy(looper)
+                                    : null,
+                            onExportGif: () => _exportLooperGif(context,
+                                onAccepted: _closeLooper),
                           ),
                         ),
                       ),

@@ -38,6 +38,7 @@ import 'package:flutter_fractals/features/auto_explore/auto_explore_service.dart
 import 'package:flutter_fractals/features/looper/looper_sheet.dart';
 import 'package:flutter_fractals/features/export/batch_export_dialog.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
+import 'package:flutter_fractals/features/export/video_export_sheet.dart';
 import 'package:flutter_fractals/features/looper/looper_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
 import 'package:flutter_fractals/shared/widgets/app_tool_button.dart';
@@ -4705,6 +4706,42 @@ void main() {
 
       looper.stop();
       service.stop();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('seamless GIF requires confirmation before the picker',
+        (tester) async {
+      final exportService = _LooperExportService();
+      controller.selectModule(registry.byId('mandelbrot'), animate: false);
+      await tester
+          .pumpWidget(await buildTestWidget(exportService: exportService));
+      await tester.pumpAndSettle();
+      final viewer = tester
+          .state<FractalViewerRouteState>(find.byType(FractalViewerScreen));
+      await tester.longPress(find.byKey(const ValueKey('viewerPlayButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seamless zoom'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('looperSetAButton')));
+      controller.updateZoom(controller.view.zoom * 2);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('looperSetBButton')));
+      await tester.pumpAndSettle();
+      await tapVisibleAction(tester, 'looperExportGifButton');
+      await tester.pumpAndSettle();
+
+      final confirmation = find.byType(VideoExportSheet);
+      expect(confirmation, findsOneWidget);
+      expect(find.text('GIF · 6s · Repeats forever'), findsOneWidget);
+      expect(viewer.isNavigationBlocked, isTrue);
+      expect(exportService.pickerCalls, 0);
+      Navigator.of(tester.element(confirmation)).pop();
+      await tester.pumpAndSettle();
+
+      expect(viewer.isNavigationBlocked, isFalse);
+      expect(find.byType(LooperSheet), findsOneWidget);
+      expect(exportService.pickerCalls, 0);
+      historyProvider.cancelPendingRecord();
       await tester.pumpWidget(const SizedBox.shrink());
     });
 

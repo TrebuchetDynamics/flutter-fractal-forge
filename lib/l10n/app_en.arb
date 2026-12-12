@@ -796,6 +796,47 @@
   "cpuFallbackBannerMessage": "CPU fallback enabled (GPU output appeared black).",
 
   "looperTitle": "Camera looper",
+  "looperKeyframeLoop": "A/B loop",
+  "looperSeamlessZoom": "Seamless zoom",
+  "looperSuggestMiniCopy": "Use a mini copy for B",
+  "looperMiniCopyUnavailable": "No deeper mini copy found. Set B manually or try a wider view for A.",
+  "looperSeamlessDeeperB": "Zoom in farther, then set B again.",
+  "looperSeamlessUnsupported": "Seamless zoom needs a shader-based 2D view. Use the A/B loop for this view.",
+  "looperCrossfade": "Seam crossfade",
+  "looperCloseMatch": "Close match",
+  "looperPartialMatch": "Partial match",
+  "looperPoorMatch": "Poor match",
+  "looperSimilaritySemantics": "{match}. Mean greyscale difference: {difference} out of 255.",
+  "looperSimilarityPending": "Checking the match…",
+  "looperSimilarityUnavailable": "Match estimate unavailable.",
+  "looperGifSummary": "GIF · {duration} · Repeats forever",
+  "looperSeamlessCpuPrecision": "This zoom needs a CPU renderer. Choose shallower keyframes or use the A/B loop.",
+  "looperCrossfadeValue": "{percent}%",
+  "@looperSimilaritySemantics": {
+    "placeholders": {
+      "match": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@looperGifSummary": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@looperCrossfadeValue": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "looperSubtitle": "Save camera + parameter keyframes, then preview or export a looping GIF. Max 15s.",
   "looperSetStartHint": "Move to a starting view, then set A.",
   "looperSetEndHint": "Move to the next view, then set B.",
