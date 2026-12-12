@@ -106,11 +106,69 @@ jobs:
       - name: Run Python tests
         run: timeout 600 python -m pytest test/research test/scripts -q
 
-  # One stable check name for the whole run: require the analyzer, every
-  # Flutter test shard, and the Python tests.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install the pinned Flutter SDK
+        timeout-minutes: 5
+        run: |
+          $version = (Get-Content fdroid/flutter.version -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Flutter version pin' }
+          git clone --depth 1 --branch $version https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
+          & "$env:RUNNER_TEMP/flutter/bin/flutter.bat" config --no-analytics
+      - name: Resolve dependencies from the lockfile
+        timeout-minutes: 5
+        run: flutter pub get --enforce-lockfile
+      - name: Provision pinned Rust and locked dependencies
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          version="$(awk -F '"' '/^channel = / { print $2 }' rust/rust-toolchain.toml)"
+          rustup toolchain install "$version" --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-msvc
+          cd rust
+          cargo fetch --locked
+      - name: Test the Rust engine adapter
+        timeout-minutes: 10
+        run: flutter test --no-pub test/migration/rust_engine_adapter_test.dart
+      - name: Build the Windows debug bundle
+        timeout-minutes: 20
+        run: flutter build windows --debug --no-pub
+      - name: Load the bundled Rust engine headlessly
+        timeout-minutes: 5
+        run: |
+          $bundle = 'build/windows/x64/runner/Debug'
+          $dll = Get-Item "$bundle/fractal_bridge.dll"
+          dart compile exe -o "$bundle/rust_bridge_smoke.exe" tool/ci_windows_rust_smoke.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = & "$bundle/rust_bridge_smoke.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $evidence = @(
+            "CI run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "fractal_bridge.dll: $($dll.Length) bytes"
+            "Rust engine version: $version"
+          )
+          $evidence
+          $evidence -join "`n`n" >> $env:GITHUB_STEP_SUMMARY
+      - name: Verify the opt-out in the same bundle
+        timeout-minutes: 15
+        run: |
+          flutter build windows --debug --no-pub --dart-define=RUST_CORE=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path 'build/windows/x64/runner/Debug/fractal_bridge.dll') {
+            throw 'RUST_CORE=false left fractal_bridge.dll in the Windows bundle'
+          }
+          Write-Host 'RUST_CORE=false: fractal_bridge.dll is absent'
+
+  # One stable check name for the whole run: require all platform checks.
   check:
     if: always()
-    needs: [analyze, test, python]
+    needs: [analyze, test, python, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -120,6 +178,7 @@ jobs:
           ANALYZE: ${{ needs.analyze.result }}
           TEST: ${{ needs.test.result }}
           PYTHON: ${{ needs.python.result }}
+          WINDOWS: ${{ needs.windows.result }}
         run: |
-          echo "analyze: $ANALYZE, test: $TEST, python: $PYTHON"
-          [[ "$ANALYZE" == success && "$TEST" == success && "$PYTHON" == success ]]
+          echo "analyze: $ANALYZE, test: $TEST, python: $PYTHON, windows: $WINDOWS"
+          [[ "$ANALYZE" == success && "$TEST" == success && "$PYTHON" == success && "$WINDOWS" == success ]]

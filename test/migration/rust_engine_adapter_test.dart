@@ -1,26 +1,52 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/services/engine/rust_engine_adapter.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/renderer/policy/backend_policy.dart';
-import 'package:flutter_fractals/core/services/engine/rust_engine_adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('default-off and Web never load Rust or change renderer selection',
-      () async {
-    Future<RustEngineBridge> forbiddenLoader() async =>
-        throw StateError('native load must not happen');
-    expect(await RustEngineAdapter.create(loader: forbiddenLoader), isNull);
-    expect(
-      await RustEngineAdapter.create(
-        enabled: true,
-        isWeb: true,
-        loader: forbiddenLoader,
-      ),
-      isNull,
-    );
-    expect(const RendererBackendPolicy().decide(_legacyInput).backend,
-        RendererBackend.gpu);
+  setUp(() {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
   });
+
+  test('Windows loads by default unless built with RUST_CORE=false', () async {
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(loader: () async => bridge);
+    if (const String.fromEnvironment('RUST_CORE') == 'false') {
+      expect(adapter, isNull);
+      expect(bridge.sessions, isEmpty);
+      return;
+    }
+    expect(adapter?.version, '0.1.0');
+    expect(bridge.sessions, hasLength(1));
+    adapter!.shutdown();
+  });
+
+  test(
+    'explicit opt-out and Web never load Rust or change renderer selection',
+    () async {
+      Future<RustEngineBridge> forbiddenLoader() async =>
+          throw StateError('native load must not happen');
+      expect(
+        await RustEngineAdapter.create(enabled: false, loader: forbiddenLoader),
+        isNull,
+      );
+      expect(
+        await RustEngineAdapter.create(
+          enabled: true,
+          isWeb: true,
+          loader: forbiddenLoader,
+        ),
+        isNull,
+      );
+      expect(
+        const RendererBackendPolicy().decide(_legacyInput).backend,
+        RendererBackend.gpu,
+      );
+    },
+  );
 
   test('sessions expose version/capabilities, close once and remain isolated',
       () async {

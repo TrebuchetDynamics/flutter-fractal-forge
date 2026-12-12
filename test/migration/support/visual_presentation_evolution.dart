@@ -884,6 +884,15 @@ const maintenanceStages = <MaintenanceStage>[
       'lib/core/services/platform/ambient_sound_service.dart',
     },
   }),
+  MaintenanceStage('WINDOWS-RUST-CORE-573', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/core/services/engine/rust_engine_adapter.dart',
+      'lib/core/services/engine/rust_engine_loader_stub.dart',
+    },
+  }),
 ];
 
 const _catalogFavoritesStorePath =

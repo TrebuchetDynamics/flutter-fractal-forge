@@ -27,6 +27,7 @@ import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/ambient_sound_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
+import 'package:flutter_fractals/core/services/engine/rust_engine_adapter.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart';
 import 'package:flutter_fractals/core/services/platform/browser_view_url_sync.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
@@ -730,13 +731,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     return KeyEventResult.ignored;
   }
 
-  // The existing Rust plugin bundles a native library only on these targets,
-  // and only for RUST_CORE builds. Don't offer an unusable switch elsewhere.
-  bool get _hasMiniCopyBridge =>
-      const bool.fromEnvironment('RUST_CORE') &&
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.linux ||
-          defaultTargetPlatform == TargetPlatform.android);
+  bool get _hasMiniCopyBridge => RustEngineAdapter.isEnabled();
 
   Future<List<rust.MandelbrotCopy>> _loadMiniCopyCandidates() async {
     await rust.initializeRustEngineBridge();
