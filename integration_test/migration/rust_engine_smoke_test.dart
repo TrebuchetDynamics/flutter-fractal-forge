@@ -32,11 +32,16 @@ void main() {
 
   testWidgets('native version, snapshots and isolated handle lifecycle',
       (tester) async {
-    expect(const bool.fromEnvironment('RUST_CORE'), isTrue,
-        reason: 'This fixture must exercise the real opt-in native bridge');
-    final adapter = (await RustEngineAdapter.create())!;
+    expect(
+      const bool.fromEnvironment('RUST_CORE', defaultValue: true),
+      isTrue,
+      reason: 'This fixture must exercise the real native bridge',
+    );
+    final adapter = await RustEngineAdapter.create();
+    if (adapter == null) fail('The Rust bridge must load on this target');
     try {
       expect(adapter.version, '0.1.0');
+      debugPrint('Rust engine version: ${adapter.version}');
       final snapshot = adapter.snapshot();
       expect(snapshot, adapter.snapshot());
       expect(snapshot.revision, BigInt.zero);

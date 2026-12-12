@@ -13,4 +13,4 @@ Future<void> initializeRustEngineBridge() =>
     (RustLib.instance.initialized
         ? Future.value()
         : (_initialization =
-            RustLib.init(externalLibrary: macOSProcessLibrary())));
+            RustLib.init(externalLibrary: appleProcessLibrary())));

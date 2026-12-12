@@ -1,6 +1,3 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
 import 'package:flutter_fractals/core/services/rendering/palette/palette_service.dart';
@@ -103,15 +100,6 @@ void main() {
           iterations: (state.params['iterations'] as num).toInt(),
           formula: DeepOracleFormula.burningShip,
         ).timeout(readbackTimeout);
-        final output = Platform.environment['FLUTTER_TEST_OUTPUTS_DIR'];
-        if (output != null) {
-          final png = (await image
-              .toByteData(format: ui.ImageByteFormat.png)
-              .timeout(readbackTimeout))!;
-          File('$output/burning_ship_viewer_1e12.png').writeAsBytesSync(
-            png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
-          );
-        }
       } finally {
         image.dispose();
       }

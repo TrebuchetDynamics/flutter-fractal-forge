@@ -37,7 +37,8 @@ class RustEngineAdapter {
             target == TargetPlatform.linux ||
             target == TargetPlatform.android ||
             target == TargetPlatform.windows ||
-            target == TargetPlatform.macOS);
+            target == TargetPlatform.macOS ||
+            target == TargetPlatform.iOS);
   }
 
   /// Opens a probe session, or returns null without loading the bridge.

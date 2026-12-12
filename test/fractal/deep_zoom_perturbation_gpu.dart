@@ -141,16 +141,11 @@ Future<void> expectDeepFrameMatches(
   required int iterations,
   required DeepOracleFormula formula,
   DeepPoint? juliaC,
-  double colorScheme = 0,
-  int colorCount = 64,
 }) async {
   const size = deepFrameSize;
   expect(image.width, size);
   expect(image.height, size);
-  final palette = PaletteShaderAdapter.instance.samplerPaletteTexture(
-    colorScheme,
-    colorCount: colorCount,
-  );
+  final palette = PaletteShaderAdapter.instance.samplerPaletteTexture(0);
   final paletteData = (await palette.toByteData())!;
   final expected = renderDeepOracle(
     center: center,
