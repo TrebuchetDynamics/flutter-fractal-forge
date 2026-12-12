@@ -8,12 +8,19 @@ import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, Object?> _presetIdentity(FractalPreset preset) => {
-      'id': preset.id,
-      'name': preset.name,
-      'params': preset.params,
-      'view': preset.toJson()['view'],
-    };
+Map<String, Object?> _presetIdentity(FractalPreset preset) {
+  final params = {...preset.params};
+  // #580 adds a zero-default slice without changing any retained values.
+  if (preset.moduleId == 'quaternion_julia_3d') {
+    expect(params.remove('sliceW'), 0.0);
+  }
+  return {
+    'id': preset.id,
+    'name': preset.name,
+    'params': params,
+    'view': preset.toJson()['view'],
+  };
+}
 
 // Modules added after the capture below. They are not part of the refactor
 // this test protects, so leave them out of the pinned dump.
@@ -39,6 +46,8 @@ const _addedAfterCapture = {
   'art_modular_times_table',
   // Fourier visualization.
   'epicycles',
+  // 4D visualization.
+  'tesseract',
 };
 
 void main() {
@@ -105,6 +114,7 @@ void main() {
         'dimension': module.dimension.name,
         'parameters': [
           for (final parameter in module.parameters)
+            if (!(module.id == 'quaternion_julia_3d' && parameter.id == 'sliceW'))
             {
               'id': parameter.id,
               'label': parameter.label(l10n),

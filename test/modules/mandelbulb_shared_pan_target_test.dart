@@ -155,9 +155,9 @@ void main() {
   });
 
   test('all registered 3D shaders apply the shared pan target', () {
-    final modules = ModuleRegistry()
-        .modules
-        .where((module) => module.dimension == FractalDimension.threeD);
+    final modules = ModuleRegistry().modules.where((module) =>
+        module.dimension == FractalDimension.threeD &&
+        module.shaderAsset.isNotEmpty);
 
     expect(modules, isNotEmpty);
     final ignoredModules = <String>[];

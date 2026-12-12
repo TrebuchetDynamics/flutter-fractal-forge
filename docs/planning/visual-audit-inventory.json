@@ -10,7 +10,7 @@
     "module_registry": "lib/core/modules/module_registry.dart"
   },
   "counts": {
-    "explore_core": 1115,
+    "explore_core": 1116,
     "explore_performance": 0,
     "manifest": 200
   },
@@ -1072,6 +1072,7 @@
       "core.tent_map",
       "core.terdragon",
       "core.ternary_cayley_lumen",
+      "core.tesseract",
       "core.tessarine_julia",
       "core.test_always_red",
       "core.test_flutter_coord",

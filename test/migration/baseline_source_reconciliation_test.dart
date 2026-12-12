@@ -231,6 +231,7 @@ void main() {
       mandelbrotPaletteTask,
       deepZoomPerturbationTask,
       epicyclesTask,
+      tesseractTask,
       mandelbrotPerturbationTask,
     ];
     final maintenanceTasks = [
