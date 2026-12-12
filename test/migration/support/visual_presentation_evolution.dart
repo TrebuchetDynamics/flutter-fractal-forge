@@ -949,6 +949,22 @@ const maintenanceStages = <MaintenanceStage>[
     'shader-contracts': _deepPointPaths,
     'state-replay': _deepPointPaths,
   }),
+  MaintenanceStage('ISSUE-543-SEAMLESS-ZOOM', [
+    'lib/features/looper/looper_controller.dart',
+    'lib/features/looper/looper_sheet.dart',
+    'lib/features/viewer/export/viewer_export_actions.dart',
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {
+      'lib/core/models/video_export_options.dart',
+      'lib/core/services/export/video_export_service.dart',
+      'lib/features/export/video_export_sheet.dart',
+    },
+  }),
 ];
 
 const _deepPointPaths = {'lib/core/models/deep_point.dart'};
