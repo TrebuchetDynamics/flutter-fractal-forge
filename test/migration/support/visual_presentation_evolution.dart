@@ -897,6 +897,12 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/engine/rust_engine_adapter.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('CALM-QUICK-PALETTES-577', [
+    'lib/features/viewer/fractal_viewer_screen.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    'physical-events': {'lib/features/viewer/calm_quick_palettes.dart'},
+  }),
 ];
 
 const _catalogFavoritesStorePath =
