@@ -1,4 +1,7 @@
+// Third-party: mini-copy-dive-inspiration, see THIRD_PARTY_NOTICES.md.
 import 'dart:async';
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
+    show MandelbrotCopy;
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_fractals/features/auto_explore/auto_explore_runtime_state.dart';
@@ -42,6 +45,15 @@ class AutoExploreService extends ChangeNotifier {
   /// Reports the first unusually detailed frame in each dive, if one qualifies.
   final VoidCallback? onDiscovery;
 
+  /// Computes candidate nuclei using the packaged Rust bridge, if available.
+  final Future<List<MandelbrotCopy>> Function()? miniCopyCandidates;
+
+  /// Reads the user's current mini-copy preference when planning a dive.
+  final bool Function()? miniCopyEnabled;
+
+  /// Reports that no mini copy could be reached from the current view.
+  final VoidCallback? onMiniCopyUnavailable;
+
   late final AutoExploreZoomPlanner _zoomPlanner = AutoExploreZoomPlanner(
     config: config,
   );
@@ -80,6 +92,9 @@ class AutoExploreService extends ChangeNotifier {
     this.frameSampler,
     this.onDiveComplete,
     this.onDiscovery,
+    this.miniCopyCandidates,
+    this.miniCopyEnabled,
+    this.onMiniCopyUnavailable,
   }) {
     _lastModuleId = controller.module.id;
     controller.addListener(_handleControllerChanged);
@@ -87,6 +102,13 @@ class AutoExploreService extends ChangeNotifier {
 
   bool get isExploring => _isExploring;
   bool get isPaused => _isPaused;
+
+  /// Only the quadratic Mandelbrot parameter plane has mini-copy targets.
+  /// The renderer can still select any precision backend for that module.
+  bool get supportsMiniCopy =>
+      miniCopyCandidates != null && controller.module.id == 'mandelbrot';
+
+  bool get _usesMiniCopy => supportsMiniCopy && miniCopyEnabled?.call() == true;
 
   /// True while user interaction temporarily takes control.
   bool get pausedByUserCorrection => _pausedByUserCorrection;
@@ -408,7 +430,8 @@ class AutoExploreService extends ChangeNotifier {
   }
 
   void _armDiveFallback() {
-    if (_diveReportingEnabled &&
+    if (!_usesMiniCopy &&
+        _diveReportingEnabled &&
         onDiveComplete != null &&
         _runtimeState.canScheduleZoomLeg) {
       // Keep an expired timer until a real dive finishes or playback is
@@ -418,7 +441,7 @@ class AutoExploreService extends ChangeNotifier {
   }
 
   /// Returns true if the consumer is holding the current module's motion.
-  bool _reportDiveComplete() {
+  bool _reportDiveComplete({bool stopIfUnchanged = false}) {
     _finishedInwardLeg = false;
     _resetDiscovery();
     final generation = ++_diveGeneration;
@@ -434,7 +457,12 @@ class AutoExploreService extends ChangeNotifier {
     }
     _cancelScheduledMotion(interruptDive: false);
     unawaited(handoff.whenComplete(() {
-      if (isCurrent()) _scheduleNext();
+      if (!isCurrent()) return;
+      if (stopIfUnchanged) {
+        stop();
+      } else {
+        _scheduleNext();
+      }
     }));
     return true;
   }
@@ -444,15 +472,21 @@ class AutoExploreService extends ChangeNotifier {
     _timer = null;
     if (!_runtimeState.canScheduleZoomLeg) return;
 
+    final generation = _motionGeneration;
+    bool ownsMotion() =>
+        generation == _motionGeneration && _runtimeState.canScheduleZoomLeg;
+
+    if (_usesMiniCopy) {
+      _diveFallback?.cancel();
+      _diveFallback = null;
+      _timer = Timer(Duration.zero, () => _diveToMiniCopy(ownsMotion));
+      return;
+    }
     _armDiveFallback();
 
     final seekDetail = _zoomingIn &&
         frameSampler != null &&
         controller.module.dimension == FractalDimension.twoD;
-    final generation = _motionGeneration;
-    bool ownsMotion() =>
-        generation == _motionGeneration && _runtimeState.canScheduleZoomLeg;
-
     final delay = seekDetail
         ? (retrySample ? _sampleInterval : _sampleDelay)
         : Duration.zero;
@@ -511,11 +545,46 @@ class AutoExploreService extends ChangeNotifier {
     });
   }
 
+  Future<void> _diveToMiniCopy(bool Function() ownsMotion) async {
+    if (!ownsMotion()) return;
+    List<MandelbrotCopy> candidates;
+    try {
+      candidates = await miniCopyCandidates!();
+    } catch (error) {
+      AppLogger.instance.warn(
+          'auto_explore', 'Mini copy candidates unavailable',
+          data: {'error': error.toString()});
+      candidates = const [];
+    }
+    if (!ownsMotion()) return;
+    final target = _zoomPlanner.planMiniCopy(
+      candidates,
+      currentZoom: controller.view.zoom,
+    );
+    if (target == null) {
+      stop();
+      onMiniCopyUnavailable?.call();
+      return;
+    }
+    final reached = await _animateZoomTo(
+      target.zoom,
+      detailTarget: null,
+      initialSample: null,
+      monitorDetail: false,
+      nucleus: Vector2(target.x, target.y),
+    );
+    if (!ownsMotion() || !reached) return;
+    // One inward leg is the entire mini-copy dive. Leave its framing intact
+    // unless the existing tour handoff takes over.
+    if (!_reportDiveComplete(stopIfUnchanged: true) && ownsMotion()) stop();
+  }
+
   Future<bool> _animateZoomTo(
     double targetZoom, {
     required ({double x, double y})? detailTarget,
     required AutoExploreFrameSample? initialSample,
     required bool monitorDetail,
+    Vector2? nucleus,
   }) async {
     _anim?.cancel();
     _anim = null;
@@ -528,9 +597,11 @@ class AutoExploreService extends ChangeNotifier {
     );
     final startView = controller.view;
     // The 2D renderer uses the unrotated screen axes, just like gesture pan.
-    final worldDelta = monitorDetail && detailTarget != null
-        ? Vector2(detailTarget.x, detailTarget.y) / startView.zoom
-        : null;
+    final worldDelta = nucleus != null
+        ? nucleus - startView.pan
+        : monitorDetail && detailTarget != null
+            ? Vector2(detailTarget.x, detailTarget.y) / startView.zoom
+            : null;
     final stopwatch = Stopwatch()..start();
     var previousElapsedMicros = 0;
     var scaledElapsedMicros = 0.0;
@@ -567,7 +638,10 @@ class AutoExploreService extends ChangeNotifier {
       _isApplyingMotion = true;
       try {
         controller.updateView(
-          controller.view.copyWith(pan: pan, zoom: zoom),
+          controller.view.copyWith(
+            pan: progress.reachedEnd ? nucleus ?? pan : pan,
+            zoom: zoom,
+          ),
           adaptIterationsForZoom: true,
         );
       } finally {

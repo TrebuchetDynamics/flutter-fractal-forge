@@ -267,6 +267,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogSearchHint => 'Search fractals';
 
   @override
+  String get catalogFavoritesEmpty =>
+      'No favorites yet. Tap the star on a fractal to keep it here.';
+
+  @override
+  String get catalogRecentEmpty =>
+      'Nothing opened yet. Fractals you open appear here.';
+
+  @override
+  String get catalogGoToExplore => 'Go to Explore';
+
+  @override
   String get catalogSearchEmpty => 'No fractals match your search.';
 
   @override
@@ -702,8 +713,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'GPU display unavailable; choose Auto or CPU.';
 
   @override
-  String numberWallCell(Object row, Object column, Object prime, Object residue,
-      Object divisibility) {
+  String numberWallCell(
+    Object row,
+    Object column,
+    Object prime,
+    Object residue,
+    Object divisibility,
+  ) {
     return 'Cell m=$row, n=$column, p=$prime, residue=$residue. $divisibility';
   }
 
@@ -1622,6 +1638,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
 
   @override
+  String get autoExploreMiniCopyTitle => 'Dive to a mini copy';
+
+  @override
+  String get autoExploreMiniCopyUnavailable =>
+      'Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.';
+
+  @override
   String get autoExploreContinueTitle => 'Continue to next fractal';
 
   @override
@@ -2341,7 +2364,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String controlsDragSensitivityValue(double factor) {
     final intl.NumberFormat factorNumberFormat =
         intl.NumberFormat.decimalPatternDigits(
-            locale: localeName, decimalDigits: 1);
+          locale: localeName,
+          decimalDigits: 1,
+        );
     final String factorString = factorNumberFormat.format(factor);
 
     return '$factorString×';
@@ -2379,6 +2404,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Show the Report fractal button in the viewer';
+
+  @override
+  String get ambientSound => 'Ambient sound';
+
+  @override
+  String get ambientSoundVolume => 'Ambient sound volume';
+
+  @override
+  String ambientSoundVolumePercent(int percent) {
+    return 'Ambient sound volume: $percent%';
+  }
+
+  @override
+  String get ambientSoundUnavailable =>
+      'Ambient sound unavailable. Turn it on again to retry.';
 
   @override
   String get settingsExplorationReminder => 'Exploration time reminder';
@@ -2715,6 +2755,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerFormulaDetails => 'Formula details';
+
+  @override
+  String viewerShowFormulaAndLimits(String name) {
+    return '$name. Show formula and limits.';
+  }
 
   @override
   String get viewerUndo => 'Undo';

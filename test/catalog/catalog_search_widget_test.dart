@@ -835,13 +835,78 @@ void main() {
     expect(find.text('No fractals match your search.'), findsNothing);
   });
 
-  testWidgets('filters alone that match nothing show no search suggestion',
-      (tester) async {
-    SharedPreferences.setMockInitialValues(
-        {'catalog_browse_collection': '@favorites'});
-    await pumpCatalog(tester);
-    expect(find.text('No fractals match your search.'), findsOneWidget);
-    expect(find.text(searchSuggestion), findsNothing);
+  group('catalog empty states', () {
+    const favoritesMessage =
+        'No favorites yet. Tap the star on a fractal to keep it here.';
+    const searchMessage = 'No fractals match your search.';
+    const clearButton = Key('catalogClearSearchButton');
+
+    for (final (collection, message, icon) in const [
+      ('favorites', favoritesMessage, Icons.star_border_rounded),
+      (
+        'recent',
+        'Nothing opened yet. Fractals you open appear here.',
+        Icons.history_rounded
+      ),
+    ]) {
+      testWidgets('empty $collection explains the collection and opens Explore',
+          (tester) async {
+        await pumpCatalog(tester);
+        await tester.tap(find.byKey(Key('catalogCategoryChip_$collection')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(message), findsOneWidget);
+        expect(find.bySemanticsLabel(message), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        expect(find.text(searchMessage), findsNothing);
+        expect(find.text('Clear all'), findsNothing);
+        expect(find.byKey(clearButton), findsNothing);
+
+        await tester.tap(find.widgetWithText(TextButton, 'Go to Explore'));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsNothing);
+        final explore = find.byKey(const Key('catalogCollectionChip_explore'));
+        expect(tester.getSemantics(explore).flagsCollection.isSelected,
+            Tristate.isTrue);
+        expect(find.byKey(const Key('catalogStartHereCard_core.mandelbrot')),
+            findsOneWidget);
+      });
+    }
+
+    testWidgets('a query in Favorites keeps the search empty state',
+        (tester) async {
+      await pumpCatalog(tester);
+      await tester.tap(find.byKey(const Key('catalogCategoryChip_favorites')));
+      await tester.pump();
+      await tester.enterText(
+          find.byKey(const Key('catalogSearchField')), 'zzzz-no-such-fractal');
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text(favoritesMessage), findsNothing);
+      expect(find.text(searchMessage), findsOneWidget);
+      expect(find.text(searchSuggestion), findsOneWidget);
+      expect(find.byKey(clearButton), findsOneWidget);
+      expect(find.text('Go to Explore'), findsNothing);
+    });
+
+    for (final (filter, value) in [
+      ('category', 'Root finding'),
+      ('dimension', CatalogDimensionFilter.threeD.index),
+    ]) {
+      testWidgets('a $filter filter hiding favorites keeps the search state',
+          (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'catalog_browse_collection': '@favorites',
+          'catalog_favorite_ids': ['core.mandelbrot'],
+          'catalog_browse_$filter': value,
+        });
+        await pumpCatalog(tester);
+        expect(find.text(favoritesMessage), findsNothing);
+        expect(find.text(searchMessage), findsOneWidget);
+        expect(find.text(searchSuggestion), findsNothing);
+        expect(find.widgetWithText(TextButton, 'Clear all'), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('the search suggestion is translated', (tester) async {

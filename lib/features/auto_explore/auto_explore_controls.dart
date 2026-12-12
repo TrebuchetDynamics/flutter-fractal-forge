@@ -188,6 +188,14 @@ class AutoExploreSettingsSheet extends StatelessWidget {
               svc.speed = v;
             },
           ),
+          if (svc.supportsMiniCopy)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title:
+                  Text(l10n?.autoExploreMiniCopyTitle ?? 'Dive to a mini copy'),
+              value: settings.autoExploreMiniCopy,
+              onChanged: settings.setAutoExploreMiniCopy,
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(

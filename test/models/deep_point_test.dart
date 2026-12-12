@@ -127,6 +127,22 @@ void main() {
     expect(() => point.translate(0, double.infinity), throwsArgumentError);
   });
 
+  test('high precision raises the digit limit for canonical round trips', () {
+    const bits = 1400;
+    const digitLimit = 442;
+    final point =
+        DeepPoint.fromDouble(1, 0, bits).translate(double.minPositive, 0);
+    final (cx, cy) = point.toDecimalStrings();
+    expect(cx.split('e').first.length, 423);
+    expect(DeepPoint.parse(cx, cy, bits: bits), point);
+
+    expect(DeepPoint.parse('0.${'7' * digitLimit}', '0', bits: bits).mx,
+        greaterThan(BigInt.zero));
+    expect(
+        () => DeepPoint.parse('0.${'7' * (digitLimit + 1)}', '0', bits: bits),
+        throwsFormatException);
+  });
+
   test('zoom precision keeps 64 guard bits above the exact binary exponent',
       () {
     expect(DeepPoint.bitsForZoom(0.125), 64);

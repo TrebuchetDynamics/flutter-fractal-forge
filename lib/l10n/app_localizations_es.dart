@@ -269,6 +269,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalogSearchHint => 'Buscar fractales';
 
   @override
+  String get catalogFavoritesEmpty =>
+      'Aún no hay favoritos. Toca la estrella de un fractal para guardarlo aquí.';
+
+  @override
+  String get catalogRecentEmpty =>
+      'Aún no has abierto ningún fractal. Los fractales que abras aparecerán aquí.';
+
+  @override
+  String get catalogGoToExplore => 'Ir a Explorar';
+
+  @override
   String get catalogSearchEmpty =>
       'No hay fractales que coincidan con tu búsqueda.';
 
@@ -711,8 +722,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Visualización GPU no disponible; elige Auto o CPU.';
 
   @override
-  String numberWallCell(Object row, Object column, Object prime, Object residue,
-      Object divisibility) {
+  String numberWallCell(
+    Object row,
+    Object column,
+    Object prime,
+    Object residue,
+    Object divisibility,
+  ) {
     return 'Celda m=$row, n=$column, p=$prime, residuo=$residue. $divisibility';
   }
 
@@ -1646,6 +1662,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Auto-Explorar se desplaza hacia las zonas con más detalle en fractales 2D. En 3D, solo ajusta el zoom.';
 
   @override
+  String get autoExploreMiniCopyTitle => 'Sumergirse en una copia en miniatura';
+
+  @override
+  String get autoExploreMiniCopyUnavailable =>
+      'No se pudo planificar la inmersión en una copia en miniatura. Aleja la vista y vuelve a intentarlo o desactiva esta opción.';
+
+  @override
   String get autoExploreContinueTitle => 'Continuar al siguiente fractal';
 
   @override
@@ -2368,7 +2391,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String controlsDragSensitivityValue(double factor) {
     final intl.NumberFormat factorNumberFormat =
         intl.NumberFormat.decimalPatternDigits(
-            locale: localeName, decimalDigits: 1);
+          locale: localeName,
+          decimalDigits: 1,
+        );
     final String factorString = factorNumberFormat.format(factor);
 
     return '$factorString×';
@@ -2406,6 +2431,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Mostrar el botón para reportar fractales en el visor';
+
+  @override
+  String get ambientSound => 'Sonido ambiental';
+
+  @override
+  String get ambientSoundVolume => 'Volumen del sonido ambiental';
+
+  @override
+  String ambientSoundVolumePercent(int percent) {
+    return 'Volumen del sonido ambiental: $percent %';
+  }
+
+  @override
+  String get ambientSoundUnavailable =>
+      'Sonido ambiental no disponible. Vuelve a activarlo para reintentar.';
 
   @override
   String get settingsExplorationReminder =>
@@ -2747,6 +2787,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewerFormulaDetails => 'Detalles de la fórmula';
+
+  @override
+  String viewerShowFormulaAndLimits(String name) {
+    return '$name. Mostrar fórmula y límites.';
+  }
 
   @override
   String get viewerUndo => 'Deshacer';

@@ -26,7 +26,8 @@ final class DeepPoint {
 
   /// Parses finite decimal text and rounds to [bits] fractional bits, ties to
   /// even. Throws [FormatException] for malformed coordinates or coefficients
-  /// with more than 400 digits after removing leading and trailing zeros.
+  /// with more than `max(400, ceil(bits × log10(2)) + 20)` significant digits
+  /// after removing leading and trailing zeros.
   factory DeepPoint.parse(String x, String y, {required int bits}) {
     RangeError.checkNotNegative(bits, 'bits');
     return DeepPoint._(_parse(x, bits), _parse(y, bits), bits);
@@ -34,8 +35,8 @@ final class DeepPoint {
 
   /// Formats the coordinates as `[-]<digits>e<exp>` (zero is `0e0`).
   /// Uses the shortest significands that round back to this grid, choosing the
-  /// nearest decimal when several fit. Extremely fine grids can require more
-  /// than [parse]'s 400-digit input limit.
+  /// nearest decimal when several fit. Coordinates with many integer digits
+  /// can exceed [parse]'s significant-digit limit.
   (String, String) toDecimalStrings() => (_decimal(mx), _decimal(my));
 
   /// Adds finite binary64 offsets exactly, widening the grid if necessary.
@@ -86,8 +87,9 @@ final class DeepPoint {
     final stripped = digits.replaceFirst(RegExp(r'^0+'), '');
     if (stripped.isEmpty) return BigInt.zero;
     final coefficient = stripped.replaceFirst(RegExp(r'0+$'), '');
-    if (coefficient.length > 400) {
-      throw FormatException('More than 400 significant digits', input);
+    final digitLimit = math.max(400, (bits * math.ln2 / math.ln10).ceil() + 20);
+    if (coefficient.length > digitLimit) {
+      throw FormatException('More than $digitLimit significant digits', input);
     }
     final exponent = BigInt.parse(match[4] ?? '0') +
         BigInt.from(stripped.length - coefficient.length - fraction.length);

@@ -135,7 +135,12 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
-  for (final size in const [Size(1280, 720), Size(360, 800)]) {
+  for (final size in const [
+    Size(1280, 720),
+    Size(390, 844),
+    Size(844, 390),
+    Size(360, 800),
+  ]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
           'Number Walls status clears the viewer header at $size/$scale',
@@ -145,6 +150,8 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetPadding);
+        addTearDown(tester.view.resetViewPadding);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final harness = MainAppA11yHarness();
         await harness.setUp();
@@ -161,8 +168,11 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
-        await tester
-            .tap(find.byKey(const Key('catalogModuleCard_core.number_wall')));
+        final card =
+            find.byKey(const Key('catalogModuleCard_core.number_wall'));
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tester.tap(card);
         await tester.pumpAndSettle();
 
         final plot = find.byKey(const Key('numberWallExactPlot'));
@@ -170,15 +180,37 @@ void main() {
         expect(tester.element(plot).read<FractalController>().numberWallGrid,
             isNotNull);
         final status = find.text('Exact integer field · Canvas display');
-        expect(status, findsOneWidget);
-        final rect = tester.getRect(status);
-        for (final key in ['viewerBackToCatalogButton', 'viewerTitleChip']) {
-          final header = tester.getRect(find.byKey(Key(key)));
-          expect(rect.top, greaterThanOrEqualTo(header.bottom),
-              reason: 'Number Walls status $rect must clear $key $header');
+        for (final padding in const [
+          FakeViewPadding(),
+          FakeViewPadding(top: 24, bottom: 24),
+        ]) {
+          tester.view.padding = padding;
+          tester.view.viewPadding = padding;
+          await tester.pumpAndSettle();
+
+          expect(status, findsOneWidget);
+          final rect = tester.getRect(status);
+          for (final key in [
+            'viewerBackToCatalogButton',
+            'viewerTitleChip',
+            'viewerFavoriteButton',
+          ]) {
+            final target = find.byKey(Key(key)).hitTestable();
+            expect(target, findsOneWidget);
+            final header = tester.getRect(target);
+            expect(rect.top - header.bottom, greaterThanOrEqualTo(8),
+                reason: '$size/$scale, top inset ${padding.top}: '
+                    'Number Walls status $rect must clear $key $header by 8');
+          }
+          final safeArea = Rect.fromLTRB(
+            padding.left,
+            padding.top,
+            size.width - padding.right,
+            size.height - padding.bottom,
+          );
+          expect(rect.intersect(safeArea), rect,
+              reason: 'Number Walls status must stay inside $safeArea');
         }
-        expect(rect.right, lessThanOrEqualTo(size.width));
-        expect(rect.bottom, lessThanOrEqualTo(size.height));
       });
     }
   }
