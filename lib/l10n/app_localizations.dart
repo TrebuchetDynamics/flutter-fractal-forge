@@ -1502,6 +1502,128 @@ abstract class AppLocalizations {
   /// **'Iterations'**
   String get paramIterations;
 
+  /// No description provided for @moduleFeedbackLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback Loop'**
+  String get moduleFeedbackLoop;
+
+  /// No description provided for @feedbackRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation per frame (°)'**
+  String get feedbackRotation;
+
+  /// No description provided for @feedbackScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale per frame'**
+  String get feedbackScale;
+
+  /// No description provided for @feedbackOffsetX.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal offset (fraction of width)'**
+  String get feedbackOffsetX;
+
+  /// No description provided for @feedbackOffsetY.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical offset (fraction of height)'**
+  String get feedbackOffsetY;
+
+  /// No description provided for @feedbackHue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue shift per frame (°)'**
+  String get feedbackHue;
+
+  /// No description provided for @feedbackDecay.
+  ///
+  /// In en, this message translates to:
+  /// **'Decay per frame'**
+  String get feedbackDecay;
+
+  /// No description provided for @feedbackSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed shape'**
+  String get feedbackSeed;
+
+  /// No description provided for @feedbackDot.
+  ///
+  /// In en, this message translates to:
+  /// **'Dot'**
+  String get feedbackDot;
+
+  /// No description provided for @feedbackRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get feedbackRing;
+
+  /// No description provided for @feedbackLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get feedbackLine;
+
+  /// No description provided for @feedbackTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel'**
+  String get feedbackTunnel;
+
+  /// No description provided for @feedbackBloom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bloom'**
+  String get feedbackBloom;
+
+  /// No description provided for @feedbackStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get feedbackStep;
+
+  /// No description provided for @feedbackReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset feedback'**
+  String get feedbackReset;
+
+  /// No description provided for @feedbackFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame {count}'**
+  String feedbackFrame(int count);
+
+  /// No description provided for @feedbackSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate {rotation}°, scale {scale}, decay {decay}, offset {offsetX} horizontal and {offsetY} vertical, hue shift {hue}°, seed {seed}'**
+  String feedbackSettings(
+    double rotation,
+    double scale,
+    double decay,
+    double offsetX,
+    double offsetY,
+    int hue,
+    String seed,
+  );
+
+  /// No description provided for @feedbackReducedMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduced motion is on. Use Step to advance one frame.'**
+  String get feedbackReducedMotion;
+
+  /// No description provided for @feedbackRenderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not draw the feedback frame. Reset feedback and try Step.'**
+  String get feedbackRenderFailed;
+
   /// No description provided for @langtonAntRule.
   ///
   /// In en, this message translates to:

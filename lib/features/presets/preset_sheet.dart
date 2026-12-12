@@ -501,6 +501,10 @@ class _PresetSheetState extends State<PresetSheet> {
 
   String _presetName(BuildContext context, FractalPreset preset) {
     final l10n = AppLocalizations.of(context)!;
+    if (preset.isBuiltIn) {
+      if (preset.id == 'feedback_loop-tunnel') return l10n.feedbackTunnel;
+      if (preset.id == 'feedback_loop-bloom') return l10n.feedbackBloom;
+    }
     switch (preset.name) {
       case 'Default':
         return l10n.presetDefault;

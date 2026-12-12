@@ -266,6 +266,64 @@
   "dimension3d": "3D",
   "dimensionKaleidoscope": "Kaleidoscope",
   "paramIterations": "Iterations",
+  "moduleFeedbackLoop": "Feedback Loop",
+  "feedbackRotation": "Rotation per frame (°)",
+  "feedbackScale": "Scale per frame",
+  "feedbackOffsetX": "Horizontal offset (fraction of width)",
+  "feedbackOffsetY": "Vertical offset (fraction of height)",
+  "feedbackHue": "Hue shift per frame (°)",
+  "feedbackDecay": "Decay per frame",
+  "feedbackSeed": "Seed shape",
+  "feedbackDot": "Dot",
+  "feedbackRing": "Ring",
+  "feedbackLine": "Line",
+  "feedbackTunnel": "Tunnel",
+  "feedbackBloom": "Bloom",
+  "feedbackStep": "Step",
+  "feedbackReset": "Reset feedback",
+  "feedbackFrame": "Frame {count}",
+  "feedbackSettings": "Rotate {rotation}°, scale {scale}, decay {decay}, offset {offsetX} horizontal and {offsetY} vertical, hue shift {hue}°, seed {seed}",
+  "feedbackReducedMotion": "Reduced motion is on. Use Step to advance one frame.",
+  "feedbackRenderFailed": "Could not draw the feedback frame. Reset feedback and try Step.",
+  "@feedbackFrame": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@feedbackSettings": {
+    "placeholders": {
+      "rotation": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "scale": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "decay": {
+        "type": "double",
+        "format": "percentPattern"
+      },
+      "offsetX": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "offsetY": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "hue": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "seed": {
+        "type": "String"
+      }
+    }
+  },
   "langtonAntRule": "Turn rule (L/R)",
   "langtonAntInvalidRule": "Enter 2–20 letters, using only L or R.",
   "langtonAntComputing": "Computing ant grid…",

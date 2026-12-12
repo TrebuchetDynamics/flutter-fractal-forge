@@ -10,7 +10,7 @@
     "module_registry": "lib/core/modules/module_registry.dart"
   },
   "counts": {
-    "explore_core": 1116,
+    "explore_core": 1117,
     "explore_performance": 0,
     "manifest": 200
   },
@@ -619,6 +619,7 @@
       "core.fatou_exp",
       "core.feather",
       "core.feather_julia",
+      "core.feedback_loop",
       "core.feigenbaum",
       "core.fibonacci_complex_julia",
       "core.fibonacci_cone_bloom",
@@ -1355,6 +1356,20 @@
         "lib/features/catalog/data/catalog_repository.dart",
         "lib/core/modules/module_registry.dart",
         "shaders/escape_time_family/transcendental_maps/fatou_gpu.frag"
+      ]
+    },
+    {
+      "id": "core.feedback_loop",
+      "source_id": "feedback_loop",
+      "source": "Explore",
+      "group": "core",
+      "status": "renderer_registered",
+      "module_id": "feedback_loop",
+      "shader": "",
+      "runtime_preview": "Viewer-local CPU raster, not a stateless shader preview.",
+      "references": [
+        "lib/core/modules/fractals/feedback_loop_frame.dart",
+        "lib/features/renderer/widgets/renderer/feedback_loop_view.dart"
       ]
     },
     {

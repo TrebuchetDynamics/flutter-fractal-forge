@@ -804,6 +804,102 @@ class AppLocalizationsEs extends AppLocalizations {
   String get paramIterations => 'Iteraciones';
 
   @override
+  String get moduleFeedbackLoop => 'Bucle de realimentación';
+
+  @override
+  String get feedbackRotation => 'Rotación por fotograma (°)';
+
+  @override
+  String get feedbackScale => 'Escala por fotograma';
+
+  @override
+  String get feedbackOffsetX =>
+      'Desplazamiento horizontal (fracción del ancho)';
+
+  @override
+  String get feedbackOffsetY => 'Desplazamiento vertical (fracción del alto)';
+
+  @override
+  String get feedbackHue => 'Cambio de tono por fotograma (°)';
+
+  @override
+  String get feedbackDecay => 'Atenuación por fotograma';
+
+  @override
+  String get feedbackSeed => 'Forma de la semilla';
+
+  @override
+  String get feedbackDot => 'Punto';
+
+  @override
+  String get feedbackRing => 'Anillo';
+
+  @override
+  String get feedbackLine => 'Línea';
+
+  @override
+  String get feedbackTunnel => 'Túnel';
+
+  @override
+  String get feedbackBloom => 'Floración';
+
+  @override
+  String get feedbackStep => 'Avanzar';
+
+  @override
+  String get feedbackReset => 'Reiniciar bucle';
+
+  @override
+  String feedbackFrame(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Fotograma $countString';
+  }
+
+  @override
+  String feedbackSettings(
+    double rotation,
+    double scale,
+    double decay,
+    double offsetX,
+    double offsetY,
+    int hue,
+    String seed,
+  ) {
+    final intl.NumberFormat rotationNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String rotationString = rotationNumberFormat.format(rotation);
+    final intl.NumberFormat scaleNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scaleString = scaleNumberFormat.format(scale);
+    final intl.NumberFormat decayNumberFormat =
+        intl.NumberFormat.percentPattern(localeName);
+    final String decayString = decayNumberFormat.format(decay);
+    final intl.NumberFormat offsetXNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String offsetXString = offsetXNumberFormat.format(offsetX);
+    final intl.NumberFormat offsetYNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String offsetYString = offsetYNumberFormat.format(offsetY);
+    final intl.NumberFormat hueNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String hueString = hueNumberFormat.format(hue);
+
+    return 'Rotación $rotationString°, escala $scaleString, atenuación $decayString, desplazamiento $offsetXString horizontal y $offsetYString vertical, cambio de tono $hueString°, semilla $seed';
+  }
+
+  @override
+  String get feedbackReducedMotion =>
+      'El movimiento reducido está activado. Usa Avanzar para ver el siguiente fotograma.';
+
+  @override
+  String get feedbackRenderFailed =>
+      'No se pudo dibujar el fotograma. Reinicia el bucle y prueba Avanzar.';
+
+  @override
   String get langtonAntRule => 'Regla de giro (L/R)';
 
   @override

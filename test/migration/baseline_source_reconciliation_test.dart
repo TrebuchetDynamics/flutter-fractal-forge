@@ -232,6 +232,7 @@ void main() {
       deepZoomPerturbationTask,
       epicyclesTask,
       tesseractTask,
+      feedbackLoopTask,
     ];
     final maintenanceTasks = [
       for (final policy in maintenanceStages)

@@ -19,7 +19,13 @@ void main() {
     final production = modules
         .where((m) =>
             !m.shaderAsset.startsWith('shaders/diagnostic/') &&
-            !const {'hydrogen_orbital', 'epicycles', 'tesseract'}.contains(m.id))
+            // Standalone visualizations and image effects are not fractals.
+            !const {
+              'hydrogen_orbital',
+              'epicycles',
+              'tesseract',
+              'feedback_loop',
+            }.contains(m.id))
         .length;
 
     expect(production, 1106,

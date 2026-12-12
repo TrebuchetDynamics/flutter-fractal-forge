@@ -25,6 +25,7 @@ import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
 import 'package:flutter_fractals/core/modules/common_params.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/modules/fractals/feedback_loop_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
 import 'package:flutter_fractals/core/services/platform/ambient_sound_service.dart';
 import 'package:flutter_fractals/core/services/diagnostics/debug_runner_service.dart';
@@ -919,7 +920,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _toggleLooper(BuildContext context) {
     final looper = _looperController;
     if (looper == null ||
-        _activeController(context).module.id == 'langton_ant') {
+        const {'langton_ant', feedbackLoopId}
+            .contains(_activeController(context).module.id)) {
       return;
     }
     if (looper.isPlaying) {
@@ -1132,7 +1134,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       }
     }
     if (controller.module.id == 'number_wall' ||
-        controller.module.id == 'langton_ant') {
+        controller.module.id == 'langton_ant' ||
+        controller.module.id == feedbackLoopId) {
       // A continuous run can visit these entries without enabling ordinary
       // Play, the looper, or unsupported effects on them.
       if (_autoExploreService?.isExploring != true ||
@@ -1371,7 +1374,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   void _openLooper(BuildContext context) {
     final looper = _looperController;
     if (looper == null ||
-        _activeController(context).module.id == 'langton_ant') {
+        const {'langton_ant', feedbackLoopId}
+            .contains(_activeController(context).module.id)) {
       return;
     }
     _log.info('action', 'Open looper');
@@ -2648,6 +2652,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
           }
           // R and the arrows belong to the HUD while editing an ant rule.
           return _gaussianWalk ||
+                  controller.module.id == feedbackLoopId ||
                   (controller.module.id == 'langton_ant' && _showControlsHud)
               ? KeyEventResult.ignored
               : _onKeyEvent(context, event);
@@ -2722,7 +2727,10 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               final heldZoom = _zoomReadoutGestureStart;
               final interacting =
                   identical(heldZoom?.controller, activeController);
+              final hasFeedbackCanvas =
+                  activeController.module.id == feedbackLoopId;
               final scaleReadout = !_fullscreenUnobtrusive &&
+                      !hasFeedbackCanvas &&
                       activeController.module.dimension == FractalDimension.twoD
                   ? zoomScaleReadout(
                       interacting ? heldZoom!.zoom : activeController.view.zoom)
@@ -2784,9 +2792,9 @@ class _FractalViewerScreenState extends FractalViewerRouteState
               // belongs to [ViewerChromeLayout]. The screen only supplies the
               // inputs and draws the regions the layout names.
               final hudMetrics = ControlsHudMetrics.of(context);
-              final showZoomButtons =
-                  context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
-                      false;
+              final showZoomButtons = !hasFeedbackCanvas &&
+                  (context.watch<AccessibilityService?>()?.zoomButtonsEnabled ??
+                      false);
               final zoomButtonsHeight = showZoomButtons
                   ? hudMetrics.touchTarget + safeInsets.bottom + 8
                   : 0.0;

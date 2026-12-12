@@ -1,0 +1,30 @@
+{
+  "lib/core/modules/fractals/feedback_loop_module.dart": {
+    "after": "405747442ec6c79b8fd59cec9a3c099c56ba5c472c6a355c18090f110e2a3c54",
+    "before": null
+  },
+  "lib/core/modules/module_registry.dart": {
+    "after": "c037856f10ce579dfafa12c8ba6aab1892ee031fd5c6c65cb4d5632945bce0cf",
+    "before": "a8d7dfa8950d0850100dcea565eaa58c2806613599999e9eed139c49d0310411"
+  },
+  "lib/features/catalog/data/catalog_repository.dart": {
+    "after": "b0030c56a8e17b3742d045dd8033463bd7b2b076e940e0a9938a8751bf5b977b",
+    "before": "a9cff1c418711ef2147035f81e471c431b69f7e0c2848a3c420ca451a23e76ff"
+  },
+  "lib/l10n/app_localizations.dart": {
+    "after": "308d84c1f10eec6c6f04555c4acc90612d65e2c98576e4ba09473f3cd3b9d4cc",
+    "before": "07971af64f63f8049f11de0e235dfc60ab866194e9f29f141dc782b1b4479c90"
+  },
+  "lib/l10n/app_localizations_en.dart": {
+    "after": "d3eea17544342d06339d19024e0f96efdcf7dd372345e847b6e317c6dc08241c",
+    "before": "288b67b598a031d61771434a56bb754387c592f7ca3ca6457859b16c99bea277"
+  },
+  "lib/l10n/app_localizations_es.dart": {
+    "after": "06d6fa6a6c315b69ac6cbc9fa23c1cdd98852f42eda578c28cfa6a85caabf113",
+    "before": "e13892e8deb6d7f0cc0f024876271690cf5b64facad179a354cf86d91fbdc238"
+  },
+  "test/migration/module_semantics_oracle_test.dart": {
+    "after": "c3e839abdde58f3d8b9a977c31b4684d5289e7944e5adad42f65194d00b6ffec",
+    "before": "17a4437ca9e01debb39b90d12c42bf1bb702b0f3740d1719e7665b1bf0de5949"
+  }
+}

@@ -1190,7 +1190,32 @@ const _tesseractView = 'lib/features/viewer/tesseract_view.dart';
 const _quaternionJuliaId = 'quaternion_julia_3d';
 const _quaternionJuliaShader =
     'shaders/3d_and_hypercomplex/raymarched_volumes/quaternion_julia_3d_gpu.frag';
+const feedbackLoopTask = 'FEEDBACK-LOOP-582';
+const _feedbackLoopView =
+    'lib/features/renderer/widgets/renderer/feedback_loop_view.dart';
 const _catalogAdditionPolicies = {
+  feedbackLoopTask: {
+    'added_module_ids': ['feedback_loop'],
+    'added_paths': [
+      'lib/core/modules/fractals/feedback_loop_frame.dart',
+      'lib/core/modules/fractals/feedback_loop_module.dart',
+      _feedbackLoopView,
+    ],
+    'changed_paths': [
+      'lib/core/modules/module_registry.dart',
+      'lib/features/catalog/data/catalog_repository.dart',
+      'lib/features/export/export_options_sheet.dart',
+      'lib/features/presets/preset_sheet.dart',
+      'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+      'lib/features/viewer/dialogs/viewer_dialogs.dart',
+      'lib/features/viewer/fractal_viewer_screen.dart',
+      'lib/l10n/app_localizations.dart',
+      'lib/l10n/app_localizations_en.dart',
+      'lib/l10n/app_localizations_es.dart',
+      'test/migration/support/visual_presentation_evolution.dart',
+    ],
+  },
+
   tesseractTask: {
     'added_module_ids': ['tesseract'],
     'added_paths': [
@@ -1777,6 +1802,7 @@ void validateVisualStage(Map stage,
     final canvasView = switch (stage['task']) {
       epicyclesTask => _epicyclesView,
       tesseractTask => _tesseractView,
+      feedbackLoopTask => _feedbackLoopView,
       _ => null,
     };
     if (canvasView != null) {
@@ -1947,7 +1973,9 @@ void _validateCatalogAdditionRecords(Map deltas, Set<String> ids,
     if (asset == '' &&
         ((module['id'] == 'epicycles' && addedPaths.contains(_epicyclesView)) ||
             (module['id'] == 'tesseract' &&
-                addedPaths.contains(_tesseractView)))) {
+                addedPaths.contains(_tesseractView)) ||
+            (module['id'] == 'feedback_loop' &&
+                addedPaths.contains(_feedbackLoopView)))) {
       continue;
     }
     visualRequire(

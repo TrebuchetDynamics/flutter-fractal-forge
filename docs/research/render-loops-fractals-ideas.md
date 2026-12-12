@@ -96,7 +96,8 @@ previous frame, rotated, scaled and tinted, plus a small seed. Striking, but
 the renderer would have to keep the previous frame (a ping-pong framebuffer),
 which today's stateless shader modules do not do. An architectural change, so
 it comes last. It also needs a reduced-motion and flashing-content check
-before release.
+before release. See [ADR 0008](../adr/0008-keep-feedback-history-in-the-viewer.md)
+for the module-local raster and flash bound.
 
 ### 8. Sharpen where the user is looking first — [#583](https://github.com/TrebuchetDynamics/fractal-forge/issues/583)
 

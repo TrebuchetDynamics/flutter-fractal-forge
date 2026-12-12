@@ -48,6 +48,8 @@ const _addedAfterCapture = {
   'epicycles',
   // 4D visualization.
   'tesseract',
+  // Viewer-local image feedback.
+  'feedback_loop',
 };
 
 void main() {

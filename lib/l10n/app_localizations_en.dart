@@ -795,6 +795,101 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paramIterations => 'Iterations';
 
   @override
+  String get moduleFeedbackLoop => 'Feedback Loop';
+
+  @override
+  String get feedbackRotation => 'Rotation per frame (°)';
+
+  @override
+  String get feedbackScale => 'Scale per frame';
+
+  @override
+  String get feedbackOffsetX => 'Horizontal offset (fraction of width)';
+
+  @override
+  String get feedbackOffsetY => 'Vertical offset (fraction of height)';
+
+  @override
+  String get feedbackHue => 'Hue shift per frame (°)';
+
+  @override
+  String get feedbackDecay => 'Decay per frame';
+
+  @override
+  String get feedbackSeed => 'Seed shape';
+
+  @override
+  String get feedbackDot => 'Dot';
+
+  @override
+  String get feedbackRing => 'Ring';
+
+  @override
+  String get feedbackLine => 'Line';
+
+  @override
+  String get feedbackTunnel => 'Tunnel';
+
+  @override
+  String get feedbackBloom => 'Bloom';
+
+  @override
+  String get feedbackStep => 'Step';
+
+  @override
+  String get feedbackReset => 'Reset feedback';
+
+  @override
+  String feedbackFrame(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Frame $countString';
+  }
+
+  @override
+  String feedbackSettings(
+    double rotation,
+    double scale,
+    double decay,
+    double offsetX,
+    double offsetY,
+    int hue,
+    String seed,
+  ) {
+    final intl.NumberFormat rotationNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String rotationString = rotationNumberFormat.format(rotation);
+    final intl.NumberFormat scaleNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scaleString = scaleNumberFormat.format(scale);
+    final intl.NumberFormat decayNumberFormat =
+        intl.NumberFormat.percentPattern(localeName);
+    final String decayString = decayNumberFormat.format(decay);
+    final intl.NumberFormat offsetXNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String offsetXString = offsetXNumberFormat.format(offsetX);
+    final intl.NumberFormat offsetYNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String offsetYString = offsetYNumberFormat.format(offsetY);
+    final intl.NumberFormat hueNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String hueString = hueNumberFormat.format(hue);
+
+    return 'Rotate $rotationString°, scale $scaleString, decay $decayString, offset $offsetXString horizontal and $offsetYString vertical, hue shift $hueString°, seed $seed';
+  }
+
+  @override
+  String get feedbackReducedMotion =>
+      'Reduced motion is on. Use Step to advance one frame.';
+
+  @override
+  String get feedbackRenderFailed =>
+      'Could not draw the feedback frame. Reset feedback and try Step.';
+
+  @override
   String get langtonAntRule => 'Turn rule (L/R)';
 
   @override
