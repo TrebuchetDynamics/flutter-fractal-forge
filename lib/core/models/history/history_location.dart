@@ -11,6 +11,7 @@ FractalViewState snapshotHistoryView(FractalViewState view) {
     zoom: view.zoom,
     rotation: Vector3.copy(view.rotation),
     trajectory: view.trajectory,
+    deepAnchor: view.deepAnchor,
   );
 }
 
@@ -81,7 +82,7 @@ bool isSameHistoryLocation({
   if (moduleId != otherModuleId) {
     return false;
   }
-  if (view.zoom != otherView.zoom) {
+  if (view.zoom != otherView.zoom || view.deepAnchor != otherView.deepAnchor) {
     return false;
   }
   if (view.pan.x != otherView.pan.x || view.pan.y != otherView.pan.y) {

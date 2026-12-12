@@ -91,13 +91,20 @@ class HistoryEntry {
 
   /// Serializes this entry to a JSON-compatible map.
   Map<String, Object?> toJson() {
+    final center = view.deepAnchor == null ? null : view.effectiveCenter(0);
+    final pan = view.pan;
+    final (panX, panY) = center?.toDouble() ?? (pan.x, pan.y);
     return {
       'id': id,
       'moduleId': moduleId,
       'view': {
-        'panX': view.pan.x,
-        'panY': view.pan.y,
+        'panX': panX,
+        'panY': panY,
         'zoom': view.zoom,
+        if (center?.toDecimalStrings() case (final deepX, final deepY)) ...{
+          'deepX': deepX,
+          'deepY': deepY,
+        },
         'rotX': view.rotation.x,
         'rotY': view.rotation.y,
         'rotZ': view.rotation.z,
@@ -112,16 +119,19 @@ class HistoryEntry {
 
   /// Deserializes a history entry from a JSON map.
   static HistoryEntry fromJson(Map<String, Object?> json) {
+    final moduleId = json['moduleId'] as String;
     final viewJson = json['view'] as Map<String, Object?>? ?? {};
     return HistoryEntry(
       id: json['id'] as String,
-      moduleId: json['moduleId'] as String,
-      view: FractalViewState(
-        pan: Vector2(
-          (viewJson['panX'] as num? ?? 0).toDouble(),
-          (viewJson['panY'] as num? ?? 0).toDouble(),
-        ),
+      moduleId: moduleId,
+      view: restoreSavedView(
+        moduleId: moduleId,
+        panX: (viewJson['panX'] as num? ?? 0).toDouble(),
+        panY: (viewJson['panY'] as num? ?? 0).toDouble(),
         zoom: (viewJson['zoom'] as num? ?? 1).toDouble(),
+        deepX: viewJson['deepX'],
+        deepY: viewJson['deepY'],
+      ).copyWith(
         rotation: Vector3(
           (viewJson['rotX'] as num? ?? 0).toDouble(),
           (viewJson['rotY'] as num? ?? 0).toDouble(),
