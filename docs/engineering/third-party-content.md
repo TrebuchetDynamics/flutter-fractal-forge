@@ -39,13 +39,14 @@ both.
 
 | Licence of the source | May we copy it? | Conditions |
 | --- | --- | --- |
-| CC0, public domain, Unlicense | Yes | Add a credit row. |
+| CC0, public domain, Unlicense, WTFPL | Yes | Add a credit row. |
 | MIT, BSD, ISC, Apache-2.0, Zlib | Yes | Keep the copyright and licence notice. Add a row. |
+| Permissive notice-only terms (including Takuya Ooura’s FFT terms and the Wide Open License) | Yes | Keep the notice, give credit or refer to the original as the terms specify. Add a row. No copyleft, non-commercial or no-derivatives terms. |
 | CC BY 3.0 or 4.0 | Yes | Row with title, author, source link, licence link and what changed. The credit must also be visible to users of the app. |
 | CC BY-SA | Only with an owner decision | The copied file and what is derived from it stay under CC BY-SA. Record the decision in the row. |
 | CC BY-NC, CC BY-NC-SA | No | Not without written permission from the author. |
 | Any "NoDerivatives" (ND) licence | No | A port is a change. |
-| "All rights reserved", custom terms, or no licence stated | No | Not without written permission from the author. |
+| "All rights reserved" without a licence grant, other custom terms, or no licence stated | No | Not without written permission from the author. |
 | GPL, LGPL, AGPL | No | Ask the owner. |
 
 A written permission is an e-mail or message from the author that names the
