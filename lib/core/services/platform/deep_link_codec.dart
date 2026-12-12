@@ -32,7 +32,7 @@ class DeepLinkData {
   /// The camera loop, if the optional payload was present and valid.
   late final DeepLinkLoop? loop;
 
-  /// Zoom level (magnification).
+  /// The legacy zoom parameter. [toViewState] can use a higher deep zoom.
   final double? zoom;
 
   /// Pan X coordinate (2D fractals).
@@ -91,9 +91,14 @@ class DeepLinkData {
   final double? kaleidoscopeRotation;
   final int? kaleidoscopeMirrorMode;
 
+  final FractalViewState _view;
+
   DeepLinkData({
     required this.type,
     String? loopPayload,
+    String? deepX,
+    String? deepY,
+    double? deepZoom,
     this.trajectory,
     this.zoom,
     this.x,
@@ -120,19 +125,23 @@ class DeepLinkData {
     this.kaleidoscopeMirror,
     this.kaleidoscopeRotation,
     this.kaleidoscopeMirrorMode,
-  }) {
+  }) : _view = restoreSavedView(
+          moduleId: type,
+          panX: x ?? 0.0,
+          panY: y ?? 0.0,
+          zoom: zoom ?? 1.0,
+          deepX: deepX,
+          deepY: deepY,
+          deepZoom: deepZoom,
+        ).copyWith(
+          rotation: Vector3(rotX ?? 0.0, rotY ?? 0.0, rotZ ?? 0.0),
+          trajectory: trajectory ?? OrbitTrajectorySettings.defaultsForOrNull(type),
+        ) {
     loop = DeepLinkCodec._decodeLoop(loopPayload, this);
   }
 
   /// Creates a [FractalViewState] from the parsed deep link data.
-  FractalViewState toViewState() {
-    return FractalViewState(
-      pan: Vector2(x ?? 0.0, y ?? 0.0),
-      zoom: zoom ?? 1.0,
-      rotation: Vector3(rotX ?? 0.0, rotY ?? 0.0, rotZ ?? 0.0),
-      trajectory: trajectory ?? OrbitTrajectorySettings.defaultsForOrNull(type),
-    );
-  }
+  FractalViewState toViewState() => _view.copyWith();
 
   /// Extracts fractal parameters from the deep link data.
   ///
@@ -293,6 +302,9 @@ class _DeepLinkQuery {
 
   static final recognizedNames = {
     'type',
+    'dx',
+    'dy',
+    'dz',
     DeepLinkCodec._paramsPayloadName,
     DeepLinkCodec._trajectoryPayloadName,
     DeepLinkCodec._loopPayloadName,
@@ -485,9 +497,9 @@ class _DeepLinkViewQueryBounds {
   // replay valid zoomed-out views instead of dropping them back to 1.0x.
   static const double minReplayableZoom = 1e-9;
 
-  // Keep the legacy accepted upper cap for inbound links; generated links still
-  // omit out-of-range values rather than minting clamped camera state.
+  // Keep the legacy bound for links without deep coordinates.
   static const double maxAcceptedZoom = 1e15;
+  static const double maxDeepZoom = 1e30;
   static const double minCoordinate = -1e10;
   static const double maxCoordinate = 1e10;
 
@@ -715,8 +727,16 @@ class DeepLinkCodec {
       return null;
     }
 
+    final deepZoom = double.tryParse(query['dz'] ?? '');
     return DeepLinkData(
       type: type,
+      deepX: query['dx'],
+      deepY: query['dy'],
+      deepZoom: deepZoom != null &&
+              deepZoom > _DeepLinkViewQueryBounds.maxAcceptedZoom &&
+              deepZoom <= _DeepLinkViewQueryBounds.maxDeepZoom
+          ? deepZoom
+          : null,
       loopPayload: query[_loopPayloadName],
       trajectory: _decodeTrajectory(query[_trajectoryPayloadName], type),
       zoom: _zoomParam.parse(query),
@@ -933,25 +953,38 @@ class DeepLinkCodec {
     FractalViewState view, {
     bool includeDefaults = false,
   }) {
+    final center = view.deepAnchor == null ? null : view.effectiveCenter(0);
+    final pan = view.pan;
+    final (panX, panY) = center?.toDouble() ?? (pan.x, pan.y);
+    var zoom = view.zoom;
+    if (center != null) {
+      final (x, y) = center.toDecimalStrings(preserveDouble: true);
+      queryParams['dx'] = x;
+      queryParams['dy'] = y;
+      if (zoom.isFinite && zoom > _DeepLinkViewQueryBounds.maxAcceptedZoom) {
+        queryParams['dz'] = zoom.toString();
+        zoom = _DeepLinkViewQueryBounds.maxAcceptedZoom;
+      }
+    }
     // Use the same bounded contracts as parsing so generated links do not
     // round-trip through clamped or invalid camera values.
     if (includeDefaults) {
       _addBoundedDoubleQueryParam(
         queryParams,
         _zoomParam,
-        view.zoom,
+        zoom,
         preservePrecision: true,
       );
       _addBoundedDoubleQueryParam(
         queryParams,
         _xParam,
-        view.pan.x,
+        panX,
         preservePrecision: true,
       );
       _addBoundedDoubleQueryParam(
         queryParams,
         _yParam,
-        view.pan.y,
+        panY,
         preservePrecision: true,
       );
       _addBoundedDoubleQueryParam(
@@ -981,20 +1014,20 @@ class DeepLinkCodec {
     _addNonDefaultBoundedDoubleQueryParam(
       queryParams,
       _zoomParam,
-      view.zoom,
+      zoom,
       defaultValue: 1.0,
       preservePrecision: true,
     );
     _addNonDefaultBoundedDoubleQueryParam(
       queryParams,
       _xParam,
-      view.pan.x,
+      panX,
       preservePrecision: true,
     );
     _addNonDefaultBoundedDoubleQueryParam(
       queryParams,
       _yParam,
-      view.pan.y,
+      panY,
       preservePrecision: true,
     );
     _addNonDefaultBoundedDoubleQueryParam(
@@ -1131,7 +1164,9 @@ class DeepLinkCodec {
     shorten('zoom', _stripDecimalZeros(zoom.toStringAsPrecision(7)));
     // 0.01 pixel on a 4096-pixel short edge, even at the requested zoom.
     final decimals = math.max(0, (math.log(zoom * 409600) / math.ln10).ceil());
-    if (decimals <= 17) {
+    // Exact dx/dy/dz never go through compact rounding. For an anchored
+    // view, view.pan is an offset, not the legacy centre written to x/y.
+    if (decimals <= 17 && view.deepAnchor == null) {
       final pan = view.pan;
       if (query.containsKey('x')) {
         shorten('x', _stripDecimalZeros(pan.x.toStringAsFixed(decimals)));

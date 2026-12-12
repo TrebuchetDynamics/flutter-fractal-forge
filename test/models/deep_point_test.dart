@@ -30,6 +30,14 @@ void main() {
     ));
   });
 
+  test('saved decimals can round-trip to the binary64 centre too', () {
+    final point = DeepPoint.fromDouble(0.125, -1.25, 3);
+    final (x, y) = point.toDecimalStrings(preserveDouble: true);
+    expect((x, y), ('125e-3', '-125e-2'));
+    expect(DeepPoint.parse(x, y, bits: point.bits), point);
+    expect((double.parse(x), double.parse(y)), point.toDouble());
+  });
+
   test('adds the binary64 offsets exactly, without passing through double', () {
     final point = DeepPoint.parse(x, y, bits: 200);
     final moved = point.translate(1e-30, -2e-31);

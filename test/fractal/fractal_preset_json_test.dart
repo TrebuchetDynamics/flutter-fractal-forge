@@ -1,9 +1,84 @@
+import 'dart:convert';
+
+import 'package:flutter_fractals/core/models/deep_point.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_fractals/core/models/fractal_preset.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 void main() {
+  test('legacy preset loads and writes byte-for-byte', () {
+    const legacy =
+        '[{"id":"p1","moduleId":"mandelbrot","name":"Saved",'
+        '"params":{},"view":{"panX":-0.75,"panY":0.25,"zoom":2.0,'
+        '"rotX":0.1,"rotY":0.2,"rotZ":0.3},'
+        '"createdAt":"2026-01-01T00:00:00.000Z","isBuiltIn":false,'
+        '"thumbnailPath":null}]';
+    final presets = FractalPreset.listFromPrefs(legacy);
+    expect(presets.single.view.pan, Vector2(-0.75, 0.25));
+    expect(presets.single.view.zoom, 2);
+    expect(presets.single.view.rotation, Vector3(0.1, 0.2, 0.3));
+    expect(presets.single.view.deepAnchor, isNull);
+    expect(FractalPreset.listToPrefs(presets), legacy);
+  });
+
+  test('preset payload saves the exact effective deep centre', () {
+    final anchor = DeepPoint.parse(
+      '-1.7490251040983431437590214358213',
+      '-0.0000000000000000000001',
+      bits: 200,
+    );
+    final view = FractalViewState(
+      deepAnchor: anchor,
+      pan: Vector2(3e-31, 0),
+      zoom: 1e29,
+      rotation: Vector3(0.1, 0.2, 0.3),
+    );
+    final center = anchor.translate(3e-31, 0);
+    final (x, y) = center.toDouble();
+    final preset = FractalPreset(
+      id: 'p1',
+      moduleId: 'mandelbrot',
+      name: 'Saved',
+      params: const {},
+      view: view,
+      createdAt: DateTime.utc(2026),
+    );
+    final payload = FractalPreset.listToPrefs([preset]);
+    final saved = (jsonDecode(payload) as List).single as Map<String, Object?>;
+    final savedView = saved['view'] as Map<String, Object?>;
+    expect(savedView['panX'], x);
+    expect(savedView['panY'], y);
+    final restored = FractalPreset.listFromPrefs(payload).single.view;
+    final (dx, dy) = center.toDecimalStrings();
+    expect(savedView['deepX'], dx);
+    expect(savedView['deepY'], dy);
+    expect(
+      DeepPoint.parse(
+        savedView['deepX'] as String,
+        savedView['deepY'] as String,
+        bits: center.bits,
+      ),
+      center,
+    );
+    expect(restored.pan, Vector2(x, y));
+    expect(restored.zoom, 1e29);
+    expect(restored.rotation, view.rotation);
+    expect(restored.deepAnchor, isNull);
+
+    final before = AppLogger.instance.length;
+    savedView['deepX'] = false;
+    savedView['panX'] = -0.75;
+    final fallback = FractalPreset.fromJson(saved).view;
+    expect(fallback.pan, Vector2(-0.75, y));
+    expect(fallback.zoom, view.zoom);
+    expect(fallback.deepAnchor, isNull);
+    expect(AppLogger.instance.entries.skip(before).map((e) => e.message), [
+      'Ignored invalid saved deep centre; using legacy view',
+    ]);
+  });
+
   group('FractalPreset JSON', () {
     test('toJson/fromJson round-trips core fields', () {
       final preset = FractalPreset(
