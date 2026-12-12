@@ -239,6 +239,34 @@ flutter build linux --release
 
 Equivalent targets exist for macOS, Windows, and iOS. Fourier Music was removed; no external audio player is required. [Fourier View and Fractal Uncertainty Lab](docs/research/fractal-uncertainty-and-fourier-mode.md) are numerical tools, separate from the silent [Camera looper](README.md#controls).
 
+### Building the Web bridge
+
+A plain `flutter build web --release --no-pub` copies the checked-in `web/pkg/`
+bridge into the bundle. Refresh and commit the generated JS/WASM pair when the
+Rust bridge or core changes. The preview and release web builds regenerate it
+from source before calling Flutter. Provision the pinned Rust toolchain and
+populate the locked caches once on a connected machine:
+
+```bash
+rustup toolchain install 1.95.0 --profile minimal --component rust-src --target wasm32-unknown-unknown
+cargo +1.95.0 install wasm-bindgen-cli --version 0.2.130 --locked
+cargo +1.95.0 fetch --manifest-path rust/Cargo.toml --locked --target wasm32-unknown-unknown
+sysroot="$(rustc +1.95.0 --print sysroot)"
+RUSTC_BOOTSTRAP=1 cargo +1.95.0 fetch --locked --target wasm32-unknown-unknown \
+  --manifest-path "$sysroot/lib/rustlib/src/rust/library/Cargo.toml"
+```
+
+With those tools on `PATH`, run `scripts/build-rust-web.sh` to refresh only the
+bridge, or `scripts/build-web-preview.sh / --no-pub` to build the whole bundle.
+The bridge build itself is locked and offline. `RUST_CORE=false` (passed as
+`--dart-define=RUST_CORE=false`) keeps the application from loading the bridge.
+
+To try the bundle locally, use `python3 scripts/serve-web.py` and open
+<http://127.0.0.1:4173>. The threaded FRB runtime requires cross-origin isolation:
+the host must apply `web/_headers` (COOP `same-origin`, COEP `require-corp`) on
+HTTPS or localhost. A plain static server that ignores those headers cannot
+run the bridge's threaded mini-copy calls.
+
 For a Google Play upload build:
 
 1. Copy `android/key.properties.example` to `android/key.properties`.

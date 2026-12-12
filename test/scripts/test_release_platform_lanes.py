@@ -144,6 +144,9 @@ class ReleasePlatformLanesTest(unittest.TestCase):
                 " (root/'main.dart.js').write_text('compiled')",
                 " (root/'flutter_bootstrap.js').write_text(json.dumps({'mainJsPath':'main.dart.js'}, separators=(',',':')))",
                 " (root/'manifest.json').write_text('{}')",
+                " (root/'pkg').mkdir()",
+                " (root/'pkg/fractal_bridge.js').write_text('bridge glue fixture')",
+                " (root/'pkg/fractal_bridge_bg.wasm').write_bytes(b'bridge wasm fixture')",
                 " (root/'landing-assets').mkdir()",
                 " (root/'landing-assets/web_preview_loop.gif').write_bytes(b'GIF89a')",
                 " (root/'landing.html').write_text('<a href=\"index.html\">Preview</a><a href=\"#download\">Download</a><a href=\"landing-assets/web_preview_loop.gif\">GIF</a><a href=\"https://github.com/TrebuchetDynamics/fractal-forge\">Code</a><img src=\"landing-assets/web_preview_loop.gif\" width=\"1\" height=\"1\" alt=\"fixture\">')",
@@ -168,6 +171,7 @@ class ReleasePlatformLanesTest(unittest.TestCase):
             fake_bash.write_text(NL.join([
                 "#!/bin/sh",
                 "case \"$*\" in *'scripts/release.sh fdroid '*|*'scripts/release.sh linux '*) exit 77 ;; esac",
+                "case \"$1\" in */build-rust-web.sh) exit 0 ;; esac",
                 "exec /bin/bash \"$@\"",
             ]) + NL)
             fake_bash.chmod(0o755)
@@ -202,6 +206,8 @@ class ReleasePlatformLanesTest(unittest.TestCase):
                 main_js = bundle.extractfile("web/main.dart.js").read()
                 bootstrap = bundle.extractfile("web/flutter_bootstrap.js").read()
                 index = bundle.extractfile("web/index.html").read()
+                self.assertEqual(bundle.extractfile("web/pkg/fractal_bridge.js").read(), b"bridge glue fixture")
+                self.assertEqual(bundle.extractfile("web/pkg/fractal_bridge_bg.wasm").read(), b"bridge wasm fixture")
             self.assertIn(b"main.dart.js?v=" + hashlib.sha256(main_js).hexdigest()[:12].encode(), bootstrap)
             self.assertIn(b"flutter_bootstrap.js?v=" + hashlib.sha256(bootstrap).hexdigest()[:12].encode(), index)
             manifest = json.loads(Path(campaign["evidence"]["manifest"]).read_text())

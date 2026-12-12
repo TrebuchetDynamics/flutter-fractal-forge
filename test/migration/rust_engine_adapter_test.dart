@@ -6,6 +6,8 @@ import 'package:flutter_fractals/features/renderer/policy/backend_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const rustCore = bool.fromEnvironment('RUST_CORE', defaultValue: true);
+
   for (final platform in [TargetPlatform.linux, TargetPlatform.android]) {
     test('$platform loads Rust by default', () async {
       var loads = 0;
@@ -16,16 +18,32 @@ void main() {
           return _Bridge();
         },
       );
-      expect(adapter, isNotNull);
-      expect(loads, 1);
-      adapter!.shutdown();
+      expect(adapter != null, rustCore);
+      expect(loads, rustCore ? 1 : 0);
+      adapter?.shutdown();
     });
   }
 
-  Future<RustEngineBridge> forbiddenLoader() async =>
-      throw StateError('native load must not happen');
+  test('Web follows RUST_CORE regardless of the host OS', () async {
+    var loads = 0;
+    final adapter = await RustEngineAdapter.create(
+      isWeb: true,
+      targetPlatform: TargetPlatform.windows,
+      loader: () async {
+        loads++;
+        return _Bridge();
+      },
+    );
+    expect(RustEngineAdapter.isAvailable(isWeb: true), rustCore);
+    expect(adapter != null, rustCore);
+    expect(loads, rustCore ? 1 : 0);
+    adapter?.shutdown();
+  });
 
-  test('explicit opt-out and Web on a supported OS never load Rust', () async {
+  Future<RustEngineBridge> forbiddenLoader() async =>
+      throw StateError('bridge load must not happen');
+
+  test('explicit opt-out never loads Rust on Linux or Web', () async {
     expect(
       await RustEngineAdapter.create(
         enabled: false,
@@ -36,14 +54,17 @@ void main() {
     );
     expect(
       await RustEngineAdapter.create(
+        enabled: false,
         isWeb: true,
         targetPlatform: TargetPlatform.linux,
         loader: forbiddenLoader,
       ),
       isNull,
     );
-    expect(const RendererBackendPolicy().decide(_legacyInput).backend,
-        RendererBackend.gpu);
+    expect(
+      const RendererBackendPolicy().decide(_legacyInput).backend,
+      RendererBackend.gpu,
+    );
   });
 
   for (final platform in [

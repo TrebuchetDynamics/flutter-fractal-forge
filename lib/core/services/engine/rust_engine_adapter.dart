@@ -5,8 +5,7 @@ import 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
 export 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
     show EngineSnapshot, ViewState;
 
-import 'rust_engine_loader_stub.dart'
-    if (dart.library.io) 'rust_engine_loader_native.dart' as platform;
+import 'rust_engine_loader.dart';
 
 /// Only the probe crosses this seam. Rendering/state stay with the legacy owner.
 abstract interface class RustEngineBridge {
@@ -29,7 +28,7 @@ class RustEngineAdapter {
 
   static const _enabled = bool.fromEnvironment('RUST_CORE', defaultValue: true);
 
-  /// Whether the native bridge is enabled on a platform that bundles it.
+  /// Whether the Rust bridge is enabled on a platform that bundles it.
   static bool isAvailable({
     bool enabled = _enabled,
     bool isWeb = kIsWeb,
@@ -37,12 +36,12 @@ class RustEngineAdapter {
   }) {
     final target = targetPlatform ?? defaultTargetPlatform;
     return enabled &&
-        !kIsWeb &&
-        !isWeb &&
-        (target == TargetPlatform.linux || target == TargetPlatform.android);
+        (isWeb ||
+            target == TargetPlatform.linux ||
+            target == TargetPlatform.android);
   }
 
-  /// Opens a probe session, or returns null without loading native code.
+  /// Opens a probe session, or returns null without loading the bridge.
   static Future<RustEngineAdapter?> create({
     bool enabled = _enabled,
     bool isWeb = kIsWeb,
@@ -56,7 +55,7 @@ class RustEngineAdapter {
     )) {
       return null;
     }
-    final bridge = await (loader ?? platform.loadRustEngine)();
+    final bridge = await (loader ?? loadRustEngine)();
     final version = bridge.engineVersion();
     return RustEngineAdapter._(version, bridge.createEngine());
   }
