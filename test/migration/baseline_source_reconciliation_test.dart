@@ -230,6 +230,7 @@ void main() {
       mandelbulbFramingTask,
       mandelbrotPaletteTask,
       deepZoomPerturbationTask,
+      epicyclesTask,
       mandelbrotPerturbationTask,
     ];
     final maintenanceTasks = [

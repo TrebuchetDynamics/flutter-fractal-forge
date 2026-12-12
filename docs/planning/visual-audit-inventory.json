@@ -10,7 +10,7 @@
     "module_registry": "lib/core/modules/module_registry.dart"
   },
   "counts": {
-    "explore_core": 1114,
+    "explore_core": 1115,
     "explore_performance": 0,
     "manifest": 200
   },
@@ -194,6 +194,7 @@
       "core.ehrlich_aberth",
       "core.eisenstein",
       "core.eisenstein_series_field",
+      "core.epicycles",
       "core.exp_additive_mandelbrot",
       "core.exponential",
       "core.exponential_julia",

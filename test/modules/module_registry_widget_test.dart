@@ -324,7 +324,7 @@ void main() {
 
     testWidgets('each module has valid shader asset', (tester) async {
       for (final module in registry.modules) {
-        if (module.id == 'langton_ant') {
+        if (const {'langton_ant', 'epicycles'}.contains(module.id)) {
           expect(module.shaderAsset, isEmpty);
           continue;
         }

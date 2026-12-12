@@ -20,6 +20,7 @@ import 'package:flutter_fractals/core/modules/builders/shared_catalogs/shared_ex
 import 'package:flutter_fractals/core/modules/builders/shared_catalogs/shared_fractal_flame_catalog.dart';
 import 'package:flutter_fractals/core/modules/builders/shared_catalogs/shared_gumowski_mira_catalog.dart';
 import 'package:flutter_fractals/core/modules/builders/shared_catalogs/shared_hopalong_catalog.dart';
+import 'package:flutter_fractals/core/modules/fractals/epicycles_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/gpu_gradient_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/gpu_sampler_diag_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/hydrogen_orbital_module.dart';
@@ -103,6 +104,7 @@ class ModuleRegistry {
       // the core Phoenix shader is never driven by the generic escape-time layout.
       buildPhoenixModule(),
       buildNumberWallModule(),
+      buildEpicyclesModule(),
       // Nova needs relaxation param instead of bailout
       if (!catalogIds.contains('nova')) buildNovaModule(),
       // Mandelbox is 3D with box-fold + sphere-fold DE

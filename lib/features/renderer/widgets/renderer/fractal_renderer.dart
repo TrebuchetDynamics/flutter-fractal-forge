@@ -13,6 +13,7 @@ import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/controllers/input/fractal_view_input_bounds.dart';
 import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
+import 'package:flutter_fractals/core/modules/fractals/epicycles_module.dart';
 import 'package:flutter_fractals/core/shaders/shader_load_epoch.dart';
 import 'package:flutter_fractals/core/shaders/shader_resource_cache.dart';
 import 'package:flutter_fractals/core/services/diagnostics/crash_reporter.dart';
@@ -34,6 +35,7 @@ import '../../policy/render_plan.dart';
 import '../canvas/attractor_trajectory_canvas.dart';
 import '../canvas/fractal_canvas.dart';
 import 'number_wall_exact_renderer.dart';
+import 'package:flutter_fractals/features/viewer/epicycles_view.dart';
 import 'package:flutter_fractals/features/viewer/langton_ant_view.dart';
 import '../effects/fluid_warp_effect.dart';
 import 'shaders/shader_error_policy.dart';
@@ -414,6 +416,19 @@ class _FractalRendererState extends State<FractalRenderer>
     final module = controller.module;
 
     // Exact fields must win over generic CPU/precision overrides as well.
+    if (module.id == 'epicycles') {
+      _stopAnimationTicker(reset: !widget.animationEnabled);
+      return EpicyclesView(
+        key: ObjectKey(controller),
+        boundaryKey: widget.boundaryKey,
+        params: controller.params,
+        pathOptions: module.parameters.first.options,
+        onCustomPath: () => controller.updateParam('path', epicyclesCustomPath),
+        animationEnabled: widget.animationEnabled,
+        interactive: widget.gesturesEnabled,
+        transparent: controller.transparentBackground,
+      );
+    }
     if (module.id == 'langton_ant') {
       _stopAnimationTicker(reset: !widget.animationEnabled);
       return LangtonAntView(

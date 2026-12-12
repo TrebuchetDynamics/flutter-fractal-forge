@@ -366,16 +366,24 @@ void main() {
     expect(stage['compiled_artifacts'], isEmpty);
   });
 
-  test(
-      'Art gallery batch 5 is the catalog-addition chain end after the chaos games',
-      () {
+  test('Art gallery batch 5 follows the curved chaos games', () {
     final stages = orderedVisualStages(readVisualStages());
-    final stage = stages.lastWhere((s) => isCatalogAdditionTask(s['task']));
-    expect(stage['task'], artGalleryBatch5Task);
+    final stage = stages.singleWhere((s) => s['task'] == artGalleryBatch5Task);
     expect(stages[stages.indexOf(stage) - 1]['task'], curvedChaosGamesTask);
     expect(stage['kind'], 'catalog-addition');
     expect(stage['added_module_ids'], artGalleryBatch5ModuleIds);
     expect(stage['added_paths'], isEmpty);
+    expect(stage['compiled_artifacts'], isEmpty);
+  });
+
+  test('Epicycles extends the catalog with a bound Canvas renderer', () {
+    const view = 'lib/features/viewer/epicycles_view.dart';
+    final stage = _orderedVisualStages
+        .lastWhere((s) => isCatalogAdditionTask(s['task']));
+    expect(stage['task'], epicyclesTask);
+    expect(stage['added_module_ids'], ['epicycles']);
+    expect(stage['binding_maps']['reference']['after'][view],
+        sha256.convert(File(view).readAsBytesSync()).toString());
     expect(stage['compiled_artifacts'], isEmpty);
   });
 

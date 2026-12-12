@@ -19,11 +19,11 @@ void main() {
     final production = modules
         .where((m) =>
             !m.shaderAsset.startsWith('shaders/diagnostic/') &&
-            m.id != 'hydrogen_orbital')
+            !const {'hydrogen_orbital', 'epicycles'}.contains(m.id))
         .length;
 
     expect(production, 1106,
-        reason: 'Update the public count when adding a production visualization');
+        reason: 'Update the public count when adding a production fractal');
     expect(diagnostics, 7,
         reason: 'README.md says debug/test builds add 7 diagnostic modules');
 
