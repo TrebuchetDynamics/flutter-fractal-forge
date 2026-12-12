@@ -961,6 +961,10 @@ const maintenanceStages = <MaintenanceStage>[
       'lib/features/export/video_export_sheet.dart',
     },
   }),
+  MaintenanceStage('DEEP-ZOOM-001-REFERENCE-ORBIT', [
+    'lib/core/services/rendering/perturb_orbit_texture.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _deepPointPaths = {'lib/core/models/deep_point.dart'};

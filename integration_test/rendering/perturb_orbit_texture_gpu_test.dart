@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter_fractals/core/models/deep_point.dart';
 import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
+import 'package:flutter_fractals/core/services/rendering/deep_reference_orbit.dart';
 import 'package:flutter_fractals/core/services/rendering/perturb_orbit_texture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -20,6 +22,43 @@ void main() {
     final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     return data!.buffer.asUint8List();
   }
+
+  testWidgets('GPU preserves multirow float32 data with opaque alpha', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final orbit = await computeDeepReferenceOrbit(
+        c: DeepPoint.parse('0', '1', bits: 200),
+        maxIterations: 700,
+        formula: DeepOrbitFormula.mandelbrot,
+      );
+      expect(orbit.length, 701);
+      final pattern = Float32List.fromList(orbit.zs);
+      final words = Uint32List.sublistView(pattern);
+      for (var i = 0; i < words.length; i++) {
+        words[i] =
+            ((i * 11 & 255) << 24) |
+            ((i * 17 & 255) << 16) |
+            ((i * 31 & 255) << 8) |
+            (i & 255);
+      }
+      for (final samples in [orbit.zs, pattern]) {
+        final bytes = encodeOrbitFloat32(samples);
+        final image = rasterizeDeepOrbitBytes(bytes, orbit.length);
+        try {
+          expect((image.width, image.height), (1023, 3));
+          expect(
+            await readback(image),
+            bytes,
+            reason:
+                'GPU rasterization changed float32 payload bytes or padding',
+          );
+        } finally {
+          image.dispose();
+        }
+      }
+    });
+  });
 
   testWidgets('GPU rasterization returns orbit bytes exactly', (tester) async {
     await tester.runAsync(() async {
@@ -40,8 +79,9 @@ void main() {
     });
   });
 
-  testWidgets('GPU rasterization preserves a real reference orbit',
-      (tester) async {
+  testWidgets('GPU rasterization preserves a real reference orbit', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       const iterations = 2000;
       final orbit = computeEscapeTimePerturbOrbitBytes(
