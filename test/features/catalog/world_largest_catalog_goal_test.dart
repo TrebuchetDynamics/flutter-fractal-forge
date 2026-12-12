@@ -22,16 +22,22 @@ void main() {
       var canvasModules = 0;
       final missingShaders = <String>[];
 
+      const canvasRenderers = {
+        'langton_ant': 'lib/features/viewer/langton_ant_view.dart',
+        'epicycles': 'lib/features/viewer/epicycles_view.dart',
+        'tesseract': 'lib/features/viewer/tesseract_view.dart',
+        'feedback_loop':
+            'lib/features/renderer/widgets/renderer/feedback_loop_view.dart',
+      };
       for (final entry in catalog.entries) {
         final module = entry.module;
         if (_isDiagnosticModule(module.id, module.shaderAsset)) continue;
         nonDiagnostic++;
 
-        if (const {'langton_ant', 'epicycles', 'tesseract'}.contains(module.id)) {
+        final canvasPath = canvasRenderers[module.id];
+        if (canvasPath != null) {
           expect(module.shaderAsset, isEmpty);
-          expect(
-              File('lib/features/viewer/${module.id}_view.dart').existsSync(),
-              isTrue);
+          expect(File(canvasPath).existsSync(), isTrue);
           canvasModules++;
         } else if (File(module.shaderAsset).existsSync()) {
           shaderBacked++;
@@ -41,7 +47,7 @@ void main() {
       }
 
       expect(missingShaders, isEmpty);
-      expect(canvasModules, 3);
+      expect(canvasModules, canvasRenderers.length);
       expect(shaderBacked + canvasModules, nonDiagnostic);
       expect(shaderBacked, greaterThanOrEqualTo(890));
     });

@@ -36,6 +36,7 @@ class CatalogRepository {
     'hydrogen_orbital': 'Scientific Visualization',
     'epicycles': 'Spectral Fractals',
     'tesseract': 'Scientific Visualization',
+    'feedback_loop': 'Procedural and artistic systems',
     // Phoenix is a custom module with no catalog config.
     'phoenix': 'Escape-Time',
     'number_wall': 'Number Walls',

@@ -482,7 +482,12 @@ void main() {
           .modules
           .where((m) =>
               !m.shaderAsset.startsWith('shaders/diagnostic/') &&
-              !const {'hydrogen_orbital', 'epicycles', 'tesseract'}.contains(m.id))
+              !const {
+                'hydrogen_orbital',
+                'epicycles',
+                'tesseract',
+                'feedback_loop',
+              }.contains(m.id))
           .length;
       expect(find.textContaining('$production production fractals'),
           findsOneWidget);

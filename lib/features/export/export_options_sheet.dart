@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_fractals/core/models/export_options.dart';
+import 'package:flutter_fractals/core/modules/fractals/feedback_loop_module.dart';
 import 'package:flutter_fractals/core/services/export/export_service.dart';
 import 'package:flutter_fractals/features/export/custom_export_dimensions.dart';
 import 'package:flutter_fractals/features/export/export_actions.dart';
@@ -53,7 +54,11 @@ class _ExportOptionsSheetState extends State<ExportOptionsSheet> {
     super.initState();
     final initialFormat = const ExportService()
         .resolveEffectiveFormat(widget.initialOptions.format);
-    _options = widget.initialOptions.copyWith(format: initialFormat);
+    _options = widget.initialOptions.copyWith(
+      format: initialFormat,
+      transparentBackground: widget.fractalType != feedbackLoopId &&
+          widget.initialOptions.transparentBackground,
+    );
     _customWidthController = TextEditingController(
       text: _options.customWidth?.toString() ??
           defaultCustomExportWidth.toString(),
@@ -637,7 +642,8 @@ class _ExportOptionsSheetState extends State<ExportOptionsSheet> {
     return Column(
       children: [
         // Transparent background (only for PNG/WebP)
-        if (_options.format != ExportFormat.jpg)
+        if (_options.format != ExportFormat.jpg &&
+            widget.fractalType != feedbackLoopId)
           SwitchListTile(
             title: Text(l10n.exportTransparentBg),
             subtitle: Text(l10n.exportTransparentBgHint),

@@ -18,15 +18,15 @@ import '../helpers/catalog_id_collisions.dart';
 ///
 /// - Escape-time catalog raw unique IDs       : 596
 /// - Raymarched-3D catalog unique IDs         :  59
-/// - Custom hand-built modules                :  21
+/// - Custom hand-built modules                :  22
 ///   (julia, julia_dual, phoenix, nova, mandelbulb, mandelbox,
 ///    hydrogen_orbital, quaternion_julia_3d, juliabulb_3d,
 ///    perron_tree, milnor_brieskorn, number_wall, fibonacci_complex_julia,
 ///    recursive_sine_sphere, recaman_arcs, ulam_spiral, sacks_spiral, zeta_critical_strip,
-///    langton_ant, epicycles, tesseract)
-/// - Total ModuleRegistry modules (debug/test) : 1116
-/// - Production modules excluding diagnostics  : 1109
-/// - Production fractals (excluding Hydrogen, Epicycles and Tesseract)  : 1106
+///    langton_ant, epicycles, tesseract, feedback_loop)
+/// - Total ModuleRegistry modules (debug/test) : 1117
+/// - Production modules excluding diagnostics  : 1110
+/// - Production fractals excluding visualizations and Feedback Loop : 1106
 ///
 /// The debug/test registry includes 7 diagnostic shader modules; public copy
 /// should use 1106 production fractals. The "196 GPU shaders" figure in TODO.md refers to fragment shader
@@ -127,10 +127,10 @@ void main() {
       registry = ModuleRegistry();
     });
 
-    test('total module count is 1116 in debug/test', () {
-      // Debug/test builds include 7 diagnostic modules and two non-fractal
-      // scientific visualizations. The public total excludes them.
-      expect(registry.modules.length, 1116,
+    test('total module count is 1117 in debug/test', () {
+      // Debug/test builds include 7 diagnostic modules. The public fractal count
+      // also excludes visualizations and image effects.
+      expect(registry.modules.length, 1117,
           reason: 'Update this constant when modules are intentionally '
               'added to or removed from the de-duplicated registry.');
     });
@@ -163,7 +163,10 @@ void main() {
           .where((m) => m.shaderAsset.trim().isEmpty)
           .map((m) => m.id)
           .toList();
-      expect(empty, unorderedEquals(['langton_ant', 'epicycles', 'tesseract']));
+      expect(
+        empty,
+        unorderedEquals(['langton_ant', 'epicycles', 'tesseract', 'feedback_loop']),
+      );
     });
 
     test('byId lookup succeeds for mandelbrot', () {
@@ -188,6 +191,7 @@ void main() {
         'number_wall',
         'langton_ant',
         'epicycles',
+        'feedback_loop',
         'tesseract',
         'fibonacci_complex_julia',
         'recaman_arcs',

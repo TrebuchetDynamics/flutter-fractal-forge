@@ -27,7 +27,9 @@ mixin _ViewerDialogsMixin on State<FractalViewerScreen>, _ExportActionsMixin {
       builder: (_) => ChangeNotifierProvider.value(
         value: controller,
         child: PresetSheet(
-          onBatchExport: kIsWeb ? null : () => _openBatchExport(context),
+          onBatchExport: kIsWeb || controller.module.id == feedbackLoopId
+              ? null
+              : () => _openBatchExport(context),
         ),
       ),
     );
