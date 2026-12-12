@@ -2,7 +2,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// An immutable complex coordinate on the binary grid `2^-bits`.
+///
+/// Supports 0 to 16384 fractional bits and component magnitudes up to `1e4096`.
 final class DeepPoint {
+  static const _maxBits = 16384;
+  static const _maxDecimalExponent = 4096;
+
   /// The real numerator, in units of `2^-bits`.
   final BigInt mx;
 
@@ -17,7 +22,7 @@ final class DeepPoint {
   /// Imports finite binary64 coordinates exactly, using at least [bits] bits.
   /// Widens the grid if either coordinate needs more fractional bits.
   factory DeepPoint.fromDouble(double x, double y, int bits) {
-    RangeError.checkNotNegative(bits, 'bits');
+    RangeError.checkValueInInterval(bits, 0, _maxBits, 'bits');
     final (mx, bx) = _dyadic(x);
     final (my, by) = _dyadic(y);
     final scale = math.max(bits, math.max(bx, by));
@@ -25,26 +30,31 @@ final class DeepPoint {
   }
 
   /// Parses finite decimal text and rounds to [bits] fractional bits, ties to
-  /// even. Throws [FormatException] for malformed coordinates or coefficients
-  /// with more than `max(400, ceil(bits × log10(2)) + 20)` significant digits
-  /// after removing leading and trailing zeros.
+  /// even. Throws [FormatException] for malformed or out-of-range coordinates
+  /// or more than `max(400, ceil(bits × log10(2)) + 2 + max(0, e + 1))`
+  /// significant digits after removing leading and trailing zeros. Here `e`
+  /// is the power of ten of the leading nonzero digit.
   factory DeepPoint.parse(String x, String y, {required int bits}) {
-    RangeError.checkNotNegative(bits, 'bits');
+    RangeError.checkValueInInterval(bits, 0, _maxBits, 'bits');
     return DeepPoint._(_parse(x, bits), _parse(y, bits), bits);
   }
 
   /// Formats the coordinates as `[-]<digits>e<exp>` (zero is `0e0`).
   /// Uses the shortest significands that round back to this grid, choosing the
-  /// nearest decimal when several fit. Coordinates with many integer digits
-  /// can exceed [parse]'s significant-digit limit.
+  /// nearest decimal when several fit.
   (String, String) toDecimalStrings() => (_decimal(mx), _decimal(my));
 
   /// Adds finite binary64 offsets exactly, widening the grid if necessary.
+  /// Throws [RangeError] if the result is outside the coordinate range.
   DeepPoint translate(double dx, double dy) {
     final offset = DeepPoint.fromDouble(dx, dy, bits);
     final shift = offset.bits - bits;
-    return DeepPoint._(
-        (mx << shift) + offset.mx, (my << shift) + offset.my, offset.bits);
+    final x = (mx << shift) + offset.mx;
+    final y = (my << shift) + offset.my;
+    if (!_fits(x, offset.bits) || !_fits(y, offset.bits)) {
+      throw RangeError('Coordinate magnitude exceeds 1e$_maxDecimalExponent');
+    }
+    return DeepPoint._(x, y, offset.bits);
   }
 
   /// Returns the nearest binary64 coordinates, rounding ties to even.
@@ -53,7 +63,7 @@ final class DeepPoint {
   /// Rescales to [bits] fractional bits, exactly when widening and with
   /// half-to-even rounding when narrowing.
   DeepPoint withBits(int bits) {
-    RangeError.checkNotNegative(bits, 'bits');
+    RangeError.checkValueInInterval(bits, 0, _maxBits, 'bits');
     if (bits == this.bits) return this;
     final shift = bits - this.bits;
     if (shift > 0) return DeepPoint._(mx << shift, my << shift, bits);
@@ -71,8 +81,19 @@ final class DeepPoint {
   }
 
   static final _ten = BigInt.from(10);
-  static final _number =
-      RegExp(r'^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?$');
+  static final _coordinateLimit = _ten.pow(_maxDecimalExponent);
+
+  static int _decimalPlaces(int bits) => (bits * math.ln2 / math.ln10).ceil();
+
+  static bool _fits(BigInt m, int bits) {
+    final magnitude = m.abs();
+    return magnitude.bitLength < _coordinateLimit.bitLength + bits ||
+        magnitude <= (_coordinateLimit << bits);
+  }
+
+  static final _number = RegExp(
+    r'^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?$',
+  );
 
   static BigInt _parse(String input, int bits) {
     final match = _number.firstMatch(input);
@@ -84,26 +105,48 @@ final class DeepPoint {
     if (digits.isEmpty) {
       throw FormatException('Invalid decimal coordinate', input);
     }
-    final stripped = digits.replaceFirst(RegExp(r'^0+'), '');
-    if (stripped.isEmpty) return BigInt.zero;
-    final coefficient = stripped.replaceFirst(RegExp(r'0+$'), '');
-    final digitLimit = math.max(400, (bits * math.ln2 / math.ln10).ceil() + 20);
-    if (coefficient.length > digitLimit) {
-      throw FormatException('More than $digitLimit significant digits', input);
+    var first = 0;
+    while (first < digits.length && digits.codeUnitAt(first) == 0x30) {
+      first++;
     }
-    final exponent = BigInt.parse(match[4] ?? '0') +
-        BigInt.from(stripped.length - coefficient.length - fraction.length);
-    // A decimal this small cannot reach half a binary grid step.
-    if (exponent < -BigInt.from(bits) - BigInt.from(coefficient.length)) {
-      return BigInt.zero;
+    if (first == digits.length) return BigInt.zero;
+    var end = digits.length;
+    while (digits.codeUnitAt(end - 1) == 0x30) {
+      end--;
     }
-    if (!exponent.abs().isValidInt) {
+    final length = end - first;
+
+    final exponentText = match[4] ?? '0';
+    final explicitExponent = int.tryParse(exponentText);
+    final offset = digits.length - fraction.length - first - 1;
+    if (explicitExponent == null
+        ? !exponentText.startsWith('-')
+        : explicitExponent > _maxDecimalExponent - offset) {
       throw FormatException('Decimal exponent is out of range', input);
     }
-    final exp = exponent.toInt();
-    final numerator = BigInt.parse(coefficient) << bits;
-    final magnitude =
-        exp < 0 ? _round(numerator, _ten.pow(-exp)) : numerator * _ten.pow(exp);
+    // Clamp exponents too negative to reach half a grid step, without doing
+    // unbounded exponent arithmetic. Still check the coefficient digit limit.
+    final minExponent = -bits - 2;
+    final minExplicit = minExponent - offset;
+    final leadingExponent =
+        math.max(explicitExponent ?? minExplicit, minExplicit) + offset;
+    final digitLimit = math.max(
+      400,
+      _decimalPlaces(bits) + 2 + math.max(0, leadingExponent + 1),
+    );
+    if (length > digitLimit) {
+      throw FormatException('More than $digitLimit significant digits', input);
+    }
+    if (leadingExponent == minExponent) return BigInt.zero;
+
+    final exp = leadingExponent - length + 1;
+    final numerator = BigInt.parse(digits.substring(first, end)) << bits;
+    final magnitude = exp < 0
+        ? _round(numerator, _ten.pow(-exp))
+        : numerator * _ten.pow(exp);
+    if (!_fits(magnitude, bits)) {
+      throw FormatException('Rounded coordinate is out of range', input);
+    }
     return match[1] == '-' ? -magnitude : magnitude;
   }
 
@@ -111,7 +154,8 @@ final class DeepPoint {
     final magnitude = numerator.abs();
     final quotient = magnitude ~/ divisor;
     final twiceRemainder = (magnitude - quotient * divisor) << 1;
-    final rounded = twiceRemainder > divisor ||
+    final rounded =
+        twiceRemainder > divisor ||
             (twiceRemainder == divisor && quotient.isOdd)
         ? quotient + BigInt.one
         : quotient;
@@ -162,7 +206,9 @@ final class DeepPoint {
     // Find the coarsest decimal grid intersecting this binary rounding cell.
     // The grids are nested, and the closest decimal is the only one we need
     // to check: if it misses the cell, every other decimal on that grid does.
-    var fine = -bits; // 10^-bits represents the dyadic value exactly.
+    // A decimal step no greater than the binary step always suffices. This
+    // also bounds the fractional digits required by the parser's limit.
+    var fine = -_decimalPlaces(bits);
     var coarse = magnitude.toString().length; // Beyond the rounding cell.
     BigInt nearest(int exp) => exp < 0
         ? _round(magnitude * _ten.pow(-exp), divisor)
