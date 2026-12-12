@@ -49,7 +49,15 @@ void main() {
         .where((module) => !_addedAfterCapture.contains(module.id))
         .map((module) {
       final defaultPreset = _presetIdentity(module.defaultPreset);
-      if (module.id == 'barnsley_fern') {
+      if (module.id == 'mandelbrot') {
+        // #578 supersedes only the opening palette, not the captured identity.
+        final params = defaultPreset['params'] as Map<String, Object>;
+        expect(params['colorScheme'], 19);
+        final palette =
+            module.parameters.singleWhere((p) => p.id == 'colorScheme');
+        expect(palette.defaultValue, 19);
+        defaultPreset['params'] = {...params, 'colorScheme': 1};
+      } else if (module.id == 'barnsley_fern') {
         // #232 supersedes only these three fields. Check their new values,
         // then restore the captured values for the historical hash comparison.
         final view = defaultPreset['view'] as Map<String, Object?>;
@@ -104,7 +112,10 @@ void main() {
               'min': parameter.min,
               'max': parameter.max,
               'step': parameter.step,
-              'defaultValue': parameter.defaultValue,
+              'defaultValue':
+                  module.id == 'mandelbrot' && parameter.id == 'colorScheme'
+                      ? 1
+                      : parameter.defaultValue,
               'options': [for (final option in parameter.options) option.value],
             },
         ],

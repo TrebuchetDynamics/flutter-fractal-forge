@@ -228,6 +228,7 @@ void main() {
       sierpinskiTriangleFramingTask,
       reliefPaletteNamesTask,
       mandelbulbFramingTask,
+      mandelbrotPaletteTask,
       epicyclesTask,
     ];
     final maintenanceTasks = [

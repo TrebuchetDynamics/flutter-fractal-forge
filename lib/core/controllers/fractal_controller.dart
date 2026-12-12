@@ -1019,10 +1019,10 @@ class FractalController extends ChangeNotifier {
   }
 
   Object _defaultForMissingParam(FractalParameter param) {
-    // New/reset presets supply an explicit scheme. Older partial saves that
-    // omitted it must keep rendering with the pre-curation fallback.
+    // New/reset presets supply an explicit scheme. Partial Mandelbrot replays
+    // use the previous opening scheme; the other 2D pilots keep their fallback.
     if (param.id == 'colorScheme' && _curated2DPilotIds.contains(_module.id)) {
-      return 0;
+      return _module.id == 'mandelbrot' ? 1 : 0;
     }
     return param.defaultValue;
   }
