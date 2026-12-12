@@ -54,6 +54,37 @@ void main() {
     },
   );
 
+  test('exact variant recurrences start from the requested state', () async {
+    final start = DeepPoint.parse('-1', '0.5', bits: 128);
+    final c = DeepPoint.parse('0.25', '-0.5', bits: 128);
+    // One step from a binary-exact z0, with a second step for Phoenix's memory.
+    for (final (formula, expected) in [
+      (DeepOrbitFormula.burningShip, [1.0, 0.5]),
+      (DeepOrbitFormula.buffalo, [1.0, 0.5]),
+      (DeepOrbitFormula.celtic, [1.0, -1.5]),
+      (DeepOrbitFormula.tricorn, [1.0, 0.5]),
+      (DeepOrbitFormula.multibrot3, [0.0, 0.875]),
+      (DeepOrbitFormula.multibrot4, [-0.1875, -2.0]),
+      (DeepOrbitFormula.multibrot5, [1.4375, 0.78125]),
+    ]) {
+      final orbit = await computeDeepReferenceOrbit(
+        c: c,
+        z0: start,
+        maxIterations: 1,
+        formula: formula,
+      );
+      expect(orbit.zs, [-1, 0.5, ...expected], reason: formula.name);
+    }
+    final phoenix = await computeDeepReferenceOrbit(
+      c: c,
+      z0: start,
+      maxIterations: 2,
+      formula: DeepOrbitFormula.phoenix,
+      phoenixP: -0.25,
+    );
+    expect(phoenix.zs, [-1, 0.5, 1, -1.5, -0.75, -3.625]);
+  });
+
   test(
     'binary32 rounds once, including ties, tiny values and wide grids',
     () async {

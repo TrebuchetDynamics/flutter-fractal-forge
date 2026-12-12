@@ -13,6 +13,9 @@ uniform float uFormula;
 uniform float uExtra0;
 uniform float uExtra1;
 uniform float uExtra2;
+uniform float uOrbitLength; // total sample count, including the critical orbit
+uniform float uCritOffset;  // 0 when the main orbit starts at the critical point
+uniform vec2  uRefDelta;
 uniform sampler2D uPalette;
 uniform sampler2D uOrbit;
 
@@ -27,16 +30,28 @@ vec3 linearToSRGB(vec3 lin) {
   return mix(hi, lo, vec3(cutoff));
 }
 
+// See encodeOrbitFloat32 in perturb_orbit_texture.dart. Avoid bit ops so
+// the decode also works on the runtime-effect shader backends.
+float decodeOrbitComponent(vec4 bytes) {
+  float e = mod(bytes.w, 128.0) * 2.0 + floor(bytes.z / 128.0);
+  if (e == 0.0) return 0.0;
+  float m = mod(bytes.z, 128.0) * 65536.0 + bytes.y * 256.0 + bytes.x;
+  float signValue = bytes.w >= 128.0 ? -1.0 : 1.0;
+  return signValue * (1.0 + m / 8388608.0) * exp2(e - 127.0);
+}
+
 vec2 fetchOrbit(int n) {
-  int totalWidth = int(uIterations) * 2;
-  float u0 = (float(n * 2) + 0.5) / max(float(totalWidth), 1.0);
-  float u1 = (float(n * 2 + 1) + 0.5) / max(float(totalWidth), 1.0);
-  vec4 px0 = texture(uOrbit, vec2(u0, 0.5));
-  vec4 px1 = texture(uOrbit, vec2(u1, 0.5));
-  // 24-bit RGB fixed point: r coarse, g/b successive 1/256 refinements.
-  float zr = px0.r * 8.0 - 4.0 + px0.g / 256.0 * 8.0 + px0.b / 65536.0 * 8.0;
-  float zi = px1.r * 8.0 - 4.0 + px1.g / 256.0 * 8.0 + px1.b / 65536.0 * 8.0;
-  return vec2(zr, zi);
+  const int SAMPLES_PER_ROW = 341;
+  int row = n / SAMPLES_PER_ROW;
+  int col = (n - row * SAMPLES_PER_ROW) * 3;
+  float height = ceil(uOrbitLength / float(SAMPLES_PER_ROW));
+  vec2 uv = (vec2(float(col), float(row)) + 0.5) / vec2(1023.0, height);
+  vec2 texel = vec2(1.0 / 1023.0, 0.0);
+  vec3 a = floor(texture(uOrbit, uv).rgb * 255.0 + 0.5);
+  vec3 b = floor(texture(uOrbit, uv + texel).rgb * 255.0 + 0.5);
+  vec3 c = floor(texture(uOrbit, uv + 2.0 * texel).rgb * 255.0 + 0.5);
+  return vec2(decodeOrbitComponent(vec4(a, b.r)),
+              decodeOrbitComponent(vec4(b.gb, c.rg)));
 }
 
 vec3 samplePalette(float t) {
@@ -122,7 +137,7 @@ void main() {
   // Julia mode (uExtra2 > 0.5): c is constant, so the dc source term is
   // zero and the pixel offset enters through the initial delta instead
   // (z0 = center + offset vs reference z0 = center => dz0 = offset).
-  vec2 dc = uv / max(1e-9, uZoom);
+  vec2 dc = uv / uZoom + uRefDelta;
   vec2 dz = vec2(0.0);
   if (uExtra2 > 0.5) {
     dz = dc;
@@ -132,7 +147,14 @@ void main() {
   int it = 0;
   float finalMag2 = 0.0;
 
-  const int MAX_ITERS = 2000;
+  bool canRebase = formula == 0 || formula == 1 || formula == 4 ||
+      (formula >= 6 && formula <= 8);
+  int critOffset = int(uCritOffset);
+  int end = critOffset > 0 ? critOffset : int(uOrbitLength);
+  int index = 0;
+  vec2 Zn = fetchOrbit(index);
+
+  const int MAX_ITERS = 10000;
 
   for (int n = 0; n < MAX_ITERS; n++) {
     if (n >= maxIter) {
@@ -140,7 +162,15 @@ void main() {
       break;
     }
 
-    vec2 Zn = fetchOrbit(n);
+    // Zhuoran's critical-point rebasing: keep the full state but change
+    // reference to Z_0 = 0, either on cancellation or at the orbit's end.
+    vec2 fullZ = Zn + dz;
+    if (canRebase && (index + 1 == end || dot(fullZ, fullZ) < dot(dz, dz))) {
+      dz = fullZ;
+      index = critOffset;
+      end = int(uOrbitLength);
+      Zn = vec2(0.0);
+    }
     vec2 dzNew;
 
     if (formula == 0) {
@@ -168,20 +198,17 @@ void main() {
       dzNew = 2.0 * cmul(Zn, dz) + cmul(dz, dz) + p * dzPrev + dc;
     }
 
-    // Overflow protection: use a much larger threshold (1e12) to avoid false triggers
-    // at deep zoom where deltas naturally grow large. The original 1e6 threshold
-    // was too aggressive and caused visible grid artifacts (color blocks) at z≈5e6.
-    // At deep zoom, accumulated deltas can legitimately exceed the reference orbit
-    // magnitude by large factors without indicating an actual overflow.
-    // The bailout check later will handle true overflow cases.
-    if (dot(dzNew, dzNew) > dot(Zn, Zn) * 1e12) {
+    // Preserve the legacy heuristic for folded formulas and Phoenix.
+    if (!canRebase && dot(dzNew, dzNew) > dot(Zn, Zn) * 1e12) {
       dzNew = Zn + dzNew;
     }
 
     dzPrev = dz;
     dz = dzNew;
-
-    vec2 fullZ = Zn + dz;
+    if (index + 1 < end) index++;
+    vec2 nextZ = fetchOrbit(index);
+    fullZ = (canRebase ? nextZ : Zn) + dz;
+    Zn = nextZ;
     float mag2 = dot(fullZ, fullZ);
     if (mag2 > bailoutSq) {
       it = n;
