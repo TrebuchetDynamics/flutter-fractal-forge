@@ -41,7 +41,8 @@ class RustEngineAdapter {
         !isWeb &&
         (target == TargetPlatform.linux ||
             target == TargetPlatform.android ||
-            target == TargetPlatform.windows);
+            target == TargetPlatform.windows ||
+            target == TargetPlatform.macOS);
   }
 
   /// Opens a probe session, or returns null without loading native code.

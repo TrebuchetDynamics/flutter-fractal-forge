@@ -897,6 +897,10 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/engine/rust_engine_adapter.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('RUST-CORE-MACOS-574', [
+    'lib/core/services/engine/rust_engine_adapter.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _catalogFavoritesStorePath =
