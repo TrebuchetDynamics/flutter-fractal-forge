@@ -158,6 +158,8 @@ void main() {
       expect(export.hitTestable(), findsNothing);
       final actions = [
         close,
+        find.widgetWithText(ChoiceChip, 'A/B loop'),
+        find.widgetWithText(ChoiceChip, 'Seamless zoom'),
         for (final name in [
           'SetA',
           'RandomizeA',

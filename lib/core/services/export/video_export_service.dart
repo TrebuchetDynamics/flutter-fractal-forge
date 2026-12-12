@@ -378,6 +378,114 @@ class VideoExportService {
     }
   }
 
+  /// Mean absolute luma difference on the 0–255 scale, sampled at 64×64.
+  static double loopFrameDifference(img.Image a, img.Image b) {
+    const side = 64;
+    img.Image sample(img.Image frame) => img.copyResize(
+          frame.convert(numChannels: 3, noAnimation: true),
+          width: side,
+          height: side,
+          interpolation: img.Interpolation.average,
+        );
+    final first = sample(a);
+    final last = sample(b);
+    var total = 0.0;
+    for (final pixel in first) {
+      total +=
+          (pixel.luminance - last.getPixel(pixel.x, pixel.y).luminance).abs();
+    }
+    return total / (side * side);
+  }
+
+  /// Crossfades a deep frame with the start at the same raster dimensions.
+  /// Exact endpoints avoid rounding and give the encoder identical seam pixels.
+  static img.Image blendLoopFrame(
+      img.Image deep, img.Image start, double weight) {
+    if (weight <= 0) return deep;
+    if (weight >= 1) return start;
+    final frame = deep.convert(numChannels: 4, noAnimation: true);
+    final startPixel = start.getPixel(0, 0);
+    for (final pixel in frame) {
+      final other = start.getPixel(pixel.x, pixel.y, startPixel);
+      // Blend premultiplied colors, then store straight alpha for the encoder.
+      final deepAlpha = pixel.a * (1 - weight);
+      final startAlpha = other.a * weight;
+      final alpha = deepAlpha + startAlpha;
+      int mix(num a, num b) =>
+          alpha == 0 ? 0 : ((a * deepAlpha + b * startAlpha) / alpha).round();
+      pixel.setRgba(mix(pixel.r, other.r), mix(pixel.g, other.g),
+          mix(pixel.b, other.b), alpha.round());
+    }
+    return frame;
+  }
+
+  /// Encodes camera-loop PNGs with normalized sample times and optional
+  /// scale-matched start rasters for the crossfade.
+  /// A GIF delay uses centiseconds; rounded cumulative delays preserve the
+  /// period. Each endpoint is displayed for half its neighboring interval so
+  /// identical seam frames do not pause the loop.
+  static Uint8List encodeLoopGif(
+    ({
+      List<
+        (Uint8List png, double weight, double phase, Uint8List? alignedStart)
+      >
+      frames,
+      int fps,
+      Duration? seamlessDuration,
+    })
+    input,
+  ) {
+    final (:frames, :fps, :seamlessDuration) = input;
+    final durationCs = (seamlessDuration?.inMicroseconds ?? 0) / 10000;
+    int elapsedCs(int i) {
+      if (i == 0) return 0;
+      if (i == frames.length) return durationCs.round();
+      // The display boundary is halfway between neighboring camera samples.
+      return (durationCs * (frames[i - 1].$3 + frames[i].$3) / 2).round();
+    }
+
+    final encoder = img.GifEncoder(repeat: 0, samplingFactor: 12);
+    img.Image? start;
+    for (var i = 0; i < frames.length; i++) {
+      final (png, weight, _, alignedStart) = frames[i];
+      img.Image frame;
+      if (weight >= 1 && start != null) {
+        frame = start;
+      } else {
+        final decoded = img.decodePng(png);
+        if (decoded == null) throw StateError('Failed to decode loop frame $i');
+        frame = decoded;
+        if (frame.width > 480 || frame.height > 480) {
+          frame = img.copyResize(
+            frame,
+            width: frame.width >= frame.height ? 480 : null,
+            height: frame.height > frame.width ? 480 : null,
+            interpolation: img.Interpolation.average,
+          );
+        }
+        start ??= frame;
+        if (weight > 0) {
+          final overlay = alignedStart == null
+              ? null
+              : img.decodePng(alignedStart);
+          if (overlay == null ||
+              overlay.width != frame.width ||
+              overlay.height != frame.height) {
+            throw StateError('Invalid aligned start raster for loop frame $i');
+          }
+          frame = blendLoopFrame(frame, overlay, weight);
+        }
+      }
+      final delay = seamlessDuration != null && frames.length > 1
+          ? elapsedCs(i + 1) - elapsedCs(i)
+          : 100 ~/ fps;
+      encoder.addFrame(frame, duration: delay);
+    }
+    final bytes = encoder.finish();
+    if (bytes == null) throw StateError('No loop frames captured');
+    return bytes;
+  }
+
   /// Export video with the given options.
   ///
   /// This method captures frames and encodes them. Full MP4 encoding remains

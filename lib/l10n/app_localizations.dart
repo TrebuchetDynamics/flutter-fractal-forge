@@ -3560,6 +3560,102 @@ abstract class AppLocalizations {
   /// **'Camera looper'**
   String get looperTitle;
 
+  /// No description provided for @looperKeyframeLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'A/B loop'**
+  String get looperKeyframeLoop;
+
+  /// No description provided for @looperSeamlessZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Seamless zoom'**
+  String get looperSeamlessZoom;
+
+  /// No description provided for @looperSuggestMiniCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a mini copy for B'**
+  String get looperSuggestMiniCopy;
+
+  /// No description provided for @looperMiniCopyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No deeper mini copy found. Set B manually or try a wider view for A.'**
+  String get looperMiniCopyUnavailable;
+
+  /// No description provided for @looperSeamlessDeeperB.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in farther, then set B again.'**
+  String get looperSeamlessDeeperB;
+
+  /// No description provided for @looperSeamlessUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Seamless zoom needs a shader-based 2D view. Use the A/B loop for this view.'**
+  String get looperSeamlessUnsupported;
+
+  /// No description provided for @looperCrossfade.
+  ///
+  /// In en, this message translates to:
+  /// **'Seam crossfade'**
+  String get looperCrossfade;
+
+  /// No description provided for @looperCloseMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close match'**
+  String get looperCloseMatch;
+
+  /// No description provided for @looperPartialMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial match'**
+  String get looperPartialMatch;
+
+  /// No description provided for @looperPoorMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor match'**
+  String get looperPoorMatch;
+
+  /// No description provided for @looperSimilaritySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{match}. Mean greyscale difference: {difference} out of 255.'**
+  String looperSimilaritySemantics(String match, double difference);
+
+  /// No description provided for @looperSimilarityPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the match…'**
+  String get looperSimilarityPending;
+
+  /// No description provided for @looperSimilarityUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Match estimate unavailable.'**
+  String get looperSimilarityUnavailable;
+
+  /// No description provided for @looperGifSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'GIF · {duration} · Repeats forever'**
+  String looperGifSummary(String duration);
+
+  /// No description provided for @looperSeamlessCpuPrecision.
+  ///
+  /// In en, this message translates to:
+  /// **'This zoom needs a CPU renderer. Choose shallower keyframes or use the A/B loop.'**
+  String get looperSeamlessCpuPrecision;
+
+  /// No description provided for @looperCrossfadeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String looperCrossfadeValue(int percent);
+
   /// No description provided for @looperSubtitle.
   ///
   /// In en, this message translates to:
