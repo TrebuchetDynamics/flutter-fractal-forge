@@ -87,9 +87,10 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
   // Frame A and all diving frames share the captured viewport aspect ratio.
   // This aligns the user-framed copy with A without stretching either view.
   Future<Uint8List> Function(LooperPoint) _seamlessRasterizer(
-      BuildContext context,
-      FractalController controller,
-      FractalModule module) {
+    BuildContext context,
+    FractalController controller,
+    FractalModule module,
+  ) {
     final boundary = _activeBoundaryKey().currentContext?.findRenderObject();
     if (boundary is! RenderBox || !boundary.hasSize || boundary.size.isEmpty) {
       throw StateError('No looper viewport to capture');
@@ -100,38 +101,11 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
     final height = math.max(1, (size.height * scale).round());
     final l10n = AppLocalizations.of(context)!;
     final renderer = FourierOffscreenRenderer();
-    final resolver = RendererPlanModuleResolver();
     return (point) async {
-      final precision = const PrecisionLadderPolicy().decide(
-        moduleId: module.id,
-        dimension: module.dimension,
-        zoom: point.view.zoom,
-        power: (point.params['power'] as num?)?.toDouble() ?? 2,
-      );
-      if (precision.usesCpuRenderer) {
-        throw StateError(l10n.looperSeamlessCpuPrecision);
-      }
       final image = await renderer.render(
         width: width,
         height: height,
-        snapshot: FractalRenderSnapshot(
-          module: resolver.resolve(
-              plan: RendererPlan.gpu(precision), module: module),
-          state: FractalRenderState(
-            params: point.params,
-            view: point.view,
-            transparentBackground: controller.transparentBackground,
-          ),
-          time: 0,
-          glowEnabled: controller.glowEnabled,
-          glowSigma: controller.glowSigma,
-          glowIntensity: controller.glowIntensity,
-          kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
-          kaleidoscopeSectors: controller.kaleidoscopeSectors,
-          kaleidoscopeMirror: controller.kaleidoscopeMirror,
-          kaleidoscopeRotation: controller.kaleidoscopeRotation,
-          kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
-        ),
+        snapshot: _seamlessSnapshot(l10n, controller, module, point),
       );
       try {
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -141,6 +115,43 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
         image.dispose();
       }
     };
+  }
+
+  FractalRenderSnapshot _seamlessSnapshot(
+    AppLocalizations l10n,
+    FractalController controller,
+    FractalModule module,
+    LooperPoint point,
+  ) {
+    final precision = const PrecisionLadderPolicy().decide(
+      moduleId: module.id,
+      dimension: module.dimension,
+      zoom: point.view.zoom,
+      power: (point.params['power'] as num?)?.toDouble() ?? 2,
+    );
+    if (precision.usesCpuRenderer) {
+      throw StateError(l10n.looperSeamlessCpuPrecision);
+    }
+    return FractalRenderSnapshot(
+      module: RendererPlanModuleResolver().resolve(
+        plan: RendererPlan.gpu(precision),
+        module: module,
+      ),
+      state: FractalRenderState(
+        params: point.params,
+        view: point.view,
+        transparentBackground: controller.transparentBackground,
+      ),
+      time: 0,
+      glowEnabled: controller.glowEnabled,
+      glowSigma: controller.glowSigma,
+      glowIntensity: controller.glowIntensity,
+      kaleidoscopeEnabled: controller.kaleidoscopeEnabled,
+      kaleidoscopeSectors: controller.kaleidoscopeSectors,
+      kaleidoscopeMirror: controller.kaleidoscopeMirror,
+      kaleidoscopeRotation: controller.kaleidoscopeRotation,
+      kaleidoscopeMirrorMode: controller.kaleidoscopeMirrorMode,
+    );
   }
 
   Future<double> _measureLooperSimilarity(
@@ -240,17 +251,22 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
           await _exportService.coordinator.run<(bool, bool)>(
         ExportKind.looper,
         (token) async {
-          final pngFrames = <(Uint8List, double, double)>[];
+          final pngFrames = <(Uint8List, double, double, Uint8List?)>[];
           for (var i = 0; i < plan.frameCount; i++) {
             token.throwIfCancelled();
             final phase = plan.phaseAtFrame(i);
             final opacity = plan.startOpacityAtPhase(phase);
             final point = plan.stateAtPhase(phase);
             final Uint8List png;
+            Uint8List? alignedStart;
             if (opacity >= 1) {
               png = pngFrames.first.$1;
             } else if (render != null) {
               png = await render(point);
+              if (opacity > 0) {
+                token.throwIfCancelled();
+                alignedStart = await render(plan.alignedStart(point.view));
+              }
             } else {
               controller.loadState(
                 params: point.params,
@@ -263,7 +279,7 @@ mixin _ExportActionsMixin on State<FractalViewerScreen>, _GpuHealthMixin {
               png =
                   await _exportService.capturePng(boundaryKey, pixelRatio: 1.0);
             }
-            pngFrames.add((png, opacity, phase));
+            pngFrames.add((png, opacity, phase, alignedStart));
             if (mounted) {
               setState(() {
                 _exportSession = _exportSession.updateProgress(

@@ -60,6 +60,8 @@ class AccessibilityService extends ChangeNotifier {
   static const String _keyReducedMotion = 'accessibility_reduced_motion';
   static const String _keyLargeTargets = 'accessibility_large_targets';
   static const String _keyZoomButtons = 'accessibility_zoom_buttons';
+  static const String _keyZoomSizeComparison =
+      'accessibility_zoom_size_comparison';
   static const String _keyThemeMode = 'app_theme_mode';
   static const String _keyPreviousThemeMode = 'app_previous_theme_mode';
 
@@ -69,6 +71,7 @@ class AccessibilityService extends ChangeNotifier {
   bool _reducedMotionEnabled;
   bool _largeTargetsEnabled;
   bool _zoomButtonsEnabled;
+  bool _zoomSizeComparisonEnabled;
   AppThemeMode _themeMode;
   AppThemeMode _previousThemeMode;
   Future<void>? _themeQueue;
@@ -86,6 +89,8 @@ class AccessibilityService extends ChangeNotifier {
         _reducedMotionEnabled = _storedBool(_prefs, _keyReducedMotion) ?? false,
         _largeTargetsEnabled = _storedBool(_prefs, _keyLargeTargets) ?? false,
         _zoomButtonsEnabled = _storedBool(_prefs, _keyZoomButtons) ?? false,
+        _zoomSizeComparisonEnabled =
+            _storedBool(_prefs, _keyZoomSizeComparison) ?? false,
         _themeMode = (_storedBool(_prefs, _keyHighContrast) ?? false)
             ? AppThemeMode.highContrast
             : _storedThemeMode(_prefs),
@@ -140,6 +145,9 @@ class AccessibilityService extends ChangeNotifier {
 
   /// Whether the viewer shows on-screen zoom buttons with its toolbar.
   bool get zoomButtonsEnabled => _zoomButtonsEnabled;
+
+  /// Whether 2D zoom readouts include a real-world size comparison.
+  bool get zoomSizeComparisonEnabled => _zoomSizeComparisonEnabled;
 
   /// The current app theme mode.
   AppThemeMode get themeMode => _themeMode;
@@ -198,6 +206,14 @@ class AccessibilityService extends ChangeNotifier {
     if (_zoomButtonsEnabled == enabled) return;
     _zoomButtonsEnabled = enabled;
     await _prefs.setBool(_keyZoomButtons, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Shows or hides the hypothetical size comparison in 2D viewers.
+  Future<void> setZoomSizeComparison(bool enabled) async {
+    if (_zoomSizeComparisonEnabled == enabled) return;
+    _zoomSizeComparisonEnabled = enabled;
+    await _prefs.setBool(_keyZoomSizeComparison, enabled);
     _notifyIfAlive();
   }
 

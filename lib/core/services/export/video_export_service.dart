@@ -419,16 +419,22 @@ class VideoExportService {
     return frame;
   }
 
-  /// Encodes camera-loop PNGs with blend weights and normalized sample times.
+  /// Encodes camera-loop PNGs with normalized sample times and optional
+  /// scale-matched start rasters for the crossfade.
   /// A GIF delay uses centiseconds; rounded cumulative delays preserve the
   /// period. Each endpoint is displayed for half its neighboring interval so
   /// identical seam frames do not pause the loop.
   static Uint8List encodeLoopGif(
-      ({
-        List<(Uint8List png, double weight, double phase)> frames,
-        int fps,
-        Duration? seamlessDuration,
-      }) input) {
+    ({
+      List<
+        (Uint8List png, double weight, double phase, Uint8List? alignedStart)
+      >
+      frames,
+      int fps,
+      Duration? seamlessDuration,
+    })
+    input,
+  ) {
     final (:frames, :fps, :seamlessDuration) = input;
     final durationCs = (seamlessDuration?.inMicroseconds ?? 0) / 10000;
     int elapsedCs(int i) {
@@ -441,7 +447,7 @@ class VideoExportService {
     final encoder = img.GifEncoder(repeat: 0, samplingFactor: 12);
     img.Image? start;
     for (var i = 0; i < frames.length; i++) {
-      final (png, weight, _) = frames[i];
+      final (png, weight, _, alignedStart) = frames[i];
       img.Image frame;
       if (weight >= 1 && start != null) {
         frame = start;
@@ -458,7 +464,17 @@ class VideoExportService {
           );
         }
         start ??= frame;
-        frame = blendLoopFrame(frame, start, weight);
+        if (weight > 0) {
+          final overlay = alignedStart == null
+              ? null
+              : img.decodePng(alignedStart);
+          if (overlay == null ||
+              overlay.width != frame.width ||
+              overlay.height != frame.height) {
+            throw StateError('Invalid aligned start raster for loop frame $i');
+          }
+          frame = blendLoopFrame(frame, overlay, weight);
+        }
       }
       final delay = seamlessDuration != null && frames.length > 1
           ? elapsedCs(i + 1) - elapsedCs(i)

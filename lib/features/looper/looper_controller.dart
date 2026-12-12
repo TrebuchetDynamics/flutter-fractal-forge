@@ -234,6 +234,23 @@ class LooperPlan {
     return t * t * (3 - 2 * t);
   }
 
+  /// Places A's parent shape at the same screen scale and position as B's
+  /// copy during the fade. Apply the inverse A→B similarity to the diving
+  /// camera, so both layers continue the zoom at the same rate up to the seam.
+  LooperPoint alignedStart(FractalViewState diveView) {
+    final start = points[0];
+    final end = points[1].view;
+    if (diveView == end) return start;
+    final scale = start.view.zoom / end.zoom;
+    return LooperPoint(
+      view: start.view.copyWith(
+        zoom: diveView.zoom * scale,
+        pan: start.view.pan + (diveView.pan - end.pan) / scale,
+      ),
+      params: start.params,
+    );
+  }
+
   LooperPoint stateAtPhase(double phase) {
     if (points.length < 2) return points.first;
     if (kind == LooperKind.seamlessZoom) {

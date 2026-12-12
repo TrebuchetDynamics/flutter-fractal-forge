@@ -99,6 +99,28 @@ void main() {
       expect(plan.phaseAtFrame(plan.frameCount - 1), 1);
     });
 
+    test('the fade layer is registered to the diving copy at every sample', () {
+      final plan = seamless(Vector2(-0.63, -0.1), Vector2(-1.7549, 0.08));
+      final a = plan.points.first;
+      final b = plan.points.last;
+      final copyScale = a.view.zoom / b.view.zoom;
+      for (var i = 85; i <= 100; i++) {
+        final dive = plan.stateAtPhase(i / 100).view;
+        final overlay = plan.alignedStart(dive).view;
+        // An off-centre feature in A and its corresponding point near B
+        // should project onto the same pixel throughout the crossfade.
+        final parentFeature = a.view.pan + Vector2(0.25, -0.125);
+        final copyFeature =
+            b.view.pan + (parentFeature - a.view.pan) * copyScale;
+        final delta =
+            (parentFeature - overlay.pan) * overlay.zoom -
+            (copyFeature - dive.pan) * dive.zoom;
+        expect(delta.length * 1080, lessThan(0.5));
+        if (i < 100) expect(overlay.zoom, lessThan(a.view.zoom));
+      }
+      expect(plan.alignedStart(b.view), same(a));
+    });
+
     test('the dive keeps its zoom anchor fixed at 1080 px', () {
       final start = Vector2(-0.6, -0.25);
       const end = -1.7549;
