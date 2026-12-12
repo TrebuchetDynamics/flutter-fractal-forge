@@ -22,7 +22,8 @@ ARTIFACT = {"path": "/sandbox/linux.tar.gz", "sha256": "f" * 64}
 
 
 def web_archive(directory):
-    files = {"index.html": b"<html>", "main.dart.js": b"compiled"}
+    files = {"index.html": b"<html>", "main.dart.js": b"compiled",
+             "_headers": (ROOT / "web/_headers").read_bytes()}
     manifest = {**IDENTITY, "files": {name: hashlib.sha256(data).hexdigest()
                                      for name, data in files.items()}}
     archive = Path(directory) / "web.tar.gz"

@@ -107,6 +107,7 @@ Locations only; never commit or echo secret contents.
 | `AUTOWORK_PORT_BASE` | current 100-port block with a base in `1024..65436`; see the [runbook's port allocation](../runbook.md#owned-linux-runtime-with-reserved-ports) | native/browser lanes of the campaign (not Play) |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_PROPERTIES_FILE` | keystore and properties pair | campaign Android lane |
 | `FDROID_BIN` | `$PWD/scripts/ci/fdroid-container.sh` | F-Droid lane |
+| Rust WebAssembly target, `rust-src`, `wasm-bindgen-cli` | [Pinned web bridge tools and locked caches](../../../CONTRIBUTING.md#building-the-web-bridge) | web build |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_PAGES_PROJECT` | `./.env` or CI secret store | web lane |
 | `GH_TOKEN` or authenticated `gh` | `gh auth status` | GitHub release lane |
 | Node 24 + `wrangler`, `java`, `curl`, `openssl`, `/usr/bin/python3` | host tools | publishers, gates |
