@@ -17,14 +17,14 @@ test('Web Rust probe and Mandelbrot mini-copy dive', async ({ page }) => {
     bridgeResponse('fractal_bridge.js'),
     bridgeResponse('fractal_bridge_bg.wasm'),
     page.waitForEvent('console', {
-      predicate: message => message.text().startsWith('Rust engine snapshot probe'),
+      predicate: message => message.text().includes('[info][engine] Rust engine snapshot probe'),
     }),
     page.goto('/?type=mandelbrot'),
   ]);
   expect(script.ok()).toBe(true);
   expect(wasm.ok()).toBe(true);
   expect(wasm.headers()['content-type']).toBe('application/wasm');
-  expect(probe.text()).toMatch(/version: \d+\.\d+\.\d+/);
+  expect(probe.text()).toMatch(/"version":"\d+\.\d+\.\d+"/);
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
 
   // Flutter places the accessibility activator outside the viewport.

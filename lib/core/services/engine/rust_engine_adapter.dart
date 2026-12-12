@@ -1,11 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
-    show EngineSnapshot;
+import 'package:fractal_engine_bridge/fractal_engine_bridge.dart' as rust;
 
 export 'package:fractal_engine_bridge/fractal_engine_bridge.dart'
     show EngineSnapshot, ViewState;
-
-import 'rust_engine_loader.dart';
 
 /// Only the probe crosses this seam. Rendering/state stay with the legacy owner.
 abstract interface class RustEngineBridge {
@@ -15,7 +12,7 @@ abstract interface class RustEngineBridge {
 
 abstract interface class RustEngineSession {
   bool get rendering;
-  EngineSnapshot snapshot();
+  rust.EngineSnapshot snapshot();
   void shutdown();
 }
 
@@ -39,7 +36,8 @@ class RustEngineAdapter {
         (isWeb ||
             target == TargetPlatform.linux ||
             target == TargetPlatform.android ||
-            target == TargetPlatform.windows);
+            target == TargetPlatform.windows ||
+            target == TargetPlatform.macOS);
   }
 
   /// Opens a probe session, or returns null without loading the bridge.
@@ -56,7 +54,7 @@ class RustEngineAdapter {
     )) {
       return null;
     }
-    final bridge = await (loader ?? loadRustEngine)();
+    final bridge = await (loader ?? _loadRustEngine)();
     final version = bridge.engineVersion();
     return RustEngineAdapter._(version, bridge.createEngine());
   }
@@ -66,7 +64,7 @@ class RustEngineAdapter {
     return _session.rendering;
   }
 
-  EngineSnapshot snapshot() {
+  rust.EngineSnapshot snapshot() {
     if (_closed) throw StateError('Rust engine session is closed');
     return _session.snapshot();
   }
@@ -76,4 +74,32 @@ class RustEngineAdapter {
     _session.shutdown();
     _closed = true;
   }
+}
+
+/// Initializes FRB's native library or WebAssembly transport for this platform.
+Future<RustEngineBridge> _loadRustEngine() async {
+  await rust.initializeRustEngineBridge();
+  return _Bridge();
+}
+
+class _Bridge implements RustEngineBridge {
+  @override
+  String engineVersion() => rust.engineVersion();
+
+  @override
+  RustEngineSession createEngine() => _Session(rust.createEngine());
+}
+
+class _Session implements RustEngineSession {
+  _Session(this._engine);
+  final rust.EngineHandle _engine;
+
+  @override
+  bool get rendering => false;
+
+  @override
+  rust.EngineSnapshot snapshot() => rust.engineSnapshot(engine: _engine);
+
+  @override
+  void shutdown() => _engine.dispose();
 }

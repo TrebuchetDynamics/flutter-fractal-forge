@@ -170,7 +170,7 @@ Existing Flutter, GitLab and release lanes are unchanged.
 ### Engine snapshot probe
 
 [`RustEngineAdapter`](../../lib/core/services/engine/rust_engine_adapter.dart)
-loads Rust by default on Linux, Android, Windows and Web, where the builds
+loads Rust by default on Linux, Android, Windows, macOS and Web, where the builds
 bundle the bridge. `--dart-define=RUST_CORE=false` skips initialization. The
 normal startup path wraps the existing UI in a
 [`RustEngineProbe`](../../lib/core/services/engine/rust_engine_probe.dart) owner.

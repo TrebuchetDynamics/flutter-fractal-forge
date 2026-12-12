@@ -28,13 +28,19 @@ void main() {
     var loads = 0;
     final adapter = await RustEngineAdapter.create(
       isWeb: true,
-      targetPlatform: TargetPlatform.macOS,
+      targetPlatform: TargetPlatform.iOS,
       loader: () async {
         loads++;
         return _Bridge();
       },
     );
-    expect(RustEngineAdapter.isAvailable(isWeb: true), rustCore);
+    expect(
+      RustEngineAdapter.isAvailable(
+        isWeb: true,
+        targetPlatform: TargetPlatform.iOS,
+      ),
+      rustCore,
+    );
     expect(adapter != null, rustCore);
     expect(loads, rustCore ? 1 : 0);
     adapter?.shutdown();
@@ -48,6 +54,22 @@ void main() {
     final bridge = _Bridge();
     final adapter = await RustEngineAdapter.create(
       targetPlatform: TargetPlatform.windows,
+      loader: optedOut ? forbiddenLoader : () async => bridge,
+    );
+    if (optedOut) {
+      expect(adapter, isNull);
+    } else {
+      expect(adapter?.version, '0.1.0');
+      expect(bridge.sessions, hasLength(1));
+      adapter!.shutdown();
+    }
+  });
+
+  test('macOS loads by default unless built with RUST_CORE=false', () async {
+    const optedOut = String.fromEnvironment('RUST_CORE') == 'false';
+    final bridge = _Bridge();
+    final adapter = await RustEngineAdapter.create(
+      targetPlatform: TargetPlatform.macOS,
       loader: optedOut ? forbiddenLoader : () async => bridge,
     );
     if (optedOut) {
@@ -84,7 +106,6 @@ void main() {
   });
 
   for (final platform in [
-    TargetPlatform.macOS,
     TargetPlatform.iOS,
     TargetPlatform.fuchsia,
   ]) {

@@ -12,3 +12,8 @@ PRODUCT_BUNDLE_IDENTIFIER = com.fractals.flutterFractals
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.fractals. All rights reserved.
+
+// Keep the force-load arguments ordered (CocoaPods sorts OTHER_LDFLAGS).
+// Export the Dart FFI entry points from the executable, even in debug builds.
+OTHER_LDFLAGS = $(inherited) -Xlinker -force_load -Xlinker "$(PODS_CONFIGURATION_BUILD_DIR)/fractal-engine-rust/libfractal_bridge.a" -Xlinker -export_dynamic
+ENABLE_DEBUG_DYLIB = NO

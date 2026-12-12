@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../diagnostics/app_logger_service.dart';
@@ -33,15 +32,16 @@ class _RustEngineProbeState extends State<RustEngineProbe> {
     }
     _engine = engine;
     final snapshot = engine.snapshot();
-    const message = 'Rust engine snapshot probe';
-    final data = {
-      'version': engine.version,
-      'sessionId': snapshot.sessionId.toString(),
-      'revision': snapshot.revision.toString(),
-    };
-    AppLogger.instance.info('engine', message, data: data);
-    // AppLogger only echoes to the console in debug builds.
-    if (kIsWeb && !kDebugMode) debugPrint('$message $data');
+    AppLogger.instance.info(
+      'engine',
+      'Rust engine snapshot probe',
+      webConsole: true,
+      data: {
+        'version': engine.version,
+        'sessionId': snapshot.sessionId.toString(),
+        'revision': snapshot.revision.toString(),
+      },
+    );
   }
 
   @override
