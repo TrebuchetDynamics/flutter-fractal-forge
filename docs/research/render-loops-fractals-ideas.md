@@ -1,9 +1,9 @@
 # "The render" script: ideas for Fractal Forge
 
-Dated study, 2026-12-11. This is a proposal, not a product promise. Only the
-three ideas with an issue are in the execution queue (GitHub Issues / Orbi).
-The rest are recorded here so they are not lost; each needs its own issue,
-with measurable acceptance criteria, before anyone builds it.
+Dated study, 2026-12-11. This is a proposal, not a product promise. All nine
+ideas now have a GitHub issue (Orbi's execution queue); each issue, not this
+note, holds the scope and acceptance criteria. #582 and #583 begin with a
+design or measurement step that may end the work early.
 
 ## Source
 
@@ -63,7 +63,7 @@ began, like an ouroboros; this turns that idea into an exportable MP4 or GIF.
 It reuses the looper's A/B keyframes and the existing video export, and
 supports #399 (promo video).
 
-### 4. Epicycles module (not filed)
+### 4. Epicycles module — [#579](https://github.com/TrebuchetDynamics/fractal-forge/issues/579)
 
 Circles turning on circles draw a curve: show a point on a circle tracing a
 sine wave, then a discrete Fourier transform of a closed path drawn by the user
@@ -72,7 +72,7 @@ or taken from a catalog curve (Koch, Hilbert), drawn with epicycles. A small
 falls as terms are added. It is separate from Fourier View, which analyses
 image spectra.
 
-### 5. 4D slicing slider and a tesseract (not filed)
+### 5. 4D slicing slider and a tesseract — [#580](https://github.com/TrebuchetDynamics/fractal-forge/issues/580)
 
 Flatland's lesson: you see only slices of a higher-dimensional object. First
 check whether the quaternion Julia modules expose the fourth-coordinate slice
@@ -81,7 +81,7 @@ looper. A tesseract (and hypersphere slice) module with rotation in the xw,
 yw and zw planes would be new. Measurable: vertex, edge and face counts (16,
 32, 24) and that projected edge lengths match the rotation matrix.
 
-### 6. Coastline and fractal dimension tool (not filed)
+### 6. Coastline and fractal dimension tool — [#581](https://github.com/TrebuchetDynamics/fractal-forge/issues/581)
 
 Overlay a ruler on Koch-type modules: as the ruler shrinks, the measured
 length grows. Estimate dimension by box counting on the rendered mask and
@@ -89,7 +89,7 @@ show it next to the known value (Koch curve: log 4 / log 3 ≈ 1.2619). It is
 numerical, testable, and fits the app's honest "unverified" labels. A finite
 box-counting estimate on pixels must be labelled as an estimate.
 
-### 7. "Strange loop" feedback module (not filed)
+### 7. "Strange loop" feedback module — [#582](https://github.com/TrebuchetDynamics/fractal-forge/issues/582)
 
 Video feedback, like pointing a camera at its own screen: each frame is the
 previous frame, rotated, scaled and tinted, plus a small seed. Striking, but
@@ -98,7 +98,7 @@ which today's stateless shader modules do not do. An architectural change, so
 it comes last. It also needs a reduced-motion and flashing-content check
 before release.
 
-### 8. Sharpen where the user is looking first (not filed)
+### 8. Sharpen where the user is looking first — [#583](https://github.com/TrebuchetDynamics/fractal-forge/issues/583)
 
 Like foveated rendering: during pan and pinch gestures, render full
 resolution near the touch point and lower resolution elsewhere, then refine
@@ -106,7 +106,7 @@ the whole frame when the gesture ends. Measurable with frame-time numbers
 before and after on the same device and view, and the final settled frame
 must be pixel-identical to today's.
 
-### 9. Cyclic palettes (not filed)
+### 9. Cyclic palettes — [#584](https://github.com/TrebuchetDynamics/fractal-forge/issues/584)
 
 The script's colour wheel joins the two ends of the spectrum. Smooth
 escape-time colouring wraps palettes around, so a palette whose two ends do
