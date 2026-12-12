@@ -969,6 +969,16 @@ const maintenanceStages = <MaintenanceStage>[
     'lib/core/services/rendering/perturb_orbit_texture.dart',
     'test/migration/support/visual_presentation_evolution.dart',
   ]),
+  MaintenanceStage('DEEP-ZOOM-001-DEEP-VIEW-PERSISTENCE', [
+    'lib/core/models/deep_point.dart',
+    'lib/core/models/fractal_preset.dart',
+    'lib/core/models/fractal_view_state.dart',
+    'lib/core/models/history/history_entry.dart',
+    'lib/core/models/history/history_location.dart',
+    'lib/core/services/platform/deep_link_codec.dart',
+    'lib/core/services/storage/viewer_session_store.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _deepPointPaths = {'lib/core/models/deep_point.dart'};

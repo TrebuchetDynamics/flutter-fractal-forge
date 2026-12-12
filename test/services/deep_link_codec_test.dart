@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:flutter_fractals/core/models/deep_point.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/services/platform/deep_link_codec.dart'
@@ -7,6 +11,149 @@ import 'package:flutter_fractals/core/services/platform/deep_link_service.dart'
 import 'package:vector_math/vector_math_64.dart';
 
 void main() {
+  test('full and compact links preserve the exact deep camera', () {
+    final anchor = DeepPoint.parse(
+      '-1.7490251040983431437590214358213',
+      '-0.0000000000000000000001',
+      bits: 200,
+    );
+    final view = FractalViewState(
+      deepAnchor: anchor,
+      pan: Vector2(3e-31, 0),
+      zoom: 1e29,
+      rotation: Vector3(0.1, 0.2, 0.3),
+    );
+    final center = anchor.translate(3e-31, 0);
+    final (x, y) = center.toDouble();
+    final (dx, dy) = center.toDecimalStrings();
+    for (final (uri, zoomKey) in [
+      (
+        legacy.DeepLinkService.buildUri(
+          moduleId: 'mandelbrot',
+          params: {},
+          view: view,
+        ),
+        'zoom',
+      ),
+      (
+        legacy.DeepLinkService.buildWebUri(
+          moduleId: 'mandelbrot',
+          params: {},
+          view: view,
+          readable: true,
+        ),
+        'zoom',
+      ),
+      (
+        legacy.DeepLinkService.buildWebUri(
+          moduleId: 'mandelbrot',
+          params: {},
+          view: view,
+        ),
+        'z',
+      ),
+    ]) {
+      final query = uri.queryParameters;
+      expect(query['dx'], dx);
+      expect(query['dy'], dy);
+      expect(
+        DeepPoint.parse(query['dx']!, query['dy']!, bits: center.bits),
+        center,
+      );
+      expect(double.parse(query[zoomKey]!), 1e15);
+      expect(double.parse(query['dz']!), view.zoom);
+      expect(double.parse(query['x']!), x);
+      expect(double.parse(query['y']!), y);
+      final restored = legacy.DeepLinkService.parseIncomingLink(
+        uri.toString(),
+      )!.toViewState();
+      expect(restored.pan, Vector2(x, y));
+      expect(restored.zoom, view.zoom);
+      expect(restored.rotation, view.rotation);
+      expect(restored.deepAnchor, isNull);
+    }
+
+    final compact = legacy.DeepLinkService.buildWebUri;
+    const fullPrecisionZoom = 1.2345678901234568e29;
+    final precise = compact(
+      moduleId: 'mandelbrot',
+      params: {},
+      view: view.copyWith(zoom: fullPrecisionZoom),
+    );
+    expect(double.parse(precise.queryParameters['dz']!), fullPrecisionZoom);
+    final ordinary = compact(
+      moduleId: 'mandelbrot',
+      params: {},
+      view: view.copyWith(zoom: 1e15),
+    );
+    expect(ordinary.queryParameters['dx'], dx);
+    expect(ordinary.queryParameters['dz'], isNull);
+  });
+
+  test(
+    'restoring a saved centre does not move to the other double at a tie',
+    () {
+      // At 1e-22 the double spacing is 2^-126. Put each coordinate on a
+      // binary64 midpoint where the unconstrained decimal rounds the wrong way.
+      final halfUlp = math.pow(2.0, -127).toDouble();
+      final anchor = DeepPoint.fromDouble(1e-22, -1e-22, 200);
+      final view = FractalViewState(
+        deepAnchor: anchor,
+        pan: Vector2(7 * halfUlp, -9 * halfUlp),
+        zoom: 1e29,
+        rotation: Vector3.zero(),
+      );
+      final center = view.effectiveCenter(0);
+      final (x, y) = center.toDouble();
+      final uri = legacy.DeepLinkService.buildWebUri(
+        moduleId: 'mandelbrot',
+        params: {},
+        view: view,
+      );
+      final query = uri.queryParameters;
+      expect(DeepPoint.parse(query['dx']!, query['dy']!, bits: 200), center);
+      final restored = legacy.DeepLinkService.parseIncomingLink(
+        uri.toString(),
+      )!.toViewState();
+      expect(restored.pan, Vector2(x, y));
+      expect(restored.deepAnchor, isNull);
+    },
+  );
+
+  test('inbound extended zoom requires both valid deep coordinates', () {
+    const base = 'fractalforge://view?type=mandelbrot&zoom=1e20&x=0.5&y=0.25';
+    final parse = legacy.DeepLinkService.parseIncomingLink;
+    for (final extras in ['', '&dz=1e29']) {
+      final restored = parse('$base$extras')!.toViewState();
+      expect(restored.zoom, 1e15);
+      expect(restored.pan, Vector2(0.5, 0.25));
+    }
+    for (final extras in [
+      '&dx=broken&dy=1e-22',
+      '&dx=-175e-2',
+      '&dx=1e400&dy=1e-22',
+    ]) {
+      final before = AppLogger.instance.length;
+      final restored = parse('$base&dz=1e29$extras')!.toViewState();
+      expect(restored.zoom, 1e15);
+      expect(restored.pan, Vector2(0.5, 0.25));
+      expect(restored.deepAnchor, isNull);
+      expect(
+        AppLogger.instance.entries
+            .skip(before)
+            .where((e) => e.level == LogLevel.warn)
+            .map((e) => e.message),
+        ['Ignored invalid saved deep centre; using legacy view'],
+      );
+    }
+    const valid = '$base&dx=-175e-2&dy=1e-22';
+    expect(parse('$valid&dz=1e30')!.toViewState().zoom, 1e30);
+    expect(parse('$valid&dz=1e31')!.toViewState().zoom, 1e15);
+    expect(parse('$valid&dz=NaN')!.toViewState().zoom, 1e15);
+    expect(parse('$valid&dz=1e30')!.toViewState().pan, Vector2(-1.75, 1e-22));
+    expect(parse(('$valid&padding=').padRight(4097, 'a')), isNull);
+  });
+
   test('stateless codec and legacy facade preserve the same link contract', () {
     // The old import must expose the very same DTO, not a wrapper or copy.
     expect(legacy.DeepLinkData, codec.DeepLinkData);

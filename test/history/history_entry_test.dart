@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter_fractals/core/models/deep_point.dart';
+import 'package:flutter_fractals/core/services/storage/history_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/models/history/history_entry.dart';
@@ -24,6 +27,93 @@ HistoryEntry _entry({
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('legacy history favorite loads and writes byte-for-byte', () {
+    const legacy =
+        '{"id":"h1","moduleId":"mandelbrot","view":'
+        '{"panX":-0.75,"panY":0.25,"zoom":2.0,"rotX":0.1,"rotY":0.2,'
+        '"rotZ":0.3},"params":{},"visitedAt":"2026-01-01T00:00:00.000Z",'
+        '"name":"Favorite"}';
+    final entry = HistoryEntry.fromJson(
+      jsonDecode(legacy) as Map<String, Object?>,
+    );
+    expect(entry.view.pan, Vector2(-0.75, 0.25));
+    expect(entry.view.zoom, 2);
+    expect(entry.view.rotation, Vector3(0.1, 0.2, 0.3));
+    expect(entry.view.deepAnchor, isNull);
+    expect(jsonEncode(entry.toJson()), legacy);
+  });
+
+  test(
+    'history and favorites persist the exact effective deep centre',
+    () async {
+      final anchor = DeepPoint.parse(
+        '-1.7490251040983431437590214358213',
+        '-0.0000000000000000000001',
+        bits: 200,
+      );
+      final view = FractalViewState(
+        deepAnchor: anchor,
+        pan: Vector2(3e-31, 0),
+        zoom: 1e29,
+        rotation: Vector3(0.1, 0.2, 0.3),
+      );
+      final center = anchor.translate(3e-31, 0);
+      final (x, y) = center.toDouble();
+      SharedPreferences.setMockInitialValues({});
+      final store = await HistoryStore.create();
+      final prefs = await SharedPreferences.getInstance();
+      final entry = HistoryEntry.fromState(
+        moduleId: 'mandelbrot',
+        view: view,
+        params: const {},
+        name: 'Favorite',
+      );
+      final moved = entry.copyWith(
+        view: view.copyWith(deepAnchor: anchor.translate(1e-31, 0)),
+      );
+      await store.saveHistory([entry]);
+      await store.saveFavorites([entry]);
+      for (final (key, load) in [
+        (HistoryStore.historyKey, store.loadHistory),
+        ('exploration_favorites', store.loadFavorites),
+      ]) {
+        final saved =
+            (jsonDecode(prefs.getString(key)!) as List).single
+                as Map<String, Object?>;
+        final savedView = saved['view'] as Map<String, Object?>;
+        expect(savedView['panX'], x);
+        expect(savedView['panY'], y);
+        final restored = load().single.view;
+        final (dx, dy) = center.toDecimalStrings();
+        expect(savedView['deepX'], dx);
+        expect(savedView['deepY'], dy);
+        expect(
+          DeepPoint.parse(
+            savedView['deepX'] as String,
+            savedView['deepY'] as String,
+            bits: center.bits,
+          ),
+          center,
+        );
+        expect(restored.pan, Vector2(x, y));
+        expect(restored.zoom, 1e29);
+        expect(restored.rotation, view.rotation);
+        expect(restored.deepAnchor, isNull);
+
+        savedView['deepX'] = 'broken';
+        savedView['panX'] = -0.75;
+        await prefs.setString(key, jsonEncode([saved]));
+        final fallback = load().single.view;
+        expect(fallback.pan, Vector2(-0.75, y));
+        expect(fallback.zoom, view.zoom);
+        expect(fallback.deepAnchor, isNull);
+      }
+      expect(entry.isSameLocation(moved), isFalse);
+    },
+  );
+
   group('HistoryEntry location identity', () {
     test('treats matching module, view, and params as the same location', () {
       final first = _entry(params: {'iterations': 100, 'bailout': 4.0});
