@@ -37,6 +37,7 @@ import '../canvas/fractal_canvas.dart';
 import 'number_wall_exact_renderer.dart';
 import 'package:flutter_fractals/features/viewer/epicycles_view.dart';
 import 'package:flutter_fractals/features/viewer/langton_ant_view.dart';
+import 'package:flutter_fractals/features/viewer/tesseract_view.dart';
 import '../effects/fluid_warp_effect.dart';
 import 'shaders/shader_error_policy.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
@@ -416,6 +417,14 @@ class _FractalRendererState extends State<FractalRenderer>
     final module = controller.module;
 
     // Exact fields must win over generic CPU/precision overrides as well.
+    if (module.id == 'tesseract') {
+      _stopAnimationTicker(reset: !widget.animationEnabled);
+      return TesseractView(
+        key: ObjectKey(controller),
+        params: controller.params,
+        boundaryKey: widget.boundaryKey,
+      );
+    }
     if (module.id == 'epicycles') {
       _stopAnimationTicker(reset: !widget.animationEnabled);
       return EpicyclesView(
