@@ -11,6 +11,7 @@ FractalViewState _snapshotPresetView(FractalViewState view) {
     zoom: view.zoom,
     rotation: view.rotation,
     trajectory: view.trajectory,
+    deepAnchor: view.deepAnchor,
   );
 }
 
@@ -181,15 +182,23 @@ class FractalPreset {
   ///
   /// Used for persistent storage in SharedPreferences.
   Map<String, Object?> toJson() {
+    final center = view.deepAnchor == null ? null : view.effectiveCenter(0);
+    final pan = view.pan;
+    final (panX, panY) = center?.toDouble() ?? (pan.x, pan.y);
     return {
       'id': id,
       'moduleId': moduleId,
       'name': name,
       'params': params,
       'view': {
-        'panX': view.pan.x,
-        'panY': view.pan.y,
+        'panX': panX,
+        'panY': panY,
         'zoom': view.zoom,
+        if (center?.toDecimalStrings(preserveDouble: true)
+            case (final deepX, final deepY)) ...{
+          'deepX': deepX,
+          'deepY': deepY,
+        },
         'rotX': view.rotation.x,
         'rotY': view.rotation.y,
         'rotZ': view.rotation.z,
@@ -206,18 +215,21 @@ class FractalPreset {
   ///
   /// Throws if required fields are missing.
   static FractalPreset fromJson(Map<String, Object?> json) {
+    final moduleId = json['moduleId'] as String;
     final view = json['view'] as Map<String, Object?>? ?? {};
     return FractalPreset(
       id: json['id'] as String,
-      moduleId: json['moduleId'] as String,
+      moduleId: moduleId,
       name: json['name'] as String,
       params: _decodePresetParams(json['params'] as Map),
-      view: FractalViewState(
-        pan: Vector2(
-          (view['panX'] as num? ?? 0).toDouble(),
-          (view['panY'] as num? ?? 0).toDouble(),
-        ),
+      view: restoreSavedView(
+        moduleId: moduleId,
+        panX: (view['panX'] as num? ?? 0).toDouble(),
+        panY: (view['panY'] as num? ?? 0).toDouble(),
         zoom: (view['zoom'] as num? ?? 1).toDouble(),
+        deepX: view['deepX'],
+        deepY: view['deepY'],
+      ).copyWith(
         rotation: Vector3(
           (view['rotX'] as num? ?? 0).toDouble(),
           (view['rotY'] as num? ?? 0).toDouble(),

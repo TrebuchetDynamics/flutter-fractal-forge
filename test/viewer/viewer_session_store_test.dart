@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_fractals/core/models/deep_point.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/services/storage/viewer_session_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,11 +39,12 @@ ViewerSessionSnapshot _snapshot({
   required String moduleId,
   required double zoom,
   bool viewerActive = true,
+  FractalViewState? view,
 }) {
   return ViewerSessionSnapshot(
     moduleId: moduleId,
     params: const <String, Object>{},
-    view: FractalViewState(
+    view: view ?? FractalViewState(
       pan: Vector2.zero(),
       zoom: zoom,
       rotation: Vector3.zero(),
@@ -71,6 +73,87 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  test('legacy viewer session loads and writes byte-for-byte', () async {
+    const legacy =
+        '{"schemaVersion":1,"moduleId":"mandelbrot","params":{},'
+        '"view":{"pan":[0.0,0.0],"zoom":2.0,"rotation":[0.0,0.0,0.0]},'
+        '"transparentBackground":false,"rotationLocked":false,'
+        '"glowEnabled":false,"glowSigma":1.0,"glowIntensity":1.0,'
+        '"fluidModeEnabled":false,"fluidStrength":1.0,'
+        '"kaleidoscopeEnabled":false,"kaleidoscopeSectors":6,'
+        '"kaleidoscopeMirror":false,"kaleidoscopeRotation":0.0,'
+        '"kaleidoscopeMirrorMode":0,"controlsVisible":false,'
+        '"fullscreenUnobtrusive":false,"viewerActive":true}';
+    SharedPreferences.setMockInitialValues({
+      ViewerSessionStore.preferencesKey: legacy,
+    });
+    final store = await ViewerSessionStore.create();
+    final restored = store.load()!;
+    expect(restored.view.pan, Vector2.zero());
+    expect(restored.view.zoom, 2);
+    expect(restored.view.rotation, Vector3.zero());
+    expect(restored.view.deepAnchor, isNull);
+    await store.save(restored);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(ViewerSessionStore.preferencesKey), legacy);
+  });
+
+  test(
+    'durable viewer session saves the exact effective deep centre',
+    () async {
+      final anchor = DeepPoint.parse(
+        '-1.7490251040983431437590214358213',
+        '-0.0000000000000000000001',
+        bits: 200,
+      );
+      final view = FractalViewState(
+        deepAnchor: anchor,
+        pan: Vector2(3e-31, 0),
+        zoom: 1e29,
+        rotation: Vector3(0.1, 0.2, 0.3),
+      );
+      final center = anchor.translate(3e-31, 0);
+      final (x, y) = center.toDouble();
+      final store = await ViewerSessionStore.create();
+      final prefs = await SharedPreferences.getInstance();
+      await store.save(
+        _snapshot(moduleId: 'mandelbrot', zoom: view.zoom, view: view),
+      );
+      final saved =
+          jsonDecode(prefs.getString(ViewerSessionStore.preferencesKey)!)
+              as Map<String, Object?>;
+      final savedView = saved['view'] as Map<String, Object?>;
+      expect(savedView['pan'], [x, y]);
+      final restored = store.load()!.view;
+      final (dx, dy) = center.toDecimalStrings();
+      expect(savedView['deepX'], dx);
+      expect(savedView['deepY'], dy);
+      expect(
+        DeepPoint.parse(
+          savedView['deepX'] as String,
+          savedView['deepY'] as String,
+          bits: center.bits,
+        ),
+        center,
+      );
+      expect(restored.pan, Vector2(x, y));
+      expect(restored.zoom, 1e29);
+      expect(restored.rotation, view.rotation);
+      expect(restored.deepAnchor, isNull);
+
+      savedView['deepX'] = 'broken';
+      savedView['pan'] = [-0.75, y];
+      await prefs.setString(
+        ViewerSessionStore.preferencesKey,
+        jsonEncode(saved),
+      );
+      final fallback = store.load()!.view;
+      expect(fallback.pan, Vector2(-0.75, y));
+      expect(fallback.zoom, view.zoom);
+      expect(fallback.deepAnchor, isNull);
+    },
+  );
 
   test('round trips the complete durable viewer snapshot', () async {
     final store = await ViewerSessionStore.create();

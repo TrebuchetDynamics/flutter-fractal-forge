@@ -105,15 +105,22 @@ class ViewerSessionSnapshot {
   }
 
   Map<String, Object> toJson() {
+    final center = view.deepAnchor == null ? null : view.effectiveCenter(0);
     final pan = view.pan;
+    final (panX, panY) = center?.toDouble() ?? (pan.x, pan.y);
     final rotation = view.rotation;
     return <String, Object>{
       'schemaVersion': schemaVersion,
       'moduleId': moduleId,
       'params': params,
       'view': <String, Object>{
-        'pan': <double>[pan.x, pan.y],
+        'pan': <double>[panX, panY],
         'zoom': view.zoom,
+        if (center?.toDecimalStrings(preserveDouble: true)
+            case (final deepX, final deepY)) ...{
+          'deepX': deepX,
+          'deepY': deepY,
+        },
         'rotation': <double>[rotation.x, rotation.y, rotation.z],
         if (view.trajectory case final trajectory?)
           'trajectory': trajectory.toJson(),
@@ -161,9 +168,14 @@ class ViewerSessionSnapshot {
     return ViewerSessionSnapshot(
       moduleId: moduleId,
       params: params,
-      view: FractalViewState(
-        pan: Vector2(pan[0], pan[1]),
+      view: restoreSavedView(
+        moduleId: moduleId,
+        panX: pan[0],
+        panY: pan[1],
         zoom: zoom,
+        deepX: rawView['deepX'],
+        deepY: rawView['deepY'],
+      ).copyWith(
         rotation: Vector3(rotation[0], rotation[1], rotation[2]),
         trajectory: decodeOrbitTrajectorySettings(rawView['trajectory']),
       ),
