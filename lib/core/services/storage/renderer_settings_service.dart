@@ -41,6 +41,8 @@ class RendererSettingsService extends ChangeNotifier {
   static const String _keyDebugMode = 'debug_mode_enabled';
   static const _keyExplorationReminder = 'exploration_reminder_enabled';
   static const _keyExplorationReminderMinutes = 'exploration_reminder_minutes';
+  static const _keyAmbientSound = 'ambient_sound_enabled';
+  static const _keyAmbientVolume = 'ambient_sound_volume';
 
   /// Available exploration reminder intervals, in minutes.
   static const explorationReminderIntervals = [30, 45, 60];
@@ -78,6 +80,8 @@ class RendererSettingsService extends ChangeNotifier {
   bool _debugModeEnabled;
   bool _explorationReminderEnabled;
   int _explorationReminderMinutes;
+  bool _ambientSoundEnabled;
+  double _ambientSoundVolume;
   double _dragSensitivity;
   bool _doubleTapZoomEnabled;
   bool _autoExploreMiniCopy;
@@ -98,6 +102,8 @@ class RendererSettingsService extends ChangeNotifier {
             _prefs.get(_keyExplorationReminder) == true,
         _explorationReminderMinutes = _decodeExplorationReminderMinutes(
             _prefs.get(_keyExplorationReminderMinutes)),
+        _ambientSoundEnabled = _prefs.get(_keyAmbientSound) == true,
+        _ambientSoundVolume = _decodeAmbientVolume(_prefs.get(_keyAmbientVolume)),
         _dragSensitivity = _validSensitivity(_prefs.get(_keyDragSensitivity))
             ? _prefs.get(_keyDragSensitivity) as double
             : defaultDragSensitivity,
@@ -152,6 +158,34 @@ class RendererSettingsService extends ChangeNotifier {
 
   static int _decodeExplorationReminderMinutes(Object? raw) =>
       raw is int && explorationReminderIntervals.contains(raw) ? raw : 45;
+
+  /// Whether the user opted in to the viewer drone. Defaults to false.
+  bool get ambientSoundEnabled => _ambientSoundEnabled;
+
+  /// The saved listening volume, normalized to 0–1.
+  double get ambientSoundVolume => _ambientSoundVolume;
+
+  /// Saves the same opt-in for the viewer Tools sheet and Settings.
+  Future<void> setAmbientSoundEnabled(bool enabled) async {
+    if (_ambientSoundEnabled == enabled) return;
+    _ambientSoundEnabled = enabled;
+    await _prefs.setBool(_keyAmbientSound, enabled);
+    _notifyIfAlive();
+  }
+
+  /// Saves the volume independently of whether the drone is enabled.
+  Future<void> setAmbientSoundVolume(double volume) async {
+    if (!volume.isFinite || volume < 0 || volume > 1 ||
+        _ambientSoundVolume == volume) return;
+    _ambientSoundVolume = volume;
+    await _prefs.setDouble(_keyAmbientVolume, volume);
+    _notifyIfAlive();
+  }
+
+  static double _decodeAmbientVolume(Object? value) =>
+      value is double && value.isFinite && value >= 0 && value <= 1
+          ? value
+          : 0.6;
 
   Future<void> setBackendMode(RendererBackendMode mode) async {
     if (_backendMode == mode) return;

@@ -497,7 +497,11 @@ class FractalViewControls extends StatelessWidget {
                 for (final tool in ViewerToolLayout.moreSections[sectionId]!)
                   if (viewerToolVisible(tool, toolContext)) tool,
               ];
-              if (tools.isEmpty) return const SizedBox.shrink();
+              final settings = context.watch<RendererSettingsService?>();
+              final showAmbient =
+                  sectionId == ViewerToolSection.exploreAnimate &&
+                      settings != null;
+              if (tools.isEmpty && !showAmbient) return const SizedBox.shrink();
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -515,6 +519,21 @@ class FractalViewControls extends StatelessWidget {
                       ),
                     rowFor(tool),
                   ],
+                  if (showAmbient)
+                    FocusTraversalOrder(
+                      order: NumericFocusOrder(rowOrder++),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          key: const ValueKey('viewerAmbientSoundButton'),
+                          secondary: const Icon(Icons.volume_up_outlined),
+                          title: Text(l10n.ambientSound),
+                          value: settings.ambientSoundEnabled,
+                          onChanged:
+                              isExporting ? null : settings.setAmbientSoundEnabled,
+                        ),
+                      ),
+                    ),
                 ],
               );
             }
