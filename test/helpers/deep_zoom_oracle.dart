@@ -6,8 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter_fractals/core/models/deep_point.dart';
 import 'package:flutter_fractals/core/services/rendering/deep_reference_orbit.dart';
 
-/// Whether the quadratic map varies the parameter or the initial point.
-enum DeepOracleFormula { mandelbrot, julia }
+/// Quadratic recurrence and whether to vary the parameter or initial point.
+enum DeepOracleFormula { mandelbrot, julia, burningShip, buffalo, celtic }
 
 /// Static palette for a host oracle render; interiors are always opaque black.
 final class DeepOraclePalette {
@@ -80,6 +80,7 @@ final class DeepOracle {
   final int _size;
   final int _iterations;
   final bool _julia;
+  final DeepOrbitFormula _formula;
   final Float64List _critical;
   final Float64List _initial;
 
@@ -88,6 +89,7 @@ final class DeepOracle {
     this._size,
     this._iterations,
     this._julia,
+    this._formula,
     this._critical,
     this._initial,
   );
@@ -107,7 +109,13 @@ final class DeepOracle {
     final c = julia
         ? juliaC!.withBits(math.max(juliaC.bits, center.bits))
         : center;
-    const quadratic = DeepOrbitFormula.mandelbrot;
+    final quadratic = switch (formula) {
+      DeepOracleFormula.mandelbrot ||
+      DeepOracleFormula.julia => DeepOrbitFormula.mandelbrot,
+      DeepOracleFormula.burningShip => DeepOrbitFormula.burningShip,
+      DeepOracleFormula.buffalo => DeepOrbitFormula.buffalo,
+      DeepOracleFormula.celtic => DeepOrbitFormula.celtic,
+    };
     final critical = sampleDeepReferenceOrbit(
       c: c,
       maxIterations: iterations,
@@ -121,7 +129,15 @@ final class DeepOracle {
             formula: quadratic,
           )
         : critical;
-    return DeepOracle._(zoom, size, iterations, julia, critical, initial);
+    return DeepOracle._(
+      zoom,
+      size,
+      iterations,
+      julia,
+      quadratic,
+      critical,
+      initial,
+    );
   }
 
   /// Returns the one-based escape step and squared magnitude, or null for
@@ -142,11 +158,23 @@ final class DeepOracle {
         reference = _critical;
         i = 0;
       }
-      final rx = reference[i], ry = reference[i + 1];
-      (zx, zy) = (
-        2 * (rx * zx - ry * zy) + zx * zx - zy * zy + dcx,
-        2 * (rx * zy + ry * zx) + 2 * zx * zy + dcy,
-      );
+      var rx = reference[i], ry = reference[i + 1];
+      if (_formula == DeepOrbitFormula.burningShip) {
+        // Fold the input before squaring.
+        (zx, zy) = (_diffabs(rx, zx), _diffabs(ry, zy));
+        (rx, ry) = (rx.abs(), ry.abs());
+      }
+      var re = 2 * (rx * zx - ry * zy) + zx * zx - zy * zy;
+      var im = 2 * (rx * zy + ry * zx) + 2 * zx * zy;
+      // Buffalo and Celtic fold the square, not its input.
+      if (_formula == DeepOrbitFormula.buffalo ||
+          _formula == DeepOrbitFormula.celtic) {
+        re = _diffabs(rx * rx - ry * ry, re);
+      }
+      if (_formula == DeepOrbitFormula.buffalo) {
+        im = _diffabs(2 * rx * ry, im);
+      }
+      (zx, zy) = (re + dcx, im + dcy);
       i += 2;
       final x = reference[i] + zx, y = reference[i + 1] + zy;
       final mag2 = x * x + y * y;
@@ -160,3 +188,7 @@ final class DeepOracle {
     return null;
   }
 }
+
+// |c + d| - |c|, without subtracting nearly equal magnitudes.
+double _diffabs(double c, double d) =>
+    c >= 0 ? (c + d >= 0 ? d : -(2 * c + d)) : (c + d > 0 ? 2 * c + d : -d);

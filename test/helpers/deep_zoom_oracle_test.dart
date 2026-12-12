@@ -105,6 +105,36 @@ void main() {
     expect(clock.elapsed, lessThan(const Duration(seconds: 60)));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  for (final formula in [
+    DeepOracleFormula.burningShip,
+    DeepOracleFormula.buffalo,
+    DeepOracleFormula.celtic,
+  ]) {
+    test('${formula.name} folds agree with direct BigInt iteration', () {
+      // Binary-exact offsets on both sides of the centre exercise changes
+      // of sign in the folded terms and include escaping pixels.
+      final center = DeepPoint.parse('-0.75', '0.5', bits: _bits);
+      const zoom = 2.0, size = 4, iterations = 12;
+      final oracle = DeepOracle(
+        center: center,
+        zoom: zoom,
+        size: size,
+        iterations: iterations,
+        formula: formula,
+      );
+      for (var y = 0; y < size; y++) {
+        for (var x = 0; x < size; x++) {
+          final point = center.translate((x - 1.5) / 8, (y - 1.5) / 8);
+          expect(
+            oracle.escapeAt(x, y)?.iteration,
+            _directEscape(point, null, iterations, formula: formula),
+            reason: '${formula.name} pixel ($x, $y)',
+          );
+        }
+      }
+    });
+  }
+
   test(
     'Julia continues on the critical orbit when its centre reference ends',
     () {
@@ -150,16 +180,34 @@ void main() {
   );
 }
 
-int? _directEscape(DeepPoint c, DeepPoint? z0, int iterations) {
+int? _directEscape(
+  DeepPoint c,
+  DeepPoint? z0,
+  int iterations, {
+  DeepOracleFormula formula = DeepOracleFormula.mandelbrot,
+}) {
   final grid = BigInt.two.pow(c.bits);
   final limit = BigInt.from(16) * grid * grid;
   // Independent flooring via Euclidean remainder, not arithmetic shifts.
   BigInt onGrid(BigInt numerator) => (numerator - numerator % grid) ~/ grid;
   var x = z0?.mx ?? BigInt.zero, y = z0?.my ?? BigInt.zero;
   for (var step = 1; step <= iterations; step++) {
-    final nextX = onGrid(x.pow(2) - y.pow(2)) + c.mx;
-    y = onGrid(BigInt.two * x * y) + c.my;
-    x = nextX;
+    final (re, im) = switch (formula) {
+      DeepOracleFormula.burningShip => (
+        x.pow(2) - y.pow(2),
+        BigInt.two * x.abs() * y.abs(),
+      ),
+      DeepOracleFormula.buffalo => (
+        (x.pow(2) - y.pow(2)).abs(),
+        (BigInt.two * x * y).abs(),
+      ),
+      DeepOracleFormula.celtic => (
+        (x.pow(2) - y.pow(2)).abs(),
+        BigInt.two * x * y,
+      ),
+      _ => (x.pow(2) - y.pow(2), BigInt.two * x * y),
+    };
+    (x, y) = (onGrid(re) + c.mx, onGrid(im) + c.my);
     if (x.pow(2) + y.pow(2) > limit) return step;
   }
   return null;
