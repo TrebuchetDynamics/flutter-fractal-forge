@@ -945,6 +945,10 @@ const maintenanceStages = <MaintenanceStage>[
     'shader-contracts': _deepPointPaths,
     'state-replay': _deepPointPaths,
   }),
+  MaintenanceStage('DEEP-ZOOM-001-REFERENCE-ORBIT', [
+    'lib/core/services/rendering/perturb_orbit_texture.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ]),
 ];
 
 const _deepPointPaths = {'lib/core/models/deep_point.dart'};
