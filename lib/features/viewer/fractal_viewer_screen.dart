@@ -22,6 +22,7 @@ import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/models/fractal_view_state.dart';
 import 'package:flutter_fractals/core/models/history/history_entry.dart';
 import 'package:flutter_fractals/core/models/wallpaper/wallpaper_options.dart';
+import 'package:flutter_fractals/core/modules/common_params.dart';
 import 'package:flutter_fractals/core/modules/module_registry.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/services/platform/accessibility_service.dart';
@@ -69,6 +70,7 @@ import 'package:flutter_fractals/features/catalog/data/catalog_favorites_store.d
 import 'package:flutter_fractals/features/catalog/data/catalog_repository.dart';
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
+import 'package:flutter_fractals/features/viewer/calm_quick_palettes.dart';
 import 'package:flutter_fractals/features/viewer/chrome/fractal_controls_hud.dart';
 import 'package:flutter_fractals/features/viewer/chrome/viewer_chrome_layout.dart';
 import 'package:flutter_fractals/features/viewer/chrome/zoom_scale_readout.dart';
@@ -194,6 +196,10 @@ class FractalViewerScreen extends StatefulWidget {
   @visibleForTesting
   final FutureOr<AutoExploreFrameSample?> Function()? autoExploreFrameSampler;
 
+  /// Seedable source for testing the Color quick press.
+  @visibleForTesting
+  final math.Random? quickPaletteRandom;
+
   const FractalViewerScreen({
     Key? key,
     this.captureMode = false,
@@ -204,6 +210,7 @@ class FractalViewerScreen extends StatefulWidget {
     this.restoreViewerSession = true,
     this.fourierBackendFactory = IsolateFourierAnalysisBackend.spawn,
     this.autoExploreFrameSampler,
+    this.quickPaletteRandom,
   }) : super(key: key);
 
   @override
@@ -2141,12 +2148,23 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       return;
     }
     final options = _paletteOptions(controller.module.id, colorParam);
-    final values = options.isNotEmpty
+    final usesCalmList =
+        colorParam.min == 0 &&
+        colorParam.max == CommonFractalParams.paletteCount - 1 &&
+        options.length == CommonFractalParams.paletteCount &&
+        calmQuickPaletteShaderAssets.contains(controller.module.shaderAsset) &&
+        // At deep zoom the perturbation shader samples a palette texture.
+        !_currentRendererPlan(controller).precision.usesPerturbationGpu;
+    final values = usesCalmList
+        ? calmQuickPaletteIndices
+        : options.isNotEmpty
         ? [for (final option in options) option.value]
         : [
-            for (var value = colorParam.min.ceil();
-                value <= colorParam.max.floor();
-                value++)
+            for (
+              var value = colorParam.min.ceil();
+              value <= colorParam.max.floor();
+              value++
+            )
               value,
           ];
     final current = controller.params['colorScheme'];
@@ -2155,8 +2173,11 @@ class _FractalViewerScreenState extends FractalViewerRouteState
       _cycleColorScheme(context);
       return;
     }
+    final random = widget.quickPaletteRandom ?? math.Random();
     controller.updateParam(
-        'colorScheme', candidates[math.Random().nextInt(candidates.length)]);
+      'colorScheme',
+      candidates[random.nextInt(candidates.length)],
+    );
     HapticService.light();
   }
 

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/core/services/storage/preset_store.dart';
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/history/history_provider.dart';
+import 'package:flutter_fractals/features/viewer/calm_quick_palettes.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
 import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +57,7 @@ void main() {
       double textScale = 1.0,
       ThemeData? theme,
       Locale locale = const Locale('en'),
+      Random? quickPaletteRandom,
     }) =>
         viewerTestApp(
           controller: controller,
@@ -66,7 +69,7 @@ void main() {
             Provider.value(value: presetStore),
             ChangeNotifierProvider.value(value: historyProvider),
           ],
-          home: const FractalViewerScreen(),
+          home: FractalViewerScreen(quickPaletteRandom: quickPaletteRandom),
         );
 
     Future<void> openPicker(
@@ -163,6 +166,91 @@ void main() {
       await tester.tap(close);
       await tester.pumpAndSettle();
       expect(row, findsNothing);
+    });
+
+    Future<Finder> showSeededColorButton(WidgetTester tester, String id) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      controller.selectModule(registry.byId(id), animate: false);
+      await tester.pumpWidget(
+        await buildTestWidget(quickPaletteRandom: Random(577)),
+      );
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('viewerPaletteButton'));
+      expect(button.hitTestable(), findsOneWidget);
+      return button;
+    }
+
+    testWidgets('Color enters the calm list and reaches every entry', (
+      tester,
+    ) async {
+      final calmSchemes = calmQuickPaletteIndices.toSet();
+      final color = await showSeededColorButton(tester, 'mandelbrot');
+      var current = controller.params['colorScheme'];
+      expect(current, 1, reason: 'the opening palette stays outside the list');
+      final reached = <Object?>{};
+      for (var i = 0; i < 200; i++) {
+        await tester.tap(color);
+        final next = controller.params['colorScheme'];
+        expect(next, isIn(calmSchemes), reason: 'quick press ${i + 1}');
+        expect(next, isNot(current));
+        reached.add(next);
+        current = next;
+      }
+      expect(reached, calmSchemes);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+    });
+
+    testWidgets('Color still reaches all four module-local palettes', (
+      tester,
+    ) async {
+      final color = await showSeededColorButton(tester, 'ulam_spiral');
+      final reached = <Object?>{};
+      for (var i = 0; i < 40; i++) {
+        final current = controller.params['colorScheme'];
+        await tester.tap(color);
+        final next = controller.params['colorScheme'];
+        expect(next, isNot(current));
+        reached.add(next);
+      }
+      expect(reached, {0, 1, 2, 3});
+      await tester.pumpAndSettle();
+    });
+
+    for (final id in ['mandelbrot_tex', 'julia']) {
+      testWidgets('Color is unrestricted for the $id palette sampler', (
+        tester,
+      ) async {
+        final color = await showSeededColorButton(tester, id);
+        if (id == 'julia') {
+          // This zoom selects the texture-sampling perturbation shader.
+          controller.updateView(controller.view.copyWith(zoom: 1e7));
+          await tester.pumpAndSettle();
+        }
+        final reached = <Object?>{};
+        for (var i = 0; i < 40; i++) {
+          await tester.tap(color);
+          reached.add(controller.params['colorScheme']);
+        }
+        expect(reached.difference(calmQuickPaletteIndices.toSet()), isNotEmpty);
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('Tools Next palette advances from index 1 to index 2', (
+      tester,
+    ) async {
+      await showSeededColorButton(tester, 'mandelbrot');
+      expect(controller.params['colorScheme'], 1);
+      await tester.tap(find.byKey(const ValueKey('viewerToolsButton')));
+      await tester.pumpAndSettle();
+      final next = find.byKey(const ValueKey('viewerColorCycleButton'));
+      await tester.ensureVisible(next);
+      await tester.pumpAndSettle();
+      await tester.tap(next);
+      expect(controller.params['colorScheme'], 2);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('normal initial selection retains visible title and close',
