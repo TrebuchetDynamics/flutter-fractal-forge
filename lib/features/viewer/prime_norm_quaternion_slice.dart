@@ -20,12 +20,16 @@ Future<Uint8List?> captureQuaternionPng(RenderRepaintBoundary boundary) async {
   }
 }
 
+/// Lets the viewer suppress playback before capture and until export finishes.
+typedef QuaternionPngExport = Future<Uint8List?> Function(
+    Future<Uint8List?> Function() capture);
+
 /// Bounded, fixed-d companion view; deliberately separate from Julia shaders.
 class PrimeNormQuaternionSliceView extends StatefulWidget {
   final VoidCallback onBack;
-  final Future<void> Function(Uint8List)? onCapturedPng;
+  final QuaternionPngExport? onExportPng;
   const PrimeNormQuaternionSliceView(
-      {super.key, required this.onBack, this.onCapturedPng});
+      {super.key, required this.onBack, this.onExportPng});
 
   @override
   State<PrimeNormQuaternionSliceView> createState() =>
@@ -94,18 +98,21 @@ class _PrimeNormQuaternionSliceViewState
   }
 
   Future<void> _capture() async {
+    final export = widget.onExportPng;
+    final png = export == null ? await _capturePng() : await export(_capturePng);
+    if (mounted && png != null) setState(() => _capturedPng = png);
+  }
+
+  Future<Uint8List?> _capturePng() async {
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    if (!mounted) return null;
     final boundary = _captureKey.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary ||
         !boundary.hasSize ||
         boundary.size.isEmpty) {
       throw StateError('Quaternion capture boundary is not ready');
     }
-    final png = await captureQuaternionPng(boundary);
-    if (png == null) throw StateError('Quaternion PNG encoding failed');
-    await widget.onCapturedPng?.call(png);
-    if (mounted) setState(() => _capturedPng = png);
+    return captureQuaternionPng(boundary);
   }
 
   Uint8List? _capturedPng;

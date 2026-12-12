@@ -315,6 +315,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
   bool _appVisible = true;
   AmbientSoundService? _ambientSound;
   bool _leavingViewer = false;
+  bool _quaternionExportInProgress = false;
   ModalRoute<dynamic>? _explorationRoute;
   Duration? _reminderInterval;
   // Flutter's sampling clock keeps the stopwatch in sync with widget-test timers.
@@ -418,13 +419,17 @@ class _FractalViewerScreenState extends FractalViewerRouteState
 
   void _syncAmbientSound(FractalController controller) {
     final settings = context.read<RendererSettingsService?>();
+    // Opaque pages mute this route, but the non-opaque Tools sheet must
+    // leave it eligible for playback so its switch can start the sound.
+    final viewerVisible = TickerMode.valuesOf(context).enabled;
+    final exporting = isNavigationBlocked || _quaternionExportInProgress;
     if (widget.captureMode ||
         _leavingViewer ||
         !_appVisible ||
-        isNavigationBlocked ||
+        !viewerVisible ||
+        exporting ||
         settings?.ambientSoundEnabled != true) {
-      _ambientSound?.stop(this,
-          immediately: !_appVisible || isNavigationBlocked);
+      _ambientSound?.stop(this, immediately: !_appVisible || exporting);
       return;
     }
     final sound = _ambientSound ??= context.read<AmbientSoundService?>();
@@ -1640,12 +1645,17 @@ class _FractalViewerScreenState extends FractalViewerRouteState
     }
   }
 
-  Future<void> _saveQuaternionExport(
-      BuildContext context, Uint8List bytes) async {
-    if (isNavigationBlocked) return;
+  Future<Uint8List?> _exportQuaternion(
+      BuildContext context, Future<Uint8List?> Function() capture) async {
+    if (isNavigationBlocked || _quaternionExportInProgress) return null;
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _exportSession = _exportSession.startExport());
+    _quaternionExportInProgress = true;
+    _silenceAmbientForExport();
+    Uint8List? bytes;
     try {
+      bytes = await capture();
+      if (!mounted || _leavingViewer) return null;
+      if (bytes == null) throw const FormatException('No PNG data');
       final decoded = img.decodePng(bytes);
       if (decoded == null) throw const FormatException('Invalid PNG data');
       final filename = _exportService.generateFilename(
@@ -1660,7 +1670,7 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         height: decoded.height,
       );
       await _exportService.saveExportResult(result);
-      if (!mounted) return;
+      if (!mounted || _leavingViewer) return null;
       ScaffoldMessenger.of(context).showSnackBar(appFeedbackSnackBar(
         message: result.galleryCopyFailed
             ? l10n.exportSavedAppFolderOnly
@@ -1668,14 +1678,16 @@ class _FractalViewerScreenState extends FractalViewerRouteState
         success: true,
       ));
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || _leavingViewer) return null;
       ScaffoldMessenger.of(context).showSnackBar(appFeedbackSnackBar(
         message: l10n.exportFailed(error.toString()),
         success: false,
       ));
     } finally {
-      if (mounted) setState(_finishExportFlow);
+      _quaternionExportInProgress = false;
+      if (mounted && !_leavingViewer) setState(() {});
     }
+    return bytes;
   }
 
   @override
@@ -2541,8 +2553,8 @@ class _FractalViewerScreenState extends FractalViewerRouteState
                     boundaryKey: _fractalKeyA,
                     onExplore: () => setState(() => _gaussianWalk = false),
                     onExport: () => _openExport(context),
-                    onQuaternionCaptured: (png) =>
-                        _saveQuaternionExport(context, png),
+                    onQuaternionExport: (capture) =>
+                        _exportQuaternion(context, capture),
                     mapGenerator: context.read<GaussianMoatMapGenerator?>(),
                   )),
                   if (_exporting)

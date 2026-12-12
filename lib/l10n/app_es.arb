@@ -1077,6 +1077,7 @@
   "recursiveSineSphereRaySteps": "Límite de pasos del rayo",
   "recursiveSineSphereAnimate": "Animar fase",
   "viewerFormulaDetails": "Detalles de la fórmula",
+  "viewerShowFormulaAndLimits": "{name}. Mostrar fórmula y límites.",
   "viewerUndo": "Deshacer",
   "viewerRedo": "Rehacer",
   "viewerPlayCompact": "Bucle",

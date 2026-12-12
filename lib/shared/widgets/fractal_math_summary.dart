@@ -3,6 +3,43 @@ import 'package:flutter_fractals/core/modules/fractal_mathematics.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/theme/app_theme.dart';
 import 'package:flutter_fractals/l10n/app_localizations.dart';
+import 'package:flutter_fractals/shared/widgets/app_bottom_sheet.dart';
+
+/// Opens the formula and limits sheet, using [params] instead of the module's
+/// defaults when the caller supplies the current viewer parameters.
+Future<void> showFractalMathDetails(
+  BuildContext context, {
+  required FractalModule module,
+  required String category,
+  required String catalogId,
+  Map<String, dynamic>? params,
+}) =>
+    showAppBottomSheet<void>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return AppSheetScaffold(
+          maxHeightFactor: 0.8,
+          icon: Icons.info_outline_rounded,
+          title: l10n.catalogMathDetails,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FractalMathSummary(
+                module: module,
+                category: category,
+                params: params,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(l10n.catalogApproximatePreview,
+                  style: AppTypography.bodySmall),
+              const SizedBox(height: AppSpacing.md),
+              Text(catalogId, style: AppTypography.labelSmall),
+            ],
+          ),
+        );
+      },
+    );
 
 String mathematicalLabel(BuildContext context, String value) {
   if (Localizations.localeOf(context).languageCode != 'es') return value;

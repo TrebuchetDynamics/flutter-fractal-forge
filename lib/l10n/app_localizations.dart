@@ -5024,6 +5024,12 @@ abstract class AppLocalizations {
   /// **'Formula details'**
   String get viewerFormulaDetails;
 
+  /// Accessible label for the viewer title button that opens the formula and limits sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}. Show formula and limits.'**
+  String viewerShowFormulaAndLimits(String name);
+
   /// No description provided for @viewerUndo.
   ///
   /// In en, this message translates to:

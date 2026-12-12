@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_fractals/core/services/platform/ambient_sound_service.da
 import 'package:flutter_fractals/core/services/storage/renderer_settings_service.dart';
 import 'package:flutter_fractals/features/export/export_options_sheet.dart';
 import 'package:flutter_fractals/features/viewer/fractal_viewer_screen.dart';
+import 'package:flutter_fractals/features/viewer/gaussian_moat_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -191,6 +193,74 @@ void main() {
       expect(settings.ambientSoundEnabled, isTrue);
     },
   );
+
+  testWidgets('covering the viewer with a page stops audio, not Tools', (
+    tester,
+  ) async {
+    final engine = _FakeEngine();
+    final (settings, _) = await _openViewer(tester, engine);
+    await _openTools(tester);
+    await tester.tap(_toggle);
+    await tester.pumpAndSettle();
+    expect(engine.volumes.single, (settings.ambientSoundVolume, twoSeconds));
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pop(); // Tools
+    await tester.pumpAndSettle();
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(
+          builder: (_) => const Scaffold(body: Text('Another page')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Another page'), findsOneWidget);
+    expect(engine.volumes.last, (0.0, oneSecond));
+    await tester.pump(oneSecond);
+    expect(engine.releases, 1);
+
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(engine.opens, 2);
+    expect(engine.volumes.last, (settings.ambientSoundVolume, twoSeconds));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(oneSecond);
+  });
+
+  testWidgets('quaternion export mutes before PNG capture and resumes', (
+    tester,
+  ) async {
+    final engine = _FakeEngine();
+    final (settings, controller) = await _openViewer(tester, engine);
+    await settings.setAmbientSoundEnabled(true);
+    controller.selectModule(
+      controller.registry.byId('gaussian_prime_lattice'),
+      animate: false,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Walk'));
+    await tester.pumpAndSettle();
+    expect(engine.volumes.single, (settings.ambientSoundVolume, twoSeconds));
+
+    final capture = Completer<Uint8List?>();
+    final walk = tester.widget<GaussianMoatMap>(find.byType(GaussianMoatMap));
+    final export = walk.onQuaternionExport!(() {
+      expect(engine.volumes.last, (0.0, Duration.zero));
+      return capture.future;
+    });
+    await tester.pump();
+    expect(engine.releases, 1);
+    expect(engine.opens, 1);
+
+    capture.complete(null); // A missing frame must also restore playback.
+    expect(await export, isNull);
+    await tester.pumpAndSettle();
+    expect(engine.opens, 2);
+    expect(engine.volumes.last, (settings.ambientSoundVolume, twoSeconds));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(oneSecond);
+  });
 
   testWidgets(
     'pending initialization cannot start playing after backgrounding',
