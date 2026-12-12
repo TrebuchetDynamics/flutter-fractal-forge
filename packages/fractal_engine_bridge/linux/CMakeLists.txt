@@ -1,22 +1,29 @@
 cmake_minimum_required(VERSION 3.18)
 project(fractal_engine_bridge LANGUAGES NONE)
 
-# Flutter's generated environment carries the Dart flag; off builds need no Cargo.
+# Flutter base64-encodes dart-defines. RUST_CORE=false needs no Cargo.
 include("${CMAKE_SOURCE_DIR}/flutter/ephemeral/generated_config.cmake")
-set(RUST_CORE_ENABLED FALSE)
+set(fractal_engine_bridge_bundled_libraries "" PARENT_SCOPE)
 foreach(entry IN LISTS FLUTTER_TOOL_ENVIRONMENT)
-  if(entry MATCHES "^DART_DEFINES=(.*,)?UlVTVF9DT1JFPXRydWU=($|,)")
-    set(RUST_CORE_ENABLED TRUE)
+  if(entry MATCHES "^DART_DEFINES=(.*,)?UlVTVF9DT1JFPWZhbHNl($|,)")
+    return()
   endif()
 endforeach()
-set(fractal_engine_bridge_bundled_libraries "" PARENT_SCOPE)
-if(NOT RUST_CORE_ENABLED)
-  return()
-endif()
 
-find_program(CARGO_EXECUTABLE cargo REQUIRED)
+find_program(CARGO_EXECUTABLE cargo)
+if(NOT CARGO_EXECUTABLE)
+  message(FATAL_ERROR "Rust core requires cargo on PATH (see rust/rust-toolchain.toml).")
+endif()
 get_filename_component(PLUGIN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." REALPATH)
 get_filename_component(REPO_ROOT "${PLUGIN_ROOT}/../.." REALPATH)
+execute_process(
+  COMMAND "${CARGO_EXECUTABLE}" fetch --locked --offline
+  WORKING_DIRECTORY "${REPO_ROOT}/rust"
+  TIMEOUT 120
+  RESULT_VARIABLE RUST_FETCH_RESULT)
+if(NOT RUST_FETCH_RESULT EQUAL 0)
+  message(FATAL_ERROR "Rust core could not prepare locked offline dependencies (${RUST_FETCH_RESULT}). Run 'cd rust && cargo fetch --locked' or point CARGO_HOME at the pinned crate cache.")
+endif()
 set(RUST_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/rust-target")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(RUST_PROFILE debug)

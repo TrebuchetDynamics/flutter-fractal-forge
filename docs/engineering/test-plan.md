@@ -92,6 +92,26 @@ It does not authorize producer, collector, clock-validator or evidence changes.
 Fresh focused checks and a terminal full-gate result are still required for each
 candidate. Live protocol and pixel evidence remain unrun by this offline task.
 
+## Mini-copy auto-explore
+
+In a Linux or Android build with `--dart-define=RUST_CORE=true`, open
+Mandelbrot, then **Tools > Exploration settings > Dive to a mini copy**.
+The preference is off by default. A solo dive stops on the computed nucleus;
+a continuous tour counts it as one dive. Builds without the packaged bridge
+leave ordinary auto-explore unchanged and hide the option.
+
+Run `integration_test/flows/auto_explore_mini_copy_test.dart` on the native GPU
+surface with `--dart-define=RUST_CORE=true --dart-define=FORCE_GPU_RENDER=true`.
+The test drives the real settings, checks the nucleus and rendered escape-time
+pixels, then verifies that an already-too-deep view stays put with repair guidance.
+
+[Finished Linux dive captured with `run-flutter-fractal-forge`](../qa/mandelbrot-mini-copy-542-linux.png)
+(Xvfb, 1280 × 720): the period-3 cardioid and its neighboring bulbs sit inside
+bright filaments. The camera stopped at **zoom 31.520028**, centered on
+**−1.754877666246693 + 0i**. Along the vertical axis the centre was black
+(peak RGB 0), and both samples at ±40% of the short side escaped (peak RGB 255).
+This verifies the Linux viewer's shader output, not hardware performance.
+
 ## Rust precision policy parity
 
 [`precision_parity_test.dart`](../../test/migration/precision_parity_test.dart)

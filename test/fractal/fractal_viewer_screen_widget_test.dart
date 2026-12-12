@@ -719,6 +719,17 @@ Future<void> pumpAutoExploreMotion(
   await tester.pump(const Duration(milliseconds: 32));
 }
 
+Color? _railSurface(WidgetTester tester, String key) {
+  final cell = find
+      .ancestor(of: find.byKey(ValueKey(key)), matching: find.byType(Stack))
+      .first;
+  final paint =
+      find.descendant(of: cell, matching: find.byType(IgnorePointer)).first;
+  final surface =
+      find.descendant(of: paint, matching: find.byType(Container)).first;
+  return (tester.widget<Container>(surface).decoration! as BoxDecoration).color;
+}
+
 void main() {
   group('FractalViewerScreen', () {
     late ModuleRegistry registry;
@@ -1079,6 +1090,65 @@ void main() {
       expect(overlay.value.statusBarIconBrightness, Brightness.light);
       expect(overlay.value.systemNavigationBarIconBrightness, Brightness.light);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('viewer title opens Mandelbrot math and dismisses in place',
+        (tester) async {
+      await tester.pumpWidget(await buildTestWidget(startAtCatalog: true));
+      tester.state<NavigatorState>(find.byType(Navigator)).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  const FractalViewerScreen(restoreViewerSession: false),
+            ),
+          );
+      await tester.pumpAndSettle();
+      controller.updateZoom(2);
+      controller.updatePan(Vector2(0.2, -0.1));
+      controller.updateParam('iterations', 123);
+      await tester.pumpAndSettle();
+      final view = _cameraBytes(controller.view);
+      final params = Map.of(controller.params);
+      final module = controller.module;
+      final formula = find.byKey(const Key('currentMathematicalFormula'));
+      final titleChip = find.byKey(const Key('viewerTitleChip'));
+
+      for (final dismiss in ['Back', 'close button', 'outside tap']) {
+        await tester.tap(titleChip);
+        await tester.pumpAndSettle();
+        expect(find.text('Formula and limits'), findsOneWidget);
+        expect(formula, findsOneWidget);
+        expect(
+            tester.widget<Text>(formula).data, contains('z(n+1) = z(n)^2 + c'));
+        switch (dismiss) {
+          case 'Back':
+            await tester.binding.handlePopRoute();
+          case 'close button':
+            await tester.tap(find.byTooltip('Close'));
+          case 'outside tap':
+            await tester.tapAt(const Offset(2, 2));
+        }
+        await tester.pumpAndSettle();
+        expect(formula, findsNothing, reason: dismiss);
+        expect(titleChip.hitTestable(), findsOneWidget, reason: dismiss);
+        expect(find.text('Catalog route'), findsNothing);
+        expect(controller.module, same(module));
+        expect(controller.params, params);
+        expect(_cameraBytes(controller.view), view);
+      }
+    });
+
+    testWidgets('viewer title displays the edited Julia constant',
+        (tester) async {
+      controller.selectModule(registry.byId('julia'), animate: false);
+      controller.updateParam('juliaCReal', 0.375);
+      controller.updateParam('juliaCImag', -0.25);
+      await tester
+          .pumpWidget(await buildTestWidget(restoreViewerSession: false));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('viewerTitleChip')));
+      await tester.pumpAndSettle();
+      final formula = find.byKey(const Key('currentMathematicalFormula'));
+      expect(tester.widget<Text>(formula).data, contains('c = (0.375, -0.25)'));
     });
 
     testWidgets('viewer title has an opaque surface and readable two-line copy',
@@ -2319,7 +2389,7 @@ void main() {
     const explorePill = Key('viewerAutoExplorePill');
     const exploreStop = Key('viewerAutoExploreStopButton');
 
-    for (final action in ['expire', 'outside tap', 'save']) {
+    for (final action in ['expire', 'outside tap', 'pause', 'save']) {
       testWidgets('Save this view: $action', (tester) async {
         tester.binding
             .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -2334,6 +2404,13 @@ void main() {
           accessibility: accessibility,
           autoExploreFrameSampler: () => sample.future,
         ));
+        const playKey = 'viewerPlayButton';
+        const saveKey = 'viewerSaveShareButton';
+        final colors =
+            Theme.of(tester.element(find.byKey(const ValueKey(playKey))))
+                .colorScheme;
+        expect(_railSurface(tester, playKey), colors.primary);
+        expect(_railSurface(tester, saveKey), Colors.transparent);
         final label = save ? 'Guardar esta vista' : 'Save this view';
         final chip = find.text(label);
         final start = await revealMoreAction(tester, 'viewerAutoExploreButton');
@@ -2363,6 +2440,8 @@ void main() {
         await tester
             .pump(); // Paint at the same fake time, with no entrance fade.
         expect(chip.hitTestable(), findsOneWidget);
+        expect(_railSurface(tester, playKey), colors.secondaryContainer);
+        expect(_railSurface(tester, saveKey), colors.primary);
         final button = tester.getSemantics(chip).getSemanticsData();
         expect(button.label, label);
         expect(button.hasAction(SemanticsAction.tap), isTrue);
@@ -2398,6 +2477,9 @@ void main() {
           // Finish the canvas's normal double-tap recognition window.
           await tester.pump(kDoubleTapTimeout);
           expect(historyProvider.favorites, isEmpty);
+        } else if (action == 'pause') {
+          service.pause();
+          await tester.pump();
         } else {
           await tester.pump(const Duration(milliseconds: 5999));
           expect(chip, findsOneWidget);
@@ -2405,6 +2487,9 @@ void main() {
           expect(historyProvider.favorites, isEmpty);
         }
         expect(chip, findsNothing);
+        expect(_railSurface(tester, playKey),
+            service.isPaused ? colors.primary : colors.secondaryContainer);
+        expect(_railSurface(tester, saveKey), Colors.transparent);
         service.stop();
         await tester.pumpWidget(const SizedBox.shrink());
         historyProvider.cancelPendingRecord();
@@ -3015,6 +3100,12 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final title = find.byKey(const Key('viewerTitleChipText'));
+      expect(Focus.of(tester.element(title)).hasFocus, isTrue,
+          reason: 'the title button precedes the main viewer tools');
 
       const orderedKeys = [
         'viewerPreviousFractalButton',
@@ -5083,6 +5174,8 @@ void main() {
       expect(service.isPaused, isFalse);
       expect(tester.widget<FloatingActionButtonWidget>(play).tooltip,
           'Play camera loop');
+      expect(_railSurface(tester, 'viewerPlayButton'), Colors.transparent,
+          reason: 'Auto-explore is moving even though Play targets the loop');
 
       final before = controller.view.zoom;
       await tester.tap(play);
@@ -5091,6 +5184,11 @@ void main() {
       final active = tester.widget<FloatingActionButtonWidget>(play);
       expect(active.icon, Icons.pause_rounded);
       expect(active.tooltip, 'Pause camera loop');
+      expect(active.selected, isTrue);
+      final colors = Theme.of(tester.element(play)).colorScheme;
+      expect(
+          _railSurface(tester, 'viewerPlayButton'), colors.secondaryContainer);
+      expect(_railSurface(tester, 'viewerSaveShareButton'), Colors.transparent);
       await tester.pump(const Duration(seconds: 1));
       expect(controller.module.id, module);
       expect(controller.view.zoom, isNot(closeTo(before, 1e-6)));

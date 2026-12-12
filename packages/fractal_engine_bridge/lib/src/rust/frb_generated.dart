@@ -68,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 604871858;
+  int get rustContentHash => 1468889407;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -624,6 +624,17 @@ abstract class RustLibApi extends BaseApi {
   EngineSnapshot crateApiEngineSnapshot({required EngineHandle engine});
 
   String crateApiEngineVersion();
+
+  Future<List<MandelbrotCopy>> crateApiMandelbrotDiveCandidates();
+
+  Future<MandelbrotCopy?> crateApiMandelbrotNucleus(
+      {required double x, required double y, required int period});
+
+  Future<int?> crateApiMandelbrotPeriod(
+      {required double x,
+      required double y,
+      required double radius,
+      required int cap});
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Engine;
 
@@ -5459,6 +5470,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: [],
       );
 
+  @override
+  Future<List<MandelbrotCopy>> crateApiMandelbrotDiveCandidates() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 164, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_mandelbrot_copy,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiMandelbrotDiveCandidatesConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiMandelbrotDiveCandidatesConstMeta =>
+      const TaskConstMeta(
+        debugName: "mandelbrot_dive_candidates",
+        argNames: [],
+      );
+
+  @override
+  Future<MandelbrotCopy?> crateApiMandelbrotNucleus(
+      {required double x, required double y, required int period}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_f_64(x, serializer);
+        sse_encode_f_64(y, serializer);
+        sse_encode_u_32(period, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 165, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_opt_box_autoadd_mandelbrot_copy,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiMandelbrotNucleusConstMeta,
+      argValues: [x, y, period],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiMandelbrotNucleusConstMeta => const TaskConstMeta(
+        debugName: "mandelbrot_nucleus",
+        argNames: ["x", "y", "period"],
+      );
+
+  @override
+  Future<int?> crateApiMandelbrotPeriod(
+      {required double x,
+      required double y,
+      required double radius,
+      required int cap}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_f_64(x, serializer);
+        sse_encode_f_64(y, serializer);
+        sse_encode_f_64(radius, serializer);
+        sse_encode_u_32(cap, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 166, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_opt_box_autoadd_u_32,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiMandelbrotPeriodConstMeta,
+      argValues: [x, y, radius, cap],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiMandelbrotPeriodConstMeta => const TaskConstMeta(
+        debugName: "mandelbrot_period",
+        argNames: ["x", "y", "radius", "cap"],
+      );
+
   RustArcIncrementStrongCountFnType
       get rust_arc_increment_strong_count_Engine => wire
           .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEngine;
@@ -6356,6 +6449,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MandelbrotCopy dco_decode_box_autoadd_mandelbrot_copy(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mandelbrot_copy(raw);
+  }
+
+  @protected
   StateCamera dco_decode_box_autoadd_state_camera(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_state_camera(raw);
@@ -6487,6 +6586,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MandelbrotCopy> dco_decode_list_mandelbrot_copy(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mandelbrot_copy).toList();
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
@@ -6521,6 +6626,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<StateOrbitPoint> dco_decode_list_state_orbit_point(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_state_orbit_point).toList();
+  }
+
+  @protected
+  MandelbrotCopy dco_decode_mandelbrot_copy(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MandelbrotCopy(
+      x: dco_decode_f_64(arr[0]),
+      y: dco_decode_f_64(arr[1]),
+      period: dco_decode_u_32(arr[2]),
+      size: dco_decode_f_64(arr[3]),
+    );
   }
 
   @protected
@@ -6622,6 +6741,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  MandelbrotCopy? dco_decode_opt_box_autoadd_mandelbrot_copy(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_mandelbrot_copy(raw);
   }
 
   @protected
@@ -7625,6 +7750,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MandelbrotCopy sse_decode_box_autoadd_mandelbrot_copy(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mandelbrot_copy(deserializer));
+  }
+
+  @protected
   StateCamera sse_decode_box_autoadd_state_camera(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -7779,6 +7911,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MandelbrotCopy> sse_decode_list_mandelbrot_copy(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MandelbrotCopy>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mandelbrot_copy(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -7838,6 +7983,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ans_.add(sse_decode_state_orbit_point(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  MandelbrotCopy sse_decode_mandelbrot_copy(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_period = sse_decode_u_32(deserializer);
+    var var_size = sse_decode_f_64(deserializer);
+    return MandelbrotCopy(
+        x: var_x, y: var_y, period: var_period, size: var_size);
   }
 
   @protected
@@ -7977,6 +8133,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  MandelbrotCopy? sse_decode_opt_box_autoadd_mandelbrot_copy(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_mandelbrot_copy(deserializer));
     } else {
       return null;
     }
@@ -9069,6 +9237,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_mandelbrot_copy(
+      MandelbrotCopy self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mandelbrot_copy(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_state_camera(
       StateCamera self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -9205,6 +9380,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_mandelbrot_copy(
+      List<MandelbrotCopy> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mandelbrot_copy(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
       Uint8List self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -9252,6 +9437,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     for (final item in self) {
       sse_encode_state_orbit_point(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_mandelbrot_copy(
+      MandelbrotCopy self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_u_32(self.period, serializer);
+    sse_encode_f_64(self.size, serializer);
   }
 
   @protected
@@ -9383,6 +9578,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_mandelbrot_copy(
+      MandelbrotCopy? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_mandelbrot_copy(self, serializer);
     }
   }
 

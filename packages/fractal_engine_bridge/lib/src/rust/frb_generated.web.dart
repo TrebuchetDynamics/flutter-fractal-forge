@@ -529,6 +529,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  MandelbrotCopy dco_decode_box_autoadd_mandelbrot_copy(dynamic raw);
+
+  @protected
   StateCamera dco_decode_box_autoadd_state_camera(dynamic raw);
 
   @protected
@@ -588,6 +591,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<List<String>> dco_decode_list_list_String(dynamic raw);
 
   @protected
+  List<MandelbrotCopy> dco_decode_list_mandelbrot_copy(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -603,6 +609,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<StateOrbitPoint> dco_decode_list_state_orbit_point(dynamic raw);
+
+  @protected
+  MandelbrotCopy dco_decode_mandelbrot_copy(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -650,6 +659,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  MandelbrotCopy? dco_decode_opt_box_autoadd_mandelbrot_copy(dynamic raw);
 
   @protected
   StateNumberWallStatus? dco_decode_opt_box_autoadd_state_number_wall_status(
@@ -1158,6 +1170,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  MandelbrotCopy sse_decode_box_autoadd_mandelbrot_copy(
+      SseDeserializer deserializer);
+
+  @protected
   StateCamera sse_decode_box_autoadd_state_camera(SseDeserializer deserializer);
 
   @protected
@@ -1219,6 +1235,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<List<String>> sse_decode_list_list_String(SseDeserializer deserializer);
 
   @protected
+  List<MandelbrotCopy> sse_decode_list_mandelbrot_copy(
+      SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -1237,6 +1257,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<StateOrbitPoint> sse_decode_list_state_orbit_point(
       SseDeserializer deserializer);
+
+  @protected
+  MandelbrotCopy sse_decode_mandelbrot_copy(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -1284,6 +1307,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  MandelbrotCopy? sse_decode_opt_box_autoadd_mandelbrot_copy(
+      SseDeserializer deserializer);
 
   @protected
   StateNumberWallStatus? sse_decode_opt_box_autoadd_state_number_wall_status(
@@ -1801,6 +1828,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_mandelbrot_copy(
+      MandelbrotCopy self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_state_camera(
       StateCamera self, SseSerializer serializer);
 
@@ -1866,6 +1897,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<List<String>> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_mandelbrot_copy(
+      List<MandelbrotCopy> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
       Uint8List self, SseSerializer serializer);
 
@@ -1885,6 +1920,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_state_orbit_point(
       List<StateOrbitPoint> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mandelbrot_copy(
+      MandelbrotCopy self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -1933,6 +1972,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_i_64(
       PlatformInt64? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_mandelbrot_copy(
+      MandelbrotCopy? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_state_number_wall_status(

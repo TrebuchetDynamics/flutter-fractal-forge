@@ -691,7 +691,7 @@ class ExportService {
     // Capture raw PNG from Flutter
     final rawPng = _rasterize == null
         ? await capturePng(boundaryKey, pixelRatio: pixelRatio)
-        : await _rasterize!(
+        : await _rasterize(
             targetDims.$1, targetDims.$2, options.transparentBackground);
     ExportSizePolicy.validateEncodedByteLength(rawPng.lengthInBytes);
     onProgress?.call(0.4);

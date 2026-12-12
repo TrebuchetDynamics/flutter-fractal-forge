@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../diagnostics/app_logger_service.dart';
 import 'rust_engine_adapter.dart';
 
-/// One default-off, inert probe per Flutter owner; never mirrors viewer state.
+/// One inert probe per Flutter owner when Rust is available; never mirrors viewer state.
 class RustEngineProbe extends StatefulWidget {
   const RustEngineProbe({super.key, required this.child});
   final Widget child;

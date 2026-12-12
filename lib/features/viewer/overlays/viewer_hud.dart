@@ -77,44 +77,73 @@ Widget _viewerBuildTopFab({
 Widget _viewerBuildViewerTitleChip(
   BuildContext context,
   FractalController controller, {
-  bool compact = false,
+  required bool compact,
 }) {
   final l10n = AppLocalizations.of(context)!;
   final colors = Theme.of(context).colorScheme;
+  final name = controller.module.displayName(l10n);
   final maxWidth =
       math.max(0.0, math.min(360.0, MediaQuery.sizeOf(context).width - 96));
+  final radius = BorderRadius.circular(12);
   return ClipRRect(
     key: const Key('viewerTitleChip'),
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: radius,
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         border: Border.all(
             color:
                 Theme.of(context).dividerTheme.color ?? colors.outlineVariant),
       ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth, minHeight: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              controller.module.displayName(l10n),
-              key: const Key('viewerTitleChipText'),
-              maxLines: compact ? 1 : 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelMedium.copyWith(
-                color: colors.onSurface,
-                fontSize: 14,
-                height: 1.25,
-                fontWeight: FontWeight.w600,
-              ),
+      child: TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: colors.onSurface,
+          minimumSize: const Size.square(48),
+          visualDensity: VisualDensity.standard,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: radius),
+        ),
+        onPressed: () {
+          final entry = CatalogRepository.entryForModule(
+            controller.module,
+            family: CatalogFamily.core,
+          );
+          showFractalMathDetails(
+            context,
+            module: entry.module,
+            category: entry.category,
+            catalogId: entry.catalogId,
+            params: controller.params,
+          );
+        },
+        child: Semantics(
+          label: l10n.viewerShowFormulaAndLimits(name),
+          excludeSemantics: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    key: const Key('viewerTitleChipText'),
+                    maxLines: compact ? 1 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.onSurface,
+                      fontSize: 14,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(Icons.info_outline_rounded, size: 16),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     ),

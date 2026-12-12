@@ -30,43 +30,36 @@ class CatalogRepository {
     );
   }
 
+  static final _categoriesById = {
+    for (final config in escapeTimeCatalog) config.id: config.category,
+    for (final config in raymarched3DCatalog) config.id: config.category,
+    'hydrogen_orbital': 'Scientific Visualization',
+    // Phoenix is a custom module with no catalog config.
+    'phoenix': 'Escape-Time',
+    'number_wall': 'Number Walls',
+  };
+
   factory CatalogRepository.fromFamilies({
     required Iterable<FractalModule> coreModules,
     Iterable<FractalModule> performanceModules = const [],
   }) {
-    final categoriesById = {
-      for (final config in escapeTimeCatalog) config.id: config.category,
-      for (final config in raymarched3DCatalog) config.id: config.category,
-      'hydrogen_orbital': 'Scientific Visualization',
-      // Phoenix is a custom module with no catalog config.
-      'phoenix': 'Escape-Time',
-      'number_wall': 'Number Walls',
-    };
     final performanceIds =
         performanceModules.map((module) => module.id).toSet();
     final entries = <CatalogEntry>[
       for (final module in coreModules)
         if (!performanceIds.contains(module.id))
-          _entryForModule(
-            module,
-            family: CatalogFamily.core,
-            categoriesById: categoriesById,
-          ),
+          entryForModule(module, family: CatalogFamily.core),
       for (final module in performanceModules)
-        _entryForModule(
-          module,
-          family: CatalogFamily.performance,
-          categoriesById: categoriesById,
-        ),
+        entryForModule(module, family: CatalogFamily.performance),
     ];
 
     return CatalogRepository(entries: List.unmodifiable(entries));
   }
 
-  static CatalogEntry _entryForModule(
+  /// Derives the catalog ID and category for a single runtime module.
+  static CatalogEntry entryForModule(
     FractalModule module, {
     required CatalogFamily family,
-    required Map<String, String> categoriesById,
   }) {
     return CatalogEntry(
       // Stable prefix to decouple future module refactors from IDs.
@@ -76,7 +69,7 @@ class CatalogRepository {
           (module.id == 'number_wall'
               ? 'Number Walls'
               : FractalMathematics.forModule(module,
-                      category: categoriesById[module.id])
+                      category: _categoriesById[module.id])
                   .family),
       family: family,
     );

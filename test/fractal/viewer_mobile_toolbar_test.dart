@@ -250,6 +250,13 @@ void main() {
       final decoration = cell.decoration! as BoxDecoration;
       expect(decoration.borderRadius, BorderRadius.circular(12));
       expect(decoration.border, isNotNull, reason: key);
+      expect(
+        decoration.color,
+        key == 'viewerPlayButton'
+            ? AppTheme.dark.colorScheme.primary
+            : Colors.transparent,
+        reason: key,
+      );
       final surfaces = tester
           .widgetList<Container>(
               find.descendant(of: stack, matching: find.byType(Container)))

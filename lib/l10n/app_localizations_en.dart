@@ -713,8 +713,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'GPU display unavailable; choose Auto or CPU.';
 
   @override
-  String numberWallCell(Object row, Object column, Object prime, Object residue,
-      Object divisibility) {
+  String numberWallCell(
+    Object row,
+    Object column,
+    Object prime,
+    Object residue,
+    Object divisibility,
+  ) {
     return 'Cell m=$row, n=$column, p=$prime, residue=$residue. $divisibility';
   }
 
@@ -1330,24 +1335,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String viewerZoomSizeComparison(String size) {
-    String _temp0 = intl.Intl.selectLogic(
-      size,
-      {
-        'metre': 'one metre wide',
-        'tenCentimetres': 'as wide as ten centimetres on a ruler',
-        'centimetre': 'as wide as one centimetre on a ruler',
-        'millimetre': 'as wide as the gap between millimetre marks on a ruler',
-        'hair': 'the width of a human hair',
-        'redBloodCell': 'the width of a red blood cell',
-        'bacterium': 'the width of a bacterium',
-        'influenzaVirus': 'the width of a flu virus',
-        'antibody': 'the width of an antibody',
-        'glucoseMolecule': 'the width of a glucose molecule',
-        'hydrogenAtom': 'the width of a hydrogen atom',
-        'tenthOfAtom': 'a tenth of the width of a hydrogen atom',
-        'other': 'a hundredth of the width of a hydrogen atom',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(size, {
+      'metre': 'one metre wide',
+      'tenCentimetres': 'as wide as ten centimetres on a ruler',
+      'centimetre': 'as wide as one centimetre on a ruler',
+      'millimetre': 'as wide as the gap between millimetre marks on a ruler',
+      'hair': 'the width of a human hair',
+      'redBloodCell': 'the width of a red blood cell',
+      'bacterium': 'the width of a bacterium',
+      'influenzaVirus': 'the width of a flu virus',
+      'antibody': 'the width of an antibody',
+      'glucoseMolecule': 'the width of a glucose molecule',
+      'hydrogenAtom': 'the width of a hydrogen atom',
+      'tenthOfAtom': 'a tenth of the width of a hydrogen atom',
+      'other': 'a hundredth of the width of a hydrogen atom',
+    });
     return 'If the starting view were 1 metre wide, this view would be about $_temp0.';
   }
 
@@ -1671,6 +1673,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoExploreZoomOnlyDescription =>
       'Auto Explore pans toward detail in 2D fractals. In 3D, it only zooms.';
+
+  @override
+  String get autoExploreMiniCopyTitle => 'Dive to a mini copy';
+
+  @override
+  String get autoExploreMiniCopyUnavailable =>
+      'Could not plan a mini copy dive. Zoom out and try again, or turn off mini copy dives.';
 
   @override
   String get autoExploreContinueTitle => 'Continue to next fractal';
@@ -2372,7 +2381,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String controlsDragSensitivityValue(double factor) {
     final intl.NumberFormat factorNumberFormat =
         intl.NumberFormat.decimalPatternDigits(
-            locale: localeName, decimalDigits: 1);
+          locale: localeName,
+          decimalDigits: 1,
+        );
     final String factorString = factorNumberFormat.format(factor);
 
     return '$factorString×';
@@ -2410,6 +2421,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDebugModeSubtitle =>
       'Show the Report fractal button in the viewer';
+
+  @override
+  String get ambientSound => 'Ambient sound';
+
+  @override
+  String get ambientSoundVolume => 'Ambient sound volume';
+
+  @override
+  String ambientSoundVolumePercent(int percent) {
+    return 'Ambient sound volume: $percent%';
+  }
+
+  @override
+  String get ambientSoundUnavailable =>
+      'Ambient sound unavailable. Turn it on again to retry.';
 
   @override
   String get settingsExplorationReminder => 'Exploration time reminder';
@@ -2746,6 +2772,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerFormulaDetails => 'Formula details';
+
+  @override
+  String viewerShowFormulaAndLimits(String name) {
+    return '$name. Show formula and limits.';
+  }
 
   @override
   String get viewerUndo => 'Undo';
