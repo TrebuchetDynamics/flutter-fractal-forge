@@ -921,6 +921,13 @@ const maintenanceStages = <MaintenanceStage>[
   ], addedPaths: {
     'physical-events': {'lib/features/viewer/calm_quick_palettes.dart'},
   }),
+  MaintenanceStage('RUST-CORE-WEB-576', [
+    'lib/core/services/diagnostics/logging/app_logger_service.dart',
+    'lib/core/services/engine/rust_engine_adapter.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], removedBindings: {
+    'physical-events': {'lib/core/services/engine/rust_engine_loader_stub.dart'},
+  }),
   MaintenanceStage('DEEP-ZOOM-001-DEEP-POINT', [
     'lib/core/models/fractal_view_state.dart',
     'test/migration/support/visual_presentation_evolution.dart',

@@ -1,5 +1,5 @@
 {
-  "base_revision": "46bb1ee25fcd701ad61081d0726c52d4b2b3b2a5",
+  "base_revision": "2a16b1f66d9275b248476159e1589a4364ecac34",
   "binding_maps": {
     "capabilities": {
       "after": {
@@ -117,7 +117,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -812,7 +812,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -1510,7 +1510,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -2205,7 +2205,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -2914,7 +2914,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -2949,7 +2949,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "a73383a6f9ee5fe292f2ca7e890268f1d34e8de612282311f0599ea1baa2a931"
+        "test/migration/support/visual_presentation_evolution.dart": "d95f8fe475d5ca1a575ef85c9e440d512a36183df3a051e3c2e9e1ea517c7ec6"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -3076,7 +3076,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -3111,7 +3111,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "bb7307237b9f9468b6c9c8db5e6941b654571331ba38a62d0c573902a8cf2c56"
+        "test/migration/support/visual_presentation_evolution.dart": "0781c629abfba6b98a07b3a03586fafae40d204a3a9ef1e35928563d97cbfe0e"
       }
     },
     "parameters": {
@@ -3230,7 +3230,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -3925,7 +3925,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -4659,15 +4659,14 @@
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
         "lib/core/services/diagnostics/crash_reporter.dart": "1983ccd635c18fb0948e24b5a6b7a7e32b7aed0a7240e35a8c51fb3236b0fbed",
         "lib/core/services/diagnostics/debug_runner_service.dart": "80ebb5e8349c4d5996797a63ad1a8dd1e393d144da9772b749239d9fac49b148",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/crash_reporter.dart": "0fb09e422c7f3d78eba89d22806ade525ebbc4dcf94aa8da530cb49ba9f0af69",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/runs/debug_runner_service.dart": "685e81419a16066050100d51e1fe1dea5fbdb9f2eee54d244f47c1d3fce8ec8a",
         "lib/core/services/diagnostics/runs/test_screenshot_service.dart": "1f359c12ca6e8ac84e8b7925980b60caf551a48588322a763907f75088a833fc",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
-        "lib/core/services/engine/rust_engine_adapter.dart": "4a2238e12dd4ca897ebc260e055f5ada5659d15c407beaca6a74bb177f58cd6a",
-        "lib/core/services/engine/rust_engine_loader_stub.dart": "319407d820a817230f9e07b7408945ee3ff5737c75cd3fafadb3ba76096fd8b4",
+        "lib/core/services/engine/rust_engine_adapter.dart": "312bf2b42834ec1837333a0fa411a7c90f40ac7a27fa5e1d4195df975ede0a06",
         "lib/core/services/export/batch_export_service.dart": "80280cccea9ff85c8d2e20b64d32457fbe0ec151d551e0fa7b428bc47271f007",
         "lib/core/services/export/download/export_download.dart": "d059438dedcc2c5b283bbd9cb7eceeb9726a4445188013fb24f24d37d64bbba9",
         "lib/core/services/export/download/export_download_stub.dart": "a030403fb89696d74160be9a004bff5ba2cec35739687faf265b3daee5465c22",
@@ -4830,7 +4829,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
-        "test/migration/support/visual_presentation_evolution.dart": "a73383a6f9ee5fe292f2ca7e890268f1d34e8de612282311f0599ea1baa2a931"
+        "test/migration/support/visual_presentation_evolution.dart": "d95f8fe475d5ca1a575ef85c9e440d512a36183df3a051e3c2e9e1ea517c7ec6"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -4982,15 +4981,14 @@
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
         "lib/core/services/diagnostics/crash_reporter.dart": "1983ccd635c18fb0948e24b5a6b7a7e32b7aed0a7240e35a8c51fb3236b0fbed",
         "lib/core/services/diagnostics/debug_runner_service.dart": "80ebb5e8349c4d5996797a63ad1a8dd1e393d144da9772b749239d9fac49b148",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/crash_reporter.dart": "0fb09e422c7f3d78eba89d22806ade525ebbc4dcf94aa8da530cb49ba9f0af69",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/runs/debug_runner_service.dart": "685e81419a16066050100d51e1fe1dea5fbdb9f2eee54d244f47c1d3fce8ec8a",
         "lib/core/services/diagnostics/runs/test_screenshot_service.dart": "1f359c12ca6e8ac84e8b7925980b60caf551a48588322a763907f75088a833fc",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
-        "lib/core/services/engine/rust_engine_adapter.dart": "4a2238e12dd4ca897ebc260e055f5ada5659d15c407beaca6a74bb177f58cd6a",
-        "lib/core/services/engine/rust_engine_loader_stub.dart": "319407d820a817230f9e07b7408945ee3ff5737c75cd3fafadb3ba76096fd8b4",
+        "lib/core/services/engine/rust_engine_adapter.dart": "312bf2b42834ec1837333a0fa411a7c90f40ac7a27fa5e1d4195df975ede0a06",
         "lib/core/services/export/batch_export_service.dart": "80280cccea9ff85c8d2e20b64d32457fbe0ec151d551e0fa7b428bc47271f007",
         "lib/core/services/export/download/export_download.dart": "d059438dedcc2c5b283bbd9cb7eceeb9726a4445188013fb24f24d37d64bbba9",
         "lib/core/services/export/download/export_download_stub.dart": "a030403fb89696d74160be9a004bff5ba2cec35739687faf265b3daee5465c22",
@@ -5153,7 +5151,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/physical_events_oracle.dart": "207da06b2e46be1c3ee6b03cf731b45a223a80e25a20f6640b8033689bb52371",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
-        "test/migration/support/visual_presentation_evolution.dart": "bb7307237b9f9468b6c9c8db5e6941b654571331ba38a62d0c573902a8cf2c56"
+        "test/migration/support/visual_presentation_evolution.dart": "0781c629abfba6b98a07b3a03586fafae40d204a3a9ef1e35928563d97cbfe0e"
       }
     },
     "precision-replay": {
@@ -5281,7 +5279,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -5315,7 +5313,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "a73383a6f9ee5fe292f2ca7e890268f1d34e8de612282311f0599ea1baa2a931"
+        "test/migration/support/visual_presentation_evolution.dart": "d95f8fe475d5ca1a575ef85c9e440d512a36183df3a051e3c2e9e1ea517c7ec6"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -5440,7 +5438,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -5474,7 +5472,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "bb7307237b9f9468b6c9c8db5e6941b654571331ba38a62d0c573902a8cf2c56"
+        "test/migration/support/visual_presentation_evolution.dart": "0781c629abfba6b98a07b3a03586fafae40d204a3a9ef1e35928563d97cbfe0e"
       }
     },
     "presets": {
@@ -5593,7 +5591,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -6288,7 +6286,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -6997,7 +6995,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -7033,7 +7031,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "a73383a6f9ee5fe292f2ca7e890268f1d34e8de612282311f0599ea1baa2a931"
+        "test/migration/support/visual_presentation_evolution.dart": "d95f8fe475d5ca1a575ef85c9e440d512a36183df3a051e3c2e9e1ea517c7ec6"
       },
       "before": {
         "dart-sdk/lib/_internal/vm/lib/math_patch.dart": "3cd16c96c4c1b6985317c6d3f9fab3e4b0466b87a9450230784249070d687790",
@@ -7160,7 +7158,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -7196,7 +7194,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/randomization_oracle.dart": "026a436086bebfe86a84964de00e86f3bb88efd9f48bbdbe1984904449ccbd91",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "bb7307237b9f9468b6c9c8db5e6941b654571331ba38a62d0c573902a8cf2c56"
+        "test/migration/support/visual_presentation_evolution.dart": "0781c629abfba6b98a07b3a03586fafae40d204a3a9ef1e35928563d97cbfe0e"
       }
     },
     "reference": {
@@ -7325,7 +7323,7 @@
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
         "lib/core/services/diagnostics/crash_reporter.dart": "1983ccd635c18fb0948e24b5a6b7a7e32b7aed0a7240e35a8c51fb3236b0fbed",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/crash_reporter.dart": "0fb09e422c7f3d78eba89d22806ade525ebbc4dcf94aa8da530cb49ba9f0af69",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
@@ -7946,7 +7944,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/reference_capture.dart": "1299c314369da9036dd6d5151d22d3e330fb7a2044012c6ad0683b98ab3e0d3c",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "a73383a6f9ee5fe292f2ca7e890268f1d34e8de612282311f0599ea1baa2a931",
+        "test/migration/support/visual_presentation_evolution.dart": "d95f8fe475d5ca1a575ef85c9e440d512a36183df3a051e3c2e9e1ea517c7ec6",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       },
@@ -8074,7 +8072,7 @@
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
         "lib/core/services/diagnostics/crash_reporter.dart": "1983ccd635c18fb0948e24b5a6b7a7e32b7aed0a7240e35a8c51fb3236b0fbed",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/crash_reporter.dart": "0fb09e422c7f3d78eba89d22806ade525ebbc4dcf94aa8da530cb49ba9f0af69",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
@@ -8695,7 +8693,7 @@
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/reference_capture.dart": "1299c314369da9036dd6d5151d22d3e330fb7a2044012c6ad0683b98ab3e0d3c",
         "test/migration/support/reference_source_transition.dart": "3c0b6929f089df4d0b36ad3aa628be66a51ad34b9c0525a40321791b12468b0b",
-        "test/migration/support/visual_presentation_evolution.dart": "bb7307237b9f9468b6c9c8db5e6941b654571331ba38a62d0c573902a8cf2c56",
+        "test/migration/support/visual_presentation_evolution.dart": "0781c629abfba6b98a07b3a03586fafae40d204a3a9ef1e35928563d97cbfe0e",
         "test/shaders/recursive_sine_sphere_kernel_fixture.frag": "7fefc279f95b75ca3925df77e4e9d2f51aba9f246dc3193fa5402719160afdd6",
         "test/shaders/sculptural_surface_fixture.frag": "6f430db67160e05fe5c4c20dd000fd7058a42ce3c18d4cf8291b0d545bcf384e"
       }
@@ -8816,7 +8814,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -9511,7 +9509,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/rendering/palette/palette_service.dart": "3b0a22d0e168b4bd596a7014cba0c901e47dc2a9ed15dc78f423b5b3201ebea7",
         "lib/core/services/rendering/palette/palette_shader_adapter.dart": "207fb9b42b7263f8435fb17aa67f58d50be4bf33763ccd1f265ae8a9988eebfa",
         "lib/core/services/rendering/palette/palette_texture_cache.dart": "3116484ed809262bc7d1936aa2f3cc06954cc713aa48522b8d3e801ca458eff3",
@@ -10218,7 +10216,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -10252,7 +10250,7 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "a73383a6f9ee5fe292f2ca7e890268f1d34e8de612282311f0599ea1baa2a931"
+        "test/migration/support/visual_presentation_evolution.dart": "d95f8fe475d5ca1a575ef85c9e440d512a36183df3a051e3c2e9e1ea517c7ec6"
       },
       "before": {
         "fdroid/flutter.version": "3643b714d5f0c18e13c9066f514e45cdbe7fea071b4d427c3aa6e0fbf3bfcaf0",
@@ -10377,7 +10375,7 @@
         "lib/core/modules/module_registry.dart": "b94acbdbf95b1592da44b58d1c62abfa785a485794506021b7db688dc95c5abb",
         "lib/core/modules/param_reader.dart": "d496a5c857f545671f2895faee46b80cf4620b2bd31815171cda28384fa9feeb",
         "lib/core/services/diagnostics/app_logger_service.dart": "a660ad91fd5dbf6660a7e4a732004188eb860fca49bc519af5fb3d6548e021ef",
-        "lib/core/services/diagnostics/logging/app_logger_service.dart": "fb7741e48dd1defcda90742141d1b60e130c97368a26b5f98faa5bbbefd1f02b",
+        "lib/core/services/diagnostics/logging/app_logger_service.dart": "a633c39483855e5f8d907530025497de529d9f61ac9648776cb7d4baf4c50922",
         "lib/core/services/diagnostics/logging/event_retention.dart": "663d20d0fa004f4f2effd516b05ce2b036aacbb4d1d7276d4f767b1f62b9084b",
         "lib/core/services/diagnostics/logging/test_logger.dart": "796b29e6c14b0599953244008fefd8b4645400588771b8430adb5e2d5e562419",
         "lib/core/services/diagnostics/test_logger.dart": "2a64c0ce9e24c02ef1cd92b5751f085776640b6a138b7cc10ead3921d1e6af68",
@@ -10411,11 +10409,11 @@
         "test/migration/support/baseline_inventory.dart": "8cdde5542dfb5b70ad315621ad635a4360f8dca68508a44d8401d1b8bb307bc9",
         "test/migration/support/provenance_transition.dart": "fd50994cd82a25c003616f7cf02659a75894596daaa055a1b490294f38dea739",
         "test/migration/support/replay_codec.dart": "ccbdf52028eeb98d56640171e081343d004b2efc5d54fa2583cde922887c3e79",
-        "test/migration/support/visual_presentation_evolution.dart": "bb7307237b9f9468b6c9c8db5e6941b654571331ba38a62d0c573902a8cf2c56"
+        "test/migration/support/visual_presentation_evolution.dart": "0781c629abfba6b98a07b3a03586fafae40d204a3a9ef1e35928563d97cbfe0e"
       }
     }
   },
-  "candidate_identity": "8879e59fc730463a271e468523959aa4989d9b42dfb0327de27ef2c23fff9a10",
+  "candidate_identity": "f857522456798e727512b995f3d240d83a707d2d28dc20dfcc65b9709d3e783c",
   "compiled_artifacts": [],
   "schema": 1,
   "semantic_deltas": {},

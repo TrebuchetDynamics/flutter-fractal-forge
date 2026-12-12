@@ -38,7 +38,7 @@ export default defineConfig({
   ],
   webServer: useBundledWebServer
     ? {
-        command: `python3 -m http.server ${port} --bind 127.0.0.1 --directory build/web`,
+        command: `python3 scripts/serve-web.py --port ${port}`,
         url: baseURL,
         reuseExistingServer: true,
         timeout: 10_000,

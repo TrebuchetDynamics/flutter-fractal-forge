@@ -678,7 +678,8 @@ def _web_qualification(identity: dict[str, str], artifacts: list[dict[str, Any]]
                                      status="unavailable", reason="no authorized free port in configured range")
                     return receipts
                 probe.close()
-                server = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1",
+                server = subprocess.Popen(["timeout", "--kill-after=5", "3700", sys.executable,
+                                           "scripts/serve-web.py", "--port", str(port),
                                            "--directory", str(web_root)], cwd=ROOT,
                                           env=_lane_environment("common"), stdout=subprocess.DEVNULL,
                                           stderr=subprocess.DEVNULL)
@@ -699,6 +700,10 @@ def _web_qualification(identity: dict[str, str], artifacts: list[dict[str, Any]]
                         return receipts
                     base_url = f"http://127.0.0.1:{port}"
                     try:
+                        with urlopen(f"{base_url}/", timeout=5) as response:
+                            if (response.headers.get("Cross-Origin-Opener-Policy") != "same-origin" or
+                                    response.headers.get("Cross-Origin-Embedder-Policy") != "require-corp"):
+                                raise ValueError("served web app is missing Rust bridge isolation headers; check web/_headers")
                         with urlopen(f"{base_url}/release-identity.json", timeout=5) as response:
                             served_identity = json.load(response)
                         with urlopen(f"{base_url}/main.dart.js", timeout=5) as response:

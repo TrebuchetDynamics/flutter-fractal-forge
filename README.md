@@ -135,6 +135,8 @@ flutter pub get
 flutter run -d chrome    # fastest preview; some app features are unavailable
 ```
 
+To try the threaded Rust bridge in a browser, [build and serve the Web bundle with its isolation headers](CONTRIBUTING.md#building-the-web-bridge).
+
 For the fuller app feature set, choose an installable target:
 
 ```bash
