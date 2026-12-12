@@ -1,5 +1,5 @@
 {
-  "retained_sha256": "14ff3f428e1d68c25c58b32bde733d3e3ba4cef9985aee47902ba69d93f89776",
+  "retained_sha256": "36bf31dc986221525c9bef7c380503ecefbc1faec2def803a4181f2b2f52bb8a",
   "source_bindings": {
     "lib/core/modules/fractals/epicycles_module.dart": {
       "after": "1acf6381eefacaac88f13c55e502a1743fcc9e8f3c986a8ae38cb467208aa78c",

@@ -1,7 +1,14 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
+import 'package:flutter_fractals/core/models/deep_point.dart';
+import 'package:flutter_fractals/core/models/fractal_parameter.dart';
 import 'package:flutter_fractals/core/modules/common_params.dart';
+import 'package:flutter_fractals/core/services/diagnostics/app_logger_service.dart';
+import 'package:flutter_fractals/core/services/rendering/deep_reference_orbit.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/param_reader.dart';
 import 'package:flutter_fractals/core/services/rendering/palette/palette_shader_adapter.dart';
@@ -111,134 +118,326 @@ int formulaForId(String id) {
 /// shader at deep zoom, extending usable zoom to ~1e30.
 ///
 /// [standardModule] must have an id present in [kPerturbableEscapeTimeIds].
-FractalModule buildEscapeTimePerturbModule(FractalModule standardModule) {
-  final id = standardModule.id;
-  final variant = kJuliaVariantSpecs[id];
-  final formula = formulaForId(variant?.baseId ?? id);
+EscapeTimePerturbModule buildEscapeTimePerturbModule(
+  FractalModule standardModule,
+) {
+  final variant = kJuliaVariantSpecs[standardModule.id];
+  final orbits = _PerturbOrbits(variant?.baseId ?? standardModule.id, variant);
+  final parameters = standardModule.parameters;
+  return EscapeTimePerturbModule._(standardModule, orbits, [
+    ...parameters,
+    if (!parameters.any((p) => p.id == 'colorCount'))
+      CommonFractalParams.colorCount(),
+    if (!parameters.any((p) => p.id == 'colorCycleSpeed'))
+      CommonFractalParams.colorCycleSpeed(),
+  ]);
+}
 
-  final baseParams = standardModule.parameters;
-  final hasColorCountParam = baseParams.any((p) => p.id == 'colorCount');
-  final hasCycleParam = baseParams.any((p) => p.id == 'colorCycleSpeed');
-  final parameters = [
-    ...baseParams,
-    if (!hasColorCountParam) CommonFractalParams.colorCount(),
-    if (!hasCycleParam) CommonFractalParams.colorCycleSpeed(),
-  ];
+/// A perturbation module owns its reference independently of other viewers.
+final class EscapeTimePerturbModule extends FractalModule {
+  final _PerturbOrbits _orbits;
 
-  return FractalModule(
-    id: standardModule.id,
-    displayName: standardModule.displayName,
-    dimension: standardModule.dimension,
-    animationCapability: standardModule.animationCapability,
-    shaderAsset: 'shaders/escape_time_family/core/escape_time_perturb_gpu.frag',
-    parameters: parameters,
-    defaultPreset: standardModule.defaultPreset,
-    builtInPresets: standardModule.builtInPresets,
-    setUniforms: (shader, state, size, time) {
-      final iterations = readDouble(state.params, 'iterations', 160)
-          .clamp(4.0, 2000.0)
-          .toInt();
-      final bailout = readDouble(state.params, 'bailout', 4.0);
-      final colorScheme = readDouble(state.params, 'colorScheme', 0.0);
-      final colorCount = readDouble(state.params, 'colorCount', 64).round();
-
-      // Phoenix extra param: p (memory term)
-      final phoenixP =
-          id == 'phoenix' ? readDouble(state.params, 'phoenixP', 0.0) : 0.0;
-
-      // G15 color cycling speed (cycles per second via uExtra1).
-      final colorSpeed = readDouble(state.params, 'colorCycleSpeed', 0.0);
-
-      double? juliaCReal;
-      double? juliaCImag;
-      if (variant != null) {
-        juliaCReal =
-            variant.cReal ?? readDouble(state.params, 'juliaCReal', -0.8);
-        juliaCImag =
-            variant.cImag ?? readDouble(state.params, 'juliaCImag', 0.156);
-      }
-
-      final paletteTex = PaletteShaderAdapter.instance.samplerPaletteTexture(
-        colorScheme,
-        colorCount: colorCount,
-      );
-      final orbitTex = _EscapeTimePerturbOrbitCache.instance.orbitTexture(
-        moduleId: variant?.baseId ?? id,
-        centerX: state.view.pan.x,
-        centerY: state.view.pan.y,
-        iterations: iterations,
-        phoenixP: phoenixP,
-        juliaCReal: juliaCReal,
-        juliaCImag: juliaCImag,
+  EscapeTimePerturbModule._(
+    FractalModule standard,
+    this._orbits,
+    List<FractalParameter> parameters,
+  ) : super(
+        id: standard.id,
+        displayName: standard.displayName,
+        dimension: standard.dimension,
+        animationCapability: standard.animationCapability,
+        shaderAsset:
+            'shaders/escape_time_family/core/escape_time_perturb_gpu.frag',
+        parameters: parameters,
+        defaultPreset: standard.defaultPreset,
+        builtInPresets: standard.builtInPresets,
+        setUniforms: _orbits.bind,
       );
 
-      shader.setFloat(0, time);
-      shader.setFloat(1, size.width);
-      shader.setFloat(2, size.height);
-      shader.setFloat(3, state.view.pan.x);
-      shader.setFloat(4, state.view.pan.y);
-      shader.setFloat(5, state.view.zoom);
-      shader.setFloat(6, iterations.toDouble());
-      shader.setFloat(7, bailout);
-      shader.setFloat(8, state.transparentBackground ? 1.0 : 0.0);
-      shader.setFloat(9, formula.toDouble());
-      shader.setFloat(10, phoenixP); // uExtra0
-      shader.setFloat(11, colorSpeed); // uExtra1 = color cycle speed (G15)
-      shader.setFloat(12, variant != null ? 1.0 : 0.0); // uExtra2 = julia mode
+  Listenable get orbitUpdates => _orbits;
 
-      shader.setImageSampler(0, paletteTex);
-      shader.setImageSampler(1, orbitTex);
-    },
+  bool hasExactOrbit(FractalRenderState state) =>
+      _orbits.hasExact(_orbits.request(state));
+
+  Future<void> exactOrbitReady(FractalRenderState state) =>
+      _orbits.ready(_orbits.request(state));
+}
+
+typedef _OrbitParams = ({
+  int iterations,
+  double bailout,
+  double p,
+  double? cr,
+  double? ci,
+});
+
+typedef _OrbitRequest = ({DeepPoint center, double zoom, _OrbitParams params});
+
+final class _OrbitReference {
+  final _OrbitRequest request;
+  final int mainLength;
+  final int length;
+  final ui.Image image;
+
+  _OrbitReference(this.request, Float32List main, Float32List? critical)
+    : mainLength = main.length ~/ 2,
+      length = (main.length + (critical?.length ?? 0)) ~/ 2,
+      image = rasterizeDeepOrbitBytes(
+        encodeOrbitFloat32(
+          critical == null
+              ? main
+              : (Float32List(main.length + critical.length)
+                  ..setAll(0, main)
+                  ..setAll(main.length, critical)),
+        ),
+        (main.length + (critical?.length ?? 0)) ~/ 2,
+      );
+
+  bool fits(_OrbitRequest desired) {
+    if (request.params != desired.params ||
+        request.center.bits < desired.center.bits)
+      return false;
+    final (x, y) = _offset(desired.center, request.center);
+    // Scale before squaring: absolute offsets can be tiny at deep zoom.
+    final dx = x * desired.zoom, dy = y * desired.zoom;
+    return dx * dx + dy * dy <= 4;
+  }
+}
+
+(double, double) _offset(
+  DeepPoint center,
+  DeepPoint reference, {
+  bool binary32 = false,
+}) {
+  final bits = math.max(center.bits, reference.bits);
+  final a = center.withBits(bits), b = reference.withBits(bits);
+  // Subtract on the integer grid, before rounding the small delta. Converting
+  // the two absolute coordinates to doubles first loses sub-ulp navigation.
+  return (
+    roundDeepOrbitComponent(a.mx - b.mx, bits, binary32: binary32),
+    roundDeepOrbitComponent(a.my - b.my, bits, binary32: binary32),
   );
 }
 
-/// Singleton LRU-1 cache for reference orbit textures.
-///
-/// Recomputes the orbit only when the fractal type, center, or iteration
-/// count changes (i.e., on every significant navigation step).
-class _EscapeTimePerturbOrbitCache {
-  _EscapeTimePerturbOrbitCache._();
-  static final _EscapeTimePerturbOrbitCache instance =
-      _EscapeTimePerturbOrbitCache._();
+final class _PerturbOrbits extends ChangeNotifier {
+  final String id;
+  final JuliaVariantSpec? variant;
+  _OrbitReference? _reference;
+  _OrbitReference? _provisional;
+  Future<void>? _pending;
+  _OrbitRequest? _failed;
 
-  String _lastKey = '';
-  ui.Image? _lastImage;
+  _PerturbOrbits(this.id, this.variant);
 
-  ui.Image orbitTexture({
-    required String moduleId,
-    required double centerX,
-    required double centerY,
-    required int iterations,
-    double phoenixP = 0.0,
-    double? juliaCReal,
-    double? juliaCImag,
-  }) {
-    // At deep zoom, even sub-trillionth pans need a new reference orbit.
-    final key = '$moduleId|$centerX|$centerY'
-        '|$iterations|${phoenixP.toStringAsFixed(8)}'
-        '|$juliaCReal|$juliaCImag';
-
-    final cached = _lastImage;
-    if (key == _lastKey && cached != null) {
-      return cached;
-    }
-
-    final result = computeEscapeTimePerturbOrbitBytes(
-      moduleId: moduleId,
-      centerX: centerX,
-      centerY: centerY,
-      iterations: iterations,
-      phoenixP: phoenixP,
-      juliaCReal: juliaCReal,
-      juliaCImag: juliaCImag,
+  _OrbitRequest request(FractalRenderState state) {
+    final variant = this.variant;
+    final zoom = state.view.zoom;
+    return (
+      center: state.view.effectiveCenter(DeepPoint.bitsForZoom(zoom)),
+      zoom: zoom,
+      params: (
+        iterations: readDouble(
+          state.params,
+          'iterations',
+          160,
+        ).clamp(4.0, 2000.0).toInt(),
+        bailout: readDouble(state.params, 'bailout', 4.0),
+        p: id == 'phoenix' ? readDouble(state.params, 'phoenixP', 0.0) : 0.0,
+        cr: variant == null
+            ? null
+            : variant.cReal ?? readDouble(state.params, 'juliaCReal', -0.8),
+        ci: variant == null
+            ? null
+            : variant.cImag ?? readDouble(state.params, 'juliaCImag', 0.156),
+      ),
     );
-
-    final image = rasterizePerturbOrbitBytes(result.bytes, iterations * 2);
-    _lastImage?.dispose();
-    _lastImage = image;
-    _lastKey = key;
-    return image;
   }
+
+  bool hasExact(_OrbitRequest desired) {
+    final current = _reference;
+    return current != null && current.fits(desired);
+  }
+
+  Future<void> ready(_OrbitRequest desired) async {
+    if (hasExact(desired)) return;
+    final pending = _pending;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {
+        if (_failed == desired) rethrow;
+      }
+      if (hasExact(desired)) return;
+    }
+    await _start(desired);
+    if (!hasExact(desired)) {
+      throw StateError(
+        'Exact perturbation reference was superseded; retry capture',
+      );
+    }
+  }
+
+  Future<void> _start(_OrbitRequest desired) =>
+      _pending ??= Future<void>.microtask(() => _compute(desired));
+
+  Future<void> _compute(_OrbitRequest desired) async {
+    try {
+      final (:center, :params, zoom: _) = desired;
+      final formula = switch (id) {
+        'burning_ship' => DeepOrbitFormula.burningShip,
+        'buffalo' => DeepOrbitFormula.buffalo,
+        'tricorn' => DeepOrbitFormula.tricorn,
+        'celtic' => DeepOrbitFormula.celtic,
+        'multibrot3' => DeepOrbitFormula.multibrot3,
+        'multibrot4' => DeepOrbitFormula.multibrot4,
+        'multibrot5' => DeepOrbitFormula.multibrot5,
+        'phoenix' => DeepOrbitFormula.phoenix,
+        _ => DeepOrbitFormula.mandelbrot,
+      };
+      final julia = variant != null;
+      // Julia constants are decimal parameters, not coordinates imported
+      // from a binary64 pan. Keep -0.8 + 0.156i exact on the reference grid.
+      final c = julia
+          ? DeepPoint.parse('${params.cr}', '${params.ci}', bits: center.bits)
+          : center;
+      Future<DeepReferenceOrbit> sample(DeepPoint? start) =>
+          computeDeepReferenceOrbit(
+            c: c,
+            z0: start,
+            maxIterations: params.iterations,
+            formula: formula,
+            bailout: params.bailout,
+            phoenixP: params.p,
+          );
+      final samples = await Future.wait([
+        sample(julia ? center : null),
+        if (julia) sample(null),
+      ]);
+      final next = _OrbitReference(
+        desired,
+        samples.first.zs,
+        julia ? samples.last.zs : null,
+      );
+      _reference?.image.dispose();
+      _reference = next;
+      _provisional?.image.dispose();
+      _provisional = null;
+      _failed = null;
+      notifyListeners();
+    } catch (error) {
+      _failed = desired;
+      rethrow;
+    } finally {
+      _pending = null;
+    }
+  }
+
+  void bind(
+    ui.FragmentShader shader,
+    FractalRenderState state,
+    ui.Size size,
+    double time,
+  ) {
+    final desired = request(state);
+    final params = desired.params;
+    if (!hasExact(desired) && _pending == null && _failed != desired) {
+      unawaited(
+        _start(desired).catchError((Object error) {
+          AppLogger.instance.error(
+            'renderer',
+            'Exact perturbation orbit failed',
+            data: {'error': error.toString(), 'module': id},
+          );
+        }),
+      );
+    }
+    var current = _reference;
+    if (current?.request.params != params) current = _provisional;
+    if (current == null || current.request.params != params) {
+      // A different recurrence/iteration budget needs a preview, but that
+      // must not evict the exact reference while its replacement is pending.
+      final (x, y) = desired.center.toDouble();
+      final cr = params.cr, ci = params.ci;
+      current = _OrbitReference(
+        desired,
+        _provisionalOrbit(
+          id,
+          cr == null ? 0 : x,
+          ci == null ? 0 : y,
+          cr ?? x,
+          ci ?? y,
+          params,
+        ),
+        cr == null ? null : _provisionalOrbit(id, 0, 0, cr, ci!, params),
+      );
+      _provisional?.image.dispose();
+      _provisional = current;
+    }
+    final (dx, dy) = _offset(
+      desired.center,
+      current.request.center,
+      binary32: true,
+    );
+    final paletteTex = PaletteShaderAdapter.instance.samplerPaletteTexture(
+      readDouble(state.params, 'colorScheme', 0),
+      colorCount: readDouble(state.params, 'colorCount', 64).round(),
+    );
+    shader.setFloat(0, time);
+    shader.setFloat(1, size.width);
+    shader.setFloat(2, size.height);
+    shader.setFloat(3, state.view.pan.x);
+    shader.setFloat(4, state.view.pan.y);
+    shader.setFloat(5, desired.zoom);
+    shader.setFloat(6, params.iterations.toDouble());
+    shader.setFloat(7, params.bailout);
+    shader.setFloat(8, state.transparentBackground ? 1.0 : 0.0);
+    shader.setFloat(9, formulaForId(id).toDouble());
+    shader.setFloat(10, params.p); // uExtra0
+    shader.setFloat(
+      11,
+      readDouble(state.params, 'colorCycleSpeed', 0),
+    ); // uExtra1
+    shader.setFloat(12, variant != null ? 1 : 0); // uExtra2
+    shader.setFloat(13, current.length.toDouble()); // uOrbitLength
+    shader.setFloat(
+      14,
+      variant != null ? current.mainLength.toDouble() : 0,
+    ); // uCritOffset
+    shader.setFloat(15, dx); // uRefDelta.x
+    shader.setFloat(16, dy); // uRefDelta.y
+    shader.setImageSampler(0, paletteTex);
+    shader.setImageSampler(1, current.image);
+  }
+}
+
+// Synchronous f64 preview only, using the same recurrence as the old cache.
+Float32List _provisionalOrbit(
+  String id,
+  double x,
+  double y,
+  double cx,
+  double cy,
+  _OrbitParams params,
+) {
+  final samples = <double>[];
+  var prevX = 0.0, prevY = 0.0;
+  for (var i = 0; i <= params.iterations; i++) {
+    samples.addAll([x, y]);
+    if (x * x + y * y > 4 * params.bailout * params.bailout) break;
+    final next = _iterateEscapeTime(
+      moduleId: id,
+      zr: x,
+      zi: y,
+      prevZr: prevX,
+      prevZi: prevY,
+      cx: cx,
+      cy: cy,
+      phoenixP: params.p,
+    );
+    (prevX, prevY) = (x, y);
+    (x, y) = next;
+  }
+  return Float32List.fromList(samples);
 }
 
 /// Encode a double value in [-4, 4) into three uint8 channels (RGB).
@@ -319,8 +518,9 @@ PerturbOrbitResult computeEscapeTimePerturbOrbitBytes({
 
     // Detect an (approximate) cycle: Z(n) ≈ Z(n-p) and Z(n-1) ≈ Z(n-p-1).
     if (n >= 2) {
-      final maxP =
-          n - 1 < _kMaxDetectablePeriod ? n - 1 : _kMaxDetectablePeriod;
+      final maxP = n - 1 < _kMaxDetectablePeriod
+          ? n - 1
+          : _kMaxDetectablePeriod;
       for (int p = 1; p <= maxP; p++) {
         final base = (n - p) * 2;
         if ((zr - orbit[base]).abs() < _kPeriodEpsilon &&
@@ -363,11 +563,7 @@ PerturbOrbitResult computeEscapeTimePerturbOrbitBytes({
     if (zr * zr + zi * zi > 1e6) break;
   }
 
-  return (
-    bytes: bytes,
-    computedIterations: computed,
-    detectedPeriod: period,
-  );
+  return (bytes: bytes, computedIterations: computed, detectedPeriod: period);
 }
 
 /// One iteration of the escape-time formula at the reference center.
@@ -440,11 +636,11 @@ PerturbOrbitResult computeEscapeTimePerturbOrbitBytes({
   }
 }
 
-/// Packs an orbit component in `[-4, 4)` into the `(high, mid, low)` RGB bytes
-/// the perturbation shader reads back.
+/// Packs an orbit component in `[-4, 4)` in the legacy RGB24 format.
+/// The live perturbation shader now uses [encodeOrbitFloat32].
 ///
-/// The shader (escape_time_perturb_gpu.frag) decodes the three channels —
-/// sampled as `r, g, b` in `[0, 1]` (= byte / 255) — as:
+/// The legacy decode interprets the three channels — sampled as `r, g, b`
+/// in `[0, 1]` (= byte / 255) — as:
 ///   value = (r + g/256 + b/65536) * 8 - 4
 /// i.e. `r` is the coarse value and `g`, `b` refine it by successive `1/256`
 /// steps. This is a 24-bit fixed point over the [-4, 4) range (~7.2 decimal

@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
 import 'package:flutter_fractals/features/renderer/models/fractal_render_snapshot.dart';
 import 'package:flutter_fractals/features/renderer/widgets/canvas/fractal_canvas.dart';
 
@@ -27,7 +28,17 @@ final class FourierOffscreenRenderer {
       _asset = asset;
       _program = loaded;
     }
-    final shader = _program!.fragmentShader();
+    final program = _program!;
+    final module = snapshot.module;
+    if (module is EscapeTimePerturbModule) {
+      await module.exactOrbitReady(snapshot.state);
+      if (!module.hasExactOrbit(snapshot.state)) {
+        throw StateError(
+          'Exact perturbation reference was superseded; retry capture',
+        );
+      }
+    }
+    final shader = program.fragmentShader();
     final recorder = ui.PictureRecorder();
     final size = Size(width.toDouble(), height.toDouble());
     final canvas = Canvas(recorder, Offset.zero & size);

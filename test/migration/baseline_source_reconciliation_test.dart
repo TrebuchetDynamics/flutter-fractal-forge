@@ -229,6 +229,7 @@ void main() {
       reliefPaletteNamesTask,
       mandelbulbFramingTask,
       mandelbrotPaletteTask,
+      deepZoomPerturbationTask,
       epicyclesTask,
     ];
     final maintenanceTasks = [

@@ -4,12 +4,14 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 import 'package:provider/provider.dart';
 import 'package:vector_math/vector_math_64.dart' hide Colors;
 import 'package:flutter_fractals/core/controllers/fractal_controller.dart';
 import 'package:flutter_fractals/core/controllers/input/fractal_view_input_bounds.dart';
+import 'package:flutter_fractals/core/modules/escape_time_perturb_module.dart';
 import 'package:flutter_fractals/core/modules/fractal_module.dart';
 import 'package:flutter_fractals/core/modules/fractals/epicycles_module.dart';
 import 'package:flutter_fractals/core/shaders/shader_load_epoch.dart';
@@ -696,6 +698,7 @@ class _FractalRendererState extends State<FractalRenderer>
 
     // Create the base fractal content. Keep stable controller-derived values
     // outside the animation tick closure; render-only palette lerp is per frame.
+    FractalRenderState? captureState;
     Widget fractalContent = SizedBox(
       width: double.infinity,
       height: double.infinity,
@@ -756,6 +759,7 @@ class _FractalRendererState extends State<FractalRenderer>
             _scheduleTickerSync(module: module, controller: controller);
           }
 
+          captureState = renderState;
           final frameTime = _animationController.value * 1000.0;
           final snapshotSink = widget.renderSnapshotSink;
           if (snapshotSink != null) {
@@ -817,10 +821,14 @@ class _FractalRendererState extends State<FractalRenderer>
     final content = _withRendererIndicator(
       mode: precisionDecision.statusLabel,
       highPrecisionActive: precisionDecision.usesExtendedGpu,
-      child: RepaintBoundary(
-        key: widget.boundaryKey,
-        child: fractalContent,
-      ),
+      child: effectiveModule is EscapeTimePerturbModule
+          ? _ExactOrbitBoundary(
+              key: widget.boundaryKey,
+              module: effectiveModule,
+              readState: () => captureState!,
+              child: fractalContent,
+            )
+          : RepaintBoundary(key: widget.boundaryKey, child: fractalContent),
     );
 
     return _wrapWithGestures(
@@ -831,5 +839,52 @@ class _FractalRendererState extends State<FractalRenderer>
             }
           : null,
     );
+  }
+}
+
+// The normal image and video exporters capture this boundary, not the
+// offscreen shader backend. Wait for the exact reference *and* its paint.
+class _ExactOrbitBoundary extends RepaintBoundary {
+  const _ExactOrbitBoundary({
+    super.key,
+    required super.child,
+    required this.module,
+    required this.readState,
+  });
+
+  final EscapeTimePerturbModule module;
+  final FractalRenderState Function() readState;
+
+  @override
+  _RenderExactOrbitBoundary createRenderObject(BuildContext context) =>
+      _RenderExactOrbitBoundary(module, readState);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderExactOrbitBoundary renderObject,
+  ) {
+    renderObject
+      ..module = module
+      ..readState = readState;
+  }
+}
+
+class _RenderExactOrbitBoundary extends RenderRepaintBoundary {
+  _RenderExactOrbitBoundary(this.module, this.readState);
+
+  EscapeTimePerturbModule module;
+  FractalRenderState Function() readState;
+
+  @override
+  Future<ui.Image> toImage({double pixelRatio = 1}) async {
+    await module.exactOrbitReady(readState());
+    await WidgetsBinding.instance.endOfFrame;
+    if (!attached || !module.hasExactOrbit(readState())) {
+      throw StateError(
+        'Perturbation view changed before capture; retry export',
+      );
+    }
+    return super.toImage(pixelRatio: pixelRatio);
   }
 }
