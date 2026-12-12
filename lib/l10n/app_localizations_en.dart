@@ -3147,4 +3147,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tesseractUnavailable =>
       '4D geometry could not load. Restart the app or reload the page to try again.';
+
+  @override
+  String get coastlineMeasure => 'Measure';
+
+  @override
+  String get coastlineTitle => 'Coastline ruler';
+
+  @override
+  String get coastlineShape => 'Reference shape';
+
+  @override
+  String get coastlineSnowflake => 'Koch snowflake';
+
+  @override
+  String get coastlineOpenCurve => 'Open Koch curve';
+
+  @override
+  String get coastlineReference =>
+      'Compass steps on the reference curve. Lengths are in units of one base side.';
+
+  @override
+  String get coastlineRuler => 'Ruler length';
+
+  @override
+  String coastlineRulerValue(String ruler) {
+    return 'Ruler length: $ruler';
+  }
+
+  @override
+  String get coastlineLength => 'Measured length';
+
+  @override
+  String coastlineLengthValue(String length) {
+    return 'Measured length: $length';
+  }
+
+  @override
+  String coastlineEstimate(String estimate, String known) {
+    return 'Dimension estimate: $estimate. Known: $known.';
+  }
+
+  @override
+  String coastlineRange(int depth, String small, String large) {
+    return 'Depth $depth · Ruler range: $small to $large';
+  }
+
+  @override
+  String get coastlineChart => 'Log-log fit · Dimension = 1 − slope';
+
+  @override
+  String get coastlineLogRuler => 'ln(ruler length)';
+
+  @override
+  String get coastlineLogLength => 'ln(measured length)';
+
+  @override
+  String coastlineTableRow(String ruler, String length) {
+    return 'Ruler length $ruler; measured length $length.';
+  }
+
+  @override
+  String get coastlineLoading => 'Measuring the reference curve…';
+
+  @override
+  String get coastlineUnavailable =>
+      'Could not load the measurement. Close Measure and reopen it to try again, or reload the app if the problem persists.';
 }

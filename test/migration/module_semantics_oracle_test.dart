@@ -43,6 +43,15 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
     'lib/l10n/app_localizations_es.dart',
     'test/migration/module_semantics_oracle_test.dart',
   ]));
+  final coastline = jsonDecode(
+      File('migration/oracles/module-semantics-coastline-581.json')
+          .readAsStringSync()) as Map;
+  expect(coastline.keys, unorderedEquals([
+    'lib/l10n/app_localizations.dart',
+    'lib/l10n/app_localizations_en.dart',
+    'lib/l10n/app_localizations_es.dart',
+    'test/migration/module_semantics_oracle_test.dart',
+  ]));
   final edit = jsonDecode(File('migration/oracles/module-semantics-edit-602.json')
       .readAsStringSync()) as Map;
   expect((edit['source_bindings'] as Map).keys, unorderedEquals([
@@ -54,6 +63,7 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
     mandelbrot,
     receipt['source_bindings'] as Map,
     tesseract,
+    coastline,
     edit['source_bindings'] as Map,
   ]) {
     for (final entry in transition.entries) {
