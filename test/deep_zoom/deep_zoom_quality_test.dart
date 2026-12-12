@@ -16,7 +16,7 @@ void main() {
             .decide(
               moduleId: 'mandelbrot',
               dimension: FractalDimension.twoD,
-              zoom: 1e12,
+              zoom: 1e30,
             )
             .renderPath,
         PrecisionLadderRenderPath.cpu,

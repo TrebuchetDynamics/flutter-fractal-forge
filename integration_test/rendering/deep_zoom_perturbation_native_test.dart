@@ -9,4 +9,10 @@ void main() {
   testWidgets('native Julia at 1e20 matches the deep oracle', (tester) async {
     await tester.runAsync(() => expectDeepJuliaFrame(deepJuliaZoom));
   });
+
+  testWidgets('native Mandelbrot at 1e29 matches the deep oracle', (
+    tester,
+  ) async {
+    await tester.runAsync(() => expectDeepMandelbrotFrame(1e29));
+  });
 }

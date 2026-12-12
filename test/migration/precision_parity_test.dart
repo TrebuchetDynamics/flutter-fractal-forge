@@ -25,7 +25,13 @@ double _neighbor(double value, int delta) {
 
 List<dynamic> _inputs(List<dynamic> recorded, List<String> ids) {
   final inputs = <dynamic>[...recorded];
-  void add(String label, String id, Object zoom, {Object power = 2}) {
+  void add(
+    String label,
+    String id,
+    Object zoom, {
+    Object power = 2,
+    int baseIterations = 200,
+  }) {
     inputs.add({
       'label': label,
       'op': 'decide',
@@ -33,6 +39,7 @@ List<dynamic> _inputs(List<dynamic> recorded, List<String> ids) {
       'dimension': 'twoD',
       'zoom': zoom,
       'power': power,
+      'baseIterations': baseIterations,
     });
   }
 
@@ -54,6 +61,20 @@ List<dynamic> _inputs(List<dynamic> recorded, List<String> ids) {
 
   for (final zoom in [_neighbor(1e4, -1), 1e4, _neighbor(1e4, 1)]) {
     add('Mandelbrot DF2 boundary $zoom', 'mandelbrot', zoom);
+  }
+  for (final boundary in [1e10, 1e30]) {
+    for (final zoom in [
+      _neighbor(boundary, -1),
+      boundary,
+      _neighbor(boundary, 1),
+    ]) {
+      add(
+        'Mandelbrot perturbation boundary $zoom',
+        'mandelbrot',
+        zoom,
+        baseIterations: 3000,
+      );
+    }
   }
   for (final zoom in [1e4, 1e5, 1e6, _neighbor(5e6, -1), 5e6]) {
     add('Burning Ship perturbation boundary $zoom', 'burning_ship', zoom);
@@ -133,8 +154,22 @@ void main() {
     expect(path('mandelbrot', _neighbor(1e4, -1)),
         PrecisionLadderRenderPath.gpuFloat);
     expect(path('mandelbrot', 1e4), PrecisionLadderRenderPath.gpuDoubleFloat);
-    expect(path('mandelbrot', _neighbor(1e4, 1)),
-        PrecisionLadderRenderPath.gpuDoubleFloat);
+    expect(
+      path('mandelbrot', _neighbor(1e4, 1)),
+      PrecisionLadderRenderPath.gpuDoubleFloat,
+    );
+    expect(
+      path('mandelbrot', _neighbor(1e10, -1)),
+      PrecisionLadderRenderPath.gpuDoubleFloat,
+    );
+    expect(path('mandelbrot', 1e10), PrecisionLadderRenderPath.gpuPerturbation);
+    expect(
+      path('mandelbrot', _neighbor(1e30, -1)),
+      PrecisionLadderRenderPath.gpuPerturbation,
+    );
+    expect(path('mandelbrot', 1e30), PrecisionLadderRenderPath.cpu);
+    expect(kPerturbableEscapeTimeIds, contains('mandelbrot'));
+    expect(policy.gpuRenderableCeilingZoom('mandelbrot'), 1e30);
     for (final id in ['burning_ship', 'julia', 'celtic']) {
       expect(path(id, _neighbor(5e6, -1)), PrecisionLadderRenderPath.gpuFloat);
       expect(path(id, 5e6), PrecisionLadderRenderPath.gpuPerturbation);

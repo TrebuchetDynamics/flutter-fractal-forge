@@ -42,6 +42,7 @@ const zetaCriticalStripTask = 'ZETA-CRITICAL-STRIP-65';
 const juliaUniformOrderTask = 'JULIA-UNIFORM-ORDER-71';
 const escapeTimeUniformDefaultsTask = 'ESCAPE-TIME-UNIFORM-DEFAULTS-72';
 const mandelbrotDf2Task = 'MANDELBROT-DF2-73';
+const mandelbrotPerturbationTask = 'DEEP-ZOOM-001-MANDELBROT-ROUTE';
 const deepZoomPerturbationTask = 'DEEP-ZOOM-001-PERTURBATION-CORE';
 const _perturbationShader = 'shaders/escape_time_family/core/escape_time_perturb_gpu.frag';
 const _referenceOrbitWorker = 'lib/core/services/rendering/deep_reference_orbit.dart';
@@ -1446,6 +1447,7 @@ void validateVisualStage(Map stage,
   final maintenancePolicy =
       policies.where((policy) => policy.task == stage['task']).firstOrNull;
   final catalogPolicy = _catalogAdditionPolicies[stage['task']];
+  final mandelbrotPerturbation = stage['task'] == mandelbrotPerturbationTask;
   visualRequire(
       _equal.equals(stage.keys.toSet(), {
         'schema',
@@ -1456,6 +1458,7 @@ void validateVisualStage(Map stage,
         'compiled_artifacts',
         'candidate_identity',
         if (catalogPolicy != null) ..._catalogStageKeys,
+        if (mandelbrotPerturbation) 'module_semantics_test_binding',
       }),
       'stage keys');
   if (catalogPolicy != null) {
@@ -1518,6 +1521,15 @@ void validateVisualStage(Map stage,
             'lib/features/renderer/widgets/canvas/fractal_canvas.dart',
             'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
             _perturbationShader,
+            ..._maintenanceHelpers,
+          ],
+        mandelbrotPerturbationTask => const [
+            'lib/core/modules/escape_time_perturb_module.dart',
+            'lib/features/renderer/policy/precision_ladder_policy.dart',
+            'lib/features/renderer/widgets/renderer/fractal_renderer.dart',
+            _perturbationShader,
+            'shaders/legacy/precision/mandelbrot_df2.frag',
+            'test/migration/support/replay_codec.dart',
             ..._maintenanceHelpers,
           ],
         mandelbrotDf2Task => const [
@@ -1674,6 +1686,7 @@ void validateVisualStage(Map stage,
         reliefPaletteNames ||
         antPlayback ||
         precisionChange ||
+        mandelbrotPerturbation ||
         deepZoomPerturbation ||
         stage['task'] == juliaUniformOrderTask ||
         stage['task'] == escapeTimeUniformDefaultsTask) {
@@ -1760,6 +1773,18 @@ void validateVisualStage(Map stage,
     final changes = deltas['shader-contracts'];
     visualRequire(deltas.length == 1 && changes is List && changes.length == 1,
         'perturbation may update only its shader contract');
+  } else if (mandelbrotPerturbation) {
+    final self = stage['module_semantics_test_binding'] as Map;
+    visualRequire(
+        _equal.equals(self.keys.toSet(), {'before', 'after'}) &&
+            self.values.every(
+                (v) => v is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(v)) &&
+            self['before'] != self['after'],
+        'module-semantics test binding');
+    visualRequire(
+        _equal.equals(deltas.keys.toSet(),
+            {'capabilities', 'precision-replay', 'shader-contracts'}),
+        'Mandelbrot perturbation semantic documents');
   } else if (precisionChange) {
     visualRequire(
         _equal
@@ -1829,6 +1854,8 @@ void validateVisualStage(Map stage,
             'binding_maps': maps,
             'semantic_deltas': deltas,
             'compiled_artifacts': stage['compiled_artifacts'],
+            if (mandelbrotPerturbation)
+              'module_semantics_test_binding': stage['module_semantics_test_binding'],
             if (catalogPolicy != null)
               for (final key in _catalogStageKeys) key: stage[key],
           }),
@@ -2269,8 +2296,82 @@ Object? _at(Object? document, List<String> path) {
   return document;
 }
 
+bool _mandelbrotPerturbationDelta(
+    String name, Map document, Map delta, List<String> path) {
+  if (name == 'precision-replay') {
+    if (path.length != 2 || path.first != 'expected') return false;
+    final inputs = document['inputs'] as List;
+    final i = int.tryParse(path.last);
+    if (i == null || i < 0 || i >= inputs.length) return false;
+    final input = inputs[i] as Map;
+    final zoom = input['zoom'];
+    final before = _at(document, path) as Map;
+    if (input['dimension'] != 'twoD' || zoom is! num) return false;
+    if (input['moduleId'] == 'mandelbrot' && zoom >= 1e10 && zoom < 1e30) {
+      return _equal.equals(delta['after'], {
+        ...before,
+        'renderPath': 'gpuPerturbation',
+        'tier': 'extendedGpu',
+        'exactness': 'extendedGpuPreview',
+        'cpuFallbackPending': false,
+      });
+    }
+    // Only the two adjacent-to-ceiling Burning Ship samples in the frozen
+    // stream hit the old cap on a path that was already perturbation.
+    return input['moduleId'] == 'burning_ship' &&
+        zoom == 9.999999999999999e29 &&
+        before['renderPath'] == 'gpuPerturbation' &&
+        before['scaledGpuIterations'] == 2000 &&
+        _equal.equals(delta['after'], {...before, 'scaledGpuIterations': 2300});
+  }
+  if (path.length < 3 || path[0] != 'payload' || path[1] != 'records') {
+    return false;
+  }
+  final records = document['payload']['records'] as List;
+  final index = int.tryParse(path[2]);
+  if (index == null || index < 0 || index >= records.length) return false;
+  final record = records[index] as Map;
+  if (name == 'shader-contracts' && path.length == 3) {
+    return record['asset'] == _perturbationShader &&
+        record['float_slot_count'] == 17 &&
+        _equal.equals(delta['after'], {
+          ...record,
+          'float_slot_count': 20,
+          'float_slots': [
+            ...record['float_slots'] as List,
+            {'name': 'uColorScheme', 'type': 'float', 'slot': 17, 'width': 1},
+            {'name': 'uAbsoluteCenter', 'type': 'vec2', 'slot': 18, 'width': 2},
+          ],
+        });
+  }
+  if (name != 'capabilities' || record['module_id'] != 'mandelbrot') {
+    return false;
+  }
+  if (path.length == 4 && path[3] == 'gpu_ceiling_zoom') {
+    return record['gpu_ceiling_zoom'] == 1e12 && delta['after'] == 1e30;
+  }
+  if (path.length != 5 || path[3] != 'precision_samples') return false;
+  final samples = record['precision_samples'] as List;
+  final i = int.tryParse(path.last);
+  if (i == null || i < 0 || i >= samples.length) return false;
+  final before = samples[i] as Map;
+  final zoom = before['zoom'] as num;
+  return zoom >= 1e10 && zoom < 1e30 &&
+      _equal.equals(delta['after'], {
+        ...before,
+        'path': 'gpuPerturbation',
+        'shader_asset': _perturbationShader,
+        'tier': 'extendedGpu',
+        'exactness': 'extendedGpuPreview',
+        'cpu_fallback_pending': false,
+      });
+}
+
 bool _allowedDelta(String name, Map document, Map delta, String task) {
   final path = (delta['path'] as String).split('/').skip(1).toList();
+  if (task == mandelbrotPerturbationTask) {
+    return _mandelbrotPerturbationDelta(name, document, delta, path);
+  }
   if (task == deepZoomPerturbationTask) {
     if (name != 'shader-contracts' || path.length != 3 ||
         path[0] != 'payload' || path[1] != 'records') return false;

@@ -26,6 +26,24 @@ void _verifyCommitted(String bytes, Map<String, Object?> fresh) {
     expect(entry.value['before'], bindings[entry.key], reason: '${entry.key}');
     expectedBindings[entry.key as String] = entry.value['after'] as String;
   }
+  // Reuse the two renderer dependency bindings from the visual successor.
+  // This oracle's collector also binds this test itself, outside the eleven
+  // visual maps. Neither the #578 receipt nor the replay payload changes.
+  final perturbation = jsonDecode(File(
+          'migration/oracles/visual-presentation/deep-zoom-001-mandelbrot-route.json')
+      .readAsStringSync()) as Map;
+  final replay = perturbation['binding_maps']['precision-replay'] as Map;
+  for (final path in [
+    'lib/core/modules/escape_time_perturb_module.dart',
+    'lib/features/renderer/policy/precision_ladder_policy.dart',
+  ]) {
+    expect(replay['before'][path], expectedBindings[path], reason: path);
+    expectedBindings[path] = replay['after'][path] as String;
+  }
+  const self = 'test/migration/module_semantics_oracle_test.dart';
+  final selfBinding = perturbation['module_semantics_test_binding'] as Map;
+  expect(selfBinding['before'], expectedBindings[self], reason: self);
+  expectedBindings[self] = selfBinding['after'] as String;
   expect(checkedOut, expectedBindings,
       reason: 'module-semantics source bindings changed; verify the current '
           'sources against the recorded transition.');

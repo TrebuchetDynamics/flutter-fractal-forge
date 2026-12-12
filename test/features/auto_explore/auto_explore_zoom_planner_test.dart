@@ -18,14 +18,15 @@ void main() {
       expect(pixelWidth, inInclusiveRange(shortSide * 0.6, shortSide * 0.8));
     }
     expect(planner.planMiniCopy([copy], currentZoom: 100), isNull);
-    const beyondHeadroom =
+    const beyondOldDf2Headroom =
         MandelbrotCopy(x: -1.75, y: 0, period: 3, size: 6.3e-13);
     const beyondViewBounds =
         MandelbrotCopy(x: -1.75, y: 0, period: 3, size: 1e-13);
-    expect(planner.planMiniCopy([beyondHeadroom], currentZoom: 8), isNull);
+    expect(planner.planMiniCopy([beyondOldDf2Headroom], currentZoom: 8)!.zoom,
+        inInclusiveRange(9.2e11, 1e12));
     expect(planner.planMiniCopy([beyondViewBounds], currentZoom: 8), isNull);
     expect(
-        planner.planMiniCopy([beyondHeadroom, copy], currentZoom: 8), target);
+        planner.planMiniCopy([beyondViewBounds, copy], currentZoom: 8), target);
   });
 
   group('AutoExploreFrameSample', () {
@@ -143,13 +144,13 @@ void main() {
     test('lets perturbation-capable modules reach the deep-zoom config cap',
         () {
       // Previously these were capped at the stale float32 threshold (~9.2e8);
-      // perturbation lets them go as deep as mandelbrot's df2 range.
+      // perturbation lets them reach the configured camera limit.
       expect(planner.hardMaxZoomFor('burning_ship'), greaterThan(1e11));
       expect(planner.hardMaxZoomFor('julia'), greaterThan(1e11));
     });
 
-    test('keeps mandelbrot at its df2 ceiling and others conservative', () {
-      expect(planner.hardMaxZoomFor('mandelbrot'), greaterThan(1e11));
+    test('keeps Mandelbrot at the camera limit and others conservative', () {
+      expect(planner.hardMaxZoomFor('mandelbrot'), 1e12);
       // A float32-only / unlisted module stays near its 1e7 threshold.
       expect(planner.hardMaxZoomFor('some_unknown_module'), lessThan(1e7));
     });
@@ -707,7 +708,7 @@ void main() {
         candidates.spanLimitedPeakZoom,
         moreOrLessEquals(15848.9319, epsilon: 1e-4),
       );
-      expect(candidates.hardMaxZoom, 9.2e11);
+      expect(candidates.hardMaxZoom, 1e12);
       expect(candidates.desiredPeakZoom, 1200.0);
       expect(candidates.precisionCappedDesiredZoom, 1200.0);
       expect(candidates.minimumProgressCappedBySpan, isFalse);

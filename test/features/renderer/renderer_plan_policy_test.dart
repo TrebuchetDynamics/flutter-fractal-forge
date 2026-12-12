@@ -58,12 +58,26 @@ void main() {
         precisionPolicy.decide(
           moduleId: 'mandelbrot',
           dimension: FractalDimension.twoD,
-          zoom: 1e10,
+          zoom: 9.9e9,
         ),
       ),
       module: mandelbrot,
     );
     expect(df2.shaderAsset, 'shaders/legacy/precision/mandelbrot_df2.frag');
+
+    final deepMandelbrot = resolver.resolve(
+      plan: RendererPlan.gpu(
+        precisionPolicy.decide(
+          moduleId: 'mandelbrot',
+          dimension: FractalDimension.twoD,
+          zoom: 1e10,
+        ),
+      ),
+      module: mandelbrot,
+    );
+    expect(deepMandelbrot.shaderAsset,
+        'shaders/escape_time_family/core/escape_time_perturb_gpu.frag');
+    expect(deepMandelbrot.parameters, orderedEquals(df2.parameters));
 
     final julia = registry.byId('julia');
     final perturb = resolver.resolve(

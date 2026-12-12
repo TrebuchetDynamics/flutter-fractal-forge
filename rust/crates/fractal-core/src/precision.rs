@@ -97,9 +97,12 @@ impl Decision<'_> {
     }
 }
 
+const MANDELBROT_PERTURBATION_LOWER_ZOOM: f64 = 1e10;
+const PERTURBATION_UPPER_ZOOM: f64 = 1e30;
+
 fn cpu_threshold(module_id: &str) -> f64 {
     match module_id {
-        "mandelbrot" => 1e12,
+        "mandelbrot" => PERTURBATION_UPPER_ZOOM,
         "julia" | "celtic" | "buffalo" | "burning_ship" | "burning_ship_julia" | "tricorn"
         | "multibrot3" | "multibrot4" | "multibrot5" | "phoenix" => 1e9,
         "weierstrass_p" => 1e5,
@@ -122,11 +125,18 @@ pub fn decide(sample: Sample<'_>, cpu_fallback_active: bool) -> Decision<'_> {
     }
 
     // Only Burning Ship's path decision is quadratic-only; its ceiling is not.
+    let lower = if sample.module_id == "mandelbrot" {
+        MANDELBROT_PERTURBATION_LOWER_ZOOM
+    } else {
+        5e6
+    };
     let perturbation = (sample.module_id != "burning_ship" || sample.power == 2.0)
         && sample.capabilities.perturbation
-        && sample.zoom >= 5e6
-        && sample.zoom < 1e30;
-    let double_float = sample.module_id == "mandelbrot" && sample.zoom >= 1e4 && sample.zoom < 1e12;
+        && sample.zoom >= lower
+        && sample.zoom < PERTURBATION_UPPER_ZOOM;
+    let double_float = sample.module_id == "mandelbrot"
+        && sample.zoom >= 1e4
+        && sample.zoom < MANDELBROT_PERTURBATION_LOWER_ZOOM;
     if perturbation || double_float {
         decision.render_path = if perturbation {
             RenderPath::GpuPerturbation
@@ -152,14 +162,19 @@ pub fn decide(sample: Sample<'_>, cpu_fallback_active: bool) -> Decision<'_> {
 
 pub fn gpu_renderable_ceiling_zoom(module_id: &str, capabilities: Capabilities) -> f64 {
     if capabilities.perturbation {
-        1e30
+        PERTURBATION_UPPER_ZOOM
     } else {
         cpu_threshold(module_id)
     }
 }
 
-pub fn scaled_gpu_iterations(base_iterations: i64, zoom: f64) -> i64 {
-    let base = base_iterations.clamp(4, 2000);
+pub fn scaled_gpu_iterations(base_iterations: i64, zoom: f64, render_path: RenderPath) -> i64 {
+    let limit = if render_path == RenderPath::GpuPerturbation {
+        10000
+    } else {
+        2000
+    };
+    let base = base_iterations.clamp(4, limit);
     let depth = if zoom.is_nan() || zoom <= 1.0 {
         0.0
     } else if zoom.is_infinite() {
@@ -170,7 +185,7 @@ pub fn scaled_gpu_iterations(base_iterations: i64, zoom: f64) -> i64 {
     if depth == 0.0 {
         return base;
     }
-    ((base as f64 * (1.0 + 0.35 * depth)).round() as i64).clamp(4, 2000)
+    ((base as f64 * (1.0 + 0.35 * depth)).round() as i64).clamp(4, limit)
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]

@@ -209,7 +209,10 @@ List<Map<String, Object?>> replayPrecision(List<dynamic> inputs) {
       ..._decision(decision),
       'nativeCpu': hasNativeCpuFormula(moduleId),
       'scaledGpuIterations': policy.scaledGpuIterations(
-          baseIterations: event['baseIterations'] as int? ?? 200, zoom: zoom),
+        baseIterations: event['baseIterations'] as int? ?? 200,
+        zoom: zoom,
+        renderPath: decision.renderPath,
+      ),
       if (event['op'] == 'update')
         'history': {
           'moduleId': hysteresis.state.moduleId,
