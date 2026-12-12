@@ -932,7 +932,26 @@ const maintenanceStages = <MaintenanceStage>[
   ], removedBindings: {
     'physical-events': {'lib/core/services/engine/rust_engine_loader_stub.dart'},
   }),
+  MaintenanceStage('DEEP-ZOOM-001-DEEP-POINT', [
+    'lib/core/models/fractal_view_state.dart',
+    'test/migration/support/visual_presentation_evolution.dart',
+  ], addedPaths: {
+    // Each collector already follows the view model's import closure.
+    'capabilities': _deepPointPaths,
+    'modules': _deepPointPaths,
+    'param-interpolation': _deepPointPaths,
+    'parameters': _deepPointPaths,
+    'physical-events': _deepPointPaths,
+    'precision-replay': _deepPointPaths,
+    'presets': _deepPointPaths,
+    'randomization': _deepPointPaths,
+    'reference': _deepPointPaths,
+    'shader-contracts': _deepPointPaths,
+    'state-replay': _deepPointPaths,
+  }),
 ];
+
+const _deepPointPaths = {'lib/core/models/deep_point.dart'};
 
 const _catalogFavoritesStorePath =
     'lib/features/catalog/data/catalog_favorites_store.dart';
