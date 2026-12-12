@@ -1083,7 +1083,9 @@ void main() {
       (tester) async {
     TestWidgetsFlutterBinding.ensureInitialized();
 
-    final controller = FractalController(ModuleRegistry());
+    final registry = ModuleRegistry();
+    final controller = FractalController(registry);
+    controller.selectModule(registry.byId('julia'), animate: false);
     final initialParams = Map<String, Object>.from(controller.params);
 
     await tester.pumpWidget(buildTestWidget(controller));

@@ -3832,12 +3832,13 @@ void main() {
           expectNoticeClearOfToolbar();
         }
 
-        final before = Map<String, Object>.of(controller.params);
+        final before = controller.view;
         final edit = find.byKey(const ValueKey('viewerControlsButton'));
         await tester.ensureVisible(edit);
         await tester.tapAt(tester.getCenter(edit));
         await tester.pumpAndSettle();
-        expect(controller.params, isNot(before));
+        expect((controller.view.pan, controller.view.zoom),
+            isNot((before.pan, before.zoom)));
         expect(exportService.shareCalls, 0);
         expect(notice, findsOneWidget);
 
@@ -4524,7 +4525,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(await buildTestWidget());
       await tester.pumpAndSettle();
-      final before = Map<String, dynamic>.of(controller.params);
+      final before = controller.view;
       final edit = find.byKey(const ValueKey('viewerControlsButton'));
 
       try {
@@ -4532,7 +4533,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(FractalControlsHud), findsNothing);
-        expect(controller.params, isNot(before));
+        expect((controller.view.pan, controller.view.zoom),
+            isNot((before.pan, before.zoom)));
 
         await tester.longPress(edit);
         await tester.pumpAndSettle();

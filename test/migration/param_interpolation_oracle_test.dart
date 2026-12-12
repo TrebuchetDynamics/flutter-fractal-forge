@@ -102,7 +102,7 @@ Future<List<Map<String, Object>>> _ticks(
 Future<Map<String, Object?>> _buildOracle(WidgetTester tester) async {
   final registry = ModuleRegistry();
   final cases = <Map<String, Object?>>[];
-  for (final id in ['mandelbrot', 'synthetic']) {
+  for (final id in ['julia', 'synthetic']) {
     final controller = FractalController(registry);
     final reference = FractalController(registry);
     final module =
@@ -175,7 +175,9 @@ Future<Map<String, Object?>> _buildOracle(WidgetTester tester) async {
     'resetSession',
     'dispose'
   ]) {
+    final module = registry.byId('julia');
     final controller = FractalController(registry);
+    controller.selectModule(module, animate: false);
     controller.randomizeParams(random: Random(1));
     for (var i = 0; i < 5; i++) {
       await tester.pump(_tick);
@@ -189,6 +191,7 @@ Future<Map<String, Object?>> _buildOracle(WidgetTester tester) async {
       case 'replace':
       case 'immediate':
         final reference = FractalController(registry);
+        reference.selectModule(module, animate: false);
         for (final entry in from.entries) {
           reference.updateParam(entry.key, entry.value);
         }
@@ -198,7 +201,7 @@ Future<Map<String, Object?>> _buildOracle(WidgetTester tester) async {
         controller.randomizeParams(
             animate: action == 'replace', random: Random(42));
       case 'module':
-        controller.selectModule(registry.byId('julia'), animate: false);
+        controller.selectModule(registry.byId('mandelbrot'), animate: false);
       case 'resetParams':
         controller.resetParams();
       case 'resetSession':
